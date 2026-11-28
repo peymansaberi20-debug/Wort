@@ -214,6 +214,8 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
   // بعد از پایان ویرایش (ذخیره یا انصراف) و بسته شدن پروفایل، همین id دوباره باز می‌شود
   const familyEditReturnRef = useRef<string | null>(null);
   const prevEditingIdRef = useRef<string | null>(null);
+  // فرم «افزودن» از دل کارت خانواده (دکمهٔ «+ افزودن به واژگان») باز شده؛ تا وقتی باز است، بازگشت خودکار فعال نشود
+  const familyAddFormRef = useRef(false);
 
   // Form Fields
   const [formDe, setFormDe] = useState(editingWord?.de || '');
@@ -319,7 +321,9 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
     const target = familyEditReturnRef.current;
     if (!target) return;
     if (editingWordId || isWordProfileOpen) return; // هنوز در جریان ویرایش هستیم یا پروفایل واژه باز است
+    if (tab === 'add' && familyAddFormRef.current) return; // فرم افزودنِ واژهٔ جدید باز است؛ تا ذخیره/انصراف صبر کن
     if (tab !== 'list' && tab !== 'add') return;    // کاربر خودش تب دیگری را انتخاب کرده؛ دخالت نمی‌کنیم
+    familyAddFormRef.current = false;
     familyEditReturnRef.current = null;
     setOpenFamilyId(target);
     setTab('families');
@@ -1065,7 +1069,7 @@ FILE SIZE
             <button
               key={t.id}
               type="button"
-              onClick={() => setTab(t.id)}
+              onClick={() => { familyEditReturnRef.current = null; familyAddFormRef.current = false; setTab(t.id); }}
               className={`min-w-0 py-2 px-0.5 rounded-xl flex flex-col items-center gap-0.5 transition ${tab === t.id ? 'bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white shadow-md' : 'text-slate-700 dark:text-slate-300'}`}
             >
               <span className="text-xl leading-none" aria-hidden="true">{t.icon}</span>
@@ -2147,11 +2151,12 @@ className="bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white px-4 py-2 rou
           openFamilyId={openFamilyId}
           onOpenFamilyChange={handleOpenFamilyChange}
           onSelectWord={onSelectWord}
-          onAddWord={(de, art) => {
+          onAddWord={(de, art, fa, pos) => {
             // درخواست کاربر ۲: باز کردن فرم افزودن واژه با de و art از پیش پر شده
             // درخواست کاربر این دور: قبل از بستن کارت خانواده، آن را به‌عنوان مقصد بازگشت ذخیره کن
             // تا بعد از ذخیرهٔ واژه و بستن پروفایل، دقیقاً همین کارت خانواده دوباره باز شود.
             if (openFamilyId) familyEditReturnRef.current = openFamilyId;
+            familyAddFormRef.current = true;
             // مهم: ترتیب این فراخوانی‌ها اهمیت دارد.
             // ۱) خانواده را ببند (تا روی فرم تمرکز شود)
             // ۲) حالت ویرایش را صفر کن (با useEffect مرتبط تداخل نکند)
@@ -2163,7 +2168,8 @@ className="bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white px-4 py-2 rou
             resetForm();
             setFormDe(de);
             setFormArt(art || '');
-            setFormFa('');
+            setFormFa(fa || '');
+            setFormPos(pos || 'اسم');
             setTab('add');
           }}
         />
