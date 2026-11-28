@@ -129,6 +129,8 @@ const kindOf = (w: Word): Kind => {
   if (looksLikeVerbPos(w) || hasHeadAnnotation(w.de || '')) return 'verb';
   if (w.art || isNounPos(w.pos)) return 'noun';
   if (!(w.pos || '').trim() && INF_RE.test(lemmaKey(w.de))) return 'verb';
+  // در آلمانی اسم‌ها همیشه با حرف بزرگ شروع می‌شوند؛ صفت‌ها کوچک-written هستند
+  if (/^[A-ZÄÖÜ]/.test(w.de || '')) return 'noun';
   return 'adj';
 };
 
