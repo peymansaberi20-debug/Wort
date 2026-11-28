@@ -239,14 +239,14 @@ const FlashWordText: React.FC<{ text: string; className?: string; onWord?: (w: s
       const max = parent.clientWidth - 24;
       if (max <= 0) return;
       sp.style.whiteSpace = 'nowrap';
-      let s = 48;
+      let s = 34;
       sp.style.fontSize = s + 'px';
       let guard = 0;
-      while (s > 18 && sp.scrollWidth > max && guard++ < 60) {
+      while (s > 24 && sp.scrollWidth > max && guard++ < 60) {
         s -= 1;
         sp.style.fontSize = s + 'px';
       }
-      if (s <= 18) sp.style.whiteSpace = '';
+      if (s <= 24) sp.style.whiteSpace = '';
     };
     fit();
     window.addEventListener('resize', fit);
