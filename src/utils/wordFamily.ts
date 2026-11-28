@@ -1,7 +1,15 @@
 /**
  * @license SPDX-License-Identifier: Apache-2.0
  *
- * wordFamily.ts — خانواده واژگان (نسخه نهایی اصلاح‌شده)
+ * wordFamily.ts — خانواده واژگان (نسخهٔ اصلاح‌شده)
+ *
+ * تغییرات این نسخه (هیچ قابلیتی حذف نشده؛ فقط ارتقا):
+ *  ۱) سرشاخه = همیشه «فعل مصدر ساده» (brauchen)؛ verbrauchen / gebrauchen / ... زیر همان می‌آیند.
+ *     تشخیص ریشه محکم‌تر شد: برچسب نقش‌های متفاوت («فعل (Verb)»)، placeholderهای etw./jdn./jmdm.،
+ *     و فهرست فعل‌های پایه بزرگ‌تر شد.
+ *  ۲) زیرشاخه‌های تکراری حذف می‌شوند (sich engagieren / engagieren / ghost + واقعی / ...):
+ *     هویت هر عضو = نقش + لِمّا (بدون sich، آرتیکل، پرانتز، +A، حرف اضافه)؛ واژهٔ واقعی بر ghost برتری دارد.
+ *  ۳) dedupeFamilyMembers برای لایهٔ نمایش هم export شده تا هیچ تکراری دیده نشود.
  */
 import { Word } from '../types';
 import { parseFamily, fullWord, nz, isVerbPos, isNounPos } from './storage';
@@ -29,16 +37,21 @@ const familyIconFor = (_head: Word | null): string => '🔄';
 
 type Kind = 'verb' | 'noun' | 'adj';
 
+/** placeholderهای مفعول/آرتیکل/بازتابی که ابتدای فعل یا اسم می‌آیند و جزو لِمّا نیستند */
+const LEAD_RE = /^(?:etw\.?|etwas|jdn\.?|jmdn\.?|jdm\.?|jmdm\.?|jemanden|jemandem|jemand|sich|der|die|das)\s+/i;
+
+/** لِمّای یکدست: بدون پسوند +A و حرف اضافه، پرانتز، sich، آرتیکل، علامت پایانی؛ حروف کوچک */
 const lemmaKey = (de: string): string => {
   const raw = de || '';
   let bare = raw;
   try { bare = stripHeadAnnotation(raw) || raw; } catch { bare = raw; }
-  return nz(bare)
-    .replace(/\s*[（(][^)）]*[)）]\s*/g, ' ')
-    .trim()
-    .replace(/^(der|die|das|sich)\s+/i, '')
-    .trim()
-    .toLowerCase();
+  let s = nz(bare).replace(/\s*[（(][^)）]*[)）]\s*/g, ' ').trim();
+  for (let i = 0; i < 4; i++) {
+    const n = s.replace(LEAD_RE, '').trim();
+    if (n === s) break;
+    s = n;
+  }
+  return s.replace(/[.,;:!?]+$/g, '').trim().toLowerCase();
 };
 
 const INF_RE = /^[a-zäöüß]{3,}(?:eln|ern|en)$/;
@@ -76,7 +89,10 @@ const KNOWN_BASE_VERBS = new Set((
   'tauschen täuschen teilen testen töten tragen trauen träumen treffen treiben trennen treten trinken trocknen ' +
   'trösten tun üben überlegen wagen wählen wahren wachsen wandern warnen warten waschen wechseln wecken weinen ' +
   'weisen wenden werben werden werfen werten widmen wirken wissen wohnen wollen wünschen zahlen zählen zeichnen ' +
-  'zeigen zeugen ziehen zielen zögern zünden zweifeln zwingen'
+  'zeigen zeugen ziehen zielen zögern zünden zweifeln zwingen ' +
+  // افزوده‌شده در این نسخه (فعل‌های پایهٔ پرکاربرد که قبلاً در فهرست نبودند)
+  'sehen denken kaufen holen melden ändern bereiten gründen dauern dehnen hindern kündigen lehren leisten ' +
+  'liefern pflanzen bessern wehren stützen pressen decken tauchen zeugen lenken senken schenken tränken'
 ).split(/\s+/).filter(Boolean));
 
 const PARTICIPLE_TO_INFINITIVE: Record<string, string> = {
@@ -102,8 +118,15 @@ const weakParticipleToInfinitive = (s: string): string => {
   return /en$/.test(c) ? c : c + 'en';
 };
 
+/** برچسب نقشِ فعل: «فعل»، «Verb»، «فعل (Verb)»، «فعل جداشدنی» … */
+const looksLikeVerbPos = (w: Word): boolean => {
+  if (isVerbPos(w.pos)) return true;
+  if (w.art) return false;
+  return /(^|[\s(/،,])(فعل|verb|verbum)([\s)/،,]|$)/i.test((w.pos || '').trim());
+};
+
 const kindOf = (w: Word): Kind => {
-  if (isVerbPos(w.pos) || hasHeadAnnotation(w.de || '')) return 'verb';
+  if (looksLikeVerbPos(w) || hasHeadAnnotation(w.de || '')) return 'verb';
   if (w.art || isNounPos(w.pos)) return 'noun';
   if (!(w.pos || '').trim() && INF_RE.test(lemmaKey(w.de))) return 'verb';
   return 'adj';
@@ -147,6 +170,31 @@ const makeRootFinder = (isValidBase: (v: string) => boolean) => (raw: string): s
   return reduceVerb(s, isValidBase);
 };
 
+/* ───────────── یکتاسازی اعضا ───────────── */
+
+/** کلید نمایشیِ یک عضو: نقش + لِمّا (ß و ss یکی حساب می‌شوند) */
+const memberIdent = (role: FamilyMember['role'], de: string): string =>
+  `${role}|${lemmaKey(de).replace(/ß/g, 'ss')}`;
+
+/**
+ * حذف زیرشاخه‌های تکراری. اولین ظاهر جای خود را نگه می‌دارد؛ اگر نسخهٔ واقعی (در واژگان)
+ * بعداً برسد جایگزین ghost می‌شود؛ ترجمهٔ خالی از نسخهٔ بعدی پر می‌شود. سر (head) دست نمی‌خورد.
+ */
+export const dedupeFamilyMembers = (members: FamilyMember[]): FamilyMember[] => {
+  const out: FamilyMember[] = [];
+  const at = new Map<string, number>();
+  for (const m of members) {
+    if (m.role === 'head') { out.push(m); continue; }
+    const k = memberIdent(m.role, m.word.de || '');
+    const i = at.get(k);
+    if (i === undefined) { at.set(k, out.length); out.push(m); continue; }
+    const cur = out[i];
+    if (cur.isGhost && !m.isGhost) out[i] = { ...m, fa: m.fa || cur.fa };
+    else if (!cur.fa && m.fa) out[i] = { ...cur, fa: m.fa };
+  }
+  return out;
+};
+
 export const buildWordFamilies = (words: Word[]): WordFamily[] => {
   const byKey = new Map<string, Word[]>();
   const verbKeys = new Set<string>();
@@ -158,7 +206,7 @@ export const buildWordFamilies = (words: Word[]): WordFamily[] => {
     if (!k) continue;
     const list = byKey.get(k);
     if (list) list.push(w); else byKey.set(k, [w]);
-    if (kindOf(w) === 'verb') verbKeys.add(k);
+    if (kindOf(w) === 'verb') verbKeys.add(cleanVerbForm(w.de) || k);
 
     const fam = parseFamily(w.notes);
     notesOf.set(w.id, fam);
@@ -198,8 +246,8 @@ export const buildWordFamilies = (words: Word[]): WordFamily[] => {
     headWord: Word | null;
     headDe: string;
     headFa: string;
+    /** کلید = «نقش:لِمّا» — هر لِمّا در هر نقش فقط یک‌بار */
     members: Map<string, FamilyMember>;
-    realKeys: Set<string>;
   }
   const families = new Map<string, FamAgg>();
   const ownerRoot = new Map<string, string>();
@@ -207,7 +255,7 @@ export const buildWordFamilies = (words: Word[]): WordFamily[] => {
   const ensureFamily = (rootKey: string, headWord: Word | null, headFa: string): FamAgg => {
     let agg = families.get(rootKey);
     if (!agg) {
-      agg = { headWord, headDe: rootKey, headFa, members: new Map(), realKeys: new Set() };
+      agg = { headWord, headDe: rootKey, headFa, members: new Map() };
       families.set(rootKey, agg);
     } else if (!agg.headFa && headFa) {
       agg.headFa = headFa;
@@ -215,15 +263,26 @@ export const buildWordFamilies = (words: Word[]): WordFamily[] => {
     return agg;
   };
 
+  const slot = (role: Exclude<FamilyMember['role'], 'head'>, key: string) => `${role}:${key.replace(/ß/g, 'ss')}`;
+
   const addReal = (agg: FamAgg, role: Exclude<FamilyMember['role'], 'head'>, real: Word, fa: string) => {
     const key = lemmaKey(real.de);
-    const mk = `r:${real.id}`;
-    if (!agg.members.has(mk)) {
-      agg.members.delete(`g:${role}:${key}`);
-      agg.members.set(mk, { word: real, role, isGhost: false, fa: real.fa || fa || '' });
+    const kind = kindOf(real);
+    const mk = slot(role, key);
+    const cur = agg.members.get(mk);
+    if (!cur || cur.isGhost) {
+      agg.members.set(mk, { word: real, role, isGhost: false, fa: real.fa || fa || cur?.fa || '' });
     }
-    agg.realKeys.add(`${role}:${key}`);
-    agg.realKeys.add(`${kindOf(real)}:${key}`);
+    // ghost همان لِمّا که زیر نوعِ واقعیِ واژه ثبت شده بود، دیگر لازم نیست
+    if (kind !== role) {
+      const other = agg.members.get(slot(kind, key));
+      if (other && other.isGhost) agg.members.delete(slot(kind, key));
+    }
+  };
+
+  const hasRealAnywhere = (agg: FamAgg, key: string, role: Exclude<FamilyMember['role'], 'head'>): boolean => {
+    const m = agg.members.get(slot(role, key));
+    return !!m && !m.isGhost;
   };
 
   const addGhost = (
@@ -236,8 +295,11 @@ export const buildWordFamilies = (words: Word[]): WordFamily[] => {
     proto: Word,
     pos: string
   ) => {
-    if (agg.realKeys.has(`${role}:${key}`)) return;
-    const mk = `g:${role}:${key}`;
+    if (hasRealAnywhere(agg, key, role)) return;
+    // واژهٔ واقعی با همین لِمّا که نوعش (kind) با نقش فهرست فرق دارد
+    const realOfKind = lookup(key, role);
+    if (realOfKind && kindOf(realOfKind) === role) return;
+    const mk = slot(role, key);
     const existing = agg.members.get(mk);
     if (existing) {
       if (!existing.fa && fa) {
@@ -276,7 +338,8 @@ export const buildWordFamilies = (words: Word[]): WordFamily[] => {
     ownerRoot.set(w.id, rootKey);
 
     const wKey = lemmaKey(w.de);
-    if (!(wKind === 'verb' && wKey === rootKey)) {
+    const wVerbKey = wKind === 'verb' ? (cleanVerbForm(w.de) || wKey) : wKey;
+    if (!(wKind === 'verb' && wVerbKey === rootKey)) {
       const canonical = lookup(wKey, wKind) || w;
       addReal(agg, wKind, canonical, '');
     }
@@ -305,6 +368,7 @@ export const buildWordFamilies = (words: Word[]): WordFamily[] => {
     }
   }
 
+  // واژهٔ واقعی که خودش مالک خانوادهٔ دیگری است، فقط در خانوادهٔ خودش بماند
   for (const [rk, agg] of families) {
     for (const [mk, m] of Array.from(agg.members.entries())) {
       if (m.isGhost) continue;
@@ -330,8 +394,13 @@ export const buildWordFamilies = (words: Word[]): WordFamily[] => {
       headMember = { word: ghost, role: 'head', isGhost: true, fa: agg.headFa };
     }
 
-    const rest = Array.from(agg.members.values()).filter(
-      m => !(agg.headWord && !m.isGhost && m.word.id === agg.headWord.id)
+    // اعضا: بدون خودِ سر، بدون هر فعل واقعی/ghost که لِمّایش همان سر است (مثلاً «sich engagieren» وقتی سر «engagieren» است)
+    const rest = dedupeFamilyMembers(
+      Array.from(agg.members.values()).filter(m => {
+        if (agg.headWord && !m.isGhost && m.word.id === agg.headWord.id) return false;
+        if (m.role === 'verb' && (cleanVerbForm(m.word.de) === rootKey || lemmaKey(m.word.de) === rootKey)) return false;
+        return true;
+      })
     );
     const allMembers = [headMember, ...rest];
     if (allMembers.length < 2) continue;
