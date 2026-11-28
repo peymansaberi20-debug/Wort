@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useMemo, useEffect, useRef, useLayoutEffect, lazy, Suspense } from 'react';
+import React, { useState, useMemo, useEffect, useRef, lazy, Suspense } from 'react';
 import { AppSettings, CaseQuestion, ExerciseTimerCfg, Word } from '../types';
 import { CASEQ, P6 } from '../data/seed';
 import { checkSynAnt, checkWord, familyCands, fullWord, getCategories, intervalPreview, isAdjPos, isLeech, isNounPos, isVerbPos, nz, nz2, getTimerCfg } from '../utils/storage';
@@ -224,36 +224,14 @@ const GRAM_SELF_MODES: ExerciseMode[] = ['vprep', 'wsh', 'konnektoren', 'kpro', 
 const isGramSelfMode = (m: ExerciseMode | null): boolean => !!m && GRAM_SELF_MODES.includes(m);
 
 /**
- * FlashWordText — متن واژهٔ فلش‌کارت با autoshrink: عرض اندازه‌گیری می‌شود و فونت از ۴۸px
- * تا کمینهٔ ۱۸px کم می‌شود تا واژهٔ طولانی در یک خط جا شود (درخواست کاربر). الگو برداشته از
- * WordDetailModal heroWordRef. کلمه‌ها قابل لمس (روی هر واژهٔ آلمانی کلیک → WordLookupModal).
+ * FlashWordText — متن واژهٔ فلش‌کارت با اندازه ثابت (بدون کوچک‌شدن).
+ * همهٔ کلمات (اسم، فعل و ...) اندازه یکسانی بزرگ و درشت دارند.
+ * اگر کلمه طولانی بود، خط می‌شکند به جای کوچک‌شدن فونت.
+ * کلمه‌ها قابل لمس (روی هر واژهٔ آلمانی کلیک → WordLookupModal).
  */
 const FlashWordText: React.FC<{ text: string; className?: string; onWord?: (w: string) => void }> = ({ text, className, onWord }) => {
-  const spanRef = useRef<HTMLSpanElement>(null);
-  useLayoutEffect(() => {
-    const sp = spanRef.current;
-    if (!sp) return;
-    const parent = sp.parentElement;
-    if (!parent) return;
-    const fit = () => {
-      const max = parent.clientWidth - 24;
-      if (max <= 0) return;
-      sp.style.whiteSpace = 'nowrap';
-      let s = 34;
-      sp.style.fontSize = s + 'px';
-      let guard = 0;
-      while (s > 24 && sp.scrollWidth > max && guard++ < 60) {
-        s -= 1;
-        sp.style.fontSize = s + 'px';
-      }
-      if (s <= 24) sp.style.whiteSpace = '';
-    };
-    fit();
-    window.addEventListener('resize', fit);
-    return () => window.removeEventListener('resize', fit);
-  }, [text]);
   return (
-    <span ref={spanRef} className={className} dir="ltr">
+    <span className={`${className} whitespace-normal break-words`} dir="ltr">
       {onWord ? <ClickableWords text={text} onWord={onWord} /> : text}
     </span>
   );
