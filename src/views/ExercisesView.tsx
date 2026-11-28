@@ -2483,7 +2483,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                                 // درخواست کاربر: اندازهٔ واژهٔ آلمانی با/بدون حرف اضافه یکسان — همین اندازه روی پشت کارت هم هست
                                 <VerbPhrase vp={vp} className="text-4xl md:text-5xl text-slate-900 dark:text-slate-100 flex-wrap" />
                               ) : (
-                                <FlashWordText text={w.de} className="text-4xl md:text-5xl font-extrabold font-sans text-slate-900 dark:text-slate-100 break-words" onWord={t => openWordLookup(t, w.lvl, w.cat)} />
+                                <FlashWordText text={w.de} className="text-4xl md:text-5xl font-extrabold font-sans text-slate-900 dark:text-slate-100" onWord={t => openWordLookup(t, w.lvl, w.cat)} />
                               );
                             })()}
                           </div>
