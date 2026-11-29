@@ -74,6 +74,12 @@ interface VocabularyViewProps {
   onOpenQualityModal?: () => void;
   onOpenHelp: (topic: string) => void;
   onShowToast: (msg: string, isErr?: boolean) => void;
+  /** حالت «پنجرهٔ افزودن واژه»: فقط فرم افزودن (بدون نوار تب‌ها و لیست) — از AddWordHost استفاده می‌شود */
+  addOnly?: boolean;
+  /** مقدار اولیهٔ فرم در حالت addOnly (واژه/آرتیکل/معنی/مثال/دسته/سطح) */
+  initialDraft?: Partial<Word>;
+  /** بعد از ذخیره یا انصراف در حالت addOnly صدا زده می‌شود */
+  onAddClose?: () => void;
 }
 
 export const VocabularyView: React.FC<VocabularyViewProps> = ({
@@ -96,7 +102,10 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
   onOpenDuplicateDetector,
   onOpenQualityModal,
   onOpenHelp,
-  onShowToast
+  onShowToast,
+  addOnly = false,
+  initialDraft,
+  onAddClose
 }) => {
   // Search & Filter state
   const [searchQuery, setSearchQuery] = useState('');
@@ -203,9 +212,13 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
   const editingWord = isEditing ? words.find(w => w.id === editingWordId) : null;
   // Tabs: list / add (also edit) / group import / compare / manage / quality / families — all shown inline, no popups
   // درخواست کاربر ۳: تب جدید «خانواده واژگان»
-  const [tab, setTab] = useState<'list' | 'add' | 'group' | 'compare' | 'manage' | 'quality' | 'families'>(isEditing ? 'add' : 'list');
+  const [tab, setTab] = useState<'list' | 'add' | 'group' | 'compare' | 'manage' | 'quality' | 'families'>(isEditing || addOnly ? 'add' : 'list');
   const isFormOpen = tab === 'add';
-  const setIsFormOpen = (v: boolean) => setTab(v ? 'add' : 'list');
+  const setIsFormOpen = (v: boolean) => {
+    // در حالت پنجرهٔ افزودن، «بستن فرم» یعنی بستن کل پنجره (بعد از ذخیره یا انصراف)
+    if (!v && addOnly) { onAddClose?.(); return; }
+    setTab(v ? 'add' : 'list');
+  };
 
   // درخواست کاربر: id خانوادهٔ واژگانی که کارتش باز است — از WordFamiliesView به اینجا منتقل شده
   // تا با باز شدن پروفایل واژه و رفتن به فرم ویرایش از بین نرود
@@ -292,6 +305,27 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
 
   // Categories list
   const categories = useMemo(() => getCategories(words), [words, catsVer]);
+
+  // حالت پنجرهٔ «افزودن واژه» (addOnly): فرم با اطلاعات پاپ‌آپ ترجمه پیش‌پر می‌شود — فقط یک‌بار هنگام باز شدن
+  React.useEffect(() => {
+    if (!initialDraft) return;
+    const d = initialDraft;
+    if (d.de) setFormDe(d.de);
+    if (d.art) setFormArt(d.art);
+    if (d.fa) setFormFa(d.fa);
+    if (d.en) setFormEn(d.en);
+    if (d.pos) setFormPos(d.pos);
+    const lv = String(d.lvl || '').trim().toUpperCase();
+    if (LVL_ORDER.includes(lv)) setFormLvl(lv);
+    // دسته فقط وقتی پیش‌پر می‌شود که واقعاً در کتابخانه وجود داشته باشد
+    if (d.cat && categories.some(([c]) => c === d.cat)) setFormCat(d.cat);
+    if (d.ex) setFormEx(d.ex);
+    if (d.exFa) setFormExFa(d.exFa);
+    if (d.syn) setFormSyn(d.syn);
+    if (d.synFa) setFormSynFa(d.synFa);
+    if (d.notes) setFormNotes(d.notes);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // When editingWord changes, sync form
   React.useEffect(() => {
@@ -1077,7 +1111,7 @@ FILE SIZE
   return (
     <div className="space-y-4 text-right">
       {/* Tab bar (same look as the exercises tabs) */}
-      <div className="sticky top-16 md:top-[4.5rem] z-10 -mx-1 px-1 py-2 bg-[#f6f7fb] dark:bg-[#12151c]">
+      <div className={addOnly ? 'hidden' : 'sticky top-16 md:top-[4.5rem] z-10 -mx-1 px-1 py-2 bg-[#f6f7fb] dark:bg-[#12151c]'}>
         <div className="grid grid-cols-7 gap-1 p-1 bg-slate-100 dark:bg-[#141923] rounded-2xl border border-[#dde1ea] dark:border-[#333b4a]">
           {([
             { id: 'list', icon: '📚', label: 'لیست واژگان' },
