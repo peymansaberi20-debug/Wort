@@ -842,6 +842,16 @@ export function auditWord(w: Word): string[] {
     o.push('پاسخ جای‌خالی ندارد');
   }
 
+  // پرانتز بسته‌نشده در خط «خانواده واژگانی» ترجمه را از واژه جدا و درخت خانواده را خراب می‌کند
+  {
+    const famLine = String(w.notes || '').split(/\r?\n/).find(l => l.trim().startsWith('خانواده واژگانی'));
+    if (famLine) {
+      const open = (famLine.match(/[(（]/g) || []).length;
+      const close = (famLine.match(/[)）]/g) || []).length;
+      if (open !== close) o.push('خط «خانواده واژگانی» پرانتز بسته‌نشده دارد');
+    }
+  }
+
   return o;
 }
 
@@ -869,6 +879,33 @@ const extractFaGloss = (entry: string): { de: string; fa: string } => {
   return { de: entry.trim(), fa: '' };
 };
 
+/** جداکردن اعضا با ویرگول/نقطه‌ویرگول/اسلش/«یا» — فقط بیرون از پرانتز؛ ترجمهٔ «(ماموریت، عملیات)» تکه‌تکه نشود */
+const splitFamilyEntries = (s: string): string[] => {
+  const opens = (s.match(/[(（]/g) || []).length;
+  const closes = (s.match(/[)）]/g) || []).length;
+  let parts: string[];
+  if (opens !== closes) {
+    parts = s.split(/[,،;؛/]|\s+یا\s+/); // پرانتز نامتوازن: رفتار قبلی (wordFamily خودش اصلاح می‌کند)
+  } else {
+    parts = [];
+    let depth = 0;
+    let cur = '';
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if (ch === '(' || ch === '（') depth++;
+      else if ((ch === ')' || ch === '）') && depth > 0) depth--;
+      if (depth === 0) {
+        if (/[,،;؛/]/.test(ch)) { parts.push(cur); cur = ''; continue; }
+        const ya = /^\s+یا\s+/.exec(s.slice(i));
+        if (ya) { parts.push(cur); cur = ''; i += ya[0].length - 1; continue; }
+      }
+      cur += ch;
+    }
+    parts.push(cur);
+  }
+  return parts.map(x => x.trim()).filter(x => /[A-Za-zÄÖÜäöüß]/.test(x));
+};
+
 export function parseFamily(notes: string): WordFamily {
   const fam: WordFamily = { nouns: [], verbs: [], adjs: [], nounsFa: [], verbsFa: [], adjsFa: [] };
   const line = String(notes || '')
@@ -883,10 +920,7 @@ export function parseFamily(notes: string): WordFamily {
     const bucketFa = m[1] === 'اسم' ? fam.nounsFa : m[1] === 'فعل' ? fam.verbsFa : fam.adjsFa;
     // درخواست کاربر ۴: اول پرانتزها را حفظ کن تا بتوانیم ترجمه را استخراج کنیم
     // سپس برای buckets قدیمی (مطابق قبل) پرانتزها را حذف کن
-    const rawEntries = m[2]
-      .split(/[,،;؛/]|\s+یا\s+/)
-      .map(x => x.trim())
-      .filter(x => /[A-Za-zÄÖÜäöüß]/.test(x));
+    const rawEntries = splitFamilyEntries(m[2]);
     for (const entry of rawEntries) {
       const { de, fa } = extractFaGloss(entry);
       // bucket قدیمی (مطابق قبلی) بدون پرانتز
