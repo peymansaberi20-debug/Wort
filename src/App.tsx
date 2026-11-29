@@ -747,7 +747,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
       wasWeak: !!questWord && !!questWord.last && (isWeakWord(questWord) || isLeechWord(questWord, state.set.leechN || 4))
     };
     setState(prev => {
-      let nextWords = prev.words;
+      const nextWords = [...prev.words];
       let nextDaily = prev.daily.d === today()
         ? { ...prev.daily }
         : { d: today(), n: 0, r: 0, sn: 0, sr: 0 };
