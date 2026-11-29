@@ -27,6 +27,7 @@ import {
 // درخواست کاربر ۲/۸: tracker تمرین‌های روزانه + چالش روزانه
 import { recordPractice } from './utils/practiceTracker';
 import { advanceDailyQuest } from './utils/dailyQuest';
+import { isWeak as isWeakWord, isLeech as isLeechWord } from './utils/storage';
 import { applyModeResult, promotionReady, activationReady } from './utils/wordStatus';
 import { stripHeadAnnotation } from './data/verbPrep';
 // درخواست کاربر ۱۶: پشتیبان‌گیری خودکار هفتگی
@@ -723,6 +724,13 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
     // (n/r و sn/sr) و پنجرهٔ اخیر (recordRecent) برای این مود به‌روز نمی‌شود تا آمار روزانه
     // تحت تأثیر تمرین گرامر صرف صفت قرار نگیرد. سایر تمرین‌ها مانند قبل رفتار می‌کنند.
     const isAdjDecl = mode === 'adjdecl';
+    // رویداد برای چالش روزانه: درست/غلط، جدید بودن و ضعیف بودن واژه (پیش از اعمال نتیجه)
+    const questWord = isWord ? state.words.find(x => x.id === item.id) : undefined;
+    const questEvent = {
+      ok: grade > 0,
+      isNew: !!questWord && !questWord.last,
+      wasWeak: !!questWord && !!questWord.last && (isWeakWord(questWord) || isLeechWord(questWord, state.set.leechN || 4))
+    };
     setState(prev => {
       let nextWords = prev.words;
       let nextDaily = prev.daily.d === today()
@@ -799,7 +807,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
     // درخواست کاربر ۴: فقط تمرین‌های مرتبط با نوع چالش پیشرفت می‌دهند
     if (!isRetry) {
       recordPractice(1);
-      advanceDailyQuest(1, mode);
+      advanceDailyQuest(1, mode, questEvent);
     }
   };
 
