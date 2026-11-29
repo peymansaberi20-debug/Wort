@@ -80,6 +80,7 @@ const GRAM_SELF_MODES: string[] = ['vprep', 'wsh', 'konnektoren', 'kpro', 'tstor
 import { DashboardView } from './views/DashboardView';
 import { ExercisesView, ExerciseMode } from './views/ExercisesView';
 import { VocabularyView } from './views/VocabularyView';
+import { AddWordHost } from './components/AddWordHost';
 import { ImportExportView } from './views/ImportExportView';
 import { SettingsView } from './views/SettingsView';
 import { dstr, today } from './utils/dates';
@@ -184,6 +185,8 @@ export default function App() {
   const [weeklyReportOpen, setWeeklyReportOpen] = useState(false);
   /** intent برای تمرین واژگان فراموش‌شده (درخواست کاربر ۶) */
   const [forgottenWordIds, setForgottenWordIds] = useState<string[] | null>(null);
+  /** پنجرهٔ «افزودن واژه» (از پاپ‌آپ ترجمه) باز است؟ — ثانیه‌شمار تمرین در این مدت متوقف می‌ماند */
+  const [addWordOpen, setAddWordOpen] = useState(false);
 
   /**
    * عملگر یکپارچهٔ اکشن‌های سریع داشبورد (درخواست کاربر ۷/۸/۱۰/۴/۶/۲)
@@ -964,7 +967,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
             <div className={(exerciseSuspended || exerciseHidden) ? 'hidden' : ''}>
             <ExercisesView
               onOpenWordFamily={handleOpenWordFamily}
-              paused={exerciseSuspended || exerciseHidden || !!activeHelpTopic}
+              paused={exerciseSuspended || exerciseHidden || !!activeHelpTopic || addWordOpen}
               words={state.words}
               settings={state.set}
               activeMode={activeExercise}
@@ -1401,6 +1404,18 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
           ↩ بازگشت به تمرین
         </button>
       )}
+
+      {/* پنجرهٔ سراسری «افزودن واژه» — از پاپ‌آپ ترجمهٔ هر صفحه باز می‌شود */}
+      <AddWordHost
+        words={state.words}
+        leechN={state.set.leechN || 4}
+        onSaveWord={handleSaveWord}
+        onDeleteWord={handleDeleteWord}
+        onSelectWord={setSelectedWord}
+        onOpenHelp={setActiveHelpTopic}
+        onShowToast={showToast}
+        onOpenChange={setAddWordOpen}
+      />
 
       {/* Floating Notification Toast */}
       <Toast message={toastMsg} isError={toastIsError} />
