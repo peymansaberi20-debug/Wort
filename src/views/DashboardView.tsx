@@ -200,7 +200,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     );
 
     const stageOf = (w: Word): 'mastered' | 'familiar' | 'learning' | 'newWords' | 'weak' =>
-      !w.last ? 'newWords' : isWeak(w) ? 'weak' : w.ivl >= 21 ? 'mastered' : w.ivl >= 3 ? 'familiar' : 'learning';
+      (!w.last || w.ivl === 0) ? 'newWords' : isWeak(w) ? 'weak' : w.ivl >= 21 ? 'mastered' : w.ivl >= 3 ? 'familiar' : 'learning';
     const stageLists: Record<string, Word[]> = { mastered: [], familiar: [], learning: [], newWords: [], weak: [] };
     const lvlCounts: Record<string, number> = {};
     const byDay = new Map<string, number>();
