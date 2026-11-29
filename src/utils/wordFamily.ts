@@ -100,6 +100,17 @@ const KNOWN_BASE_VERBS = new Set((
   'liefern pflanzen bessern wehren stützen pressen decken tauchen zeugen lenken senken schenken tränken'
 ).split(/\s+/).filter(Boolean));
 
+/**
+ * فعل‌هایی که ریشه‌شان با حذف ساده‌ی پیشوند به‌دست نمی‌آید (کوتاه‌شدگی/ریشهٔ تاریخی).
+ * فعل سمت چپ زیر فعل سمت راست می‌آید. اگر موردی دیدی که در خانوادهٔ اشتباه نشست، همین‌جا یک خط اضافه کن.
+ * مثال: begleiten ← be + ge + leiten  (گِ در تلفظ افتاده؛ پس با قاعدهٔ عادی «be + gleiten» پیدا نمی‌شد)
+ */
+const IRREGULAR_ROOTS: Record<string, string> = {
+  begleiten: 'leiten',
+  begleitet: 'leiten',
+  geleiten: 'leiten'
+};
+
 const PARTICIPLE_TO_INFINITIVE: Record<string, string> = {
   'gebrochen': 'brechen', 'gesprochen': 'sprechen', 'geschrieben': 'schreiben',
   'gegangen': 'gehen', 'gelaufen': 'laufen', 'gefahren': 'fahren',
@@ -172,6 +183,7 @@ const makeRootFinder = (isValidBase: (v: string) => boolean) => (raw: string): s
   }
 
   if (!INF_RE.test(s)) return null;
+  if (IRREGULAR_ROOTS[s]) return IRREGULAR_ROOTS[s];
   return reduceVerb(s, isValidBase);
 };
 
