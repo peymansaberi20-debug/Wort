@@ -217,6 +217,28 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
   // فرم «افزودن» از دل کارت خانواده (دکمهٔ «+ افزودن به واژگان») باز شده؛ تا وقتی باز است، بازگشت خودکار فعال نشود
   const familyAddFormRef = useRef(false);
 
+  // درخواست کاربر: آیکن «خانواده واژگان» در فلش‌کارت/پروفایل واژه → همین‌جا تب «خانواده واژگان» با کارت آن خانواده باز شود
+  React.useEffect(() => {
+    const openFam = (id: string) => {
+      familyEditReturnRef.current = null;
+      familyAddFormRef.current = false;
+      setOpenFamilyId(id);
+      setTab('families');
+    };
+    try {
+      const pending = sessionStorage.getItem('wb_open_family');
+      if (pending) { sessionStorage.removeItem('wb_open_family'); openFam(pending); }
+    } catch { /* ignore */ }
+    const onEvt = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail;
+      if (!id) return;
+      try { sessionStorage.removeItem('wb_open_family'); } catch { /* ignore */ }
+      openFam(id);
+    };
+    window.addEventListener('wb-open-family', onEvt);
+    return () => window.removeEventListener('wb-open-family', onEvt);
+  }, []);
+
   // Form Fields
   const [formDe, setFormDe] = useState(editingWord?.de || '');
   const [formArt, setFormArt] = useState(editingWord?.art || '');
