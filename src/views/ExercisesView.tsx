@@ -2459,7 +2459,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                                 // درخواست کاربر: اندازهٔ واژهٔ آلمانی با/بدون حرف اضافه یکسان — همین اندازه روی پشت کارت هم هست
                                 <VerbPhrase vp={vp} className="text-4xl md:text-5xl text-slate-900 dark:text-slate-100 flex-wrap" />
                               ) : (
-                                <FlashWordText text={w.de} className="text-4xl md:text-5xl font-extrabold font-sans text-slate-900 dark:text-slate-100" onWord={t => openWordLookup(t, w.lvl, w.cat)} />
+                                <FlashWordText text={w.de} className="text-4xl md:text-5xl font-extrabold font-sans text-slate-900 dark:text-slate-100" />
                               );
                             })()}
                           </div>
@@ -2494,7 +2494,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                             // اندازهٔ واژه روی پشت کارت = اندازهٔ روی کارت
                             <VerbPhrase vp={vp} className="text-4xl md:text-5xl text-slate-900 dark:text-slate-100 flex-wrap" />
                           ) : (
-                            <FlashWordText text={w.de} className="text-4xl md:text-5xl font-extrabold font-sans text-slate-900 dark:text-slate-100" onWord={t => openWordLookup(t, w.lvl, w.cat)} />
+                            <FlashWordText text={w.de} className="text-4xl md:text-5xl font-extrabold font-sans text-slate-900 dark:text-slate-100" />
                           );
                         })()}
                         <button onClick={speakWord} className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-sm flex items-center justify-center">🔊</button>
@@ -2562,7 +2562,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
             <div className="space-y-4 text-center">
               <p className="text-sm text-[#5d6676]">آرتیکل درست برای این اسم کدام است؟</p>
               <div className="text-3xl font-extrabold font-sans py-2" dir="ltr">
-                <ClickableWords text={w.de} onWord={t => openWordLookup(t, w.lvl, w.cat)} />
+                {answerResult ? <ClickableWords text={w.de} onWord={t => openWordLookup(t, w.lvl, w.cat)} /> : w.de}
               </div>
               <div className="text-base font-semibold text-[#1f5fbf]">{faVisible ? w.fa : faButton}</div>
 
@@ -2778,7 +2778,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                 <div className="space-y-2">
                   <p className="text-sm font-semibold text-[#5d6676]">فعل را به Präteritum یا Perfekt ببرید:</p>
                   <div className="text-2xl font-bold font-sans py-1 text-slate-900 dark:text-slate-100" dir="ltr">
-                    <ClickableWords text={w.de} onWord={t => openWordLookup(t, w.lvl, w.cat)} />
+                    {answerResult ? <ClickableWords text={w.de} onWord={t => openWordLookup(t, w.lvl, w.cat)} /> : w.de}
                   </div>
                   <div className="text-sm text-[#5d6676]">
                     {faVisible ? <>ترجمه: <span className="font-bold">{w.fa}</span></> : faButton}
