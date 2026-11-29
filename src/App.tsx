@@ -303,6 +303,21 @@ const [toastIsError, setToastIsError] = useState(false);
     }
   };
 
+  // درخواست کاربر: افزودن دسته‌ای اعضای نبودهٔ خانواده واژگان با هوش مصنوعی (از WordFamiliesView با رویداد wb-add-words می‌رسد)
+  useEffect(() => {
+    const onAddWords = (e: Event) => {
+      const ws = ((e as CustomEvent).detail || []) as Word[];
+      if (!Array.isArray(ws) || ws.length === 0) return;
+      setState(prev => {
+        const fresh = ws.filter(w => w && w.de && !isDuplicateVocabularyEntry(w, prev.words));
+        if (fresh.length === 0) return prev;
+        return { ...prev, words: [...prev.words, ...fresh.map(w => ({ ...w, added: w.added || Date.now() }))] };
+      });
+    };
+    window.addEventListener('wb-add-words', onAddWords);
+    return () => window.removeEventListener('wb-add-words', onAddWords);
+  }, []);
+
   // Sync state to localStorage on state changes
   useEffect(() => {
     if (!saveState(state)) {
