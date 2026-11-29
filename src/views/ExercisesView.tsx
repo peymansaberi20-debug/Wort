@@ -30,7 +30,7 @@ import { today } from '../utils/dates';
 import { statusOf, STATUS_BADGE } from '../utils/wordStatus';
 import { ShadowingModal } from '../components/ShadowingModal';
 import { IconBtn } from '../components/IconBtn';
-import { X, BookOpen, PencilLine, HelpCircle, Timer as TimerIcon, Mic, Sparkles, MessageSquarePlus } from 'lucide-react';
+import { X, BookOpen, PencilLine, HelpCircle, Timer as TimerIcon, Mic, Sparkles, MessageSquarePlus, Network } from 'lucide-react';
 import { ConjugatedForm } from '../components/ConjugatedForm';
 import { generateWithGemini, parseAI } from '../utils/ai';
 const HoerenTrainer = lazy(() => import('../components/HoerenTrainer').then(m => ({ default: m.HoerenTrainer })));
@@ -784,6 +784,8 @@ interface ExercisesViewProps {
   /** تب فعال VerbPrep (یادگیری/تمرین/افزودن) — وضعیت در App نگه داشته می‌شود تا تمرین باز بماند */
   vprepTab?: 'learn' | 'practice' | 'add';
   onSetVprepTab?: (t: 'learn' | 'practice' | 'add') => void;
+  /** باز کردن برگهٔ خانوادهٔ واژگان واژهٔ جاری؛ خروجی true یعنی باز شد */
+  onOpenWordFamily?: (word: Word) => boolean | void;
 }
 
 const ALLOC_KEY = 'wb_flash_new_alloc';
@@ -813,7 +815,8 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   menuMode: menuModeProp,
   onEnterMenu,
   vprepTab: vprepTabProp,
-  onSetVprepTab
+  onSetVprepTab,
+  onOpenWordFamily
 }) => {
   const topRef = useRef<HTMLDivElement>(null);
   const words = useMemo(() => {
@@ -2356,6 +2359,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
           {activeMode !== 'case' && qMode !== 'sent' && !isSelfContainedMode(qMode) && currentItem && (
             <>
               {/* آیکون جمله‌سازی: قبلاً مداد بود که با ویرایش واژه اشتباه گرفته می‌شد — حالا حبابِ گفت‌وگو با + */}
+              <IconBtn onClick={() => onOpenWordFamily?.(currentItem as Word)} title="خانوادهٔ واژگان این واژه"><Network size={18} className="text-teal-600" /></IconBtn>
               <IconBtn onClick={() => setSentenceModalWord(currentItem as Word)} title="ساخت جمله با این واژه"><MessageSquarePlus size={18} className="text-emerald-600" /></IconBtn>
               {/* درخواست کاربر: ویرایش مستقیم همین واژه — پس از بستن فرم، تمرین معلق‌شده در App دقیقاً به همین کارت برمی‌گردد (ثانیه‌شمار هم در این فاصله متوقف است) */}
               <IconBtn onClick={() => onEditWord?.(currentItem as Word)} title="ویرایش واژه"><PencilLine size={18} className="text-amber-500" /></IconBtn>
@@ -3124,6 +3128,11 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
             }}
             onDelete={w => (inLibrary ? onDeleteWord?.(w) : notSaved())}
             onImageChange={(w, img) => (inLibrary ? onImageChange?.(w, img) : notSaved())}
+            onOpenFamily={onOpenWordFamily ? (w => {
+              const ok = onOpenWordFamily(w);
+              if (ok) setProfileModalWord(null);
+              return ok;
+            }) : undefined}
           />
         );
       })()}
