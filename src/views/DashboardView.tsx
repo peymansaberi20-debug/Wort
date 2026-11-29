@@ -306,7 +306,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const effRev = state.set.rv > 0 ? Math.min(state.set.rv, s.dailyReviewDone + s.dueReviewWords.length) : 0;
   const effTotal = effNew + effRev;
   const totalDone = Math.min(s.dailyNewDone, effNew) + Math.min(s.dailyReviewDone, effRev);
-  const greeting = hour < 5 ? 'شب بخیر' : hour < 12 ? 'صبح بخیر' : hour < 16 ? 'ظهر بخیر' : hour < 21 ? 'عصر بخیر' : 'شب بخیر';
+  const ringProgress = effTotal > 0 ? Math.min(1, totalDone / effTotal) : 0;
   // دو حلقهٔ مجزا (درخواست کاربر ۳): کلمهٔ جدید و مرور
   const newProgress = state.set.nw > 0 ? Math.min(1, s.dailyNewDone / state.set.nw) : 0;
   const reviewProgress = state.set.rv > 0 ? Math.min(1, s.dailyReviewDone / state.set.rv) : 0;
@@ -332,7 +332,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   // خوش‌آمدگویی بر اساس ساعت روز + تاریخ امروز (شمسی و میلادی)
   const nowDate = new Date(n);
   const hour = nowDate.getHours();
-  const greeting = hour < 5 ? 'شب‌بخیر' : hour < 12 ? 'صبح‌بخیر' : hour < 17 ? 'ظهر بخیر' : hour < 21 ? 'عصر بخیر' : 'شب‌بخیر';
+  const greeting = hour < 5 ? 'شب بخیر' : hour < 12 ? 'صبح بخیر' : hour < 16 ? 'ظهر بخیر' : hour < 19 ? 'عصر بخیر' : 'شب بخیر';
   const todayShamsi = formatShamsiFullNumeric(n);
   const todayGreg = formatGregorianNumeric(n);
   const todayWeekday = nowDate.toLocaleDateString('fa-IR', { weekday: 'long' });
