@@ -13,7 +13,7 @@ import { ImageCropper } from './ImageCropper';
 import { PratText } from './PratText';
 import { VerbPhrase, verbPrepFor } from './VerbPhrase';
 import { hasHeadAnnotation } from '../data/verbPrep';
-import { X, Pencil, Trash2, Mic, Sparkles, Volume2, Eye, EyeOff, Camera } from 'lucide-react';
+import { X, Pencil, Trash2, Mic, Sparkles, Volume2, Eye, EyeOff, Camera, Network } from 'lucide-react';
 import {
   statusOf, clusterOf, clusterGuide, promotionReady, activationReady, PROMO_STREAK, AKT_STREAK,
   STATUS_LABELS, STATUS_SHORT, STATUS_BADGE, STATUS_BADGE_HERO, STATUS_HINTS,
@@ -32,6 +32,8 @@ interface WordDetailModalProps {
   onEdit: (word: Word) => void;
   onDelete: (word: Word) => void;
   onImageChange: (word: Word, newImg: string) => void;
+  /** باز کردن برگهٔ خانوادهٔ واژگان این واژه (اگر نداشت، فراخواننده پیام می‌دهد) */
+  onOpenFamily?: (word: Word) => boolean | void;
 }
 
 export const WordDetailModal: React.FC<WordDetailModalProps> = ({
@@ -42,7 +44,8 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
   onClose,
   onEdit,
   onDelete,
-  onImageChange
+  onImageChange,
+  onOpenFamily
 }) => {
   const [showFa, setShowFa] = useState(false);
   const [shadowOpen, setShadowOpen] = useState(false);
@@ -528,7 +531,7 @@ const seg = pluralSegments2();
           <div dir="ltr" className="bg-white/95 dark:bg-[#1b2029]/95 backdrop-blur-md px-4 py-3 border-b border-[#dde1ea] dark:border-[#333b4a] flex items-center justify-start gap-2">
             {/* نوار آیکن‌ها — چینش حرفه‌ای: بستن/شنیدن/ترجمه ← ویرایش/تصویر/تمرین ← تنظیمات ← حذف (جدا) */}
             <IconBtn onClick={() => { setShowFa(false); onClose(); }} title="بستن"><X size={18} className="text-red-500" /></IconBtn>
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <IconBtn onClick={() => speak(word.art ? `${word.art} ${word.de}` : word.de)} title="پخش تلفظ">
                 <Volume2 size={18} className="text-[#1f5fbf] dark:text-[#7fb0ff]" />
               </IconBtn>
@@ -546,8 +549,13 @@ const seg = pluralSegments2();
                 active={settingsOpen}
                 title="تنظیمات واژه (سطح تسلط، رجیستر، خوشهٔ مترادف)"
               >
-                <Sparkles size={18} className="text-amber-500" />
+                  <Sparkles size={18} className="text-amber-500" />
               </IconBtn>
+              {onOpenFamily && (
+                <IconBtn onClick={() => onOpenFamily(word)} title="خانوادهٔ واژگان این واژه">
+                  <Network size={18} className="text-teal-600 dark:text-teal-400" />
+                </IconBtn>
+              )}
               <div className="w-px h-5 bg-[#dde1ea] dark:bg-[#333b4a]" aria-hidden="true" />
               <IconBtn onClick={() => onDelete(word)} title="حذف واژه" danger><Trash2 size={18} className="text-red-500" /></IconBtn>
             </div>
