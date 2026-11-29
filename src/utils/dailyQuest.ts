@@ -1,20 +1,28 @@
 /**
  * @license SPDX-License-Identifier: Apache-2.0
  *
- * dailyQuest.ts — چالش روزانه (درخواست کاربر ۸)
+ * dailyQuest.ts — چالش روزانه (درخواست کاربر ۸) — نسخهٔ اصلاح‌شده (دور ۳)
  *
  * هر روز یک چالش کوچک و متفاوت تولید می‌شود:
  *   - نوع: review / new / weak / writing / listening / speaking / consecutive
  *   - هدف کمی
  *   - پیشرفت و تکمیل در همان روز ذخیره می‌شود
  *
+ * اصلاحات این نسخه:
+ *   ۱) فقط پاسخ «درست» پیشرفت می‌دهد (قبلاً پاسخ غلط هم می‌شمرد).
+ *   ۲) چالش «واژهٔ جدید» فقط با واژه‌ای که واقعاً برای اولین بار دیده می‌شود پیش می‌رود، نه مرور قدیمی‌ها.
+ *   ۳) چالش «مرور» فقط با مرور واژه‌های قبلاً دیده‌شده پیش می‌رود.
+ *   ۴) چالش «نقاط ضعف» با هر نوع تمرین پیش می‌رود به شرطی که واژه پیش از پاسخ ضعیف/سخت بوده باشد
+ *      (قبلاً با دکمهٔ ▶ خودش هیچ‌وقت پیش نمی‌رفت).
+ *   ۵) چالشی که اصلاً قابل انجام نیست انتخاب نمی‌شود (مثلاً «نقاط ضعف» وقتی واژهٔ ضعیفی نیست)؛
+ *      هدف هم هیچ‌وقت از تعداد واژهٔ در دسترس بیشتر نمی‌شود.
+ *
  * نگه‌داری در localStorage با کلید wb_daily_quest_v1.
  * سازگار با کلاینت — هیچ وابستگی به سمت سرور ندارد.
  */
-import { AppState, Word } from '../types';
+import { AppState } from '../types';
 import { today } from './dates';
-import { isLeech } from './storage';
-import { analyzeWeaknesses } from './weaknessAnalysis';
+import { isLeech, isWeak } from './storage';
 
 const KEY = 'wb_daily_quest_v1';
 
@@ -31,6 +39,16 @@ export interface DailyQuest {
   completed: boolean;
   startedAt?: number; // timestamp شروع
   completedAt?: number;
+}
+
+/** رویداد یک پاسخ — از handleRecordResult ساخته می‌شود (وضعیت واژه «پیش از» اعمال نتیجه) */
+export interface QuestEvent {
+  /** پاسخ درست بود؟ */
+  ok: boolean;
+  /** واژه پیش از این پاسخ هرگز مرور نشده بود؟ */
+  isNew: boolean;
+  /** واژه پیش از این پاسخ ضعیف/سخت بود؟ */
+  wasWeak: boolean;
 }
 
 interface SavedShape { date: string; quest: Omit<DailyQuest, 'progress' | 'completed' | 'completedAt' | 'startedAt'>; progress: number; completed: boolean; startedAt?: number; completedAt?: number }
@@ -59,33 +77,35 @@ export const generateDailyQuest = (state: AppState): DailyQuest => {
   // seed روزانه: ۰ تا ۶
   const seed = parseInt(d.replace(/-/g, ''), 10);
   const kinds: QuestKind[] = ['review', 'new', 'weak', 'writing', 'listening', 'speaking', 'consecutive'];
-  const kind = kinds[seed % kinds.length];
+  let kind = kinds[seed % kinds.length];
 
+  const leechN = state.set.leechN || 4;
   const dueReviewCount = state.words.filter(w => w.last && w.due <= Date.now()).length;
   const newAvailable = state.words.filter(w => !w.last).length;
-  const report = analyzeWeaknesses(state);
-  const weakCount = state.words.filter(w => isLeech(w, state.set.leechN || 4)).length;
+  const weakCount = state.words.filter(w => w.last && (isWeak(w) || isLeech(w, leechN))).length;
+
+  // چالشی که امروز قابل انجام نیست، جایگزین می‌شود (مثلاً «نقاط ضعف» وقتی واژهٔ ضعیفی وجود ندارد)
+  if (kind === 'weak' && weakCount < 1) kind = dueReviewCount >= 3 ? 'review' : 'consecutive';
+  if (kind === 'review' && dueReviewCount < 3) kind = newAvailable >= 1 ? 'new' : 'consecutive';
+  if (kind === 'new' && newAvailable < 1) kind = dueReviewCount >= 3 ? 'review' : 'consecutive';
 
   let quest: Omit<DailyQuest, 'progress' | 'completed' | 'startedAt' | 'completedAt'>;
   switch (kind) {
-    case 'review':
-      quest = {
-        date: d, kind, icon: '⚡', title: 'مرور سریع', desc: `${Math.min(15, Math.max(5, dueReviewCount))} واژهٔ سررسید را مرور کن`,
-        target: Math.min(15, Math.max(5, dueReviewCount))
-      };
+    case 'review': {
+      const target = Math.min(15, dueReviewCount);
+      quest = { date: d, kind, icon: '⚡', title: 'مرور سریع', desc: `${target} واژهٔ سررسید را درست مرور کن`, target };
       break;
-    case 'new':
-      quest = {
-        date: d, kind, icon: '🆕', title: 'یادگیری واژهٔ جدید', desc: `${Math.min(5, Math.max(3, newAvailable))} واژهٔ جدید امروز را یاد بگیر`,
-        target: Math.min(5, Math.max(3, newAvailable))
-      };
+    }
+    case 'new': {
+      const target = Math.min(5, newAvailable);
+      quest = { date: d, kind, icon: '🆕', title: 'یادگیری واژهٔ جدید', desc: `${target} واژهٔ جدید امروز را درست پاسخ بده`, target };
       break;
-    case 'weak':
-      quest = {
-        date: d, kind, icon: '🎯', title: 'حمله به نقاط ضعف', desc: `${Math.min(10, Math.max(3, weakCount))} واژهٔ سخت را تمرین کن`,
-        target: Math.min(10, Math.max(3, weakCount))
-      };
+    }
+    case 'weak': {
+      const target = Math.min(10, weakCount);
+      quest = { date: d, kind, icon: '🎯', title: 'حمله به نقاط ضعف', desc: `${target} پاسخ درست روی واژه‌های سخت بده`, target };
       break;
+    }
     case 'writing':
       quest = {
         date: d, kind, icon: '✍️', title: 'یک جمله بنویس', desc: 'یک متن کوتاه آلمانی بنویس و تصحیح کن',
@@ -107,7 +127,7 @@ export const generateDailyQuest = (state: AppState): DailyQuest => {
     case 'consecutive':
     default:
       quest = {
-        date: d, kind: 'consecutive', icon: '🔥', title: 'زنجیرهٔ استمرار', desc: 'روی استمرارت ادامه بده — امروز تمرین کن',
+        date: d, kind: 'consecutive', icon: '🔥', title: 'زنجیرهٔ استمرار', desc: 'روی استمرارت ادامه بده — امروز یک پاسخ درست بده',
         target: 1
       };
       break;
@@ -125,19 +145,31 @@ export const getOrCreateDailyQuest = (state: AppState): DailyQuest => {
 };
 
 /** افزودن به پیشرفت چالش امروز. completed=true وقتی progress به target برسد.
- *  پارامتر `practiceMode` برای فیلتر کردن — فقط تمرین‌های مرتبط با نوع چالش پیشرفت می‌دهند (درخواست کاربر ۴).
+ *  - `practiceMode`: نوع تمرین (فیلتر ارتباط تمرین با چالش — درخواست کاربر ۴).
+ *  - `event`: درست/غلط، جدید و ضعیف بودن واژه. اگر داده نشود، رفتار قدیمی (فقط فیلتر نوع تمرین) حفظ می‌شود.
  */
-export const advanceDailyQuest = (delta: number, practiceMode?: string): DailyQuest | null => {
+export const advanceDailyQuest = (delta: number, practiceMode?: string, event?: QuestEvent): DailyQuest | null => {
   const q = loadDailyQuest();
   if (!q) return null;
   if (q.completed) return q;
-  // درخواست کاربر ۴: چالش فقط با تمرین‌های مرتبط پیشرفت می‌کند، نه با هر تمرین
-  if (!isModeRelevant(q.kind, practiceMode)) return q;
+  if (!isEventRelevant(q.kind, practiceMode, event)) return q;
   const np = Math.max(0, Math.min(q.target, q.progress + delta));
   const nc = np >= q.target;
   const nq: DailyQuest = { ...q, progress: np, completed: nc, completedAt: nc ? Date.now() : undefined, startedAt: q.startedAt ?? Date.now() };
   save(nq);
   return nq;
+};
+
+/** آیا این پاسخ (نوع تمرین + رویداد) به چالش فعلی پیشرفت می‌دهد؟ */
+const isEventRelevant = (kind: QuestKind, mode?: string, event?: QuestEvent): boolean => {
+  if (!event) return isModeRelevant(kind, mode); // رفتار قدیمی
+  if (!event.ok) return false;                   // پاسخ غلط هیچ چالشی را جلو نمی‌برد
+  switch (kind) {
+    case 'new': return event.isNew;                                  // فقط واژهٔ واقعاً جدید
+    case 'review': return !event.isNew && isModeRelevant(kind, mode); // فقط مرور واژهٔ قبلاً دیده‌شده
+    case 'weak': return event.wasWeak;                               // هر تمرینی روی واژهٔ ضعیف
+    default: return isModeRelevant(kind, mode);
+  }
 };
 
 /**
