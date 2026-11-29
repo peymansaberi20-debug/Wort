@@ -213,6 +213,8 @@ export default function App() {
   const [exerciseSuspended, setExerciseSuspended] = useState(false);
   const [exerciseHidden, setExerciseHidden] = useState(false);
   const [exerciseReturnTab, setExerciseReturnTab] = useState<NavTab>('dash');
+  // خانوادهٔ واژگان از دل تمرین باز شده؛ برای نمایش چیپ «بازگشت به تمرین»
+  const [familyFromExercise, setFamilyFromExercise] = useState(false);
 
   useEffect(() => {
     if (exerciseSuspended && !editingWordId) {
@@ -236,13 +238,15 @@ export default function App() {
 
   // Toast
   const [toastMsg, setToastMsg] = useState('');
-  const [toastIsError, setToastIsError] = useState(false);
+const [toastIsError, setToastIsError] = useState(false);
+  const toastSeqRef = useRef(0); // هر پیام جدید، تایمر بستن پیام قبلی را بی‌اثر می‌کند
 
   const showToast = useCallback((msg: string, isErr = false) => {
     setToastMsg(msg);
     setToastIsError(isErr);
+    const toastId = ++toastSeqRef.current;
     setTimeout(() => {
-      setToastMsg('');
+      if (toastSeqRef.current === toastId) setToastMsg('');
     }, 4000);
   }, []);
 
@@ -336,6 +340,7 @@ export default function App() {
   const navigateToTab = (tab: NavTab) => {
     if (tab === 'set') { setOverlay({ kind: 'settings' }); return; }
     if (tab === 'io') { setOverlay({ kind: 'io' }); return; }
+    setFamilyFromExercise(false);
     if (tab !== currentTab || activeExercise) {
       setHistoryStack(prev => [...prev.slice(-25), currentTab]);
     }
@@ -463,7 +468,6 @@ export default function App() {
     setState(prev => {
       // Recheck against the latest state immediately before insertion to avoid stale-state duplicates.
       if (!isEdit && isDuplicateVocabularyEntry(wordData, prev.words)) {
-        showToast('این واژه هم‌زمان به کتابخانه اضافه شده است؛ ثبت تکراری انجام نشد.', true);
         return prev;
       }
 
@@ -481,9 +485,9 @@ export default function App() {
       } else {
         if (newWord) nextWords.push(newWord);
       }
-      showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با موفقیت به کتابخانه افزوده شد.');
       return { ...prev, words: nextWords };
     });
+showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با موفقیت به کتابخانه افزوده شد.');
     // Phase 3: after adding or editing a word, open its profile; closing it returns to the vocabulary view
     if (newWord) {
       setSelectedWord(newWord);
@@ -635,6 +639,7 @@ export default function App() {
     try { sessionStorage.setItem('wb_open_family', fam.id); } catch { /* ignore */ }
     setSelectedWord(null);
     navigateToTab('lib');
+    setFamilyFromExercise(!!activeExercise);
     setTimeout(() => window.dispatchEvent(new CustomEvent('wb-open-family', { detail: fam.id })), 0);
     return true;
   };
@@ -1363,6 +1368,17 @@ export default function App() {
       )}
 
 
+      {/* بعد از دیدن خانواده واژگان از دل تمرین: بازگشت یک‌لمسی به همان کارت تمرین */}
+      {activeExercise && exerciseHidden && currentTab === 'lib' && familyFromExercise && (
+        <button
+          type="button"
+          onClick={() => navigateToTab('prac')}
+          className="fixed left-4 bottom-24 md:bottom-6 z-[900] bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white px-4 py-2.5 rounded-2xl text-xs md:text-sm font-bold shadow-lg active:scale-[.97] transition"
+        >
+          ↩ بازگشت به تمرین
+        </button>
+      )}
+
       {/* Floating Notification Toast */}
       <Toast message={toastMsg} isError={toastIsError} />
 
@@ -1389,6 +1405,16 @@ export default function App() {
   );
 }
 
+/** امضای سبک از محتوای واژه‌ها (بدون خودِ عکس) — تا ویرایش متن/یادداشت هم همگام‌سازی ابری را راه بیندازد */
+const wordsSignature = (ws: Word[]): number => {
+  let h = 0;
+  for (const w of ws) {
+    const s = [w.id, w.de, w.art, w.fa, w.cat, w.pos, w.notes, w.ex, w.exFa, w.ex2, w.ex2Fa, w.syn, w.ant, w.pl, w.conj, w.status, w.last, w.due, w.ok, w.bad, (w.img || '').length].join('|');
+    for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0;
+  }
+  return h;
+};
+
 /** Silent background sync: after data changes, uploads to the cloud when enabled. */
 function AutoCloudSync({ user, state, showToast }: { user: any; state: any; showToast: (m: string, e?: boolean) => void }) {
   const timerRef = useRef<any>(null);
@@ -1398,7 +1424,7 @@ function AutoCloudSync({ user, state, showToast }: { user: any; state: any; show
   // debounced auto-sync: whenever signed-in AND data changed, upload the latest snapshot
   useEffect(() => {
     if (!user) return;
-    const sig = JSON.stringify([state.words.length, state.hist.length, state.daily]);
+    const sig = JSON.stringify([state.words.length, state.hist.length, state.daily, wordsSignature(state.words), state.set]);
     if (sig === lastSigRef.current) return;
     if (savingRef.current) return;
     if (state.words.length === 0) return; // never auto-push an empty library
