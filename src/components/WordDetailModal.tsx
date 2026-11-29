@@ -532,13 +532,6 @@ const seg = pluralSegments2();
             {/* نوار آیکن‌ها — چینش حرفه‌ای: بستن/شنیدن/ترجمه ← ویرایش/تصویر/تمرین ← تنظیمات ← حذف (جدا) */}
             <IconBtn onClick={() => { setShowFa(false); onClose(); }} title="بستن"><X size={18} className="text-red-500" /></IconBtn>
             <div className="flex flex-wrap items-center gap-1.5">
-              <IconBtn onClick={() => speak(word.art ? `${word.art} ${word.de}` : word.de)} title="پخش تلفظ">
-                <Volume2 size={18} className="text-[#1f5fbf] dark:text-[#7fb0ff]" />
-              </IconBtn>
-              <IconBtn onClick={() => setShowFa(v => !v)} active={showFa} title={showFa ? 'مخفی کردن ترجمه‌ها' : 'نمایش همه ترجمه‌ها'} aria-expanded={showFa}>
-                {showFa ? <EyeOff size={18} className="text-amber-500" /> : <Eye size={18} className="text-amber-500" />}
-              </IconBtn>
-              <div className="w-px h-5 bg-[#dde1ea] dark:bg-[#333b4a]" aria-hidden="true" />
               <IconBtn onClick={() => onEdit(word)} title="ویرایش واژه"><Pencil size={18} className="text-[#1f5fbf]" /></IconBtn>
               <IconBtn onClick={handlePickImage} active={!!word.img} title={word.img ? 'تغییر تصویر' : 'افزودن تصویر'}>
                 <Camera size={18} className="text-slate-500 dark:text-slate-300" />
@@ -572,11 +565,17 @@ const seg = pluralSegments2();
                 <span className="font-extrabold font-serif text-base md:text-lg truncate">{word.de}</span>
               )}
             </div>
-            {showFa && word.fa && (
-              <div className="flex items-center min-w-0">
-                <span dir="rtl" className="text-sm md:text-base font-bold text-amber-600 dark:text-amber-300 truncate max-w-[52vw] sm:max-w-[280px]">{word.fa}</span>
-              </div>
-            )}
+            <div className="flex items-center gap-1.5 min-w-0 flex-shrink-0">
+              {showFa && word.fa && (
+                <span dir="rtl" className="text-sm md:text-base font-bold text-amber-600 dark:text-amber-300 truncate max-w-[40vw] sm:max-w-[240px]">{word.fa}</span>
+              )}
+              <IconBtn onClick={() => speak(word.art ? `${word.art} ${word.de}` : word.de)} title="پخش تلفظ">
+                <Volume2 size={18} className="text-[#1f5fbf] dark:text-[#7fb0ff]" />
+              </IconBtn>
+              <IconBtn onClick={() => setShowFa(v => !v)} active={showFa} title={showFa ? 'مخفی کردن ترجمه‌ها' : 'نمایش همه ترجمه‌ها'} aria-expanded={showFa}>
+                {showFa ? <EyeOff size={18} className="text-amber-500" /> : <Eye size={18} className="text-amber-500" />}
+              </IconBtn>
+            </div>
           </div>
         </div>
 
