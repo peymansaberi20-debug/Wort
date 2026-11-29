@@ -85,6 +85,8 @@ import { dstr, today } from './utils/dates';
 import { isDuplicateEntry } from './utils/duplicates';
 import { ImportDecision, applyImportPlan, mergeWordUpdate } from './utils/vocabMerge';
 import { getTtsWorkerBase } from './utils/audio';
+import { wordFamilyOf } from './utils/wordFamily';
+
 
 const isDuplicateVocabularyEntry = isDuplicateEntry;
 
@@ -620,6 +622,21 @@ export default function App() {
     } else if ('synCluster' in patch) {
       showToast('خوشهٔ مترادف ذخیره شد.');
     }
+  };
+
+  // درخواست کاربر: آیکن «خانواده واژگان» در فلش‌کارت و پروفایل واژه → باز کردن برگهٔ خانوادهٔ همان واژه
+  // خروجی true یعنی خانواده پیدا شد و باز شد (فراخواننده می‌تواند پروفایل خودش را ببندد)
+  const handleOpenWordFamily = (word: Word): boolean => {
+    const fam = wordFamilyOf(word, state.words);
+    if (!fam) {
+      showToast(`برای «${stripHeadAnnotation(fullWord(word))}» خانوادهٔ واژگانی ثبت نشده است.`, false);
+      return false;
+    }
+    try { sessionStorage.setItem('wb_open_family', fam.id); } catch { /* ignore */ }
+    setSelectedWord(null);
+    navigateToTab('lib');
+    setTimeout(() => window.dispatchEvent(new CustomEvent('wb-open-family', { detail: fam.id })), 0);
+    return true;
   };
 
   // Category Operations
