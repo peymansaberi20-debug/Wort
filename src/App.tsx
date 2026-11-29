@@ -935,6 +935,7 @@ export default function App() {
           {activeExercise && (
             <div className={(exerciseSuspended || exerciseHidden) ? 'hidden' : ''}>
             <ExercisesView
+              onOpenWordFamily={handleOpenWordFamily}
               paused={exerciseSuspended || exerciseHidden || !!activeHelpTopic}
               words={state.words}
               settings={state.set}
@@ -1051,6 +1052,7 @@ export default function App() {
 
               {currentTab === 'prac' && (
                 <ExercisesView
+                  onOpenWordFamily={handleOpenWordFamily}
                   words={state.words}
                   settings={state.set}
                   activeMode={null}
@@ -1253,6 +1255,7 @@ export default function App() {
         onEdit={handleEditWord}
         onDelete={handleDeleteWord}
         onImageChange={handleImageChange}
+        onOpenFamily={handleOpenWordFamily}
       />
 
       {/* Popups below stay mounted (but hidden) while a word is edited from the quality list */}
