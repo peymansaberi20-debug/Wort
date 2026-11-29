@@ -1265,7 +1265,9 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     setFaShown(false);
     setConjPron(Math.floor(Math.random() * 6));
     setMoreOpen(false);
-    if (topRef.current) {
+    if (['flash', 'free', 'review', 'daily'].includes(String(qMode))) {
+      // فلش‌کارت: آمدن کارت جدید صفحه را بالا نبرد تا منوی بالا از دید خارج نشود
+    } else if (topRef.current) {
       topRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } else {
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2340,15 +2342,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
         : renderTabHeader(mainTab === 'grammatik' ? gramStickyBars : undefined)}
       <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2 shadow-xs">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="text-lg flex-shrink-0">{EXERCISE_NAMES[activeMode]?.icon}</span>
-          <span className="font-extrabold text-sm md:text-base text-slate-900 dark:text-slate-100 break-words">
-            {EXERCISE_NAMES[activeMode]?.title}
-          </span>
-          {isFlashType && (currentItem as Word)?.stage !== undefined && (
-            <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-xs font-bold font-mono">
-              جعبه {(currentItem as Word).stage || 1}
-            </span>
-          )}
+          <span className="text-lg flex-shrink-0" title={EXERCISE_NAMES[activeMode]?.title} aria-label={EXERCISE_NAMES[activeMode]?.title}>{EXERCISE_NAMES[activeMode]?.icon}</span>
         </div>
 
         <div className="flex items-center gap-2" dir="ltr">
