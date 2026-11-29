@@ -164,6 +164,10 @@ export default function App() {
         else showToast('واژهٔ مربوط به یادآور پیدا نشد — شاید حذف شده.', true);
         return;
       }
+      if (action === 'weekly-report') {
+        setWeeklyReportOpen(true);
+        return;
+      }
       handleQuickActionRef.current(action);
     }, 600);
     return () => clearTimeout(t);
