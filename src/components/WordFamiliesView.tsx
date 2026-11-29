@@ -2,10 +2,17 @@
  * @license SPDX-License-Identifier: Apache-2.0
  *
  * WordFamiliesView.tsx — تب خانواده واژگان (پنجره ثابت و درون‌صفحه‌ای بدون حذف قابلیت‌ها)
+ *
+ * افزوده (دور ۵): دکمهٔ «🤖 افزودن اعضای نبوده با هوش مصنوعی» در کارت هر خانواده.
+ * واژه‌های ghost (نارنجی) را دسته‌ای با همان پرامپت کامل برنامه تکمیل می‌کند و به واژگان می‌افزاید؛
+ * بعد از افزودن، همین کارت خانواده باز می‌ماند و اعضا از نارنجی به واقعی تبدیل می‌شوند.
  */
 import React, { useState, useMemo } from 'react';
 import { Word } from '../types';
 import { buildWordFamilies, WordFamily, FamilyMember } from '../utils/wordFamily';
+import { processBatchWordsWithGemini } from '../utils/ai';
+import { getActiveProvider, hasApiKey } from '../utils/aiProvider';
+import { isDuplicateEntry } from '../utils/duplicates';
 
 interface Props {
   words: Word[];
@@ -62,6 +69,7 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
       {selectedFamily ? (
         <FamilyTreeFixedPanel
           family={selectedFamily}
+          allWords={words}
           onClose={() => setSelectedFamilyId(null)}
           onSelectWord={onSelectWord}
           onAddWord={onAddWord}
@@ -109,17 +117,28 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
 /* ───────────── پنل ثابت (غیر پاپ‌آپ) درخت خانواده ───────────── */
 const FamilyTreeFixedPanel: React.FC<{
   family: WordFamily;
+  allWords: Word[];
   onClose: () => void;
   onSelectWord: (w: Word) => void;
   onAddWord?: (de: string, art?: string, fa?: string, pos?: string) => void;
   selectedFamilyId: string | null;
-}> = ({ family, onClose, onSelectWord, onAddWord, selectedFamilyId }) => {
+}> = ({ family, allWords, onClose, onSelectWord, onAddWord, selectedFamilyId }) => {
   const [addPrompt, setAddPrompt] = useState<{ de: string; art: string; fa: string; pos: string } | null>(null);
+
+  /* ── افزودن دسته‌ایِ اعضای نبوده با هوش مصنوعی ── */
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiSel, setAiSel] = useState<Record<string, boolean>>({});
+  const [aiUseHeadCat, setAiUseHeadCat] = useState(true);
+  const [aiRunning, setAiRunning] = useState(false);
+  const [aiProgress, setAiProgress] = useState('');
+  const [aiResult, setAiResult] = useState<{ added: string[]; skipped: string[]; failed: string[]; errs: string[] } | null>(null);
 
   const head = family.members.find(m => m.role === 'head');
   const nouns = family.members.filter(m => m.role === 'noun');
   const verbs = family.members.filter(m => m.role === 'verb');
   const adjs = family.members.filter(m => m.role === 'adj');
+  const ghosts = family.members.filter(m => m.isGhost);
+  const headCat = head && !head.isGhost ? (head.word.cat || '') : '';
 
   const branches = [
     { members: nouns, label: 'اسم (Nomen)', color: 'from-blue-500 to-indigo-500', dotColor: 'bg-blue-500' },
@@ -171,6 +190,69 @@ const FamilyTreeFixedPanel: React.FC<{
     onClose();
   };
 
+  /* ── افزودن دسته‌ای با هوش مصنوعی ── */
+  const aiLineOf = (m: FamilyMember): string => (m.word.art ? `${m.word.art} ${m.word.de}` : m.word.de);
+
+  const openAiModal = () => {
+    const sel: Record<string, boolean> = {};
+    ghosts.forEach(g => { sel[g.word.id] = true; });
+    setAiSel(sel);
+    setAiUseHeadCat(true);
+    setAiResult(null);
+    setAiProgress('');
+    setAiOpen(true);
+  };
+
+  const closeAiModal = () => {
+    if (aiRunning) return; // وسط کار بسته نشود تا نتیجه گم نشود
+    setAiOpen(false);
+  };
+
+  const runAiAdd = async () => {
+    const chosen = ghosts.filter(g => aiSel[g.word.id]);
+    if (chosen.length === 0) return;
+    setAiRunning(true);
+    setAiResult(null);
+    setAiProgress('در حال اتصال به هوش مصنوعی…');
+    try {
+      const lines = chosen.map(aiLineOf);
+      const catOverride = aiUseHeadCat && headCat ? headCat : undefined;
+      const { ws, errs, failed } = await processBatchWordsWithGemini(
+        lines,
+        allWords,
+        catOverride,
+        (_done, _total, msg) => setAiProgress(msg),
+        'full'
+      );
+      // فقط واژه‌های واقعاً تازه؛ تکراری‌ها (با قانون واحد برنامه) و تکرارِ داخل همین دسته رد می‌شوند
+      const fresh: Word[] = [];
+      const skipped: string[] = [];
+      for (const w of ws) {
+        if (!w || !w.de) continue;
+        if (isDuplicateEntry(w, allWords) || isDuplicateEntry(w, fresh)) { skipped.push(w.de); continue; }
+        fresh.push({ ...w, added: w.added || Date.now() });
+      }
+      if (fresh.length > 0) {
+        if (selectedFamilyId) {
+          try { localStorage.setItem('active_family_card', selectedFamilyId); } catch { /* ignore */ }
+        }
+        // App واژه‌ها را به کتابخانه اضافه می‌کند؛ کارت خانواده باز می‌ماند و اعضا از نارنجی به واقعی تبدیل می‌شوند
+        window.dispatchEvent(new CustomEvent('wb-add-words', { detail: fresh }));
+      }
+      setAiResult({ added: fresh.map(w => w.de), skipped, failed: failed || [], errs });
+    } catch (e: any) {
+      setAiResult({ added: [], skipped: [], failed: [], errs: [e?.message || 'خطای نامشخص در اتصال به هوش مصنوعی.'] });
+    } finally {
+      setAiRunning(false);
+      setAiProgress('');
+    }
+  };
+
+  const aiKeyMissing = (() => {
+    try { return !hasApiKey(getActiveProvider()); } catch { return false; }
+  })();
+  const aiChosenCount = ghosts.filter(g => aiSel[g.word.id]).length;
+
   const totalMembers = branches.reduce((s, b) => s + b.members.length, 0);
   if (totalMembers === 0 || !head) {
     return (
@@ -193,6 +275,19 @@ const FamilyTreeFixedPanel: React.FC<{
           🌳 درخت خانوادهٔ واژگانی
         </h3>
       </div>
+
+      {/* دکمهٔ افزودن دسته‌ایِ اعضای نبوده با هوش مصنوعی — فقط وقتی عضو نارنجی (ghost) هست */}
+      {ghosts.length > 0 && (
+        <div className="px-4 md:px-6 pt-4">
+          <button
+            onClick={openAiModal}
+            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white text-sm font-bold shadow-xs active:scale-[.99] transition"
+          >
+            <span>🤖</span>
+            <span>افزودن {ghosts.length} واژهٔ نبوده با هوش مصنوعی</span>
+          </button>
+        </div>
+      )}
 
       {/* بدنهٔ درخت */}
       <div className="p-4 md:p-6">
@@ -303,6 +398,120 @@ const FamilyTreeFixedPanel: React.FC<{
                 ✚ افزودن به واژگان
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* پنجرهٔ افزودن دسته‌ایِ اعضای نبوده با هوش مصنوعی */}
+      {aiOpen && (
+        <div className="fixed inset-0 z-[120] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget) closeAiModal(); }}>
+          <div className="bg-white dark:bg-[#1b2029] rounded-3xl p-5 max-w-md w-full max-h-[88vh] overflow-y-auto shadow-2xl space-y-4" dir="rtl">
+            <div className="flex items-center justify-between">
+              <h3 className="font-extrabold text-base text-slate-900 dark:text-slate-100">🤖 افزودن با هوش مصنوعی</h3>
+              <button onClick={closeAiModal} disabled={aiRunning} className="text-red-500 text-sm font-bold px-2 py-1 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30 disabled:opacity-40">✕</button>
+            </div>
+
+            {!aiResult && (
+              <>
+                <p className="text-sm text-slate-700 dark:text-slate-200 leading-7">
+                  این واژه‌های خانوادهٔ <b dir="ltr">{family.head}</b> در واژگانت نیستند. هوش مصنوعی هر کدام را با پروفایل کامل (ترجمه، مثال، صرف، یادداشت و …) می‌سازد و اضافه می‌کند.
+                </p>
+
+                <div className="space-y-1.5">
+                  {ghosts.map(g => (
+                    <label
+                      key={g.word.id}
+                      className="flex items-center gap-2.5 px-3 py-2 rounded-xl border border-[#dde1ea] dark:border-[#333b4a] bg-slate-50 dark:bg-[#141923] cursor-pointer"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={!!aiSel[g.word.id]}
+                        disabled={aiRunning}
+                        onChange={e => setAiSel(prev => ({ ...prev, [g.word.id]: e.target.checked }))}
+                        className="w-4 h-4 accent-[#1f5fbf]"
+                      />
+                      <span className="flex-1 min-w-0">
+                        <b className="text-sm text-slate-900 dark:text-slate-100 block truncate" dir="ltr">{aiLineOf(g)}</b>
+                        {g.fa && <span className="text-xs text-[#5d6676] dark:text-[#a3adbd] block truncate">{mainFa(g)}</span>}
+                      </span>
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 flex-shrink-0">
+                        {g.role === 'noun' ? 'اسم' : g.role === 'verb' || g.role === 'head' ? 'فعل' : 'صفت'}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+
+                {headCat && (
+                  <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={aiUseHeadCat}
+                      disabled={aiRunning}
+                      onChange={e => setAiUseHeadCat(e.target.checked)}
+                      className="w-4 h-4 accent-[#1f5fbf]"
+                    />
+                    <span>دستهٔ سرِ خانواده («{headCat}») برای همه</span>
+                  </label>
+                )}
+
+                {aiKeyMissing && (
+                  <div className="text-xs bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 rounded-xl px-3 py-2 leading-6">
+                    کلید هوش مصنوعی وارد نشده است. از تنظیمات ← «اتصال به هوش مصنوعی» کلید را وارد کن، بعد دوباره امتحان کن.
+                  </div>
+                )}
+
+                {aiRunning && (
+                  <div className="text-sm text-[#1f5fbf] dark:text-[#7fb0ff] bg-blue-50 dark:bg-blue-950/30 rounded-xl px-3 py-2.5 leading-6">
+                    <span className="inline-block animate-pulse">⏳</span> {aiProgress || 'در حال تکمیل…'}
+                    <div className="text-[11px] text-[#5d6676] dark:text-[#a3adbd] mt-1">چند ثانیه تا چند دقیقه طول می‌کشد؛ پنجره را نبند.</div>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-2">
+                  <button onClick={closeAiModal} disabled={aiRunning} className="h-11 rounded-xl border border-slate-300 dark:border-slate-600 text-sm font-bold disabled:opacity-40">انصراف</button>
+                  <button
+                    onClick={runAiAdd}
+                    disabled={aiRunning || aiChosenCount === 0 || aiKeyMissing}
+                    className="h-11 rounded-xl bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white text-sm font-bold shadow-xs disabled:opacity-40"
+                  >
+                    ✚ افزودن {aiChosenCount} واژه
+                  </button>
+                </div>
+              </>
+            )}
+
+            {aiResult && (
+              <>
+                <div className="space-y-2 text-sm leading-7">
+                  {aiResult.added.length > 0 && (
+                    <div className="bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 rounded-xl px-3 py-2 text-emerald-800 dark:text-emerald-300">
+                      ✅ {aiResult.added.length} واژه افزوده شد: <b dir="ltr">{aiResult.added.join('، ')}</b>
+                    </div>
+                  )}
+                  {aiResult.skipped.length > 0 && (
+                    <div className="bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 text-slate-700 dark:text-slate-200">
+                      ↩ {aiResult.skipped.length} واژه از قبل در واژگان بود و رد شد: <b dir="ltr">{aiResult.skipped.join('، ')}</b>
+                    </div>
+                  )}
+                  {aiResult.failed.length > 0 && (
+                    <div className="bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 rounded-xl px-3 py-2 text-red-700 dark:text-red-300">
+                      ⚠️ {aiResult.failed.length} واژه کامل نشد: <b dir="ltr">{aiResult.failed.join('، ')}</b> — دوباره امتحان کن.
+                    </div>
+                  )}
+                  {aiResult.errs.length > 0 && (
+                    <div className="text-xs text-[#5d6676] dark:text-[#a3adbd] bg-slate-50 dark:bg-[#141923] rounded-xl px-3 py-2 space-y-1">
+                      {aiResult.errs.slice(0, 4).map((er, i) => <div key={i}>• {er}</div>)}
+                    </div>
+                  )}
+                  {aiResult.added.length === 0 && aiResult.skipped.length === 0 && aiResult.failed.length === 0 && aiResult.errs.length === 0 && (
+                    <div className="text-[#5d6676] dark:text-[#a3adbd]">واژه‌ای افزوده نشد.</div>
+                  )}
+                </div>
+                <button onClick={() => setAiOpen(false)} className="w-full h-11 rounded-xl bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white text-sm font-bold shadow-xs">
+                  بستن
+                </button>
+              </>
+            )}
           </div>
         </div>
       )}
