@@ -53,12 +53,16 @@ export const ClickableWords: React.FC<{ text: string; onWord: (w: string) => voi
 
 const infoCheck = S.obj({ lemma: S.req, art: S.str(), fa: S.req, ex: S.str() });
 
+/** رویدادی که پنجرهٔ «افزودن واژه» (AddWordHost در App) به آن گوش می‌دهد */
+export const OPEN_ADD_WORD_EVENT = 'wb-open-add-word';
+
 interface Props {
   word: string;
   level: string;
   cat: string;
   /** shows the "timer paused" notice (the parent pauses/resumes its own timer) */
   paused?: boolean;
+  /** وجود این prop یعنی در این صفحه افزودن واژه مجاز است (دکمهٔ «افزودن به واژه‌نامه» نمایش داده می‌شود) */
   onQuickAddWord?: (w: Partial<Word>) => boolean;
   /** کل کتابخانه — فعال‌کنندهٔ گیتِ تکراری/Partizip II/مترادف قبل از افزودن */
   words?: Word[];
@@ -70,22 +74,27 @@ interface Props {
 export const WordLookupModal: React.FC<Props> = ({ word, level, cat, paused, onQuickAddWord, words, onViewWord, onClose }) => {
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
-  const [adding, setAdding] = useState(false);
   const [f, setF] = useState({ de: word, art: '', fa: '', ex: '' });
 
   // واژهٔ لمس‌شده ممکن است خودش از قبل در کتابخانه باشد → بدون تماس AI، اطلاعات کتابخانه نمایش داده می‌شود
   const libHit = useMemo(() => (words && words.length ? findDuplicateWord(word, '', words) : null), [word, words]);
 
   // گیت مرکزی افزودن: تکراری / Partizip II فعل موجود / مترادف → دیالوگ تصمیم
+  // تغییر جدید: اگر گیت اجازه داد، واژه مستقیم ذخیره نمی‌شود؛ پنجرهٔ کامل «افزودن واژه»
+  // (پیش‌پر با اطلاعات همین پاپ‌آپ) روی همان صفحه باز می‌شود. بعد از ذخیره پروفایل واژه می‌آید
+  // و با بستن پروفایل کاربر دقیقاً به همین صفحه برمی‌گردد (هیچ تبی عوض نمی‌شود).
   const gate = useVocabGate({
     words: words || [],
-    onAdd: data => (onQuickAddWord ? onQuickAddWord(data) : false),
+    onAdd: data => {
+      window.dispatchEvent(new CustomEvent(OPEN_ADD_WORD_EVENT, { detail: data }));
+      return true;
+    },
     onView: onViewWord,
     onDone: (_data, ok) => { if (ok) onClose(); }
   });
 
   useEffect(() => {
-    if (libHit) { setLoading(false); setErr(''); setAdding(false); return; }
+    if (libHit) { setLoading(false); setErr(''); return; }
     let live = true;
     setLoading(true); setErr('');
     askJson<{ lemma: string; art: string; fa: string; ex: string }>(
@@ -99,10 +108,10 @@ export const WordLookupModal: React.FC<Props> = ({ word, level, cat, paused, onQ
     return () => { live = false; };
   }, [word, libHit]);
 
-  const save = () => {
+  const openAddForm = () => {
     if (!onQuickAddWord) return;
-    // گیت مرکزی: اگر واژه تازه باشد مستقیم اضافه می‌شود؛ وگرنه دیالوگ تصمیم باز می‌شود
-    gate.attempt({ de: f.de.trim(), art: f.art, fa: f.fa.trim(), ex: f.ex.trim(), cat, lvl: level });
+    // اگر دریافت معنی با خطا مواجه شده، فرم با خودِ واژه باز می‌شود و کاربر دستی/با تکمیل خودکار ادامه می‌دهد
+    gate.attempt({ de: (f.de || word).trim(), art: f.art, fa: f.fa.trim(), ex: f.ex.trim(), cat, lvl: level });
   };
 
   const viewLib = () => {
@@ -123,41 +132,26 @@ export const WordLookupModal: React.FC<Props> = ({ word, level, cat, paused, onQ
           <button onClick={onClose} className="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-bold">✕</button>
         </div>
 
-        {!adding ? (
-          <div className="text-center space-y-2 py-2">
-            <div className="flex items-center justify-center gap-2" dir="ltr">
-              <span className="text-2xl font-extrabold font-sans">{word}</span>
-              <button onClick={() => speak(word)} className="w-8 h-8 rounded-full bg-blue-50 dark:bg-slate-800 text-sm">🔊</button>
-            </div>
-            <div className="text-sm font-semibold text-[#1f5fbf] dark:text-[#7fb0ff]">
-              {loading ? 'در حال دریافت معنی...' : err ? err : libHit
-                ? `${libHit.art ? libHit.art + ' ' : ''}${libHit.de} — ${libHit.fa}`
-                : `${f.art ? f.art + ' ' : ''}${f.de} — ${f.fa}`}
-            </div>
-            {!loading && !err && (libHit ? libHit.ex : f.ex) && <div dir="ltr" className="text-xs text-slate-500 font-sans">{libHit ? libHit.ex : f.ex}</div>}
+        <div className="text-center space-y-2 py-2">
+          <div className="flex items-center justify-center gap-2" dir="ltr">
+            <span className="text-2xl font-extrabold font-sans">{word}</span>
+            <button onClick={() => speak(word)} className="w-8 h-8 rounded-full bg-blue-50 dark:bg-slate-800 text-sm">🔊</button>
           </div>
-        ) : (
-          <div className="space-y-2.5">
-            <div className="flex gap-2" dir="ltr">
-              <select value={f.art} onChange={e => setF({ ...f, art: e.target.value })} className="border rounded-xl px-2 bg-slate-50 dark:bg-[#141923]">
-                <option value="">—</option><option>der</option><option>die</option><option>das</option>
-              </select>
-              <input value={f.de} onChange={e => setF({ ...f, de: e.target.value })} className="flex-1 border rounded-xl px-3 py-2 font-sans bg-slate-50 dark:bg-[#141923]" />
-            </div>
-            <input value={f.fa} onChange={e => setF({ ...f, fa: e.target.value })} placeholder="معنی فارسی" className="w-full border rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-[#141923]" />
-            <input dir="ltr" value={f.ex} onChange={e => setF({ ...f, ex: e.target.value })} placeholder="Beispielsatz (optional)" className="w-full border rounded-xl px-3 py-2 text-sm font-sans bg-slate-50 dark:bg-[#141923]" />
+          <div className="text-sm font-semibold text-[#1f5fbf] dark:text-[#7fb0ff]">
+            {loading ? 'در حال دریافت معنی...' : err ? err : libHit
+              ? `${libHit.art ? libHit.art + ' ' : ''}${libHit.de} — ${libHit.fa}`
+              : `${f.art ? f.art + ' ' : ''}${f.de} — ${f.fa}`}
           </div>
-        )}
+          {!loading && !err && (libHit ? libHit.ex : f.ex) && <div dir="ltr" className="text-xs text-slate-500 font-sans">{libHit ? libHit.ex : f.ex}</div>}
+        </div>
 
         <div className="flex gap-2">
-          {onQuickAddWord && (adding ? (
-            <button onClick={save} disabled={!f.de.trim() || !f.fa.trim()} className="flex-1 bg-[#1f5fbf] disabled:opacity-40 text-white py-2.5 rounded-xl text-xs font-bold">ذخیره در کتابخانه</button>
-          ) : libHit && onViewWord ? (
+          {onQuickAddWord && (libHit && onViewWord ? (
             <button onClick={viewLib} className="flex-1 bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
               این واژه در کتابخانه است — مشاهده
             </button>
           ) : (
-            <button onClick={() => setAdding(true)} disabled={loading} className="flex-1 bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] disabled:opacity-50 text-white py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
+            <button onClick={openAddForm} disabled={loading} className="flex-1 bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] disabled:opacity-50 text-white py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
               <PlusCircle size={15} /> افزودن به واژه‌نامه
             </button>
           ))}

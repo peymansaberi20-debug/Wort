@@ -1,0 +1,87 @@
+import React, { useEffect, useState } from 'react';
+import type { Word } from '../types';
+import { VocabularyView } from '../views/VocabularyView';
+
+/**
+ * پنجرهٔ سراسری «افزودن واژه»
+ *
+ * وقتی در پاپ‌آپ ترجمهٔ هر جای برنامه «افزودن به واژه‌نامه» زده شود، WordLookupModal رویداد
+ * `wb-open-add-word` را پخش می‌کند و این کامپوننت همان فرم کامل افزودنِ تب «واژگان»
+ * (با تکمیل خودکار، کنترل املا، تکراری‌یاب و …) را روی همان صفحه باز می‌کند — بدون عوض‌کردن تب،
+ * پس تمرین یا صفحه‌ای که کاربر در آن بود دست‌نخورده زیرش می‌ماند.
+ *
+ * بعد از ذخیره، handleSaveWord (در App) پروفایل واژه را باز می‌کند؛ با بستن پروفایل
+ * کاربر دقیقاً به همان جایی برمی‌گردد که بود.
+ */
+interface Props {
+  words: Word[];
+  leechN: number;
+  onSaveWord: (data: Partial<Word>, isEdit: boolean) => void;
+  onDeleteWord: (word: Word) => void;
+  onSelectWord: (word: Word) => void;
+  onOpenHelp: (topic: string) => void;
+  onShowToast: (msg: string, isErr?: boolean) => void;
+  /** با باز/بسته شدن پنجره صدا زده می‌شود (App از آن برای توقف ثانیه‌شمار تمرین استفاده می‌کند) */
+  onOpenChange?: (open: boolean) => void;
+}
+
+export const AddWordHost: React.FC<Props> = ({
+  words,
+  leechN,
+  onSaveWord,
+  onDeleteWord,
+  onSelectWord,
+  onOpenHelp,
+  onShowToast,
+  onOpenChange
+}) => {
+  const [draft, setDraft] = useState<Partial<Word> | null>(null);
+  // با هر بار باز شدن، فرم از نو ساخته می‌شود (حالت قبلی فرم باقی نمی‌ماند)
+  const [session, setSession] = useState(0);
+
+  useEffect(() => {
+    const onEvt = (e: Event) => {
+      const d = (e as CustomEvent<Partial<Word>>).detail;
+      if (!d || !d.de) return;
+      setDraft(d);
+      setSession(s => s + 1);
+    };
+    window.addEventListener('wb-open-add-word', onEvt);
+    return () => window.removeEventListener('wb-open-add-word', onEvt);
+  }, []);
+
+  useEffect(() => {
+    onOpenChange?.(!!draft);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft]);
+
+  if (!draft) return null;
+  const close = () => setDraft(null);
+
+  return (
+    <div className="fixed inset-0 z-[60] overflow-y-auto bg-black/60" role="dialog" aria-modal="true" aria-label="افزودن واژه">
+      <div className="max-w-2xl mx-auto px-3 md:px-6 pt-4 pb-24">
+        <VocabularyView
+          key={session}
+          addOnly
+          initialDraft={draft}
+          onAddClose={close}
+          words={words}
+          leechN={leechN}
+          editingWordId={null}
+          onSetEditingWordId={() => {}}
+          onSaveWord={onSaveWord}
+          onDeleteWord={onDeleteWord}
+          onRenameCategory={() => {}}
+          onDeleteCategory={() => {}}
+          // «مشاهدهٔ پروفایل واژهٔ موجود» (تکراری / کنترل املا): پنجرهٔ افزودن بسته و پروفایل باز می‌شود
+          onSelectWord={w => { close(); onSelectWord(w); }}
+          onOpenWordManager={() => {}}
+          onOpenGroupImport={() => {}}
+          onOpenHelp={onOpenHelp}
+          onShowToast={onShowToast}
+        />
+      </div>
+    </div>
+  );
+};
