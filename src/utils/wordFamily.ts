@@ -45,7 +45,12 @@ const lemmaKey = (de: string): string => {
   const raw = de || '';
   let bare = raw;
   try { bare = stripHeadAnnotation(raw) || raw; } catch { bare = raw; }
-  let s = nz(bare).replace(/\s*[（(][^)）]*[)）]\s*/g, ' ').trim();
+  // پرانتزِ بسته، و پرانتزِ نیمه‌باز («Einsatz (ماموریت» که جداکنندهٔ ویرگول وسط پرانتز شکسته) هر دو حذف می‌شوند
+  let s = nz(bare)
+    .replace(/\s*[（(][^)）]*[)）]\s*/g, ' ')
+    .replace(/\s*[（(][^)）]*$/g, '')
+    .replace(/[)）]/g, '')
+    .trim();
   for (let i = 0; i < 4; i++) {
     const n = s.replace(LEAD_RE, '').trim();
     if (n === s) break;
@@ -126,8 +131,6 @@ const looksLikeVerbPos = (w: Word): boolean => {
 };
 
 const kindOf = (w: Word): Kind => {
-  // در آلمانی اسم‌ها همیشه با حرف بزرگ شروع می‌شوند (مانند Einsatz، Mann، Satz)
-  if (/^[A-ZÄÖÜ]/.test(w.de || '')) return 'noun';
   if (looksLikeVerbPos(w) || hasHeadAnnotation(w.de || '')) return 'verb';
   if (w.art || isNounPos(w.pos)) return 'noun';
   if (!(w.pos || '').trim() && INF_RE.test(lemmaKey(w.de))) return 'verb';
@@ -351,7 +354,7 @@ export const buildWordFamilies = (words: Word[]): WordFamily[] => {
       if (!mk) continue;
       const mw = lookup(mk, 'noun');
       if (mw) addReal(agg, 'noun', mw, nf.fa);
-      else addGhost(agg, 'noun', mk, nf.de.replace(/^(der|die|das)\s+/i, ''),
+      else addGhost(agg, 'noun', mk, nf.de.replace(/^(der|die|das)\s+/i, '').replace(/\s*[（(][^)）]*$/g, '').trim(),
         (nf.de.match(/^(der|die|das)/i) || [])[0]?.toLowerCase() || '', nf.fa, w, 'اسم');
     }
     for (const vf of fam.verbsFa) {
@@ -366,7 +369,7 @@ export const buildWordFamilies = (words: Word[]): WordFamily[] => {
       if (!ak) continue;
       const aw = lookup(ak, 'adj');
       if (aw) addReal(agg, 'adj', aw, af.fa);
-      else addGhost(agg, 'adj', ak, af.de, '', af.fa, w, 'صفت');
+      else addGhost(agg, 'adj', ak, af.de.replace(/\s*[（(][^)）]*$/g, '').trim(), '', af.fa, w, 'صفت');
     }
   }
 
