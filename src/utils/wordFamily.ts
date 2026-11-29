@@ -200,6 +200,23 @@ export const dedupeFamilyMembers = (members: FamilyMember[]): FamilyMember[] => 
   return out;
 };
 
+/**
+ * ورودیِ خانواده که پرانتز ترجمه‌اش بسته نشده («einsetzen (به‌کار گرفتن»؛ چون جداکنندهٔ ویرگول وسط پرانتز شکسته)
+ * را اصلاح می‌کند: متن آلمانی جدا، ترجمهٔ فارسی در fa، و هیچ پرانتز نیمه‌ای باقی نمی‌ماند.
+ */
+const fixFamilyEntry = (e: { de: string; fa: string }): { de: string; fa: string } => {
+  const m = (e.de || '').match(/^(.*?)\s*[（(]\s*([^)）]*)$/);
+  let de = e.de || '';
+  let fa = e.fa || '';
+  if (m) {
+    de = m[1].trim();
+    if (!fa) fa = m[2].trim();
+  }
+  de = de.replace(/[)）]/g, '').trim();
+  fa = fa.replace(/[()（）]/g, '').trim();
+  return { de, fa };
+};
+
 export const buildWordFamilies = (words: Word[]): WordFamily[] => {
   const byKey = new Map<string, Word[]>();
   const verbKeys = new Set<string>();
@@ -214,6 +231,9 @@ export const buildWordFamilies = (words: Word[]): WordFamily[] => {
     if (kindOf(w) === 'verb') verbKeys.add(cleanVerbForm(w.de) || k);
 
     const fam = parseFamily(w.notes);
+    fam.nounsFa = fam.nounsFa.map(fixFamilyEntry);
+    fam.verbsFa = fam.verbsFa.map(fixFamilyEntry);
+    fam.adjsFa = fam.adjsFa.map(fixFamilyEntry);
     notesOf.set(w.id, fam);
     for (const v of fam.verbsFa) {
       const vk = cleanVerbForm(v.de);
