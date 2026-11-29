@@ -301,8 +301,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   // هدف ترکیبی امروز برای حلقه‌های پیشرفت
   const totalTarget = state.set.nw + state.set.rv;
-  const totalDone = s.dailyNewDone + s.dailyReviewDone;
-  const ringProgress = totalTarget > 0 ? Math.min(1, totalDone / totalTarget) : 0;
+  // هدف مؤثر: هر مؤلفه فقط تا سقف هدفش شمرده می‌شود و اگر واژهٔ کافی در دسترس نیست، هدف به همان اندازه کم می‌شود
+  const effNew = state.set.nw > 0 ? Math.min(state.set.nw, s.dailyNewDone + s.dailyNewAvailable) : 0;
+  const effRev = state.set.rv > 0 ? Math.min(state.set.rv, s.dailyReviewDone + s.dueReviewWords.length) : 0;
+  const effTotal = effNew + effRev;
+  const totalDone = Math.min(s.dailyNewDone, effNew) + Math.min(s.dailyReviewDone, effRev);
+  const greeting = hour < 5 ? 'شب بخیر' : hour < 12 ? 'صبح بخیر' : hour < 16 ? 'ظهر بخیر' : hour < 21 ? 'عصر بخیر' : 'شب بخیر';
   // دو حلقهٔ مجزا (درخواست کاربر ۳): کلمهٔ جدید و مرور
   const newProgress = state.set.nw > 0 ? Math.min(1, s.dailyNewDone / state.set.nw) : 0;
   const reviewProgress = state.set.rv > 0 ? Math.min(1, s.dailyReviewDone / state.set.rv) : 0;
