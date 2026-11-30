@@ -27,7 +27,7 @@ import {
 // درخواست کاربر ۲/۸: tracker تمرین‌های روزانه + چالش روزانه
 import { recordPractice } from './utils/practiceTracker';
 import { advanceDailyQuest } from './utils/dailyQuest';
-import { isWeak as isWeakWord, isLeech as isLeechWord } from './utils/storage';
+import { isWeak as isWeakWord, isLeech as isLeechWord, doneToday } from './utils/storage';
 import { applyModeResult, promotionReady, activationReady } from './utils/wordStatus';
 import { stripHeadAnnotation } from './data/verbPrep';
 // درخواست کاربر ۱۶: پشتیبان‌گیری خودکار هفتگی
@@ -83,7 +83,7 @@ import { VocabularyView } from './views/VocabularyView';
 import { AddWordHost } from './components/AddWordHost';
 import { ImportExportView } from './views/ImportExportView';
 import { SettingsView } from './views/SettingsView';
-import { dstr, today } from './utils/dates';
+import { today } from './utils/dates';
 import { isDuplicateEntry } from './utils/duplicates';
 import { ImportDecision, applyImportPlan, mergeWordUpdate } from './utils/vocabMerge';
 import { getTtsWorkerBase } from './utils/audio';
@@ -783,12 +783,13 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
           if (!isRetry && !isAdjDecl) {
             if (isFirstTime) nextDaily.n = (nextDaily.n || 0) + 1;
             else nextDaily.r = (nextDaily.r || 0) + 1;
-            // هدف امروز داشبورد فقط پیشرفت «جلسهٔ روزانه» (sn/sr) را می‌شمارد؛
-            // تمرین‌های دیگر فقط شمارندهٔ سراسری n/r و نمودار فعالیت را پر می‌کنند.
-            if (source === 'daily') {
-              if (isFirstTime) nextDaily.sn = (nextDaily.sn || 0) + 1;
-              else nextDaily.sr = (nextDaily.sr || 0) + 1;
-            }
+            // لغت جدید امروز: «اولین بار دیده شدن» واژه در هر تمرینی. قبلاً sn فقط در جلسهٔ روزانه شمرده می‌شد؛
+            // ولی واژه‌ای که اول در تمرین دیگری (مثلاً cloze/prod) دیده می‌شد از استخر «جدید» جلسه بیرون می‌رفت
+            // و حلقهٔ «لغت جدید» داشبورد برای همیشه ۰٪ می‌ماند.
+            if (isFirstTime) nextDaily.sn = (nextDaily.sn || 0) + 1;
+            // مرور: فقط پیشرفت فلش‌کارت‌ها/جلسهٔ روزانه/مرور سررسیدها (source === 'daily') به حلقهٔ مرور می‌رود؛
+            // تمرین‌های دیگر فقط شمارندهٔ سراسری r و نمودار فعالیت را پر می‌کنند.
+            else if (source === 'daily') nextDaily.sr = (nextDaily.sr || 0) + 1;
           }
 
           if (promoNow) {
@@ -978,7 +979,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
               onQuickAddWord={handleQuickAddWord}
               onViewWord={setSelectedWord}
               practiceWordIds={practiceWordIds}
-              dailyProgress={state.daily.d === today() ? state.daily : { d: today(), n: 0, r: 0 }}
+              dailyProgress={state.daily.d === today() ? state.daily : { d: today(), n: 0, r: 0, sn: 0, sr: 0 }}
               menuMode={exMenuMode}
               onEnterMenu={() => setExMenuMode(true)}
               vprepTab={vprepTab}
@@ -1027,13 +1028,8 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
                     }
                     if (intent === 'review') {
                       // skip words already reviewed today in this dashboard list (no repeat on re-entry)
-                      const reviewedToday = new Set(
-                        state.hist
-                          .filter(x => x.ok && dstr(x.t) === today())
-                          .map(x => x.id)
-                      );
                       const dueIds = state.words
-                        .filter(w => selectedIds.has(w.id) && w.last && w.due <= Date.now() && !reviewedToday.has(w.id))
+                        .filter(w => selectedIds.has(w.id) && w.last && w.due <= Date.now() && !doneToday(w))
                         .sort((a, b) => a.due - b.due)
                         .map(w => w.id);
                       if (dueIds.length === 0) {
