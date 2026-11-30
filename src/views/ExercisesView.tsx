@@ -848,6 +848,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
 
   const [revealedCardId, setRevealedCardId] = useState<string | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [flashImgZoom, setFlashImgZoom] = useState(false); // بزرگ‌نمایی تصویر واژه روی پشت فلش‌کارت
 
   /** تب گرامر دو سطحی: دستهٔ بازشده در فهرست + تب فعال VerbPrep (سه تمرین جدا) */
   const [gramCat, setGramCat] = useState<number | null>(null);
@@ -2502,6 +2503,18 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                       </div>
                     )}
 
+                    {/* تصویر واژه: کوچک، گوشهٔ بالا-چپ؛ absolute است پس اندازهٔ کارت هیچ تغییری نمی‌کند. با لمس، بزرگ می‌شود */}
+                    {w.img && (
+                      <button
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); setFlashImgZoom(true); }}
+                        className="absolute top-3 left-3 z-10 w-14 h-14 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-600 shadow-sm bg-white dark:bg-[#1b2029] active:scale-95 transition"
+                        title="نمایش تصویر"
+                        aria-label="نمایش تصویر واژه"
+                      >
+                        <img src={w.img} alt="" className="w-full h-full object-cover" draggable={false} />
+                      </button>
+                    )}
                     {/* روی پشت کارت فقط مثال دوم با ترجمه می‌آید؛ تعریف و مثال اول در «توضیحات بیشتر» هستند (درخواست #۳) */}
                     {w.ex2 && (
                       <div className="w-full max-w-md bg-white dark:bg-[#1b2029] p-3 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1">
@@ -2523,6 +2536,20 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                 </div>
               </div>
 
+              {/* نمایش بزرگ تصویر واژه: ضربدر گوشهٔ تصویر یا لمس بیرون آن، می‌بندد */}
+              {flashImgZoom && isCardRevealed && w.img && (
+                <div className="fixed inset-0 z-[1200] bg-black/80 flex items-center justify-center p-4" onClick={() => setFlashImgZoom(false)}>
+                  <div className="relative inline-block max-w-full" onClick={e => e.stopPropagation()}>
+                    <img src={w.img} alt={w.de} className="block max-w-full max-h-[80vh] rounded-2xl shadow-2xl bg-white object-contain" />
+                    <button
+                      type="button"
+                      onClick={() => setFlashImgZoom(false)}
+                      aria-label="بستن تصویر"
+                      className="absolute -top-3 -left-3 w-9 h-9 rounded-full bg-white text-red-600 dark:bg-[#1b2029] dark:text-red-400 border border-slate-200 dark:border-slate-600 shadow-lg flex items-center justify-center text-lg font-bold active:scale-90"
+                    >✕</button>
+                  </div>
+                </div>
+              )}
               {/* درخواست کاربر: دکمهٔ «چرخاندن کارت» حذف شد — راهنمای روی خود کارت («برای دیدن پشت کارت بزن ↻») کافی است */}
               {isCardRevealed && (
                 <div className="space-y-2 pt-1">
