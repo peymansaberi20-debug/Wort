@@ -394,6 +394,15 @@ export function streakCount(hist: AppState['hist']): number {
   return n;
 }
 
+/**
+ * واژه‌ای که امروز پاسخ درست گرفته است. مرحله‌های یادگیری چنددقیقه‌ای (۶ و ۱۰ دقیقه) باعث می‌شد
+ * همین واژه چند دقیقه بعد دوباره «سررسید» حساب شود و جلسه هیچ‌وقت تمام نشود؛ صف جلسه و داشبورد
+ * از همین تعریف مشترک استفاده می‌کنند تا شمارش‌ها یکی باشد.
+ */
+export function doneToday(w: Word): boolean {
+  return !!w.last && w.last >= dayStart(0) && w.res === 'ok';
+}
+
 export function sched(w: Word, g: number, ivlMod = 1.0, leechN = 4): boolean {
   const n = Date.now();
   const first = !w.last;
