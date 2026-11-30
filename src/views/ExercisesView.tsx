@@ -6,7 +6,7 @@
 import React, { useState, useMemo, useEffect, useRef, lazy, Suspense } from 'react';
 import { AppSettings, CaseQuestion, ExerciseTimerCfg, Word } from '../types';
 import { CASEQ, P6 } from '../data/seed';
-import { checkSynAnt, checkWord, familyCands, fullWord, getCategories, intervalPreview, isAdjPos, isLeech, isNounPos, isVerbPos, nz, nz2, getTimerCfg } from '../utils/storage';
+import { checkSynAnt, checkWord, familyCands, doneToday, fullWord, getCategories, intervalPreview, isAdjPos, isLeech, isNounPos, isVerbPos, nz, nz2, getTimerCfg } from '../utils/storage';
 import { EXTRA_CASEQ, adjSourceByCode, adjSources, analyzeMistake, buildAdjItem, closestAnswer, parseSpec, randomSpec, specToString } from '../utils/grammar';
 import { speak, stopSpeaking } from '../utils/audio';
 import { checkConjAnswer, splitConj } from '../utils/conjugation';
@@ -920,11 +920,14 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
 
   const record = (item: Word | CaseQuestion, mode: string, grade: number) => {
     let retry = false;
-    if (activeMode === 'hard') {
+    // فلش‌کارت/جلسهٔ روزانه/مرور سررسیدها: کارتِ ناموفق به انتهای صف برمی‌گردد؛ نمایش دوباره‌اش
+    // در همان جلسه «تکرار» است و نباید دوباره در شمارندهٔ مرور یا چالش روزانه حساب شود.
+    const flashSession = activeMode === 'daily' || activeMode === 'flash' || activeMode === 'review';
+    if (activeMode === 'hard' || flashSession) {
       retry = hardCountedRef.current.has(item.id);
       hardCountedRef.current.add(item.id);
     }
-    onRecordResult(item, mode, grade, retry, activeMode === 'daily' ? 'daily' : undefined);
+    onRecordResult(item, mode, grade, retry, flashSession ? 'daily' : undefined);
   };
 
   useEffect(() => {
@@ -1007,11 +1010,13 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
       if (flashCat) pool = pool.filter(w => w.cat === flashCat);
 
       if (activeMode === 'review') {
-        pool = pool.filter(w => w.last && w.due <= n).sort((a, b) => a.due - b.due);
+        pool = pool.filter(w => w.last && w.due <= n && !doneToday(w)).sort((a, b) => a.due - b.due);
       } else if (!flashCat) {
         const day = today();
         const dp = dailyProgress && dailyProgress.d ? dailyProgress : { d: '', n: 0, r: 0, sn: 0, sr: 0 };
-        const dueSel = pool.filter(w => w.last && w.due <= n).sort((a, b) => a.due - b.due).slice(0, settings?.rv || 20);
+        // سهمیهٔ مرورِ باقی‌ماندهٔ امروز؛ واژه‌هایی که امروز پاسخ درست گرفته‌اند دوباره نمی‌آیند
+        const revLeft = Math.max(0, (settings?.rv || 20) - (dp.sr || 0));
+        const dueSel = pool.filter(w => w.last && w.due <= n && !doneToday(w)).sort((a, b) => a.due - b.due).slice(0, revLeft);
         const unseen = pool.filter(w => !w.last);
         const ord = settings?.order || 'due';
         let allocIds = readAlloc(day);
@@ -1038,7 +1043,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
           pool = [...dueSel, ...newSel];
         }
       } else {
-        const dueWords = pool.filter(w => w.last && w.due <= n);
+        const dueWords = pool.filter(w => w.last && w.due <= n && !doneToday(w));
         const newWords = pool.filter(w => !w.last);
 
         const order = settings?.order || 'due';
@@ -1062,11 +1067,14 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
       }
       qIds = activeMode === 'flash' && !flashCat ? pool.map(w => w.id) : pool.map(w => w.id).slice(0, settings?.rv || 20);
     } else if (activeMode === 'daily') {
-      const due = pool.filter(w => w.last && w.due <= n);
+      // سهمیهٔ «باقی‌ماندهٔ امروز» (نه کل سهمیه): قبلاً هر ورود دوباره ۱۰ لغت جدید و ۲۰ مرور تازه می‌ساخت
+      // و جلسه هیچ‌وقت تمام نمی‌شد. واژهٔ امروز-درست‌شده هم دوباره سررسید حساب نمی‌شود.
+      const dp = dailyProgress && dailyProgress.d === today() ? dailyProgress : { d: today(), n: 0, r: 0, sn: 0, sr: 0 };
+      const due = pool.filter(w => w.last && w.due <= n && !doneToday(w)).sort((a, b) => a.due - b.due);
       const nw = pool.filter(w => !w.last);
-      const dailyNewLimit = settings?.nw ?? 10;
-      const dailyRevLimit = settings?.rv ?? 20;
-      qIds = [...due.slice(0, dailyRevLimit), ...nw.slice(0, dailyNewLimit)].map(w => w.id);
+      const dailyNewLeft = Math.max(0, (settings?.nw ?? 10) - (dp.sn || 0));
+      const dailyRevLeft = Math.max(0, (settings?.rv ?? 20) - (dp.sr || 0));
+      qIds = [...due.slice(0, dailyRevLeft), ...nw.slice(0, dailyNewLeft)].map(w => w.id);
     } else if (activeMode === 'vmix') {
       // فاز ۲: صف دوگانه — فعال/کاندید: تولید (تایپ معادل)؛ دریافتی: انتخاب معنی (vmc)؛ درهم‌بافته
       const akt = pool.filter(w => statusOf(w) !== 'passiv').sort(() => Math.random() - 0.5).slice(0, 10);
@@ -2310,11 +2318,12 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   // کارت پایان فقط برای تمرین‌های صف‌محور (فلش‌کارت/جلسهٔ روزانه/مرور و …)؛
   // تمرین‌های خودگردانِ گرامر UI خودشان را دارند و هرگز نباید به این کارت بیفتند.
   if (!isSelfContainedMode(activeMode) && (queue.length === 0 || currentIndex >= queue.length || !currentItem)) {
+    const isDailyLike = activeMode === 'daily' || ((activeMode === 'flash' || activeMode === 'review') && !flashCat);
     return (
       <div ref={topRef} className="relative z-0 bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl p-7 text-center space-y-4 max-w-xl mx-auto shadow-sm">
-        <span className="text-4xl block">🎉</span>
+        <span className="text-4xl block">{isDailyLike ? '✅' : '🎉'}</span>
         <h3 className="font-bold text-lg text-slate-900 dark:text-slate-100">
-          تبریک! تمرین به پایان رسید.
+          {isDailyLike ? 'مرور امروز تمام شد' : 'تبریک! تمرین به پایان رسید.'}
         </h3>
         <p className="text-sm text-[#5d6676] dark:text-[#a3adbd]">
           {queue.length === 0 && activeMode === 'act'
@@ -2323,6 +2332,10 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
             ? activeMode === 'synant'
               ? 'هنوز هیچ واژه‌ای در کتابخانه، مترادف یا متضاد ثبت‌شده ندارد (یا در دسته‌های فعال فعلی نیست). این تمرین از فیلدهای «مترادف» و «متضاد» واژه‌ها استفاده می‌کند.'
               : 'هنوز واژه‌ای با «خانواده واژگانی» مناسب پیدا نشد. این تمرین از خط «خانواده واژگانی: اسم: ... | فعل مرتبط: ...» در یادداشت واژه‌ها استفاده می‌کند.'
+            : isDailyLike
+            ? (queue.length === 0
+                ? 'کارت سررسید یا لغت جدیدی برای امروز باقی نمانده (سهمیهٔ روزانه انجام شده). فردا برگرد؛ اگر می‌خواهی بیشتر یاد بگیری، سهمیهٔ «لغت جدید» را در تنظیمات زیاد کن.'
+                : 'همهٔ کارت‌های امروز مرور شد. آفرین! کارت‌های بعدی طبق زمان‌بندی در روزهای آینده سررسید می‌شوند.')
             : 'تمامی پرسش‌های این بخش با موفقیت مرور و بررسی شدند.'}
         </p>
         <button

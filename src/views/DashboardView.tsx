@@ -12,7 +12,7 @@ import {
   DAY,
   today
 } from '../utils/dates';
-import { isLeech, isWeak, streakCount, auditWord, fullWord } from '../utils/storage';
+import { isLeech, isWeak, streakCount, auditWord, fullWord, doneToday } from '../utils/storage';
 import { PageOverlay } from '../components/PageOverlay';
 import { WeaknessHeatmap } from '../components/WeaknessHeatmap';
 import { AchievementsPanel } from '../components/AchievementsPanel';
@@ -229,8 +229,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     }
 
     const dueWords = dailyPool.filter(w => w.last && w.due <= n).sort((a, b) => a.due - b.due);
-    const reviewedTodayOk = new Set(hist.filter(x => x.ok && dstr(x.t) === today()).map(x => x.id));
-    const dueReviewWords = dueWords.filter(w => !reviewedTodayOk.has(w.id));
+    const dueReviewWords = dueWords.filter(w => !doneToday(w));
     const overdueWords = dueReviewWords.filter(w => w.due < t0);
 
     const dailyDueAvailable = dueWords.length;
