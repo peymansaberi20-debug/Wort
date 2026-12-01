@@ -1,0 +1,36 @@
+name: Build Tatoeba pack
+# یک‌بار دستی اجرا کن: Actions ← «Build Tatoeba pack» ← Run workflow.
+# جمله‌های آلمانی را از Tatoeba می‌گیرد، فیلتر و سطح‌بندی می‌کند، فایل public/data/tatoeba-de.json را
+# در شاخهٔ main ثبت می‌کند و بعد سایت را دوباره منتشر می‌کند.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  build-pack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Download German sentences from Tatoeba
+        run: |
+          curl -L --fail --retry 6 --retry-delay 20 --retry-all-errors --max-time 1200 \
+            -o deu_sentences.tsv.bz2 \
+            https://downloads.tatoeba.org/exports/per_language/deu/deu_sentences.tsv.bz2
+          bunzip2 -f deu_sentences.tsv.bz2
+          wc -l deu_sentences.tsv
+      - name: Build pack
+        run: node scripts/build-tatoeba-pack.mjs deu_sentences.tsv public/data/tatoeba-de.json
+      - name: Commit pack
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/tatoeba-de.json
+          if git diff --cached --quiet; then echo "no changes"; else git commit -m "chore: update Tatoeba sentence pack"; git push; fi
+      - name: Trigger Pages deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --ref main
