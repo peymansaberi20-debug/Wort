@@ -7,8 +7,10 @@ import { Lvl, LVL_ORDER } from '../data/konnektorenData';
 import { ArchivePanel, ArchiveRow, CountChips, LevelChips, MiniChip, PrimaryBtn, Section, SqBtn, TopicInput, faDate, toFa, useConfirm } from './trainerUI';
 import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank } from '../utils/aiBank';
 import { ClickableWords, WordLookupModal } from './WordLookup';
+import { loadTatoebaPack, pickTatoeba } from '../utils/tatoebaPack';
+import { TatoebaMeta } from './TatoebaMeta';
 
-interface Item { de: string; fa: string; src: 'own' | 'ai' }
+interface Item { de: string; fa: string; src: 'own' | 'ai' | 'tat'; tid?: number }
 interface DrillProps {
   words: Word[];
   onShowToast: (m: string, e?: boolean) => void;
@@ -76,7 +78,7 @@ export const SatzPuzzle: React.FC<DrillProps> = ({ words, onShowToast, onQuickAd
   const ownPool = useMemo(() => collect(words), [words]);
   const [screen, setScreen] = useState<'config' | 'run'>('config');
   const [lookup, setLookup] = useState<string | null>(null);
-  const [mode, setMode] = useState<'own' | 'ai'>(ownPool.length >= 3 ? 'own' : 'ai');
+  const [mode, setMode] = useState<'own' | 'ai' | 'tat'>(ownPool.length >= 3 ? 'own' : 'ai');
   const [level, setLevel] = useState<Lvl>('A2');
   const [count, setCount] = useState(8);
   const [busy, setBusy] = useState(false);
@@ -179,6 +181,24 @@ export const SatzPuzzle: React.FC<DrillProps> = ({ words, onShowToast, onQuickAd
     setBank(buildBank(q[0].de, pickDistractors(q[0].de))); setAns([]); setRes(null);
     setChatMsgs([]); setChatDraft('');
     setScreen('run');
+  };
+
+  /** جمله‌های واقعی از بستهٔ Tatoeba (سطح + تعداد از پیکربندی؛ با اولویت جمله‌هایی که واژه‌های خودت را دارند) */
+  const startTat = async () => {
+    setBusy(true);
+    try {
+      const pack = await loadTatoebaPack();
+      if (!pack) { onShowToast('بستهٔ جمله‌ها هنوز ساخته نشده: گیت‌هاب ← Actions ← «Build Tatoeba pack» ← Run workflow.', true); return; }
+      const picked = pickTatoeba(pack, { level, n: count, minWords: 4, maxWords: 12, prefer: words });
+      if (picked.length < 3) { onShowToast('جملهٔ کافی برای این سطح پیدا نشد.', true); return; }
+      const items: Item[] = picked.map(s => ({ de: s.text, fa: '', src: 'tat' as const, tid: s.id }));
+      setQueue(items); setScore(0); setDone(false); setIdx(0);
+      setBank(buildBank(items[0].de, pickDistractors(items[0].de))); setAns([]); setRes(null);
+      setChatMsgs([]); setChatDraft('');
+      setScreen('run');
+    } finally {
+      setBusy(false);
+    }
   };
 
   /** ساخت جمله‌های هم‌سطح با هوش مصنوعی (سطح + تعداد از پیکربندی) — درخواست کاربر: سطح‌بندی پیچیدگی */
@@ -374,7 +394,12 @@ Antworte NUR mit einem JSON-Array: [{"de":"...","fa":"...","distractors":["...",
             </div>
           </Section>
 
-          {mode === 'ai' && (
+          <button onClick={() => setMode('tat')} className={`w-full py-2.5 px-2 rounded-xl text-xs font-bold border transition ${mode === 'tat' ? 'bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white border-transparent' : 'bg-slate-50 dark:bg-[#141923] border-[#dde1ea] dark:border-[#333b4a]'}`}>
+            🌍 جمله‌های واقعی (Tatoeba)
+            <span className="block text-[11px] font-medium mt-0.5 opacity-80">با اولویت جمله‌هایی که واژه‌های خودت را دارند · بدون هوش مصنوعی</span>
+          </button>
+
+          {(mode === 'ai' || mode === 'tat') && (
             <>
               <Section n="۲" label="سطح">
                 <LevelChips value={level} onChange={l => setLevel(l as Lvl)} levels={LVL_ORDER as unknown as string[]} />
@@ -392,10 +417,10 @@ Antworte NUR mit einem JSON-Array: [{"de":"...","fa":"...","distractors":["...",
           )}
 
           <PrimaryBtn
-            onClick={() => { if (mode === 'own') startOwn(); else void startAi(); }}
+            onClick={() => { if (mode === 'own') startOwn(); else if (mode === 'tat') void startTat(); else void startAi(); }}
             busy={busy}
-            busyLabel="⏳ معلم دارد جمله‌ها را می‌سازد…"
-            label={mode === 'own' ? '▶️ شروع تمرین' : '🚀 ساخت تمرین'}
+            busyLabel={mode === 'tat' ? '⏳ در حال بارگذاری جمله‌های واقعی…' : '⏳ معلم دارد جمله‌ها را می‌سازد…'}
+            label={mode === 'ai' ? '🚀 ساخت تمرین' : '▶️ شروع تمرین'}
             disabled={mode === 'own' && ownPool.length < 3}
           />
         </div>
@@ -435,7 +460,8 @@ Antworte NUR mit einem JSON-Array: [{"de":"...","fa":"...","distractors":["...",
           ⚠️ {toFa(3)} کلمهٔ اضافی برای آزمایش شما اضافه شده — مجموع کلمه‌های پایین: {toFa(blanks + 3)} ({toFa(blanks)} اصلی + {toFa(3)} گمراه‌کننده)
         </div>
         <div className="text-xs font-bold text-[#1f5fbf] dark:text-[#7fb0ff]">🧩 کلمه‌ها را به ترتیب درست آلمانی بچین</div>
-        {cur.fa && <div className="text-base font-bold leading-8">{cur.fa}</div>}
+        {cur.fa && cur.src !== 'tat' && <div className="text-base font-bold leading-8">{cur.fa}</div>}
+        {cur.src === 'tat' && <TatoebaMeta id={cur.tid} text={cur.de} fa={cur.fa} onTranslated={fa => setQueue(q => q.map((x, i) => (i === idx ? { ...x, fa } : x)))} onShowToast={onShowToast} />}
         {/* جعبهٔ پاسخ با ابعاد ثابت — درخواست کاربر: با اضافه‌شدن کلمه‌ها بزرگ‌نمایی نمی‌شود
             N جای خالی نقطه‌چین نشان می‌دهد تا کاربر بداند چند کلمه باید بچیند */}
         <div
@@ -569,6 +595,60 @@ Antworte NUR mit einem JSON-Array: [{"de":"...","fa":"...","distractors":["...",
   );
 };
 
+/** دیکته با انتخاب منبع جمله‌ها: مثال‌های واژه‌های خودت (مثل قبل) یا جمله‌های واقعی Tatoeba */
+export const Diktat: React.FC<DrillProps> = (props) => {
+  const ownCount = useMemo(() => collect(props.words, 3, 12).length, [props.words]);
+  const [src, setSrc] = useState<'own' | 'tat'>(ownCount >= 3 ? 'own' : 'tat');
+  const [lvl, setLvl] = useState('A2');
+  const [tat, setTat] = useState<Item[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [round, setRound] = useState(0);
+  useEffect(() => {
+    if (src !== 'tat') return;
+    let alive = true;
+    (async () => {
+      setBusy(true);
+      try {
+        const pack = await loadTatoebaPack();
+        if (!alive) return;
+        if (!pack) { setTat([]); return; }
+        const picked = pickTatoeba(pack, { level: lvl, n: 8, minWords: 3, maxWords: 12, prefer: props.words });
+        setTat(picked.map(s => ({ de: s.text, fa: '', src: 'tat' as const, tid: s.id })));
+      } finally { if (alive) setBusy(false); }
+    })();
+    return () => { alive = false; };
+  }, [src, lvl, round]);
+  const srcBtn = (on: boolean) => `py-2 px-2 rounded-xl text-xs font-bold border transition ${on ? 'bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white border-transparent' : 'bg-slate-50 dark:bg-[#141923] border-[#dde1ea] dark:border-[#333b4a]'}`;
+  return (
+    <div className="space-y-3">
+      <div className="max-w-xl mx-auto bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-3 space-y-2 text-right">
+        <div className="grid grid-cols-2 gap-2">
+          <button onClick={() => setSrc('own')} className={srcBtn(src === 'own')}>📚 مثال‌های من</button>
+          <button onClick={() => setSrc('tat')} className={srcBtn(src === 'tat')}>🌍 جمله‌های واقعی</button>
+        </div>
+        {src === 'tat' && (
+          <div className="flex items-center justify-between gap-2">
+            <LevelChips value={lvl} onChange={setLvl} levels={['A1', 'A2', 'B1', 'B2']} />
+            <button onClick={() => setRound(r => r + 1)} className="px-3 h-9 rounded-xl border border-slate-300 dark:border-slate-600 text-xs font-bold flex-shrink-0">🔄 تازه</button>
+          </div>
+        )}
+      </div>
+      {src === 'own' ? (
+        <DiktatCore {...props} />
+      ) : busy || tat === null ? (
+        <div className={card + ' text-sm text-center'}>⏳ در حال بارگذاری جمله‌های واقعی…</div>
+      ) : tat.length < 3 ? (
+        <div className={card + ' text-sm leading-7 text-center'}>بستهٔ جمله‌ها هنوز ساخته نشده یا برای این سطح جمله‌ای نیست. گیت‌هاب ← Actions ← «Build Tatoeba pack» ← Run workflow.</div>
+      ) : (
+        <DiktatCore key={`tat-${lvl}-${round}`} {...props} itemsOverride={tat} />
+      )}
+      {src === 'tat' && (
+        <p className="max-w-xl mx-auto text-[11px] text-[#5d6676] dark:text-[#a3adbd] text-center">جمله‌ها از Tatoeba.org — CC BY 2.0 FR</p>
+      )}
+    </div>
+  );
+};
+
 // ---------------------------------------------------------------- Diktat
 type Cell = { t: string; ok: boolean };
 const diff = (orig: string, typed: string): { cells: Cell[]; extra: string[]; pct: number } => {
@@ -586,8 +666,8 @@ const diff = (orig: string, typed: string): { cells: Cell[]; extra: string[]; pc
   return { cells, extra, pct: A.length ? Math.round((cells.filter(c => c.ok).length / A.length) * 100) : 0 };
 };
 
-export const Diktat: React.FC<DrillProps> = ({ words, onShowToast, onQuickAddWord, onViewWord }) => {
-  const pool = useMemo(() => collect(words, 3, 12), [words]);
+const DiktatCore: React.FC<DrillProps & { itemsOverride?: Item[] }> = ({ words, onShowToast, onQuickAddWord, onViewWord, itemsOverride }) => {
+  const pool = useMemo(() => (itemsOverride && itemsOverride.length ? itemsOverride : collect(words, 3, 12)), [words, itemsOverride]);
   const make = () => shuffle(pool).slice(0, 8);
   const [queue, setQueue] = useState<Item[]>(make);
   const [lookup, setLookup] = useState<string | null>(null);
@@ -628,7 +708,8 @@ export const Diktat: React.FC<DrillProps> = ({ words, onShowToast, onQuickAddWor
               {res.cells.map((c, i) => <span key={i} onClick={() => setLookup(clean(c.t) || c.t)} className={`cursor-pointer rounded px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition ${c.ok ? 'text-emerald-700 dark:text-emerald-300 font-bold' : 'text-rose-600 dark:text-rose-400 font-bold underline decoration-wavy'}`}>{c.t}</span>)}
             </div>
             {res.extra.length > 0 && <div className="text-xs md:text-sm text-rose-600 dark:text-rose-400" dir="ltr">✗ {res.extra.join(' · ')}</div>}
-            {cur.fa && <div className="text-sm md:text-base leading-7 md:leading-8 text-[#5d6676] dark:text-[#a3adbd]">{cur.fa}</div>}
+            {cur.fa && cur.src !== 'tat' && <div className="text-sm md:text-base leading-7 md:leading-8 text-[#5d6676] dark:text-[#a3adbd]">{cur.fa}</div>}
+            {cur.src === 'tat' && <TatoebaMeta id={cur.tid} text={cur.de} fa={cur.fa} onTranslated={fa => setQueue(q => q.map((x, i) => (i === idx ? { ...x, fa } : x)))} onShowToast={onShowToast} />}
             <button onClick={next} className="w-full h-11 rounded-xl bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white font-bold text-sm">{idx + 1 >= queue.length ? 'پایان' : 'بعدی ←'}</button>
           </div>
         )}
