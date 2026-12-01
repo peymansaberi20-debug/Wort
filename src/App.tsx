@@ -364,7 +364,7 @@ const [toastIsError, setToastIsError] = useState(false);
 
   // Handle Tab Navigation with bugfix for Request #5
   const navigateToTab = (tab: NavTab) => {
-    if (tab === 'set') { setOverlay({ kind: 'settings' }); return; }
+    if (tab === 'set') { setOverlay({ kind: 'settings', section: 'menu' }); return; }
     if (tab === 'io') { setOverlay({ kind: 'io' }); return; }
     setFamilyFromExercise(false);
     if (tab !== currentTab || activeExercise) {
@@ -928,7 +928,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
         onSaveAndExit={handleSaveAndExit}
         onNavigate={(t: string) => {
           if (t === 'backup' || t === 'restore' || t === 'io') setOverlay({ kind: t });
-          else if (t.startsWith('set')) setOverlay({ kind: 'settings', section: t.split(':')[1] || undefined });
+          else if (t.startsWith('set')) setOverlay({ kind: 'settings', section: t.split(':')[1] || 'menu' });
         }}
         backupDue={backupDue}
         wordCount={state.words.length}
@@ -1253,6 +1253,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
             {overlay.kind === 'settings' && (
                 <SettingsView
                   section={overlay?.section}
+                  onNavigateSection={section => setOverlay({ kind: 'settings', section })}
                   settings={state.set}
                   words={state.words}
                   onUpdateSettings={newSet => {
