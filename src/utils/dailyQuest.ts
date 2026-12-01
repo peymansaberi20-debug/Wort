@@ -16,6 +16,9 @@
  *      (قبلاً با دکمهٔ ▶ خودش هیچ‌وقت پیش نمی‌رفت).
  *   ۵) چالشی که اصلاً قابل انجام نیست انتخاب نمی‌شود (مثلاً «نقاط ضعف» وقتی واژهٔ ضعیفی نیست)؛
  *      هدف هم هیچ‌وقت از تعداد واژهٔ در دسترس بیشتر نمی‌شود.
+ *   ۶) (دور ۱۰) چالش‌های نوشتن / شنیدن / گفتار بر پایهٔ «دقیقهٔ فعالِ واقعی» در همان تمرین‌اند
+ *      (SkillQuestTimer در ExercisesView): نوشتن ۴ دقیقه، شنیدن ۴ دقیقه، گفتار ۲ دقیقه.
+ *      پیشرفت = دقیقه‌های فعال امروز؛ زمان بی‌حرکتی یا پنهان‌بودن صفحه شمرده نمی‌شود.
  *
  * نگه‌داری در localStorage با کلید wb_daily_quest_v1.
  * سازگار با کلاینت — هیچ وابستگی به سمت سرور ندارد.
@@ -71,6 +74,41 @@ const save = (q: DailyQuest): void => {
   } catch { /* ignore */ }
 };
 
+/* ───────── زمان فعال در تمرین‌های مهارتی (نوشتن / شنیدن / گفتار) ───────── */
+export type SkillKind = 'writing' | 'listening' | 'speaking';
+/** دقیقهٔ لازم برای کامل‌شدن چالش هر مهارت */
+export const SKILL_MINUTES: Record<SkillKind, number> = { writing: 4, listening: 4, speaking: 2 };
+const TIME_KEY = 'wb_skill_time_v1';
+interface SkillTime { d: string; writing: number; listening: number; speaking: number }
+const loadSkillTime = (): SkillTime => {
+  try {
+    const t = JSON.parse(localStorage.getItem(TIME_KEY) || 'null') as SkillTime | null;
+    if (t && t.d === today()) return { d: t.d, writing: t.writing || 0, listening: t.listening || 0, speaking: t.speaking || 0 };
+  } catch { /* ignore */ }
+  return { d: today(), writing: 0, listening: 0, speaking: 0 };
+};
+/** ثانیه‌های فعالِ امروز در یک مهارت */
+export const getSkillSeconds = (kind: SkillKind): number => loadSkillTime()[kind];
+/** افزودن ثانیهٔ فعال؛ مجموع امروز را برمی‌گرداند */
+export const addSkillSeconds = (kind: SkillKind, sec: number): number => {
+  const t = loadSkillTime();
+  t[kind] = Math.max(0, t[kind] + Math.max(0, sec));
+  try { localStorage.setItem(TIME_KEY, JSON.stringify(t)); } catch { /* ignore */ }
+  return t[kind];
+};
+/** پیشرفت چالش (اگر نوعش همین مهارت است) را از دقیقه‌های فعالِ امروز تنظیم می‌کند. */
+export const setSkillQuestProgress = (kind: SkillKind, minutes: number): DailyQuest | null => {
+  const q = loadDailyQuest();
+  if (!q || q.kind !== kind || q.completed) return q;
+  const need = SKILL_MINUTES[kind];
+  const np = q.target > 1 ? Math.min(q.target, minutes) : (minutes >= need ? 1 : 0);
+  if (np === q.progress) return q;
+  const nc = np >= q.target;
+  const nq: DailyQuest = { ...q, progress: np, completed: nc, completedAt: nc ? Date.now() : undefined, startedAt: q.startedAt ?? Date.now() };
+  save(nq);
+  return nq;
+};
+
 /** روزی به ازای هر کاربر یک چالش متفاوت تولید می‌کند. seeded بر اساس تاریخ. */
 export const generateDailyQuest = (state: AppState): DailyQuest => {
   const d = today();
@@ -108,20 +146,20 @@ export const generateDailyQuest = (state: AppState): DailyQuest => {
     }
     case 'writing':
       quest = {
-        date: d, kind, icon: '✍️', title: 'یک جمله بنویس', desc: 'یک متن کوتاه آلمانی بنویس و تصحیح کن',
-        target: 1
+        date: d, kind, icon: '✍️', title: `نوشتن آلمانی (${SKILL_MINUTES.writing} دقیقه)`,
+        desc: `${SKILL_MINUTES.writing} دقیقه فعالانه در تمرین نوشتن (Schreiben / جمله‌سازی) کار کن`, target: SKILL_MINUTES.writing
       };
       break;
     case 'listening':
       quest = {
-        date: d, kind, icon: '🎧', title: 'گوش دادن فعال', desc: 'یک تمرین شنیداری کامل انجام بده',
-        target: 1
+        date: d, kind, icon: '🎧', title: `گوش دادن فعال (${SKILL_MINUTES.listening} دقیقه)`,
+        desc: `${SKILL_MINUTES.listening} دقیقه فعالانه در تمرین شنیداری (Hören) کار کن`, target: SKILL_MINUTES.listening
       };
       break;
     case 'speaking':
       quest = {
-        date: d, kind, icon: '🎙️', title: 'صحبت کردن', desc: 'حداقل ۲ دقیقه با معلم شفاهی صحبت کن',
-        target: 1
+        date: d, kind, icon: '🎙️', title: `صحبت کردن (${SKILL_MINUTES.speaking} دقیقه)`,
+        desc: `${SKILL_MINUTES.speaking} دقیقه فعالانه با معلم شفاهی (Sprechen) صحبت کن`, target: SKILL_MINUTES.speaking
       };
       break;
     case 'consecutive':
@@ -132,7 +170,12 @@ export const generateDailyQuest = (state: AppState): DailyQuest => {
       };
       break;
   }
-  const q: DailyQuest = { ...quest, progress: 0, completed: false };
+  let progress = 0;
+  if (kind === 'writing' || kind === 'listening' || kind === 'speaking') {
+    // زمانی که امروز پیش از ساخته‌شدن چالش در همین تمرین گذشته، حساب می‌شود
+    progress = Math.min(quest.target, Math.floor(getSkillSeconds(kind) / 60));
+  }
+  const q: DailyQuest = { ...quest, progress, completed: progress >= quest.target, completedAt: progress >= quest.target ? Date.now() : undefined };
   save(q);
   return q;
 };
@@ -168,6 +211,7 @@ const isEventRelevant = (kind: QuestKind, mode?: string, event?: QuestEvent): bo
     case 'new': return event.isNew;                                  // فقط واژهٔ واقعاً جدید
     case 'review': return !event.isNew && isModeRelevant(kind, mode); // فقط مرور واژهٔ قبلاً دیده‌شده
     case 'weak': return event.wasWeak;                               // هر تمرینی روی واژهٔ ضعیف
+    case 'writing': case 'listening': case 'speaking': return false; // فقط با دقیقهٔ فعالِ واقعی (SkillQuestTimer)
     default: return isModeRelevant(kind, mode);
   }
 };
