@@ -11,6 +11,7 @@ import { ClickableText, WordLookupModal } from './WordLookup';
 import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank } from '../utils/aiBank';
 import { LevelChips, PrintPreview } from './trainerUI';
 import { WikiLesenLibrary } from './WikiLesenLibrary';
+import { TatoebaLuecke } from './TatoebaLuecke';
 import type { Word } from '../types';
 import { Clock, Volume2, Square, Eye, EyeOff, Lightbulb, PauseCircle, Printer } from 'lucide-react';
 
@@ -94,7 +95,7 @@ const examCheck = (x: any): ReadingExam => {
 };
 
 export const LesenTrainer: React.FC<LesenTrainerProps> = ({ onShowToast, onQuickAddWord, words, onViewWord, exam: run }) => {
-  const [view, setView] = useState<'menu' | 'creator' | 'archive_levels' | 'archive_exams' | 'exam_active' | 'result' | 'wiki'>(run ? 'exam_active' : 'menu');
+  const [view, setView] = useState<'menu' | 'creator' | 'archive_levels' | 'archive_exams' | 'exam_active' | 'result' | 'wiki' | 'luecke'>(run ? 'exam_active' : 'menu');
 
   const [examOrg, setExamOrg] = useState<'ÖSD' | 'Goethe' | 'telc' | 'EPD'>(run ? run.org : 'ÖSD');
   const [examLevel, setExamLevel] = useState<'A1' | 'A2' | 'B1' | 'B2' | 'C1'>(run ? (run.level as any) : 'B2');
@@ -391,6 +392,23 @@ Return ONLY a valid JSON object (no markdown, no extra text):
           </div>
           <button onClick={() => setView('wiki')} className="bg-gradient-to-r from-sky-600 to-cyan-600 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-xs">شروع ▶</button>
         </div>
+      )}
+
+      {view === 'menu' && (
+        <div className={`${card} rounded-2xl p-4 flex items-center justify-between shadow-xs`}>
+          <div className="flex items-center gap-3">
+            <span className="text-3xl">🕳️</span>
+            <div>
+              <h3 className="font-extrabold text-base text-slate-900 dark:text-slate-100">جای خالی با جمله‌های واقعی</h3>
+              <p className="text-[13px] text-[#5d6676] dark:text-[#a3adbd]">جمله‌های واقعی Tatoeba؛ کلمهٔ حذف‌شده از واژه‌های خودت</p>
+            </div>
+          </div>
+          <button onClick={() => setView('luecke')} className="bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-xs">شروع ▶</button>
+        </div>
+      )}
+
+      {view === 'luecke' && (
+        <TatoebaLuecke words={words || []} onShowToast={onShowToast} onViewWord={onViewWord} onBack={() => setView('menu')} />
       )}
 
       {view === 'wiki' && (
