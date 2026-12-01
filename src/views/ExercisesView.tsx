@@ -30,6 +30,7 @@ import { today } from '../utils/dates';
 import { statusOf, STATUS_BADGE } from '../utils/wordStatus';
 import { ShadowingModal } from '../components/ShadowingModal';
 import { IconBtn } from '../components/IconBtn';
+import { SkillQuestTimer } from '../components/SkillQuestTimer';
 import { X, BookOpen, PencilLine, HelpCircle, Timer as TimerIcon, Mic, Sparkles, MessageSquarePlus, Network } from 'lucide-react';
 import { ConjugatedForm } from '../components/ConjugatedForm';
 import { generateWithGemini, parseAI } from '../utils/ai';
@@ -1881,6 +1882,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
         {renderTabHeader()}
         <Suspense fallback={<LazyFallback label="در حال بارگذاری Sprechen…" />}>
           <SprechenTrainer onClose={() => setMainTab('flash')} onShowToast={onShowToast} onQuickAddWord={onQuickAddWord} words={allWords} onViewWord={onViewWord} />
+          <SkillQuestTimer kind="speaking" onShowToast={onShowToast} />
         </Suspense>
       </div>
     );
@@ -2326,6 +2328,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     return (
       <div className="relative z-0">
         <Suspense fallback={<LazyFallback label="در حال بارگذاری Hören…" />}>
+        <SkillQuestTimer kind="listening" onShowToast={onShowToast} />
         <HoerenTrainer
           initialView={activeMode === 'hoeren_archive' ? 'archive' : activeMode === 'hoeren_new' ? 'creator' : 'menu'}
           onClose={() => onSelectMode(null)}
@@ -2998,6 +3001,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                   onViewWord={onViewWord}
                 />
               )}
+              {(qMode === 'schreiben' || qMode === 'schreiben_exam' || qMode === 'freesent') && <SkillQuestTimer kind="writing" onShowToast={onShowToast} />}
               {qMode === 'schreiben' && (
                 <Suspense fallback={<LazyFallback label="در حال بارگذاری Schreiben…" />}>
                 <SchreibenCorrector
