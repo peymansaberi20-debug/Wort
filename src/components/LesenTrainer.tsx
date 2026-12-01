@@ -118,15 +118,10 @@ export const LesenTrainer: React.FC<LesenTrainerProps> = ({ onShowToast, onQuick
           if (merged !== prev && merged.length > prev.length) { saveList(ARCHIVE_LESEN, merged); return merged; }
           return prev;
         });
+        // آزمون‌های محلی که هنوز در بانک ابری نیستند به بانک فرستاده می‌شوند
         const have = new Set(cloud.map((c) => c.id));
-        loadList<ReadingExam>(ARCHIVE_LESEN).filter((x): x is ReadingExam & { id: string } => /** آزمون ساخته‌شده از متن ویکی‌پدیا: در آرشیو (فقط محلی) ذخیره می‌شود و بلافاصله شروع می‌شود */
-  const startWikiExam = (ex: ReadingExam) => {
-    saveExamToArchive(ex);
-    setCurrentExam(ex); setUserAnswers({}); setActivePartIdx(0); setVisibleTexts({}); setIsTimerPaused(false);
-    setSecondsLeft((ex.durationMinutes || 30) * 60); setView('exam_active');
-  };
-
-  const startArchivedExam = (e: ReadingExam) => {
+        loadList<ReadingExam>(ARCHIVE_LESEN)
+          .filter((x): x is ReadingExam & { id: string } => !!x.id && !have.has(x.id))
           .forEach((x) => pushAiBank(BANK_SKILL, x.id, x, { level: x.level, title: x.title }));
       } catch { /* بی‌صدا */ }
     })();
@@ -156,6 +151,13 @@ export const LesenTrainer: React.FC<LesenTrainerProps> = ({ onShowToast, onQuick
     const updated = [e, ...archiveExams.filter(x => x.id !== e.id)];
     setArchiveExams(updated);
     saveList(ARCHIVE_LESEN, updated);
+  };
+
+  /** آزمون ساخته‌شده از متن ویکی‌پدیا: در آرشیو (فقط محلی) ذخیره می‌شود و بلافاصله شروع می‌شود */
+  const startWikiExam = (ex: ReadingExam) => {
+    saveExamToArchive(ex);
+    setCurrentExam(ex); setUserAnswers({}); setActivePartIdx(0); setVisibleTexts({}); setIsTimerPaused(false);
+    setSecondsLeft((ex.durationMinutes || 30) * 60); setView('exam_active');
   };
 
   const saveExamResult = (e: ReadingExam, answers: Record<number, string>): ExamResultRecord => {
