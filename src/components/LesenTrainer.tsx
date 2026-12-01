@@ -10,6 +10,7 @@ import { ARCHIVE_LESEN, ExamRun, RESULTS_LESEN, S, askJson, loadList, saveList, 
 import { ClickableText, WordLookupModal } from './WordLookup';
 import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank } from '../utils/aiBank';
 import { LevelChips, PrintPreview } from './trainerUI';
+import { WikiLesenLibrary } from './WikiLesenLibrary';
 import type { Word } from '../types';
 import { Clock, Volume2, Square, Eye, EyeOff, Lightbulb, PauseCircle, Printer } from 'lucide-react';
 
@@ -25,7 +26,7 @@ interface LesenTrainerProps {
 
 interface ReadingQuestion { id: number; question: string; options: string[]; correct: string; explanation?: string }
 interface ReadingPart { partNumber: number; partTitle: string; instruction: string; strategyTip?: string; text: string; questions: ReadingQuestion[] }
-interface ReadingExam { id?: string; org: string; level: string; title: string; durationMinutes: number; parts: ReadingPart[]; createdAt?: string }
+interface ReadingExam { id?: string; org: string; level: string; title: string; durationMinutes: number; parts: ReadingPart[]; createdAt?: string; source?: { title: string; url: string; license: string; mode: string } }
 
 /* ── بانک مشترک ابری آزمون‌های خواندن AI (درخواست: دسترس‌پذیری همه‌جا) ──
  * آزمون‌های ساخته‌شده با AI به کالکشن عمومی Firestore فرستاده می‌شوند و آزمون‌های بانک
@@ -93,7 +94,7 @@ const examCheck = (x: any): ReadingExam => {
 };
 
 export const LesenTrainer: React.FC<LesenTrainerProps> = ({ onShowToast, onQuickAddWord, words, onViewWord, exam: run }) => {
-  const [view, setView] = useState<'menu' | 'creator' | 'archive_levels' | 'archive_exams' | 'exam_active' | 'result'>(run ? 'exam_active' : 'menu');
+  const [view, setView] = useState<'menu' | 'creator' | 'archive_levels' | 'archive_exams' | 'exam_active' | 'result' | 'wiki'>(run ? 'exam_active' : 'menu');
 
   const [examOrg, setExamOrg] = useState<'ÖSD' | 'Goethe' | 'telc' | 'EPD'>(run ? run.org : 'ÖSD');
   const [examLevel, setExamLevel] = useState<'A1' | 'A2' | 'B1' | 'B2' | 'C1'>(run ? (run.level as any) : 'B2');
@@ -118,7 +119,14 @@ export const LesenTrainer: React.FC<LesenTrainerProps> = ({ onShowToast, onQuick
           return prev;
         });
         const have = new Set(cloud.map((c) => c.id));
-        loadList<ReadingExam>(ARCHIVE_LESEN).filter((x): x is ReadingExam & { id: string } => !!x?.id && !have.has(x.id)).slice(0, 20)
+        loadList<ReadingExam>(ARCHIVE_LESEN).filter((x): x is ReadingExam & { id: string } => /** آزمون ساخته‌شده از متن ویکی‌پدیا: در آرشیو (فقط محلی) ذخیره می‌شود و بلافاصله شروع می‌شود */
+  const startWikiExam = (ex: ReadingExam) => {
+    saveExamToArchive(ex);
+    setCurrentExam(ex); setUserAnswers({}); setActivePartIdx(0); setVisibleTexts({}); setIsTimerPaused(false);
+    setSecondsLeft((ex.durationMinutes || 30) * 60); setView('exam_active');
+  };
+
+  const startArchivedExam = (e: ReadingExam) => {
           .forEach((x) => pushAiBank(BANK_SKILL, x.id, x, { level: x.level, title: x.title }));
       } catch { /* بی‌صدا */ }
     })();
@@ -250,7 +258,7 @@ export const LesenTrainer: React.FC<LesenTrainerProps> = ({ onShowToast, onQuick
       onClose={() => { setPrintOpen(false); setPrintExam(null); }}
       title={<span dir="ltr" style={{ fontFamily: 'Georgia, serif' }}>{printSrcExam.title}</span>}
       docTitle={`Lesen — ${printSrcExam.title}`}
-      meta={`${printSrcExam.org ? `${printSrcExam.org} • ` : ''}Niveau ${printSrcExam.level} • ${printSrcExam.durationMinutes} دقیقه • ${printDate} • نام: ...........................`}
+      meta={`${printSrcExam.org ? `${printSrcExam.org} • ` : ''}Niveau ${printSrcExam.level} • ${printSrcExam.durationMinutes} دقیقه${printSrcExam.source ? ` • منبع: Wikipedia «${printSrcExam.source.title}» (CC BY-SA 4.0)` : ''} • ${printDate} • نام: ...........................`}
       questions={lesenQuestions}
       solutions={lesenSolutions}
       extraPages={lesenReport ? [{ title: 'کارنامه — Versuchsergebnisse', content: lesenReport }] : undefined}
@@ -368,6 +376,23 @@ Return ONLY a valid JSON object (no markdown, no extra text):
             <button onClick={() => setView('archive_levels')} className="bg-gradient-to-r from-emerald-600 to-teal-600 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-xs">مشاهده ▶</button>
           </div>
         </div>
+      )}
+
+      {view === 'menu' && (
+        <div className={`${card} rounded-2xl p-4 flex items-center justify-between shadow-xs`}>
+          <div className="flex items-center gap-3">
+            <span className="text-3xl">📚</span>
+            <div>
+              <h3 className="font-extrabold text-base text-slate-900 dark:text-slate-100">Lesen با متن واقعی (ویکی‌پدیا)</h3>
+              <p className="text-[13px] text-[#5d6676] dark:text-[#a3adbd]">مقالهٔ واقعی را جست‌وجو کن؛ معلم به سطحت می‌رساند و سؤال می‌سازد</p>
+            </div>
+          </div>
+          <button onClick={() => setView('wiki')} className="bg-gradient-to-r from-sky-600 to-cyan-600 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-xs">شروع ▶</button>
+        </div>
+      )}
+
+      {view === 'wiki' && (
+        <WikiLesenLibrary onBack={() => setView('menu')} onExam={startWikiExam} onShowToast={onShowToast} />
       )}
 
       {view === 'creator' && (
@@ -490,6 +515,12 @@ Return ONLY a valid JSON object (no markdown, no extra text):
               {!run && <button onClick={() => setView('menu')} className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">انصراف</button>}
             </div>
           </div>
+
+          {currentExam?.source && (
+            <div className="text-[11px] leading-5 text-[#5d6676] dark:text-[#a3adbd] bg-slate-50 dark:bg-[#141923] border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2">
+              📖 منبع: <a href={currentExam.source.url} target="_blank" rel="noopener noreferrer" className="text-[#1f5fbf] dark:text-[#7fb0ff] underline" dir="ltr">Wikipedia — «{currentExam.source.title}»</a> · {currentExam.source.license} · {currentExam.source.mode}
+            </div>
+          )}
 
           {isLoading ? (
             <div className="py-20 text-center space-y-3">
