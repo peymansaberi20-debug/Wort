@@ -39,7 +39,7 @@ interface KonnektorTrainerProps {
   onViewWord?: (w: Word) => void;
 }
 
-interface KonnektorBlank { id: number; answer: string }
+interface KonnektorBlank { id: number; answer: string; alt?: string[] }
 interface ChatMsg { role: 'user' | 'ai'; text: string }
 
 interface KonnektorItem {
@@ -71,16 +71,16 @@ const DEFAULT_EXERCISES: KonnektorItem[] = [
   {
     id: 'konn-1',
     title: 'Übung 1: Konnektoren im Beruf',
-    text: '_____ mein Freund endlich einen Ausbildungsplatz hatte, war er sehr froh. Er wusste nicht mehr genau, _____ er seine Bewerbung abgeschickt hatte. _____ er das erste Mal seinen Chef sah, war er aufgeregt. Es dauerte ein paar Wochen, _____ er alleine Aufgaben übernehmen konnte. _____ er jetzt an seine Anfangszeit zurückdenkt, ist er glücklich, dass er es geschafft hat. Es war damals sehr froh, _____ er sein erstes Gehalt bekam. _____ er seine Ausbildung in dieser Firma macht, wirkt er selbstbewusster als früher. Es dauert noch zwei Jahre, _____ er mit seiner Ausbildung fertig sein wird.',
+    text: '_____ mein Freund endlich einen Ausbildungsplatz hatte, war er sehr froh. Er wusste nicht mehr genau, _____ er seine Bewerbung abgeschickt hatte. _____ er das erste Mal seinen Chef sah, war er aufgeregt. Es dauerte ein paar Wochen, _____ er alleine Aufgaben übernehmen konnte. _____ er jetzt an seine Anfangszeit zurückdenkt, ist er glücklich, dass er es geschafft hat. Er war damals sehr froh, _____ er sein erstes Gehalt bekam. _____ er seine Ausbildung in dieser Firma macht, wirkt er selbstbewusster als früher. Es dauert noch zwei Jahre, _____ er mit seiner Ausbildung fertig sein wird.',
     blanks: [
       { id: 1, answer: 'Als' },
       { id: 2, answer: 'wann' },
       { id: 3, answer: 'Als' },
       { id: 4, answer: 'bis' },
       { id: 5, answer: 'Wenn' },
-      { id: 6, answer: 'seit' },
-      { id: 7, answer: 'Weil' },
-      { id: 8, answer: 'bevor' }
+      { id: 6, answer: 'als' },
+      { id: 7, answer: 'Seit' },
+      { id: 8, answer: 'bis' }
     ],
     pool: ['Als', 'wann', 'bis', 'Wenn', 'seit', 'Weil', 'bevor', 'obwohl', 'während'],
     level: 'B1',
@@ -91,6 +91,12 @@ const DEFAULT_EXERCISES: KonnektorItem[] = [
 
 /** شناسهٔ تمرین‌های پیش‌فرض ثابت — این‌ها به بانک مشترک فرستاده نمی‌شوند */
 const DEFAULT_IDS = new Set<string>(DEFAULT_EXERCISES.map((x) => x.id));
+
+/** نسخهٔ قدیمی تمرین نمونه (کلید غلط) که در آرشیو ذخیره شده، با نسخهٔ درست جایگزین می‌شود؛ گفتگوی چت حفظ می‌شود */
+const fixLegacyDefault = (e: KonnektorItem): KonnektorItem =>
+  e && e.id === 'konn-1' && e.blanks?.[5]?.answer === 'seit'
+    ? { ...DEFAULT_EXERCISES[0], chats: e.chats || [] }
+    : e;
 
 /* ───────────── پل هوش مصنوعی برنامه (کلید از تنظیمات) ───────────── */
 
@@ -156,7 +162,7 @@ export const KonnektorTrainer: React.FC<KonnektorTrainerProps> = ({ onShowToast,
   const [exercises, setExercises] = useState<KonnektorItem[]>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-      return saved.length ? saved : DEFAULT_EXERCISES;
+      return saved.length ? saved.map(fixLegacyDefault) : DEFAULT_EXERCISES;
     } catch {
       return DEFAULT_EXERCISES;
     }
@@ -236,6 +242,17 @@ export const KonnektorTrainer: React.FC<KonnektorTrainerProps> = ({ onShowToast,
     } catch {
       /* ignore */
     }
+  };
+
+  /** پاسخ کاربر برای یک جای خالی به‌عنوان پاسخ قابل‌قبول ذخیره می‌شود (وقتی کلید تمرین اشتباه یا چندپاسخه است) */
+  const acceptAlt = (exId: string, blankIdx: number, ans: string) => {
+    const a = ans.trim();
+    if (!a) return;
+    saveArchive(exercises.map(ex => ex.id !== exId ? ex : {
+      ...ex,
+      blanks: ex.blanks.map((b, i) => i !== blankIdx ? b : { ...b, alt: Array.from(new Set([...(b.alt || []), a])) })
+    }));
+    onShowToast('پاسخ تو برای این جای خالی به‌عنوان پاسخ قابل‌قبول ذخیره شد ✓');
   };
 
   const handleGenerateNew = async () => {
@@ -393,7 +410,8 @@ export const KonnektorTrainer: React.FC<KonnektorTrainerProps> = ({ onShowToast,
           }
           const correctAnswer = usableBlanks[index].answer;
           const filled = userAnswers[blankId];
-          const isCorrect = checked && filled?.trim().toLowerCase() === correctAnswer.toLowerCase();
+          const acceptedAnswers = [correctAnswer, ...(usableBlanks[index].alt || [])].map(a => a.toLowerCase());
+          const isCorrect = checked && !!filled && acceptedAnswers.includes(filled.trim().toLowerCase());
           const showCorrect = checked && !isCorrect;
 
           return (
@@ -425,6 +443,16 @@ export const KonnektorTrainer: React.FC<KonnektorTrainerProps> = ({ onShowToast,
                   filled || `(${blankId})`
                 )}
               </span>
+              {checked && !isCorrect && filled && (
+                <button
+                  type="button"
+                  onClick={e => { e.stopPropagation(); acceptAlt(currentEx.id, index, filled); }}
+                  className="text-[11px] font-bold px-2 py-1 rounded-lg bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700 mx-1 align-middle"
+                  title="اگر پاسخ تو هم درست است، به‌عنوان پاسخ قابل‌قبول ذخیره می‌شود"
+                >
+                  ✓ پاسخ من هم درست است
+                </button>
+              )}
               {/* دکمهٔ پاک‌کردن این جای‌خالی (فقط قبل از تصحیح) */}
               {filled && !checked && (
                 <button
