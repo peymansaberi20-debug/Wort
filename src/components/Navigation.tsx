@@ -48,8 +48,8 @@ export const Navigation: React.FC<NavigationProps> = ({ currentTab, onSelectTab 
       {/* Mobile floating glass navigation; actions and tab IDs remain unchanged */}
       <nav
         aria-label="ناوبری اصلی"
-        className="md:hidden fixed inset-x-3 z-40 flex items-center justify-around gap-1 rounded-full border border-white/50 dark:border-white/10 bg-white/70 dark:bg-[#171c27]/80 backdrop-blur-2xl px-2 py-2 shadow-[0_8px_32px_rgba(15,23,42,0.22)]"
-        style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }}
+        className="md:hidden fixed inset-x-2 z-40 flex items-center justify-around gap-1 rounded-full border border-white/50 dark:border-white/10 bg-white/70 dark:bg-[#171c27]/80 backdrop-blur-2xl px-2 py-2 shadow-[0_8px_32px_rgba(15,23,42,0.22)]"
+        style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 2px)' }}
       >
         {MOBILE_TABS.map(({ id, label, Icon }) => {
           const isActive = currentTab === id;
