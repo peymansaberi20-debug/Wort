@@ -11,6 +11,7 @@ import { CURRENT_SCHEMA_VERSION } from '../utils/migrations';
 
 interface SettingsViewProps {
   section?: string;
+  onNavigateSection: (section: string) => void;
   settings: AppSettings;
   words: Word[];
   onUpdateSettings: (newSettings: Partial<AppSettings>) => void;
@@ -21,6 +22,7 @@ interface SettingsViewProps {
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
   section,
+  onNavigateSection,
   settings,
   words,
   onUpdateSettings,
@@ -153,6 +155,38 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   return (
     <div className="space-y-6 text-right max-w-3xl mx-auto pb-12" dir="rtl">
+      {section === 'menu' && (
+        <div className="space-y-4" dir="rtl">
+          <div className="px-1 pt-1 pb-2">
+            <h2 className="text-xl font-extrabold text-slate-900 dark:text-slate-100">تنظیمات برنامه</h2>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">بخش موردنظرت را انتخاب کن.</p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {[
+              { id: 'appearance', icon: '🎨', title: 'ظاهر و فلش‌کارت', desc: 'پوسته و جهت نمایش کارت‌ها' },
+              { id: 'learning', icon: '🎓', title: 'یادگیری و مرور', desc: 'سهمیه روزانه، ترتیب و فیلترها' },
+              { id: 'audio', icon: '🔊', title: 'صدا و تلفظ', desc: 'صدا، سرعت و لهجه' },
+              { id: 'goal', icon: '🎯', title: 'هدف روزانه و یادآوری', desc: 'هدف‌ها و اعلان‌ها' },
+              { id: 'ai', icon: '🤖', title: 'اتصال به هوش مصنوعی', desc: 'ارائه‌دهنده و کلید API' },
+              { id: 'data', icon: '⚠️', title: 'مدیریت داده‌ها', desc: 'تاریخچه و واژگان' }
+            ].map(item => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onNavigateSection(item.id)}
+                className="w-full flex items-center gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#1b2029] p-4 text-right shadow-sm transition hover:border-blue-300 hover:bg-blue-50/60 dark:hover:bg-[#202a3a] active:scale-[0.99]"
+              >
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-50 dark:bg-blue-950/50 text-2xl">{item.icon}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-extrabold text-slate-900 dark:text-slate-100">{item.title}</span>
+                  <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">{item.desc}</span>
+                </span>
+                <span className="text-slate-400" aria-hidden="true">‹</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {show('appearance') && (
         <div className="bg-white dark:bg-[#1b2029] border border-slate-200/90 dark:border-slate-800 rounded-3xl p-6 shadow-sm space-y-5 transition-all">
           <div className="flex items-center gap-3.5 border-b border-slate-100 dark:border-slate-800 pb-4">
