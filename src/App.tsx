@@ -969,7 +969,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
       {/* Main Container */}
       <div className="flex-1 max-w-6xl w-full mx-auto p-3.5 md:p-6 grid grid-cols-1 md:grid-cols-[230px_minmax(0,1fr)] gap-5 pb-24 md:pb-12">
         {/* Desktop Sidebar / Mobile Nav */}
-        <Navigation currentTab={currentTab} onSelectTab={navigateToTab} />
+        <Navigation currentTab={overlay?.kind === 'settings' ? 'set' : currentTab} onSelectTab={navigateToTab} />
 
         {/* Dynamic Tab View */}
         <main className="min-w-0">
