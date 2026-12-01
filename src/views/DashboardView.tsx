@@ -22,6 +22,7 @@ import { DailyChallengeCard } from '../components/DailyChallengeCard';
 import { LatePracticesAccordion } from '../components/LatePracticesAccordion';
 import { JourneyMapPanel } from '../components/JourneyMapPanel';
 import { ForgettingCurvePanel } from '../components/ForgettingCurvePanel';
+import { ExamGoalCard } from '../components/ExamGoalCard';
 import type { DailyQuest } from '../utils/dailyQuest';
 
 interface DashboardViewProps {
@@ -31,6 +32,8 @@ interface DashboardViewProps {
   onOpenQualityModal?: () => void;
   onPracticeWords: (wordIds: string[], intent?: 'review' | 'targeted' | 'hard' | 'forgotten') => void;
   onUpdateDailyNewTarget: (target: number) => void;
+  /** تغییر تنظیمات (برای کارت «هدف آزمون») */
+  onUpdateSettings?: (patch: Partial<import('../types').AppSettings>) => void;
   onSelectWord: (word: Word) => void;
   /** شروع یک تمرین مستقیم (مثلاً "writing" / "listening" / "oral-exam" / "quick-review") */
   onQuickAction?: (action: string) => void;
@@ -162,6 +165,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onNavigate,
   onPracticeWords,
   onUpdateDailyNewTarget,
+  onUpdateSettings,
   onSelectWord,
   onQuickAction,
   onOpenWeeklyReport
@@ -482,6 +486,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </button>
         </div>
       </div>
+
+      {/* ─────────── هدف آزمون: شمارش معکوس + برنامهٔ معکوس + سهمیهٔ پیشنهادی ─────────── */}
+      <ExamGoalCard
+        compact
+        words={state.words}
+        settings={state.set}
+        onUpdateSettings={onUpdateSettings}
+        onOpenExamTab={() => {
+          try { sessionStorage.setItem('wb_main_tab', 'comp_exam'); sessionStorage.setItem('wb_exam_seg', 'full'); } catch { /* ignore */ }
+          onNavigate('prac');
+          setTimeout(() => window.dispatchEvent(new CustomEvent('wb-open-main-tab')), 120);
+        }}
+      />
 
       {/* ─────────── ۲) فعالیت ۷ روز اخیر (همیشه باز) ─────────── */}
       <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4 md:p-5 shadow-xs">

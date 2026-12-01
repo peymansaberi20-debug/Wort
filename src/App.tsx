@@ -75,7 +75,9 @@ const AppLazyFallback: React.FC = () => (
 
 /** تمرین‌های خودگردان گرامر — بدنه‌شان در لایهٔ keep-alive زیر رندر می‌شود تا با
  *  جابجایی تب‌ها (اصلی یا زیرتب‌های گرامر) باز بمانند؛ بستن فقط با ضربدرِ خود تمرین. */
-const GRAM_SELF_MODES: string[] = ['vprep', 'wsh', 'konnektoren', 'kpro', 'tstory', 'puzzle', 'irrverb'];
+const GRAM_SELF_MODES: string[] = ['vprep', 'wsh', 'konnektoren', 'kpro', 'tstory', 'puzzle', 'irrverb', 'idioms', 'idioms_p', 'konjunktiv', 'passiv', 'trennbar', 'dialog', 'fullexam'];
+/** آزمون کامل ۴ مهارت — سنگین است؛ lazy و فقط بعد از اولین باز شدن mount می‌شود (و تا بستنش زنده می‌ماند) */
+const FullExam = lazy(() => import('./components/FullExam').then(m => ({ default: m.FullExam })));
 
 import { DashboardView } from './views/DashboardView';
 import { ExercisesView, ExerciseMode } from './views/ExercisesView';
@@ -184,6 +186,7 @@ export default function App() {
   const [vprepTab, setVprepTab] = useState<'learn' | 'practice' | 'add'>('practice');
   /** شمارندهٔ ریست هر تمرین گرامر — با ضربدر، همان تمرین از نو (config) شروع می‌شود */
   const [gramResets, setGramResets] = useState<Record<string, number>>({});
+  const [fullExamLive, setFullExamLive] = useState(false);
   // درخواست‌های کاربر ۱۰/۱۲/۴ — مودال‌های جدید
   const [quickReviewOpen, setQuickReviewOpen] = useState(false);
   const [weeklyReportOpen, setWeeklyReportOpen] = useState(false);
@@ -464,6 +467,8 @@ const [toastIsError, setToastIsError] = useState(false);
 
   /** مسیر یکدست باز/بستن تمرین‌ها: ضربدرِ تمرین گرامر همان تمرین را ریست می‌کند (فقط ضربدر بسته می‌بندد) */
   const handleSelectExercise = (mode: ExerciseMode | null) => {
+    if (mode === 'fullexam') setFullExamLive(true);
+    if (mode === null && activeExercise === 'fullexam') setFullExamLive(false);
     if (mode === null && activeExercise && GRAM_SELF_MODES.includes(activeExercise)) {
       setGramResets(prev => ({ ...prev, [activeExercise]: (prev[activeExercise] || 0) + 1 }));
     }
@@ -1001,6 +1006,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
               {currentTab === 'dash' && (
                 <DashboardView
                   state={state}
+                  onUpdateSettings={patch => setState(prev => ({ ...prev, set: { ...prev.set, ...patch } }))}
                   ignoredQualityIds={extData.ok || {}}
                   onOpenQualityModal={() => setIsQualityModalOpen(true)}
                   onNavigate={tab => {
@@ -1210,6 +1216,13 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
               <div className={activeExercise === 'dialog' ? '' : 'hidden'}>
                 <DialogTrainer key={`dialog-${gramResets.dialog || 0}`} onShowToast={showToast} />
               </div>
+              {fullExamLive && (
+                <div className={activeExercise === 'fullexam' ? '' : 'hidden'}>
+                  <Suspense fallback={<AppLazyFallback />}>
+                    <FullExam key={`fullexam-${gramResets.fullexam || 0}`} onShowToast={showToast} onQuickAddWord={handleQuickAddWord} onExit={() => handleSelectExercise(null)} />
+                  </Suspense>
+                </div>
+              )}
             </div>
           </div>
         </main>

@@ -102,6 +102,11 @@ export interface AppSettings {
   freeRnd?: boolean;
   /** Per-exercise countdown timers, keyed by exercise type (e.g. 'cloze', 'dict', 'flash'). */
   timers?: Record<string, ExerciseTimerCfg>;
+  /** هدف آزمون: تاریخ (YYYY-MM-DD)، نوع، سطح و هدف تعداد واژه — برنامهٔ معکوس داشبورد/تب Prüfung */
+  examDate?: string;
+  examOrg?: 'Goethe' | 'ÖSD' | 'telc' | 'EPD';
+  examLevel?: 'B2' | 'C1';
+  examWordTarget?: number;
 }
 
 export interface DailyGoal {

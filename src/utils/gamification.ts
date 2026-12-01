@@ -233,8 +233,11 @@ export function countIdiomGraduated(): number {
 export function countExamsDone(): number {
   let n = 0;
   try {
-    const fe = JSON.parse(localStorage.getItem('wb_full_exam_history_v1') || '[]');
-    if (Array.isArray(fe)) n += fe.length;
+    // کلید واقعی FullExam «wb_fullexam_history_v1» است؛ کلید قدیمی هم برای سازگاری شمرده می‌شود
+    for (const k of ['wb_fullexam_history_v1', 'wb_full_exam_history_v1']) {
+      const fe = JSON.parse(localStorage.getItem(k) || '[]');
+      if (Array.isArray(fe)) n += fe.length;
+    }
   } catch { /* ignore */ }
   try {
     const ce = JSON.parse(localStorage.getItem('wb_comprehensive_exam_v1') || '[]');

@@ -37,6 +37,8 @@ const HoerenTrainer = lazy(() => import('../components/HoerenTrainer').then(m =>
 const SprechenTrainer = lazy(() => import('../components/SprechenTrainer').then(m => ({ default: m.SprechenTrainer })));
 const LesenTrainer = lazy(() => import('../components/LesenTrainer').then(m => ({ default: m.LesenTrainer })));
 const ComprehensiveExam = lazy(() => import('../components/ComprehensiveExam').then(m => ({ default: m.ComprehensiveExam })));
+const PhraseTrainer = lazy(() => import('../components/PhraseTrainer').then(m => ({ default: m.PhraseTrainer })));
+import { ExamHub } from '../components/ExamHub';
 import { IdiomTrainer } from '../components/IdiomTrainer';
 import { B2GrammarHub } from '../components/B2GrammarHub';
 import { DialogTrainer } from '../components/DialogTrainer';
@@ -98,7 +100,8 @@ export type ExerciseMode =
   | 'konjunktiv'
   | 'passiv'
   | 'trennbar'
-  | 'dialog';
+  | 'dialog'
+  | 'fullexam';
 
 export const EXERCISE_NAMES: Record<ExerciseMode, { title: string; icon: string; desc: string }> = {
   flash: { title: 'فلش‌کارت', icon: '🃏', desc: 'کارت واژه با الگوریتم تکرار فاصله‌دار لایتنر' },
@@ -142,6 +145,7 @@ export const EXERCISE_NAMES: Record<ExerciseMode, { title: string; icon: string;
   konjunktiv: { title: 'Konjunktiv II', icon: '🌟', desc: 'تبدیل Indikativ به Konjunktiv II (hätte/wäre/würde) — مهم برای Schreiben و Sprechen B2' },
   passiv: { title: 'Passiv', icon: '🔄', desc: 'تبدیل Aktiv ↔ Passiv (werden + Partizip II) — مهم برای متن‌های رسمی و Lesen B2' },
   trennbar: { title: 'Trennbare Verben', icon: '✂️', desc: 'تشخیص پیشوند جداشدنی و جایگاه آن در جملهٔ اصلی/پیرو' },
+  fullexam: { title: 'آزمون کامل ۴ مهارت', icon: '🏁', desc: 'شبیه‌سازی کامل Lesen ← Hören ← Schreiben ← Sprechen با تایمر سخت و کارنامه' },
   dialog: { title: 'دیالوگ و مکالمه', icon: '🎭', desc: 'AI سناریوی واقعی می‌سازد (رستوران، دکتر، مصاحبه…)؛ نقش B را تایپ کن و معلم در بافت دیالوگ تصحیح می‌کند — مهم برای Sprechen B2' }
 };
 
@@ -201,26 +205,29 @@ const GRAMMATIK_CATS: GramCat[] = [
 ];
 const SCHREIBEN_MODES: ExerciseMode[] = ['schreiben', 'schreiben_exam', 'freesent', 'errnb'];
 const HOEREN_MODES: ExerciseMode[] = ['hoeren_new', 'hoeren_archive', 'dict', 'dikt'];
-type MainTab = 'flash' | 'wortschatz' | 'grammatik' | 'schreiben' | 'hoeren' | 'sprechen' | 'lesen' | 'comp_exam';
+type MainTab = 'flash' | 'wortschatz' | 'grammatik' | 'phrases' | 'schreiben' | 'hoeren' | 'sprechen' | 'lesen' | 'comp_exam';
 
 const MAIN_TABS: { id: MainTab; icon: string; label: string }[] = [
   { id: 'flash', icon: '🃏', label: 'Lernkarten' },
   { id: 'wortschatz', icon: '📚', label: 'Wortschatz' },
   { id: 'grammatik', icon: '🧩', label: 'Grammatik' },
+  // Redemittel + Nomen-Verb-Verbindungen + Kollokationen برای Schreiben/Sprechen B2→C1
+  { id: 'phrases', icon: '💬', label: 'Redemittel' },
   { id: 'schreiben', icon: '✍️', label: 'Schreiben' },
   { id: 'hoeren', icon: '🎧', label: 'Hören' },
   { id: 'sprechen', icon: '🗣️', label: 'Sprechen' },
   { id: 'lesen', icon: '📖', label: 'Lesen' },
   // درخواست کاربر ۱۳: تب «آزمون جامع» بعد از تب Lesen — آزمون چندبخشی ساخته‌شده از تمرین‌های موجود
-  { id: 'comp_exam', icon: '🏁', label: 'آزمون جامع' }
+  // شناسهٔ comp_exam برای سازگاری حفظ شد؛ حالا هاب Prüfung است (هدف/برنامه + آزمون کامل ۴ مهارت + آزمون جامع قبلی)
+  { id: 'comp_exam', icon: '🏁', label: 'Prüfung' }
 ];
 
 const isSelfContainedMode = (m: ExerciseMode | null): boolean =>
-  m === 'freesent' || m === 'schreiben' || m === 'schreiben_exam' || m === 'puzzle' || m === 'dikt' || m === 'errnb' || m === 'vprep' || m === 'hoeren' || m === 'konnektoren' || m === 'tstory' || m === 'kpro' || m === 'wsh' || m === 'irrverb' || m === 'idioms' || m === 'idioms_p' || m === 'konjunktiv' || m === 'passiv' || m === 'trennbar' || m === 'dialog';
+  m === 'freesent' || m === 'schreiben' || m === 'schreiben_exam' || m === 'puzzle' || m === 'dikt' || m === 'errnb' || m === 'vprep' || m === 'hoeren' || m === 'konnektoren' || m === 'tstory' || m === 'kpro' || m === 'wsh' || m === 'irrverb' || m === 'idioms' || m === 'idioms_p' || m === 'konjunktiv' || m === 'passiv' || m === 'trennbar' || m === 'dialog' || m === 'fullexam';
 
 /** تمرین‌های خودگردان گرامر — بدنهٔ آن‌ها در لایهٔ keep-alive در App.tsx رندر می‌شود
  *  تا با جابجایی تب‌ها باز بمانند (تا وقتی کاربر ضربدر را نزده). */
-const GRAM_SELF_MODES: ExerciseMode[] = ['vprep', 'wsh', 'konnektoren', 'kpro', 'tstory', 'puzzle', 'irrverb', 'idioms', 'idioms_p', 'konjunktiv', 'passiv', 'trennbar', 'dialog'];
+const GRAM_SELF_MODES: ExerciseMode[] = ['vprep', 'wsh', 'konnektoren', 'kpro', 'tstory', 'puzzle', 'irrverb', 'idioms', 'idioms_p', 'konjunktiv', 'passiv', 'trennbar', 'dialog', 'fullexam'];
 const isGramSelfMode = (m: ExerciseMode | null): boolean => !!m && GRAM_SELF_MODES.includes(m);
 
 /**
@@ -1784,6 +1791,12 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     window.addEventListener('wb-start-oral-exam', handler);
     return () => window.removeEventListener('wb-start-oral-exam', handler);
   }, []);
+  // داشبورد می‌تواند مستقیم تب Prüfung را باز کند (wb_main_tab در sessionStorage + این رویداد)
+  useEffect(() => {
+    const handler = () => { const t = sessionStorage.getItem('wb_main_tab') as MainTab | null; if (t) setMainTab(t); };
+    window.addEventListener('wb-open-main-tab', handler);
+    return () => window.removeEventListener('wb-open-main-tab', handler);
+  }, []);
   const [showHard, setShowHard] = useState(false);
   /** پنجرهٔ «تولید جملهٔ آزاد» در تمرین جای‌خالی فعل+حرف اضافه (کنار آیکن راهنما) */
   const [freeOpen, setFreeOpen] = useState(false);
@@ -1889,12 +1902,33 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     return (
       <div ref={topRef} className="relative z-0 space-y-4 text-right max-w-2xl mx-auto pb-10">
         {renderTabHeader()}
-        <Suspense fallback={<LazyFallback label="در حال بارگذاری آزمون جامع…" />}>
-          <ComprehensiveExam
+        {settings ? (
+          <ExamHub
             words={allWords}
-            onShowToast={onShowToast}
-            onExit={() => setMainTab('flash')}
+            settings={settings}
+            onUpdateSettings={onUpdateSettings}
+            onStartFull={() => onSelectMode('fullexam')}
+            renderComp={() => (
+              <Suspense fallback={<LazyFallback label="در حال بارگذاری آزمون جامع…" />}>
+                <ComprehensiveExam words={allWords} onShowToast={onShowToast} onExit={() => setMainTab('flash')} />
+              </Suspense>
+            )}
           />
+        ) : (
+          <Suspense fallback={<LazyFallback label="در حال بارگذاری آزمون جامع…" />}>
+            <ComprehensiveExam words={allWords} onShowToast={onShowToast} onExit={() => setMainTab('flash')} />
+          </Suspense>
+        )}
+      </div>
+    );
+  }
+
+  if (showMenu && mainTab === 'phrases') {
+    return (
+      <div ref={topRef} className="relative z-0 space-y-4 text-right max-w-2xl mx-auto pb-10">
+        {renderTabHeader()}
+        <Suspense fallback={<LazyFallback label="در حال بارگذاری Redemittel…" />}>
+          <PhraseTrainer onShowToast={onShowToast} />
         </Suspense>
       </div>
     );
