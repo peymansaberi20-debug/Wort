@@ -11,7 +11,8 @@ interface NavigationProps {
 const TABS: { id: NavTab; label: string; icon: string }[] = [
   { id: 'dash', label: 'داشبورد', icon: '🏠' },
   { id: 'prac', label: 'تمرین‌ها', icon: '🎯' },
-  { id: 'lib', label: 'واژگان', icon: '📚' }
+  { id: 'lib', label: 'واژگان', icon: '📚' },
+  { id: 'set', label: 'تنظیمات', icon: '⚙️' }
 ];
 
 const MOBILE_TABS = [
@@ -45,11 +46,13 @@ export const Navigation: React.FC<NavigationProps> = ({ currentTab, onSelectTab 
         })}
       </nav>
 
-      {/* Mobile floating glass navigation; actions and tab IDs remain unchanged */}
+      {/* Mobile floating glass navigation; actions and tab IDs remain unchanged.
+          درخواست کاربر: منو در موبایل پایین‌تر می‌آید — کاملاً چسبیده به لبهٔ پایین صفحه؛
+          فضای safe-area (ناوبری ژست‌ها/notch) داخل خود منو با padding جبران می‌شود */}
       <nav
         aria-label="ناوبری اصلی"
-        className="md:hidden fixed inset-x-2 z-40 flex items-center justify-around gap-1 rounded-full border border-white/50 dark:border-white/10 bg-white/70 dark:bg-[#171c27]/80 backdrop-blur-2xl px-2 py-2 shadow-[0_8px_32px_rgba(15,23,42,0.22)]"
-        style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 2px)' }}
+        className="md:hidden fixed inset-x-2 z-40 flex items-center justify-around gap-1 rounded-3xl border border-white/50 dark:border-white/10 bg-white/70 dark:bg-[#171c27]/80 backdrop-blur-2xl px-2 pt-2 shadow-[0_8px_32px_rgba(15,23,42,0.22)]"
+        style={{ bottom: 0, paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 8px)' }}
       >
         {MOBILE_TABS.map(({ id, label, Icon }) => {
           const isActive = currentTab === id;
