@@ -1,11 +1,12 @@
 import { Word } from '../types';
 
-export type SortKey = 'cat' | 'alpha' | 'pos' | 'newest' | 'oldest';
+export type SortKey = 'cat' | 'alpha' | 'pos' | 'lvl' | 'newest' | 'oldest';
 
 export const SORT_LABELS: Record<SortKey, string> = {
   cat: 'دسته‌بندی',
   alpha: 'حروف الفبا (آلمانی)',
   pos: 'نوع کلمه',
+  lvl: 'سطح (A1 تا C2)',
   newest: 'جدیدترین افزوده‌شده',
   oldest: 'قدیمی‌ترین افزوده‌شده'
 };
@@ -21,6 +22,13 @@ export function splitCategoryName(cat: string): { fa: string; de: string } {
   return { fa: t, de: '' };
 }
 
+/** ترتیب سطوح CEFR؛ واژهٔ بدون سطح (یا سطح ناشناخته) همیشه آخر لیست می‌آید */
+const LVL_ORDER = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+const lvlRank = (l?: string): number => {
+  const i = LVL_ORDER.indexOf(String(l || '').trim().toUpperCase());
+  return i === -1 ? LVL_ORDER.length : i;
+};
+
 const de = (a: string, b: string) => (a || '').localeCompare(b || '', 'de', { sensitivity: 'base' });
 const fa = (a: string, b: string) => (a || '').localeCompare(b || '', 'fa');
 const byWord = (a: Word, b: Word) => de(a.de, b.de) || de(a.art, b.art) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
@@ -35,6 +43,7 @@ export function sortWords(list: Word[], key: SortKey): Word[] {
     cat: (a, b) => fa(a.cat, b.cat),
     alpha: () => 0,
     pos: (a, b) => fa(a.pos, b.pos),
+    lvl: (a, b) => lvlRank(a.lvl) - lvlRank(b.lvl),
     newest: (a, b) => {
       const ha = hasTimestamp(a);
       const hb = hasTimestamp(b);

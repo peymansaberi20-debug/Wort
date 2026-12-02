@@ -3,7 +3,7 @@ import { SORT_LABELS, SortKey, hasTimestamp, sortWords, splitCategoryName } from
 import { Word } from '../types';
 import { getCategories, resolveCat } from '../utils/storage';
 import { IconBtn } from './IconBtn';
-import { X } from 'lucide-react';
+import { X, Eye, EyeOff } from 'lucide-react';
 
 interface WordManagerModalProps {
   words: Word[];
@@ -35,6 +35,13 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
   const [targetCat, setTargetCat] = useState<string>('');
   const [newCatName, setNewCatName] = useState<string>('');
   const [sortKey, setSortKey] = useState<SortKey>('cat');
+  // ترجمه به‌صورت پیش‌فرض پنهان است؛ با آیکون چشمِ هر واژه همان‌جا نشان داده/پنهان می‌شود (چیدمان ردیف تغییر نمی‌کند)
+  const [shownFa, setShownFa] = useState<Set<string>>(() => new Set());
+  const toggleFa = (id: string, e: React.MouseEvent) => {
+    e.preventDefault();   // ردیف یک <label> است؛ نباید انتخاب/عدم‌انتخاب واژه را تغییر دهد
+    e.stopPropagation();
+    setShownFa(prev => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
+  };
 
   const categories = useMemo(() => getCategories(words), [words]);
 
@@ -254,6 +261,17 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
                       </span>
                     </div>
                     {w.fa && (
+                      <button
+                        type="button"
+                        onClick={e => toggleFa(w.id, e)}
+                        aria-label={shownFa.has(w.id) ? 'پنهان‌کردن ترجمه' : 'نمایش ترجمه'}
+                        title={shownFa.has(w.id) ? 'پنهان‌کردن ترجمه' : 'نمایش ترجمه'}
+                        className="w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0 text-slate-500 hover:bg-slate-200 dark:text-slate-300 dark:hover:bg-slate-700 transition"
+                      >
+                        {shownFa.has(w.id) ? <EyeOff size={14} /> : <Eye size={14} />}
+                      </button>
+                    )}
+                    {w.fa && shownFa.has(w.id) && (
                       <span className="text-xs text-[#5d6676] dark:text-[#a3adbd] truncate max-w-xs">
                         — {w.fa}
                       </span>
