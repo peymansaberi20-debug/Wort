@@ -30,7 +30,6 @@ import { today } from '../utils/dates';
 import { statusOf, STATUS_BADGE } from '../utils/wordStatus';
 import { ShadowingModal } from '../components/ShadowingModal';
 import { IconBtn } from '../components/IconBtn';
-import { SkillQuestTimer } from '../components/SkillQuestTimer';
 import { X, BookOpen, PencilLine, HelpCircle, Timer as TimerIcon, Mic, Sparkles, MessageSquarePlus, Network } from 'lucide-react';
 import { ConjugatedForm } from '../components/ConjugatedForm';
 import { generateWithGemini, parseAI } from '../utils/ai';
@@ -783,6 +782,8 @@ interface ExercisesViewProps {
   onStartHard?: (ids: string[]) => void;
   dailyProgress?: { d: string; n: number; r: number; sn?: number; sr?: number };
   onQuickAddWord?: (w: Partial<Word>) => boolean;
+  /** افزودن دسته‌ایِ واژه‌ها (ردیاب پوشش واژگان در تب Prüfung)؛ تعداد واژهٔ افزوده‌شده را برمی‌گرداند */
+  onAddWords?: (ws: Partial<Word>[]) => number;
   /** بازکردن پروفایل واژهٔ کتابخانه از داخل تمرین (پاپ‌آپ «مشاهدهٔ واژه») */
   onViewWord?: (word: Word) => void;
   /** منو به‌جای تمرین نمایش داده شود (جابجایی بین تب‌های اصلی بدون بستن تمرین‌های گرامر) */
@@ -819,6 +820,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   onStartHard,
   dailyProgress,
   onQuickAddWord,
+  onAddWords,
   onViewWord,
   menuMode: menuModeProp,
   onEnterMenu,
@@ -1882,7 +1884,6 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
         {renderTabHeader()}
         <Suspense fallback={<LazyFallback label="در حال بارگذاری Sprechen…" />}>
           <SprechenTrainer onClose={() => setMainTab('flash')} onShowToast={onShowToast} onQuickAddWord={onQuickAddWord} words={allWords} onViewWord={onViewWord} />
-          <SkillQuestTimer kind="speaking" onShowToast={onShowToast} />
         </Suspense>
       </div>
     );
@@ -1910,6 +1911,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
             settings={settings}
             onUpdateSettings={onUpdateSettings}
             onStartFull={() => onSelectMode('fullexam')}
+            onAddWords={onAddWords}
             renderComp={() => (
               <Suspense fallback={<LazyFallback label="در حال بارگذاری آزمون جامع…" />}>
                 <ComprehensiveExam words={allWords} onShowToast={onShowToast} onExit={() => setMainTab('flash')} />
@@ -2328,7 +2330,6 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     return (
       <div className="relative z-0">
         <Suspense fallback={<LazyFallback label="در حال بارگذاری Hören…" />}>
-        <SkillQuestTimer kind="listening" onShowToast={onShowToast} />
         <HoerenTrainer
           initialView={activeMode === 'hoeren_archive' ? 'archive' : activeMode === 'hoeren_new' ? 'creator' : 'menu'}
           onClose={() => onSelectMode(null)}
@@ -3001,7 +3002,6 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                   onViewWord={onViewWord}
                 />
               )}
-              {(qMode === 'schreiben' || qMode === 'schreiben_exam' || qMode === 'freesent') && <SkillQuestTimer kind="writing" onShowToast={onShowToast} />}
               {qMode === 'schreiben' && (
                 <Suspense fallback={<LazyFallback label="در حال بارگذاری Schreiben…" />}>
                 <SchreibenCorrector
