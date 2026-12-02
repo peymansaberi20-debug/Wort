@@ -1151,10 +1151,12 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   useEffect(() => {
     const flashLike = activeMode === 'flash' || activeMode === 'free' || activeMode === 'review' || activeMode === 'daily';
     if (!flashLike || !currentItem || moreOpen) return;
+    // تمرین پشت تب دیگر مخفی است (keep-alive) → قفل اسکرول فقط برای خودِ تمرین است، نه بقیهٔ صفحه‌ها
+    if (paused && topRef.current && topRef.current.offsetParent === null) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => { document.body.style.overflow = prev; };
-  }, [activeMode, currentItem, moreOpen]);
+  }, [activeMode, currentItem, moreOpen, paused]);
 
   const adjInfo = useMemo(() => {
     if (qMode !== 'adjdecl' || !currentItem) return null;
