@@ -23,6 +23,7 @@ import { LatePracticesAccordion } from '../components/LatePracticesAccordion';
 import { JourneyMapPanel } from '../components/JourneyMapPanel';
 import { ForgettingCurvePanel } from '../components/ForgettingCurvePanel';
 import { ExamGoalCard } from '../components/ExamGoalCard';
+import { daysUntil } from '../utils/examPlan';
 import type { DailyQuest } from '../utils/dailyQuest';
 
 interface DashboardViewProps {
@@ -302,6 +303,24 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const avgPerDay = Math.round(weekTotal / 7);
   const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}٪` : '—');
 
+  /* هدف آزمون — تعداد روز باقیمانده برای بج روی هدر آکاردئون (بدون باز کردن بخش هم دیده می‌شود) */
+  const examDaysLeft = state.set.examDate ? daysUntil(state.set.examDate) : null;
+  const examBadge = examDaysLeft === null ? undefined : (
+    <span
+      className={`text-[11px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap ${
+        examDaysLeft < 0
+          ? 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+          : examDaysLeft === 0
+            ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
+            : examDaysLeft <= 7
+              ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
+              : 'bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
+      }`}
+    >
+      {examDaysLeft > 0 ? `${examDaysLeft} روز مانده` : examDaysLeft === 0 ? 'امروز روز آزمون' : 'تاریخ گذشته'}
+    </span>
+  );
+
   // هدف ترکیبی امروز برای حلقه‌های پیشرفت
   const totalTarget = state.set.nw + state.set.rv;
   // هدف مؤثر: هر مؤلفه فقط تا سقف هدفش شمرده می‌شود و اگر واژهٔ کافی در دسترس نیست، هدف به همان اندازه کم می‌شود
@@ -487,18 +506,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </div>
 
-      {/* ─────────── هدف آزمون: شمارش معکوس + برنامهٔ معکوس + سهمیهٔ پیشنهادی ─────────── */}
-      <ExamGoalCard
-        compact
-        words={state.words}
-        settings={state.set}
-        onUpdateSettings={onUpdateSettings}
-        onOpenExamTab={() => {
-          try { sessionStorage.setItem('wb_main_tab', 'comp_exam'); sessionStorage.setItem('wb_exam_seg', 'full'); } catch { /* ignore */ }
-          onNavigate('prac');
-          setTimeout(() => window.dispatchEvent(new CustomEvent('wb-open-main-tab')), 120);
-        }}
-      />
+      {/* ─────────── هدف آزمون — اکاردئونی مثل بقیهٔ بخش‌ها؛ تعداد روز باقیمانده روی هدر دیده می‌شود ─────────── */}
+      <AccordionSection id="exam-goal" icon="🎯" title="هدف آزمون" badge={examBadge} openId={openSection} setOpenId={setOpenSection}>
+        <ExamGoalCard
+          compact
+          words={state.words}
+          settings={state.set}
+          onUpdateSettings={onUpdateSettings}
+          onOpenExamTab={() => {
+            try { sessionStorage.setItem('wb_main_tab', 'comp_exam'); sessionStorage.setItem('wb_exam_seg', 'full'); } catch { /* ignore */ }
+            onNavigate('prac');
+            setTimeout(() => window.dispatchEvent(new CustomEvent('wb-open-main-tab')), 120);
+          }}
+        />
+      </AccordionSection>
 
       {/* ─────────── ۲) فعالیت ۷ روز اخیر (همیشه باز) ─────────── */}
       <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4 md:p-5 shadow-xs">
