@@ -86,6 +86,7 @@ import { AddWordHost } from './components/AddWordHost';
 import { ImportExportView } from './views/ImportExportView';
 import { SettingsView } from './views/SettingsView';
 import { today } from './utils/dates';
+import { applyGermanQuality } from './utils/german';
 import { isDuplicateEntry } from './utils/duplicates';
 import { ImportDecision, applyImportPlan, mergeWordUpdate } from './utils/vocabMerge';
 import { getTtsWorkerBase } from './utils/audio';
@@ -549,6 +550,26 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
     return true;
   };
 
+  /** افزودن دسته‌ایِ واژه‌ها (ردیاب پوشش واژگان): بدون تکراری، یک‌جا، و دسته به «دسته‌های فعال» اضافه می‌شود تا در تمرین‌ها دیده شود */
+  const handleAddWords = (list: Partial<Word>[]): number => {
+    const pool: Word[] = [...state.words];
+    const fresh: Word[] = [];
+    list.forEach(d => {
+      if (!d || !d.de || isDuplicateVocabularyEntry(d, pool)) return;
+      const w = applyGermanQuality(norm({ ...d, added: Date.now() }) as Word);
+      fresh.push(w); pool.push(w);
+    });
+    if (fresh.length === 0) { showToast('همهٔ این واژه‌ها از قبل در کتابخانه هستند.', true); return 0; }
+    setState(prev => {
+      const ac = prev.set.activeCats;
+      const cats = Array.from(new Set(fresh.map(w => w.cat).filter(Boolean))) as string[];
+      const set = ac && ac.length > 0 && cats.some(c => !ac.includes(c)) ? { ...prev.set, activeCats: [...ac, ...cats.filter(c => !ac.includes(c))] } : prev.set;
+      return { ...prev, set, words: [...prev.words, ...fresh] };
+    });
+    showToast(`${fresh.length} واژه به کتابخانه اضافه شد.`);
+    return fresh.length;
+  };
+
   // Centralized deletion request: no record is removed until the user confirms.
   const handleDeleteWord = (word: Word) => {
     const current = state.words.find(w => w.id === word.id);
@@ -977,6 +998,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
             <div className={(exerciseSuspended || exerciseHidden) ? 'hidden' : ''}>
             <ExercisesView
               onOpenWordFamily={handleOpenWordFamily}
+              onAddWords={handleAddWords}
               paused={exerciseSuspended || exerciseHidden || !!activeHelpTopic || addWordOpen}
               words={state.words}
               settings={state.set}
@@ -1090,6 +1112,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
               {currentTab === 'prac' && (
                 <ExercisesView
                   onOpenWordFamily={handleOpenWordFamily}
+                  onAddWords={handleAddWords}
                   words={state.words}
                   settings={state.set}
                   activeMode={null}
