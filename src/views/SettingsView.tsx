@@ -9,6 +9,29 @@ import { loadNotificationSettings, enableNotifications, disableNotifications, up
 // نسخهٔ schema برای نمایش در فوتر تنظیمات
 import { CURRENT_SCHEMA_VERSION } from '../utils/migrations';
 
+/** کارت منوی تنظیمات — هم برای بخش‌های اصلی و هم آیتم‌های منتقل‌شده از منوی سه‌نقطهٔ هدر */
+const MenuCard: React.FC<{ icon: string; title: string; desc?: string; badge?: string; danger?: boolean; onClick: () => void }> = ({ icon, title, desc, badge, danger, onClick }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className={`w-full flex items-center gap-3 rounded-2xl border p-4 text-right shadow-sm transition active:scale-[0.99] ${
+      danger
+        ? 'border-red-200 dark:border-red-900/60 bg-white dark:bg-[#1b2029] hover:border-red-300 hover:bg-red-50/60 dark:hover:bg-red-950/30'
+        : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-[#1b2029] hover:border-blue-300 hover:bg-blue-50/60 dark:hover:bg-[#202a3a]'
+    }`}
+  >
+    <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-2xl ${danger ? 'bg-red-50 dark:bg-red-950/50' : 'bg-blue-50 dark:bg-blue-950/50'}`}>{icon}</span>
+    <span className="min-w-0 flex-1">
+      <span className={`block text-sm font-extrabold ${danger ? 'text-red-700 dark:text-red-300' : 'text-slate-900 dark:text-slate-100'}`}>{title}</span>
+      {desc && <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">{desc}</span>}
+    </span>
+    {badge && (
+      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200 flex-shrink-0 shadow-xs">{badge}</span>
+    )}
+    {!badge && <span className="text-slate-400" aria-hidden="true">‹</span>}
+  </button>
+);
+
 interface SettingsViewProps {
   section?: string;
   onNavigateSection: (section: string) => void;
@@ -18,6 +41,13 @@ interface SettingsViewProps {
   onClearHistory: () => void;
   onClearAllWords: () => void;
   onShowToast: (msg: string, isErr?: boolean) => void;
+  // درخواست کاربر: بخش‌های باقی‌ماندهٔ منوی سه‌نقطهٔ هدر به تب تنظیمات منتقل شدند
+  onOpenOverlay?: (kind: 'backup' | 'restore' | 'io') => void;
+  onOpenCloud?: () => void;
+  onAbout?: () => void;
+  onSaveAndExit?: () => void;
+  cloudEmail?: string | null;
+  backupDue?: boolean;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
@@ -28,7 +58,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onUpdateSettings,
   onClearHistory,
   onClearAllWords,
-  onShowToast
+  onShowToast,
+  onOpenOverlay,
+  onOpenCloud,
+  onAbout,
+  onSaveAndExit,
+  cloudEmail,
+  backupDue
 }) => {
   // Server-side Gemini AI status check
   const [testStatus, setTestStatus] = useState('');
@@ -155,6 +191,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   return (
     <div className="space-y-6 text-right max-w-3xl mx-auto pb-12" dir="rtl">
+      {/* نوار بازگشت به منوی تنظیمات وقتی یک بخشِ خاص باز است (حالت تب واقعی) */}
+      {section && section !== 'menu' && (
+        <button
+          type="button"
+          onClick={() => onNavigateSection('menu')}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#202a3a] transition shadow-xs"
+        >
+          <span aria-hidden="true">→</span>
+          بازگشت به منوی تنظیمات
+        </button>
+      )}
       {section === 'menu' && (
         <div className="space-y-4" dir="rtl">
           <div className="px-1 pt-1 pb-2">
@@ -170,20 +217,27 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               { id: 'ai', icon: '🤖', title: 'اتصال به هوش مصنوعی', desc: 'ارائه‌دهنده و کلید API' },
               { id: 'data', icon: '⚠️', title: 'مدیریت داده‌ها', desc: 'تاریخچه و واژگان' }
             ].map(item => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => onNavigateSection(item.id)}
-                className="w-full flex items-center gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#1b2029] p-4 text-right shadow-sm transition hover:border-blue-300 hover:bg-blue-50/60 dark:hover:bg-[#202a3a] active:scale-[0.99]"
-              >
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-50 dark:bg-blue-950/50 text-2xl">{item.icon}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-extrabold text-slate-900 dark:text-slate-100">{item.title}</span>
-                  <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">{item.desc}</span>
-                </span>
-                <span className="text-slate-400" aria-hidden="true">‹</span>
-              </button>
+              <MenuCard key={item.id} icon={item.icon} title={item.title} desc={item.desc} onClick={() => onNavigateSection(item.id)} />
             ))}
+          </div>
+
+          {/* درخواست کاربر: بخش‌های باقی‌ماندهٔ منوی سه‌نقطهٔ هدر — حالا همه در تب تنظیمات */}
+          <div className="px-1 pt-2">
+            <h3 className="text-[11px] font-extrabold text-slate-400 dark:text-slate-500 tracking-wider">حساب و داده‌ها</h3>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <MenuCard icon="☁️" title="فضای ابری" desc={cloudEmail || 'ورود و همگام‌سازی'} onClick={() => onOpenCloud?.()} />
+            <MenuCard icon="💾" title="ذخیره و پشتیبان‌گیری" desc="پشتیبان کامل، CSV، Anki" badge={backupDue ? 'یادآوری' : undefined} onClick={() => onOpenOverlay?.('backup')} />
+            <MenuCard icon="♻️" title="بازیابی پشتیبان" desc="برگرداندن از فایل JSON" onClick={() => onOpenOverlay?.('restore')} />
+            <MenuCard icon="📥" title="ورود واژگان" desc="Excel، CSV یا JSON" onClick={() => onOpenOverlay?.('io')} />
+          </div>
+
+          <div className="px-1 pt-2">
+            <h3 className="text-[11px] font-extrabold text-slate-400 dark:text-slate-500 tracking-wider">برنامه</h3>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <MenuCard icon="ℹ️" title="درباره برنامه" desc="نسخه و سازنده" onClick={() => onAbout?.()} />
+            <MenuCard icon="🚪" title="ذخیره و خروج" desc="خروج امن از اپلیکیشن" danger onClick={() => onSaveAndExit?.()} />
           </div>
         </div>
       )}
@@ -747,7 +801,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            لطفاً پیش از انجام این عملیات، در صورت نیاز از منوی ⋮ ← «ذخیره و پشتیبان‌گیری» یک فایل پشتیبان دریافت کنید.
+            لطفاً پیش از انجام این عملیات، در صورت نیاز از «حساب و داده‌ها ← ذخیره و پشتیبان‌گیری» در منوی تنظیمات یک فایل پشتیبان دریافت کنید.
           </p>
 
           <div className="space-y-3.5 pt-1">
