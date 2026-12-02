@@ -44,7 +44,8 @@ export const RESULTS_LESEN = 'wb_lesen_results_v1';
 export const ERROR_BOOK = 'wb_error_book';
 export const EXAM_HISTORY = 'wb_fullexam_history_v1';
 export const PHRASE_SRS = 'wb_phrase_srs_v1';
-export const EXTRA_KEYS = [ARCHIVE_HOEREN, ARCHIVE_LESEN, RESULTS_LESEN, ERROR_BOOK, EXAM_HISTORY, PHRASE_SRS];
+export const PHRASE_USER = 'wb_phrase_user_v1';
+export const EXTRA_KEYS = [ARCHIVE_HOEREN, ARCHIVE_LESEN, RESULTS_LESEN, ERROR_BOOK, EXAM_HISTORY, PHRASE_SRS, PHRASE_USER];
 export const EXTRAS_EVENT = 'wb-extras-changed';
 
 export const loadList = <T,>(key: string): T[] => {
