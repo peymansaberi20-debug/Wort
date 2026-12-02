@@ -99,7 +99,9 @@ export default function App() {
   const [state, setState] = useState<AppState>(() => loadState());
   const [extData, setExtData] = useState(() => getExtData());
   const [currentTab, setCurrentTab] = useState<NavTab>('dash');
-  const [overlay, setOverlay] = useState<null | { kind: 'backup' | 'restore' | 'io' | 'settings'; section?: string }>(null);
+  // درخواست کاربر: تنظیمات دیگر پوشش تمام‌صفحه نیست — یک تب واقعی است تا منوی تب‌های پایین موقع تنظیمات هم دیده شود
+  const [settingsSection, setSettingsSection] = useState<string>('menu');
+  const [overlay, setOverlay] = useState<null | { kind: 'backup' | 'restore' | 'io' }>(null);
   const [historyStack, setHistoryStack] = useState<NavTab[]>([]);
 
   // عکس‌های واژه‌ها در IndexedDB ذخیره می‌شوند (باگ «عکس بعد از بستن برنامه پاک می‌شد») — بارگذاری در شروع
@@ -365,7 +367,6 @@ const [toastIsError, setToastIsError] = useState(false);
 
   // Handle Tab Navigation with bugfix for Request #5
   const navigateToTab = (tab: NavTab) => {
-    if (tab === 'set') { setOverlay({ kind: 'settings', section: 'menu' }); return; }
     if (tab === 'io') { setOverlay({ kind: 'io' }); return; }
     setFamilyFromExercise(false);
     if (tab !== currentTab || activeExercise) {
@@ -453,17 +454,6 @@ const [toastIsError, setToastIsError] = useState(false);
       if (editingWordId) setEditingWordId(null);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-  };
-
-  const handleToggleTheme = () => {
-    // cycle: light → dark → green (night reading) → light
-    const nextTheme: 'light' | 'dark' | 'green' =
-      state.set.theme === 'light' ? 'dark' :
-      state.set.theme === 'dark' ? 'green' : 'light';
-    setState(prev => ({
-      ...prev,
-      set: { ...prev.set, theme: nextTheme }
-    }));
   };
 
   /** مسیر یکدست باز/بستن تمرین‌ها: ضربدرِ تمرین گرامر همان تمرین را ریست می‌کند (فقط ضربدر بسته می‌بندد) */
@@ -943,13 +933,12 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
       {/* Top Application Header */}
       <Header
         onBack={handleBack}
-        onAbout={() => setIsAboutModalOpen(true)}
-        theme={state.set.theme}
-        onToggleTheme={handleToggleTheme}
-        onSaveAndExit={handleSaveAndExit}
         onNavigate={(t: string) => {
           if (t === 'backup' || t === 'restore' || t === 'io') setOverlay({ kind: t });
-          else if (t.startsWith('set')) setOverlay({ kind: 'settings', section: t.split(':')[1] || 'menu' });
+          else if (t.startsWith('set')) {
+            setSettingsSection(t.split(':')[1] || 'menu');
+            navigateToTab('set');
+          }
         }}
         backupDue={backupDue}
         wordCount={state.words.length}
@@ -962,8 +951,6 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
           isDuplicateModalOpen ||
           isWordManagerOpen
         }
-        onOpenCloud={() => setCloudOpen(true)}
-        cloudEmail={cloudUser?.email || null}
       />
       {showGroupImport && (
         <GroupImportView
@@ -990,7 +977,14 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
       {/* Main Container */}
       <div className="flex-1 max-w-6xl w-full mx-auto p-3.5 md:p-6 grid grid-cols-1 md:grid-cols-[230px_minmax(0,1fr)] gap-5 pb-24 md:pb-12">
         {/* Desktop Sidebar / Mobile Nav */}
-        <Navigation currentTab={overlay?.kind === 'settings' ? 'set' : currentTab} onSelectTab={navigateToTab} />
+        <Navigation
+          currentTab={currentTab}
+          onSelectTab={tab => {
+            // باز شدن تب تنظیمات همیشه با منوی اصلی تنظیمات شروع می‌شود
+            if (tab === 'set') setSettingsSection('menu');
+            navigateToTab(tab);
+          }}
+        />
 
         {/* Dynamic Tab View */}
         <main className="min-w-0">
@@ -1187,6 +1181,39 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
                 />
               )}
 
+              {/* درخواست کاربر: تنظیمات به‌جای پوشش تمام‌صفحه، یک تب واقعی است —
+                  تا منوی تب‌های اصلی پایین صفحه در تنظیمات هم دیده بماند */}
+              {currentTab === 'set' && (
+                <SettingsView
+                  section={settingsSection}
+                  onNavigateSection={setSettingsSection}
+                  settings={state.set}
+                  words={state.words}
+                  onUpdateSettings={newSet => {
+                    setState(prev => ({
+                      ...prev,
+                      set: { ...prev.set, ...newSet }
+                    }));
+                    showToast('تنظیمات ذخیره شد.');
+                  }}
+                  onClearHistory={() => {
+                    setState(prev => clearReviewHistory(prev));
+                    showToast('سابقه مرور با موفقیت پاک شد.');
+                  }}
+                  onClearAllWords={() => {
+                    setState(prev => clearAllVocabulary(prev));
+                    showToast('کلیهٔ واژگان پاک شدند.', true);
+                  }}
+                  onShowToast={showToast}
+                  onOpenOverlay={kind => setOverlay({ kind })}
+                  onOpenCloud={() => setCloudOpen(true)}
+                  onAbout={() => setIsAboutModalOpen(true)}
+                  onSaveAndExit={handleSaveAndExit}
+                  cloudEmail={cloudUser?.email || null}
+                  backupDue={backupDue}
+                />
+              )}
+
             </>
           )}
           {/* ── لایهٔ keep-alive تمرین‌های گرامر ──
@@ -1252,12 +1279,11 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
       </div>
 
       {overlay && (() => {
-        const SET_T: Record<string, [string, string]> = { appearance: ['🃏', 'ظاهر و فلش‌کارت'], learning: ['🎓', 'یادگیری و مرور'], audio: ['🔊', 'صدا و تلفظ'], goal: ['🎯', 'هدف روزانه و یادآوری'], ai: ['🤖', 'اتصال به هوش مصنوعی'], data: ['⚠️', 'مدیریت داده‌ها'] };
+        // تنظیمات دیگر از این مسیر باز نمی‌شود (تب واقعی است) — overlay فقط برای پشتیبان/بازیابی/ورود واژگان
         const meta: [string, string] =
           overlay.kind === 'backup' ? ['💾', 'ذخیره و پشتیبان‌گیری'] :
           overlay.kind === 'restore' ? ['♻️', 'بازیابی پشتیبان'] :
-          overlay.kind === 'io' ? ['📥', 'ورود واژگان'] :
-          (overlay.section && SET_T[overlay.section]) || ['⚙️', 'تنظیمات'];
+          ['📥', 'ورود واژگان'];
         return (
           <PageOverlay icon={meta[0]} title={meta[1]} onClose={() => setOverlay(null)}>
             {overlay.kind === 'backup' && <BackupPanel state={state} words={state.words} onShowToast={showToast} />}
@@ -1270,30 +1296,6 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
                   onRestoreBackup={handleRestoreBackup}
                   onOpenImageExtract={() => { setOverlay(null); setIsImageExtractOpen(true); }}
                   onOpenHelp={setActiveHelpTopic}
-                  onShowToast={showToast}
-                />
-            )}
-            {overlay.kind === 'settings' && (
-                <SettingsView
-                  section={overlay?.section}
-                  onNavigateSection={section => setOverlay({ kind: 'settings', section })}
-                  settings={state.set}
-                  words={state.words}
-                  onUpdateSettings={newSet => {
-                    setState(prev => ({
-                      ...prev,
-                      set: { ...prev.set, ...newSet }
-                    }));
-                    showToast('تنظیمات ذخیره شد.');
-                  }}
-                  onClearHistory={() => {
-                    setState(prev => clearReviewHistory(prev));
-                    showToast('سابقه مرور با موفقیت پاک شد.');
-                  }}
-                  onClearAllWords={() => {
-                    setState(prev => clearAllVocabulary(prev));
-                    showToast('کلیهٔ واژگان پاک شدند.', true);
-                  }}
                   onShowToast={showToast}
                 />
             )}
