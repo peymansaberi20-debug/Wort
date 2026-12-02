@@ -3,10 +3,11 @@
  *  • Redemittel (الگوهای آمادهٔ نوشتار/گفتار)  • Nomen-Verb-Verbindungen  • Kollokationen
  * قالب هر خط: «آلمانی | فارسی | (مثال اختیاری)». واژه‌ای که بین *ستاره* باشد همان است که در تمرین جای‌خالی می‌شود.
  */
-export type PhraseKind = 'redemittel' | 'nvv' | 'kolloc';
-export interface Phrase { id: string; kind: PhraseKind; cat: string; de: string; fa: string; ex?: string; use?: 'S' | 'M' | 'SM' }
+import { IDIOMS, IDIOM_CATS } from './idioms';
+export type PhraseKind = 'redemittel' | 'nvv' | 'kolloc' | 'idiom';
+export interface Phrase { id: string; kind: PhraseKind; cat: string; de: string; fa: string; ex?: string; exFa?: string; level?: string; literal?: string; use?: 'S' | 'M' | 'SM' }
 
-export const KIND_LABEL: Record<PhraseKind, string> = { redemittel: 'Redemittel', nvv: 'Nomen-Verb', kolloc: 'Kollokationen' };
+export const KIND_LABEL: Record<PhraseKind, string> = { redemittel: 'Redemittel', nvv: 'Nomen-Verb', kolloc: 'Kollokationen', idiom: 'Redewendungen' };
 
 export const CATS: Record<PhraseKind, { id: string; label: string; use?: 'S' | 'M' | 'SM' }[]> = {
   redemittel: [
@@ -23,6 +24,7 @@ export const CATS: Record<PhraseKind, { id: string; label: string; use?: 'S' | '
     { id: 'ueberleitung', label: 'پیوند و جمع‌بندی', use: 'SM' }
   ],
   nvv: [{ id: 'nvv', label: 'همه' }],
+  idiom: IDIOM_CATS.map(c => ({ id: c, label: c })),
   kolloc: [
     { id: 'vn', label: 'فعل + اسم' },
     { id: 'an', label: 'صفت + اسم' },
@@ -299,4 +301,11 @@ function parse(): Phrase[] {
   return out;
 }
 
-export const PHRASES: Phrase[] = parse();
+export const PHRASES: Phrase[] = [
+  ...parse(),
+  // اصطلاحات (Redewendungen) — قبلاً در گرامر ← B2 Spezifisch؛ شناسه‌ها همان‌اند تا پیشرفت قبلی حفظ شود
+  ...IDIOMS.map((i): Phrase => ({
+    id: i.id, kind: 'idiom', cat: i.cat, de: i.idiom, fa: i.meaningFa,
+    ex: i.example || undefined, exFa: i.exampleFa || undefined, level: i.level, literal: i.literalFa || undefined
+  }))
+];
