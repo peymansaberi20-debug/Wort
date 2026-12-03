@@ -282,7 +282,7 @@ pl
 The plural form of a German noun. For non-nouns, use "". Never guess an uncertain plural form.
 
 pos
-Use a short, consistent part-of-speech label, such as: Nomen, Verb, Adjektiv, Adverb, Präposition, Konjunktion, Redewendung, Ausdruck.
+Use a short, consistent part-of-speech label, such as: Nomen (اسم) , Verb (فعل) , Adjektiv (صفت) , Adverb (قید) , Präposition (حرف اضافه) , Redewendung (اصطلاح), Ausdruck (عبارت کاربردی).
 
 lvl
 The CEFR level: A1, A2, B1, B2, C1, or C2.
@@ -409,7 +409,7 @@ Output MUST be a JSON array containing exactly one object with these exact field
 6. "ant": German antonym or ""
 7. "antFa": Persian translation of antonym or ""
 8. "pl": plural form (e.g. "-en" or "Bücher") or ""
-9. "pos": "اسم" | "فعل" | "صفت" | "قید" | "حرف اضافه" | "اصطلاح"
+9. "pos": "Nomen (اسم)" | "Verb (فعل)" | "Adjektiv (صفت)" | "Adverb (قید)" | "Präposition (حرف اضافه)" | "Redewendung (اصطلاح)"
 10. "lvl": "A1" | "A2" | "B1" | "B2" | "C1" | "C2"
 11. "cat": ${catRule}
 12. "ex": a German DEFINITION of the word itself (Bedeutung), written at CEFR B1–B2 level, one or two sentences, in simple German. For polysemous words, define the most common everyday meaning first. Do NOT write an example sentence here.
@@ -772,7 +772,7 @@ export async function quickTranslateWithGemini(de: string): Promise<QuickTransla
   if (!word) return null;
   const prompt = `You are a German-Persian dictionary. Target: "${word}"
 Return ONLY a valid JSON array with exactly one object, no Markdown, no extra text:
-[{"fa":"...","art":"der|die|das|","pos":"اسم|فعل|صفت|قید|حرف اضافه|اصطلاح","lvl":"A1|A2|B1|B2|C1|C2","en":"..."}]
+[{"fa":"...","art":"der|die|das|","pos":"Nomen|Verb|Adjektiv|Adverb|Präposition|Redewendung","lvl":"A1|A2|B1|B2|C1|C2","en":"..."}]
 Rules:
 - fa: precise, natural Persian meaning, the most common everyday meaning first (a few short meanings separated by «،» at most).
 - art: exactly der|die|das for nouns, otherwise "".
@@ -930,7 +930,9 @@ Field rules:
 Field rules:
 - de/art/fa/en/lvl: same rules as light depth.
 - pl: full plural WITHOUT article for nouns (e.g. Möglichkeiten), otherwise "".
-- pos: exactly one of: Nomen (اسم) | Verb (فعل) | Adjektiv (صفت) | Adverb (قید) | Präposition (حرف اضافه) | Redewendung (اصطلاح).`
+- pos: exactly one of: Nomen (اسم) | Verb (فعل) | Adjektiv (صفت) | Adverb (قید) | Präposition (حرف اضافه) | Redewendung (اصطلاح).
+- syn / ant: one suitable German synonym / antonym (include article & capitalization if noun), or "".
+- synFa / antFa: Persian translations of the synonym / antonym, or "".`
 };
 
 export function buildSinglePromptDepth(
