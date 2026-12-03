@@ -104,6 +104,10 @@ export default function App() {
   const [settingsSection, setSettingsSection] = useState<string>('menu');
   const [overlay, setOverlay] = useState<null | { kind: 'backup' | 'restore' | 'io' }>(null);
   const [historyStack, setHistoryStack] = useState<NavTab[]>([]);
+  const [cloudUser, setCloudUser] = useState<any>(null);
+  const [showGroupImport, setShowGroupImport] = useState(false);
+  const [cloudOpen, setCloudOpen] = useState(false);
+  useEffect(() => onCloudUserChanged((u: any) => setCloudUser(u)), []);
 
   // عکس‌های واژه‌ها در IndexedDB ذخیره می‌شوند (باگ «عکس بعد از بستن برنامه پاک می‌شد») — بارگذاری در شروع
   const imgWordsRef = useRef<Word[]>(state.words);
