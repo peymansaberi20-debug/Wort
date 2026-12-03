@@ -64,6 +64,36 @@ const isWeakLike = (form: string, stem: string, kind: 'prt' | 'pp'): boolean => 
   return f === `ge${stem}t` || f === `ge${stem}et` || f === `${stem}t` || f === `${stem}et`;
 };
 
+/** ریشهٔ مصدر برای Präteritum: بدون پایانهٔ -en (یا -n)؛ studieren → studier، wandern → wander */
+const prtStemOf = (inf: string): string =>
+  inf.length >= 5 && inf.endsWith('en') ? inf.slice(0, -2) : inf.endsWith('n') && inf.length >= 3 ? inf.slice(0, -1) : inf;
+
+/**
+ * Präteritum: شکل را با ریشه حرف‌به‌حرف مقایسه می‌کند و فقط حرف‌های «تغییرکرده» را علامت می‌زند.
+ *  geb → gab : فقط a      neh(m) → nahm : فقط a      wiss → wusste : u و te      geh → ging : ing
+ * ابتدا بخش مشترک اول و آخر کنار می‌رود؛ داخل بخش میانی، حرفی که هم‌جایگاه با ریشه و برابر باشد قرمز نمی‌شود.
+ */
+const prtMask = (form: string, stem: string): boolean[] => {
+  const p = commonPrefix(form, stem);
+  const s = commonSuffix(form, stem, Math.min(form.length, stem.length) - p);
+  const mask = new Array<boolean>(form.length).fill(false);
+  const end = form.length - s;
+  const stemEnd = stem.length - s;
+  for (let k = p; k < end; k++) mask[k] = !(k < stemEnd && form[k] === stem[k]);
+  return mask;
+};
+
+/** ماسک حرف‌ها → قطعه‌های [متن، قرمز؟] */
+const maskSegs = (form: string, mask: boolean[]): MarkedSeg[] => {
+  const out: MarkedSeg[] = [];
+  for (let i = 0; i < form.length; i++) {
+    const ch = mask[i] === true;
+    const last = out[out.length - 1];
+    if (last && last.changed === ch) last.text += form[i]; else out.push({ text: form[i], changed: ch });
+  }
+  return out;
+};
+
 interface MarkOpts {
   inf: string;
   kind: 'prt' | 'pp';
@@ -100,9 +130,9 @@ export function markForm(form: string, opts: MarkOpts): MarkedSeg[] {
       : sep && inf.startsWith(sep)
         ? inf.slice(sep.length)
         : inf;
-    const reg = isWeakLike(core, stemOf(infCore), 'prt') ? null : changedRegion(core, infCore);
+    const pm = isWeakLike(core, prtStemOf(infCore), 'prt') ? null : prtMask(core, prtStemOf(infCore));
     return [
-      ...(reg ? splitByRegion(core, reg) : [{ text: core, changed: false }]),
+      ...(pm && pm.some(Boolean) ? maskSegs(core, pm) : [{ text: core, changed: false }]),
       { text: ' ' + rest, changed: false },
     ];
   }
@@ -125,6 +155,14 @@ export function markForm(form: string, opts: MarkOpts): MarkedSeg[] {
     const reg = isWeakLike(form, stem, 'pp') ? null : changedRegion(form.slice(2), inf);
     if (!reg) return [{ text: form, changed: false }];
     return splitByRegion(form, reg, 2);
+  }
+
+  // ۴.۵) Präteritum: ریشهٔ مصدر (بدون -en) با شکل مقایسه می‌شود؛ فقط حرف‌های تغییرکرده قرمز می‌شوند
+  if (kind === 'prt') {
+    const pstem = prtStemOf(inf);
+    if (isWeakLike(form, pstem, 'prt')) return [{ text: form, changed: false }];
+    const mask = prtMask(form, pstem);
+    return mask.some(Boolean) ? maskSegs(form, mask) : [{ text: form, changed: false }];
   }
 
   // ۵) مقایسهٔ مستقیم («ging»، «verstanden»، «kam»)
