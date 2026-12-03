@@ -591,6 +591,70 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
     setPendingDeletion({ words: selected, kind: 'bulk', source });
   };
 
+  const handleBatchFullProcess = async (wordIds: string[]) => {
+    const idSet = new Set(wordIds);
+    const selectedWords = state.words.filter(w => idSet.has(w.id));
+    if (selectedWords.length === 0) return;
+
+    showToast(`در حال تکمیل کامل ${selectedWords.length} واژه با هوش مصنوعی…`);
+    try {
+      const lines = selectedWords.map(w => w.de);
+      const { ws, errs } = await processBatchWordsWithGemini(
+        lines, state.words, undefined,
+        (d, t, m) => { /* پیشرفت */ },
+        'full'
+      );
+      
+      if (ws.length > 0) {
+        setState(prev => {
+          const map = new Map(ws.map(w => [w.de.toLowerCase(), w]));
+          const nextWords = prev.words.map(w => {
+            const updated = map.get(w.de.toLowerCase());
+            return updated ? { ...w, ...updated, id: w.id } : w;
+          });
+          return { ...prev, words: nextWords };
+        });
+        showToast(`${ws.length} واژه با موفقیت تکمیل کامل شدند.`);
+      } else {
+        showToast(errs[0] || 'خطا در تکمیل واژگان.', true);
+      }
+    } catch (e: any) {
+      showToast(e?.message || 'خطا در ارتباط با هوش مصنوعی.', true);
+    }
+  };
+
+  const handleBatchMidProcess = async (wordIds: string[]) => {
+    const idSet = new Set(wordIds);
+    const selectedWords = state.words.filter(w => idSet.has(w.id));
+    if (selectedWords.length === 0) return;
+
+    showToast(`در حال تکمیل نیمه ${selectedWords.length} واژه با هوش مصنوعی…`);
+    try {
+      const lines = selectedWords.map(w => w.de);
+      const { ws, errs } = await processBatchWordsWithGemini(
+        lines, state.words, undefined,
+        (d, t, m) => { /* پیشرفت */ },
+        'mid'
+      );
+      
+      if (ws.length > 0) {
+        setState(prev => {
+          const map = new Map(ws.map(w => [w.de.toLowerCase(), w]));
+          const nextWords = prev.words.map(w => {
+            const updated = map.get(w.de.toLowerCase());
+            return updated ? { ...w, ...updated, id: w.id } : w;
+          });
+          return { ...prev, words: nextWords };
+        });
+        showToast(`${ws.length} واژه با موفقیت تکمیل نیمه شدند.`);
+      } else {
+        showToast(errs[0] || 'خطا در تکمیل واژگان.', true);
+      }
+    } catch (e: any) {
+      showToast(e?.message || 'خطا در ارتباط با هوش مصنوعی.', true);
+    }
+  };
+  
   const confirmPendingDeletion = () => {
     if (!pendingDeletion || deletionLockRef.current) return;
     deletionLockRef.current = true;
@@ -1178,6 +1242,8 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
                       onClose={close}
                       onMoveWords={handleBatchMoveWords}
                       onBatchDelete={handleBatchDeleteWords}
+                      onBatchFull={handleBatchFullProcess}
+                      onBatchMid={handleBatchMidProcess}
                       onOpenDuplicateDetector={() => setIsDuplicateModalOpen(true)}
                       onOpenQualityControl={() => setIsQualityModalOpen(true)}
                       qualityIssueCount={qualityIssueCount}
@@ -1368,6 +1434,8 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
             onClose={() => setIsWordManagerOpen(false)}
             onMoveWords={handleBatchMoveWords}
             onBatchDelete={handleBatchDeleteWords}
+            onBatchFull={handleBatchFullProcess}
+            onBatchMid={handleBatchMidProcess}
             onOpenDuplicateDetector={() => setIsDuplicateModalOpen(true)}
             onOpenQualityControl={() => setIsQualityModalOpen(true)}
             qualityIssueCount={qualityIssueCount}
