@@ -245,6 +245,7 @@ export default function App() {
   const [isImageExtractOpen, setIsImageExtractOpen] = useState(false);
   const [isAboutModalOpen, setIsAboutModalOpen] = useState(false);
   const [cloudSyncStatus, setCloudSyncStatus] = useState<'idle' | 'syncing' | 'success' | 'error'>('idle');
+  const [cloudUser, setCloudUser] = useState<any>(null);
   useEffect(() => onCloudUserChanged((u: any) => setCloudUser(u)), []);
   // CloudAccountModal enabling flag → App-level (kept simple: modal writes directly)
   const [activeHelpTopic, setActiveHelpTopic] = useState<string | null>(null);
@@ -1520,7 +1521,7 @@ const wordsSignature = (ws: Word[]): number => {
 };
 
 /** Silent background sync: after data changes, uploads to the cloud when enabled. */
-function AutoCloudSync({ user, state, showToast, onSyncStatusChange }: { user: any; state: any; showToast: (m: string, e?: boolean) => void; onSyncStatusChange: (status: 'idle' | 'syncing' | 'success' | 'error') => void }) {
+function AutoCloudSync({ user, state, showToast, onSyncStatusChange }: { user: any; state: any; showToast: (m: string, e?: boolean) => void; onSyncStatusChange?: (status: 'idle' | 'syncing' | 'success' | 'error') => void }) {
   const timerRef = useRef<any>(null);
   const savingRef = useRef(false);
   const lastSigRef = useRef<string>('');
@@ -1535,19 +1536,19 @@ function AutoCloudSync({ user, state, showToast, onSyncStatusChange }: { user: a
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(async () => {
       savingRef.current = true;
-      onSyncStatusChange('syncing');
+      onSyncStatusChange?.('syncing');
       try {
         await uploadStateToCloud(user, state);
         lastSigRef.current = sig;
-        onSyncStatusChange('success');
+        onSyncStatusChange?.('success');
         setTimeout(() => {
-          onSyncStatusChange('idle');
+          onSyncStatusChange?.('idle');
         }, 3000);
       } catch (e: any) {
-        onSyncStatusChange('error');
+        onSyncStatusChange?.('error');
         showToast(e?.friendly || e?.message || 'خطا در همگام‌سازی ابری.', true);
         setTimeout(() => {
-          onSyncStatusChange('idle');
+          onSyncStatusChange?.('idle');
         }, 3000);
       } finally {
         savingRef.current = false;
