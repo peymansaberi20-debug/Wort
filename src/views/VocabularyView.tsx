@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef, useLayoutEffect } from 'react';
+import { packColumns, pagesFromColumns } from '../utils/printLayout';
 import { Word, WordStatus } from '../types';
 import { addExtraCat, removeExtraCat, renameExtraCat, getCategories, resolveCat, isLeech, isVerbPos } from '../utils/storage';
 import { statusOf, statusCounts, STATUS_SHORT, STATUS_BADGE, WORD_STATUSES } from '../utils/wordStatus';
@@ -83,39 +84,77 @@ interface VocabularyViewProps {
 }
 
 /**
- * FitPrintList — فهرست چاپی واژه‌ها با «shrink to fit»: اگر محتوا در یک برگهٔ A4 جا نشود، فونت و فاصله‌ها
- * قدم‌به‌قدم کوچک می‌شوند (تا کفِ minScale)؛ اگر باز هم جا نشد، متن طبیعی به برگهٔ بعد می‌رود.
- * columns=2 → چاپ دوستونه (چینش ستونی CSS؛ هر ردیف نشکن). ارتفاع قابل‌استفادهٔ هدف ≈ ۹۴۰ پیکسل (۲۵۰ میلی‌متر).
+ * FitPrintList — فهرست چاپی واژه‌ها با «shrink to fit».
+ *  • columns=1 (با مثال): اگر در یک برگهٔ A4 جا نشود، فونت/فاصله‌ها تا کفِ minScale کوچک می‌شوند؛ بعد از آن متن طبیعی به برگهٔ بعد می‌رود.
+ *  • columns=2 (بدون مثال): دو ستون را «خودمان» می‌چینیم (نه CSS multi-column که در سافاری iOS هنگام چاپ به یک ستون می‌ریخت):
+ *    ارتفاع هر ردیف روی نسخهٔ پنهانِ هم‌عرض ستون اندازه‌گیری می‌شود، اول shrink تا جا شدن در یک برگه (دو ستون)،
+ *    اگر نشد در برگه‌های متوالی (هر برگه دو ستون) پخش می‌شود. آخرین برگه بالانس می‌شود تا ستون‌ها هم‌قد باشند.
+ * اندازه‌گیری روی عرض واقعی A4 است، پس به عرض صفحهٔ موبایل/دسکتاپ وابسته نیست؛ پیش‌نمایش با کاغذ یکی است.
  */
 const PRINT_FIT_HEIGHT = 940;
-/** عرض قابل‌چاپ A4 (۲۱۰ منهای حاشیهٔ ۱۳+۱۳ میلی‌متر) — اندازه‌گیری روی نسخهٔ پنهانی با همین عرض انجام می‌شود تا نتیجه به عرض صفحهٔ موبایل/دسکتاپ وابسته نباشد */
 const PRINT_FIT_WIDTH = '184mm';
-const FitPrintList: React.FC<{ columns: 1 | 2; minScale: number; deps: string; children: React.ReactNode }> = ({ columns, minScale, deps, children }) => {
+const PRINT_COL_WIDTH = 'calc((184mm - 8mm - 1px) / 2)';
+
+const FitPrintList: React.FC<{ columns: 1 | 2; minScale: number; deps: string; items: React.ReactNode[] }> = ({ columns, minScale, deps, items }) => {
   const measureRef = useRef<HTMLOListElement | null>(null);
   const [scale, setScale] = useState(1);
+  const [pages, setPages] = useState<number[][][] | null>(null);
+  const [tick, setTick] = useState(0);
+  // فونت فارسی دیر لود شود ارتفاع‌ها عوض می‌شود → یک بار بعد از آماده‌شدن فونت‌ها دوباره بچین
+  useLayoutEffect(() => {
+    try { (document as unknown as { fonts?: { ready: Promise<unknown> } }).fonts?.ready.then(() => setTick(t => t + 1)); } catch { /* ignore */ }
+  }, []);
   useLayoutEffect(() => {
     const m = measureRef.current;
     if (!m) return;
+    const heightsAt = () => Array.from(m.children).map(li => (li as HTMLElement).getBoundingClientRect().height);
     let sc = 1;
-    m.style.setProperty('--pc-s', String(sc));
+    m.style.setProperty('--pc-s', '1');
     let guard = 0;
-    while (m.scrollHeight > PRINT_FIT_HEIGHT && sc > minScale && guard++ < 40) {
+    if (columns === 1) {
+      while (m.scrollHeight > PRINT_FIT_HEIGHT && sc > minScale && guard++ < 40) {
+        sc = Math.max(minScale, Math.round((sc - 0.03) * 100) / 100);
+        m.style.setProperty('--pc-s', String(sc));
+      }
+      setScale(sc); setPages(null);
+      return;
+    }
+    let cols = packColumns(heightsAt(), PRINT_FIT_HEIGHT);
+    while (cols.length > 2 && sc > minScale && guard++ < 40) {
       sc = Math.max(minScale, Math.round((sc - 0.03) * 100) / 100);
       m.style.setProperty('--pc-s', String(sc));
+      cols = packColumns(heightsAt(), PRINT_FIT_HEIGHT);
     }
     setScale(sc);
-  }, [columns, minScale, deps]);
-  const base: React.CSSProperties = {
-    listStyle: 'none', margin: 0, padding: 0,
-    ['--pc-s' as never]: String(scale),
-    ...(columns === 2 ? { columnCount: 2, columnGap: '8mm', columnRule: '1px solid #e2e8f0' } : {})
-  };
+    setPages(pagesFromColumns(cols, heightsAt()));
+  }, [columns, minScale, deps, items.length, tick]);
+
+  const vars = { ['--pc-s' as never]: String(scale) } as React.CSSProperties;
+  const plain: React.CSSProperties = { listStyle: 'none', margin: 0, padding: 0 };
   return (
     <>
       <style>{'@media print { .pc-measure { display: none !important; } }'}</style>
-      <ol style={base}>{children}</ol>
-      {/* نسخهٔ پنهان فقط برای اندازه‌گیری (در چاپ حذف می‌شود) */}
-      <ol ref={measureRef} className="pc-measure" aria-hidden="true" style={{ ...base, position: 'absolute', left: '-99999px', top: 0, width: PRINT_FIT_WIDTH, visibility: 'hidden', pointerEvents: 'none' }}>{children}</ol>
+      {columns === 1 || !pages ? (
+        <ol style={{ ...plain, ...vars }}>{items}</ol>
+      ) : (
+        <div style={vars}>
+          {pages.map((cols, pi) => (
+            <div
+              key={pi}
+              style={{ display: 'flex', direction: 'ltr', gap: '4mm', alignItems: 'flex-start', ...(pi > 0 ? { breakBefore: 'page', pageBreakBefore: 'always' } : {}) }}
+            >
+              {cols.map((idxs, ci) => (
+                <React.Fragment key={ci}>
+                  {ci === 1 && <div style={{ width: 1, alignSelf: 'stretch', background: '#e2e8f0', flex: '0 0 1px' }} />}
+                  <ol style={{ ...plain, flex: '1 1 0', minWidth: 0 }}>{idxs.map(i => items[i])}</ol>
+                </React.Fragment>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+      {/* نسخهٔ پنهان فقط برای اندازه‌گیری (در چاپ حذف می‌شود): هم‌عرض ستون (دو ستونه) یا کل عرض (تک‌ستونه) */}
+      <ol ref={measureRef} className="pc-measure" aria-hidden="true" style={{ ...plain, ...vars, position: 'absolute', left: '-99999px', top: 0, width: columns === 2 ? PRINT_COL_WIDTH : PRINT_FIT_WIDTH, visibility: 'hidden', pointerEvents: 'none' }}>{items}</ol>
     </>
   );
 };
@@ -205,36 +244,35 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
   };
   // اندازه‌ها با --pc-s (ضریب shrink-to-fit) مقیاس می‌شوند
   const pcF = (px: number) => `calc(${px}px * var(--pc-s, 1))`;
-  /** با مثال: واژه + ترجمه + مثال کوتاه‌تر؛ فشرده (فونت و فاصلهٔ خطوط کم) و بدون پاسخنامه */
+  /** یک خط «آلمانی چپ | فارسی راست»: direction:ltr روی ردیف لازم است چون برگهٔ چاپ RTL است و flex اولین عنصر را راست می‌گذارد */
+  const lr = (de: React.ReactNode, fa: React.ReactNode, deStyle: React.CSSProperties, faStyle: React.CSSProperties, deCls = '', faCls = '') => (
+    <div style={{ display: 'flex', direction: 'ltr', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+      <span style={prG({ flex: '1 1 0', minWidth: 0, ...deStyle })} className={deCls}>{de}</span>
+      {fa ? <span style={prFa({ flex: '0 1 auto', maxWidth: '46%', ...faStyle })} className={faCls}>{fa}</span> : null}
+    </div>
+  );
+  /** با مثال: خط اول واژه (چپ) + ترجمه (راست)؛ خط دوم مثال کوتاه‌تر (چپ، زیر واژه) + ترجمهٔ مثال (راست، همان خط). فشرده و بدون پاسخنامه */
   const renderPrintWord = (w: Word, i: number) => {
     const short = shorterExample(w);
     return (
       <li key={w.id} style={{ lineHeight: 1.35, marginBottom: pcF(5) }}>
-        <div style={prG({ fontSize: pcF(12) })} className="font-bold">
-          <span className="text-slate-500">{i + 1}. </span>
-          {printHead(w)}
-          {w.fa && <span style={prFa({ fontSize: pcF(11) })} className="text-slate-600 font-normal"> — {w.fa}</span>}
-        </div>
-        {short.de && (
-          <div style={prG({ fontSize: pcF(10.5) })} className="italic text-slate-700">
-            {short.de}
-            {short.fa && <span style={prFa({ fontSize: pcF(10) })} className="text-slate-500 not-italic"> — {short.fa}</span>}
-          </div>
+        {lr(
+          <><span className="text-slate-500 font-normal">{i + 1}. </span>{printHead(w)}</>,
+          w.fa,
+          { fontSize: pcF(12) }, { fontSize: pcF(11) }, 'font-bold', 'text-slate-600'
         )}
+        {short.de && lr(short.de, short.fa, { fontSize: pcF(10.5) }, { fontSize: pcF(10) }, 'italic text-slate-700', 'text-slate-500')}
       </li>
     );
   };
   /** بدون مثال: یک خط برای هر واژه (آلمانی چپ، فارسی راست) — برای چاپ دوستونه */
   const renderPrintWordCompact = (w: Word, i: number) => (
-    <li
-      key={w.id}
-      style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 6, lineHeight: 1.3, padding: `${pcF(1)} 0`, borderBottom: '0.5px dotted #cbd5e1' }}
-    >
-      <span style={prG({ fontSize: pcF(11) })} className="font-bold">
-        <span className="text-slate-500 font-normal">{i + 1}. </span>
-        {printHead(w)}
-      </span>
-      {w.fa && <span style={prFa({ fontSize: pcF(10.5) })} className="text-slate-600">{w.fa}</span>}
+    <li key={w.id} style={{ lineHeight: 1.3, padding: `${pcF(1)} 0`, borderBottom: '0.5px dotted #cbd5e1' }}>
+      {lr(
+        <><span className="text-slate-500 font-normal">{i + 1}. </span>{printHead(w)}</>,
+        w.fa,
+        { fontSize: pcF(11) }, { fontSize: pcF(10.5) }, 'font-bold', 'text-slate-600'
+      )}
     </li>
   );
 
@@ -2308,9 +2346,12 @@ className="bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white px-4 py-2 rou
           meta={<>{toFa(printCat.words.length)} واژه • {printCat.cat}{printCat.withEx ? ' • با مثال' : ' • بدون مثال'}</>}
           hint={printCat.withEx ? 'برگهٔ A4 — واژه + ترجمه + مثال کوتاه (فشرده)؛ اگر جا نشود خودکار کوچک می‌شود' : 'برگهٔ A4 دوستونه — واژه + ترجمه؛ اگر جا نشود خودکار کوچک می‌شود'}
           questions={
-            <FitPrintList columns={printCat.withEx ? 1 : 2} minScale={0.7} deps={`${printCat.cat}|${printCat.words.length}|${printCat.withEx}`}>
-              {printCat.words.map((w, i) => (printCat.withEx ? renderPrintWord(w, i) : renderPrintWordCompact(w, i)))}
-            </FitPrintList>
+            <FitPrintList
+              columns={printCat.withEx ? 1 : 2}
+              minScale={0.7}
+              deps={`${printCat.cat}|${printCat.words.length}|${printCat.withEx}`}
+              items={printCat.words.map((w, i) => (printCat.withEx ? renderPrintWord(w, i) : renderPrintWordCompact(w, i)))}
+            />
           }
         />
       )}
