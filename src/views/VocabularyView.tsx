@@ -84,61 +84,68 @@ interface VocabularyViewProps {
 }
 
 /**
- * FitPrintList — فهرست چاپی واژه‌ها با «shrink to fit».
- *  • columns=1 (با مثال): اگر در یک برگهٔ A4 جا نشود، فونت/فاصله‌ها تا کفِ minScale کوچک می‌شوند؛ بعد از آن متن طبیعی به برگهٔ بعد می‌رود.
- *  • columns=2 (بدون مثال): دو ستون را «خودمان» می‌چینیم (نه CSS multi-column که در سافاری iOS هنگام چاپ به یک ستون می‌ریخت):
- *    ارتفاع هر ردیف روی نسخهٔ پنهانِ هم‌عرض ستون اندازه‌گیری می‌شود، اول shrink تا جا شدن در یک برگه (دو ستون)،
- *    اگر نشد در برگه‌های متوالی (هر برگه دو ستون) پخش می‌شود. آخرین برگه بالانس می‌شود تا ستون‌ها هم‌قد باشند.
- * اندازه‌گیری روی عرض واقعی A4 است، پس به عرض صفحهٔ موبایل/دسکتاپ وابسته نیست؛ پیش‌نمایش با کاغذ یکی است.
+ * FitPrintList — فهرست چاپی واژه‌ها با «shrink to fit» و انتخاب خودکار بهترین چیدمان A4.
+ *  • columns=1 / 2 / 'auto'. در حالت auto هر دو چیدمان (تک‌ستونه و دوستونه) روی عرض واقعی A4 «اندازه‌گیری» می‌شوند
+ *    و بهترین انتخاب می‌شود: کمترین تعداد برگه ← بزرگ‌ترین فونت (کمترین shrink) ← ترجیح prefer در حالت مساوی.
+ *  • دو ستون را خودمان می‌چینیم (نه CSS multi-column که در سافاری iOS هنگام چاپ به یک ستون می‌ریخت)؛ آخرین برگه بالانس می‌شود.
+ *  • فونت تا minScale کوچک می‌شود؛ اگر بازهم جا نشد، متن به برگه‌های بعد می‌رود.
  */
 const PRINT_FIT_HEIGHT = 940;
 const PRINT_FIT_WIDTH = '184mm';
 const PRINT_COL_WIDTH = 'calc((184mm - 8mm - 1px) / 2)';
 
-const FitPrintList: React.FC<{ columns: 1 | 2; minScale: number; deps: string; items: React.ReactNode[] }> = ({ columns, minScale, deps, items }) => {
-  const measureRef = useRef<HTMLOListElement | null>(null);
-  const [scale, setScale] = useState(1);
-  const [pages, setPages] = useState<number[][][] | null>(null);
+interface FitPlan { cols: 1 | 2; scale: number; pages: number; layout: number[][][] | null }
+
+const FitPrintList: React.FC<{ columns: 1 | 2 | 'auto'; prefer?: 1 | 2; minScale: number; deps: string; items: React.ReactNode[] }> = ({ columns, prefer = 2, minScale, deps, items }) => {
+  const m1 = useRef<HTMLOListElement | null>(null); // نسخهٔ پنهان با عرض کامل (تک‌ستونه)
+  const m2 = useRef<HTMLOListElement | null>(null); // نسخهٔ پنهان با عرض یک ستون (دوستونه)
+  const [plan, setPlan] = useState<FitPlan>({ cols: columns === 1 ? 1 : 2, scale: 1, pages: 1, layout: null });
   const [tick, setTick] = useState(0);
   // فونت فارسی دیر لود شود ارتفاع‌ها عوض می‌شود → یک بار بعد از آماده‌شدن فونت‌ها دوباره بچین
   useLayoutEffect(() => {
     try { (document as unknown as { fonts?: { ready: Promise<unknown> } }).fonts?.ready.then(() => setTick(t => t + 1)); } catch { /* ignore */ }
   }, []);
   useLayoutEffect(() => {
-    const m = measureRef.current;
-    if (!m) return;
-    const heightsAt = () => Array.from(m.children).map(li => (li as HTMLElement).getBoundingClientRect().height);
-    let sc = 1;
-    m.style.setProperty('--pc-s', '1');
-    let guard = 0;
-    if (columns === 1) {
-      while (m.scrollHeight > PRINT_FIT_HEIGHT && sc > minScale && guard++ < 40) {
-        sc = Math.max(minScale, Math.round((sc - 0.03) * 100) / 100);
-        m.style.setProperty('--pc-s', String(sc));
-      }
-      setScale(sc); setPages(null);
-      return;
-    }
-    let cols = packColumns(heightsAt(), PRINT_FIT_HEIGHT);
-    while (cols.length > 2 && sc > minScale && guard++ < 40) {
-      sc = Math.max(minScale, Math.round((sc - 0.03) * 100) / 100);
-      m.style.setProperty('--pc-s', String(sc));
-      cols = packColumns(heightsAt(), PRINT_FIT_HEIGHT);
-    }
-    setScale(sc);
-    setPages(pagesFromColumns(cols, heightsAt()));
-  }, [columns, minScale, deps, items.length, tick]);
+    const e1 = m1.current, e2 = m2.current;
+    if (!e1 || !e2) return;
+    // بهینه‌سازی: اول کمترین تعداد برگهٔ ممکن (در کفِ minScale) پیدا می‌شود؛ بعد بزرگ‌ترین فونتی که همان تعداد برگه را نگه دارد
+    const stepDown = (sc: number) => Math.max(minScale, Math.round((sc - 0.03) * 100) / 100);
+    const planOne = (): FitPlan => {
+      const pagesAt = (sc: number) => { e1.style.setProperty('--pc-s', String(sc)); return Math.max(1, Math.ceil(e1.scrollHeight / PRINT_FIT_HEIGHT)); };
+      const pmin = pagesAt(minScale);
+      let sc = 1, g = 0;
+      while (pagesAt(sc) > pmin && sc > minScale && g++ < 40) sc = stepDown(sc);
+      e1.style.setProperty('--pc-s', String(sc));
+      return { cols: 1, scale: sc, pages: pagesAt(sc), layout: null };
+    };
+    const planTwo = (): FitPlan => {
+      const hs = () => Array.from(e2.children).map(li => (li as HTMLElement).getBoundingClientRect().height);
+      const colsAt = (sc: number) => { e2.style.setProperty('--pc-s', String(sc)); return packColumns(hs(), PRINT_FIT_HEIGHT); };
+      const pmin = Math.ceil(colsAt(minScale).length / 2);
+      let sc = 1, g = 0;
+      while (Math.ceil(colsAt(sc).length / 2) > pmin && sc > minScale && g++ < 40) sc = stepDown(sc);
+      const cols = colsAt(sc);
+      const layout = pagesFromColumns(cols, hs());
+      return { cols: 2, scale: sc, pages: Math.max(1, layout.length), layout };
+    };
+    if (columns === 1) { setPlan(planOne()); return; }
+    if (columns === 2) { setPlan(planTwo()); return; }
+    const a = planOne(), b = planTwo();
+    const aBetter = a.pages !== b.pages ? a.pages < b.pages : a.scale !== b.scale ? a.scale > b.scale : prefer === 1;
+    setPlan(aBetter ? a : b);
+  }, [columns, prefer, minScale, deps, items.length, tick]);
 
-  const vars = { ['--pc-s' as never]: String(scale) } as React.CSSProperties;
+  const vars = { ['--pc-s' as never]: String(plan.scale) } as React.CSSProperties;
   const plain: React.CSSProperties = { listStyle: 'none', margin: 0, padding: 0 };
+  const hidden = (w: string): React.CSSProperties => ({ ...plain, ...vars, position: 'absolute', left: '-99999px', top: 0, width: w, visibility: 'hidden', pointerEvents: 'none' });
   return (
     <>
       <style>{'@media print { .pc-measure { display: none !important; } }'}</style>
-      {columns === 1 || !pages ? (
+      {plan.cols === 1 || !plan.layout ? (
         <ol style={{ ...plain, ...vars }}>{items}</ol>
       ) : (
         <div style={vars}>
-          {pages.map((cols, pi) => (
+          {plan.layout.map((cols, pi) => (
             <div
               key={pi}
               style={{ display: 'flex', direction: 'ltr', gap: '4mm', alignItems: 'flex-start', ...(pi > 0 ? { breakBefore: 'page', pageBreakBefore: 'always' } : {}) }}
@@ -153,11 +160,15 @@ const FitPrintList: React.FC<{ columns: 1 | 2; minScale: number; deps: string; i
           ))}
         </div>
       )}
-      {/* نسخهٔ پنهان فقط برای اندازه‌گیری (در چاپ حذف می‌شود): هم‌عرض ستون (دو ستونه) یا کل عرض (تک‌ستونه) */}
-      <ol ref={measureRef} className="pc-measure" aria-hidden="true" style={{ ...plain, ...vars, position: 'absolute', left: '-99999px', top: 0, width: columns === 2 ? PRINT_COL_WIDTH : PRINT_FIT_WIDTH, visibility: 'hidden', pointerEvents: 'none' }}>{items}</ol>
+      {/* نسخه‌های پنهان فقط برای اندازه‌گیری (در چاپ حذف می‌شوند) */}
+      <ol ref={m1} className="pc-measure" aria-hidden="true" style={hidden(PRINT_FIT_WIDTH)}>{items}</ol>
+      <ol ref={m2} className="pc-measure" aria-hidden="true" style={hidden(PRINT_COL_WIDTH)}>{items}</ol>
     </>
   );
 };
+
+interface PrintOpts { ex: boolean; syn: boolean; ant: boolean }
+const listOf = (s?: string): string[] => String(s || '').split(/[,;،|]/).map(x => x.trim()).filter(Boolean);
 
 export const VocabularyView: React.FC<VocabularyViewProps> = ({
   words,
@@ -214,9 +225,12 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
   const [visFa, setVisFa] = useState<Record<string, boolean>>({});
 
   // درخواست کاربر: چاپ هر دسته با پرینت‌پیش‌نمایش مشترک — عنوان = نام دسته، صفحهٔ پرسش با واژه/حالت/ترجمه/مثال کوتاه، صفحهٔ پاسخنامه با ترجمهٔ هر دو مثال
-  const [printCat, setPrintCat] = useState<{ cat: string; words: Word[]; withEx: boolean } | null>(null);
-  /** پنجرهٔ پرسش پیش از چاپ: با مثال یا بدون مثال */
+  const [printCat, setPrintCat] = useState<{ cat: string; words: Word[]; opts: PrintOpts } | null>(null);
+  /** پنجرهٔ انتخاب محتوای چاپ: مثال / مترادف / متضاد (هر کدام تیک داشت در چاپ می‌آید؛ آخرین انتخاب ذخیره می‌شود) */
   const [printAsk, setPrintAsk] = useState<{ cat: string; words: Word[] } | null>(null);
+  const [printOpts, setPrintOpts] = useState<PrintOpts>(() => {
+    try { const o = JSON.parse(localStorage.getItem('wb_print_opts') || '{}'); return { ex: !!o.ex, syn: !!o.syn, ant: !!o.ant }; } catch { return { ex: false, syn: false, ant: false }; }
+  });
   /** کوتاه‌ترین مثال از دو مثال واژه را انتخاب می‌کند (درخواست کاربر: مثال کوتاه‌تر در برگهٔ پرسش) */
   const shorterExample = (w: Word): { de: string; fa: string } => {
     const a = (w.ex || '').trim();
@@ -251,30 +265,25 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
       {fa ? <span style={prFa({ flex: '0 1 auto', maxWidth: '46%', ...faStyle })} className={faCls}>{fa}</span> : null}
     </div>
   );
-  /** با مثال: خط اول واژه (چپ) + ترجمه (راست)؛ خط دوم مثال کوتاه‌تر (چپ، زیر واژه) + ترجمهٔ مثال (راست، همان خط). فشرده و بدون پاسخنامه */
-  const renderPrintWord = (w: Word, i: number) => {
-    const short = shorterExample(w);
+  /** یک واژه در چاپ: خط اول واژه + ترجمه؛ سپس (بسته به تیک‌ها) مترادف، متضاد، مثال — هر کدام «آلمانی چپ | فارسی راست» */
+  const renderPrintItem = (w: Word, i: number, o: PrintOpts) => {
+    const syn = o.syn ? listOf(w.syn) : [];
+    const ant = o.ant ? listOf(w.ant) : [];
+    const ex = o.ex ? shorterExample(w) : { de: '', fa: '' };
+    const extra = syn.length > 0 || ant.length > 0 || !!ex.de;
+    const sub = { paddingLeft: pcF(9) } as React.CSSProperties;
     return (
-      <li key={w.id} style={{ lineHeight: 1.35, marginBottom: pcF(5) }}>
+      <li key={w.id} style={{ lineHeight: 1.3, padding: `${pcF(1)} 0 ${pcF(extra ? 3 : 1)}`, borderBottom: '0.5px dotted #cbd5e1' }}>
         {lr(
           <><span className="text-slate-500 font-normal">{i + 1}. </span>{printHead(w)}</>,
-          w.fa,
-          { fontSize: pcF(12) }, { fontSize: pcF(11) }, 'font-bold', 'text-slate-600'
+          w.fa, { fontSize: pcF(11) }, { fontSize: pcF(10.5) }, 'font-bold', 'text-slate-600'
         )}
-        {short.de && lr(short.de, short.fa, { fontSize: pcF(10.5) }, { fontSize: pcF(10) }, 'italic text-slate-700', 'text-slate-500')}
+        {syn.length > 0 && <div style={sub}>{lr(<><span className="text-sky-700 font-bold">≈ </span>{syn.join(', ')}</>, (w.synFa || '').trim(), { fontSize: pcF(10) }, { fontSize: pcF(9.5) }, 'text-slate-700', 'text-slate-500')}</div>}
+        {ant.length > 0 && <div style={sub}>{lr(<><span className="text-rose-700 font-bold">≠ </span>{ant.join(', ')}</>, (w.antFa || '').trim(), { fontSize: pcF(10) }, { fontSize: pcF(9.5) }, 'text-slate-700', 'text-slate-500')}</div>}
+        {ex.de && <div style={sub}>{lr(ex.de, ex.fa, { fontSize: pcF(10) }, { fontSize: pcF(9.5) }, 'italic text-slate-700', 'text-slate-500')}</div>}
       </li>
     );
   };
-  /** بدون مثال: یک خط برای هر واژه (آلمانی چپ، فارسی راست) — برای چاپ دوستونه */
-  const renderPrintWordCompact = (w: Word, i: number) => (
-    <li key={w.id} style={{ lineHeight: 1.3, padding: `${pcF(1)} 0`, borderBottom: '0.5px dotted #cbd5e1' }}>
-      {lr(
-        <><span className="text-slate-500 font-normal">{i + 1}. </span>{printHead(w)}</>,
-        w.fa,
-        { fontSize: pcF(11) }, { fontSize: pcF(10.5) }, 'font-bold', 'text-slate-600'
-      )}
-    </li>
-  );
 
   // Add / Edit form state
   const isEditing = !!editingWordId;
@@ -2316,41 +2325,67 @@ className="bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white px-4 py-2 rou
         </div>
       )}
 
-      {/* چاپ دستهٔ واژگان — برگهٔ A4 با عنوان دسته + صفحهٔ پرسش (واژه/حالت/ترجمه/مثال کوتاه) + صفحهٔ پاسخنامه (هر دو مثال با ترجمه) */}
-      {printAsk && (
-        <div
-          className="fixed inset-0 z-[1001] bg-black/60 flex items-center justify-center p-4"
-          role="presentation"
-          onClick={e => { if (e.target === e.currentTarget) setPrintAsk(null); }}
-        >
-          <section role="dialog" aria-modal="true" dir="rtl" className="w-full max-w-sm rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1b2029] p-5 shadow-2xl text-right">
-            <h2 className="text-base font-extrabold mb-1">چاپ دستهٔ «{printAsk.cat}»</h2>
-            <p className="text-sm leading-7 text-slate-700 dark:text-slate-200">{toFa(printAsk.words.length)} واژه — با مثال چاپ شود یا بدون مثال؟</p>
-            <p className="text-[11px] leading-5 text-slate-500 dark:text-slate-400 mt-1">«بدون مثال» دوستونه و فشرده چاپ می‌شود تا واژهٔ بیشتری در هر برگه جا شود.</p>
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => { setPrintCat({ ...printAsk, withEx: true }); setPrintAsk(null); }} className="rounded-xl px-4 py-2.5 text-sm font-bold bg-[#1f5fbf] hover:bg-[#194ea0] text-white">با مثال</button>
-              <button type="button" onClick={() => { setPrintCat({ ...printAsk, withEx: false }); setPrintAsk(null); }} className="rounded-xl px-4 py-2.5 text-sm font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700">بدون مثال</button>
-            </div>
-            <button type="button" onClick={() => setPrintAsk(null)} className="mt-2 w-full rounded-xl px-4 py-2 text-sm font-semibold text-slate-500">انصراف</button>
-          </section>
-        </div>
-      )}
+      {/* چاپ دستهٔ واژگان: پنجرهٔ انتخاب محتوا (مثال / مترادف / متضاد) ← پیش‌نمایش A4 با چیدمان خودکار و shrink-to-fit؛ بدون پاسخنامه */}
+      {printAsk && (() => {
+        const cnt = {
+          ex: printAsk.words.filter(w => (w.ex || '').trim() || (w.ex2 || '').trim()).length,
+          syn: printAsk.words.filter(w => listOf(w.syn).length > 0).length,
+          ant: printAsk.words.filter(w => listOf(w.ant).length > 0).length
+        };
+        const rows: { k: keyof PrintOpts; label: string; icon: string }[] = [
+          { k: 'ex', label: 'مثال', icon: '💬' },
+          { k: 'syn', label: 'مترادف', icon: '🟰' },
+          { k: 'ant', label: 'متضاد', icon: '↔️' }
+        ];
+        const go = () => {
+          try { localStorage.setItem('wb_print_opts', JSON.stringify(printOpts)); } catch { /* ignore */ }
+          const o: PrintOpts = { ex: printOpts.ex && cnt.ex > 0, syn: printOpts.syn && cnt.syn > 0, ant: printOpts.ant && cnt.ant > 0 };
+          setPrintCat({ ...printAsk, opts: o });
+          setPrintAsk(null);
+        };
+        return (
+          <div
+            className="fixed inset-0 z-[1001] bg-black/60 flex items-center justify-center p-4"
+            role="presentation"
+            onClick={e => { if (e.target === e.currentTarget) setPrintAsk(null); }}
+          >
+            <section role="dialog" aria-modal="true" dir="rtl" className="w-full max-w-sm rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1b2029] p-5 shadow-2xl text-right">
+              <h2 className="text-base font-extrabold mb-1">چاپ دستهٔ «{printAsk.cat}»</h2>
+              <p className="text-sm leading-7 text-slate-700 dark:text-slate-200">{toFa(printAsk.words.length)} واژه — کنار هر واژه و ترجمه، چه چیزهایی چاپ شود؟</p>
+              <div className="mt-3 space-y-1.5">
+                {rows.map(r => (
+                  <label key={r.k} className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 text-sm ${cnt[r.k] === 0 ? 'opacity-45 border-slate-200 dark:border-slate-700' : 'cursor-pointer border-slate-200 dark:border-slate-700 hover:border-[#1f5fbf]'}`}>
+                    <input type="checkbox" disabled={cnt[r.k] === 0} checked={printOpts[r.k] && cnt[r.k] > 0} onChange={e => setPrintOpts(p => ({ ...p, [r.k]: e.target.checked }))} className="w-4 h-4" />
+                    <span className="font-bold">{r.icon} {r.label}</span>
+                    <span className="mr-auto text-[11px] text-slate-500 dark:text-slate-400">{cnt[r.k] === 0 ? 'در این دسته ندارد' : `${toFa(cnt[r.k])} واژه دارند`}</span>
+                  </label>
+                ))}
+              </div>
+              <p className="text-[11px] leading-5 text-slate-500 dark:text-slate-400 mt-2">بدون تیک: فقط واژه + ترجمه، فشرده و دوستونه. چیدمان (تک‌ستونه یا دوستونه) و اندازهٔ فونت خودکار طوری انتخاب می‌شود که با کمترین برگه و خواناترین متن جا شود.</p>
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                <button type="button" onClick={go} className="rounded-xl px-4 py-2.5 text-sm font-bold bg-[#1f5fbf] hover:bg-[#194ea0] text-white">چاپ</button>
+                <button type="button" onClick={() => setPrintAsk(null)} className="rounded-xl px-4 py-2.5 text-sm font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700">انصراف</button>
+              </div>
+            </section>
+          </div>
+        );
+      })()}
 
-      {/* چاپ دستهٔ واژگان — بدون پاسخنامه. با مثال: یک ستون فشرده؛ بدون مثال: دوستونه؛ در هر دو حالت shrink-to-fit */}
       {printCat && (
         <PrintPreview
           open
           onClose={() => setPrintCat(null)}
           title={<span>Wortschatz — {printCat.cat}</span>}
           docTitle={`Wortschatz — ${printCat.cat}`}
-          meta={<>{toFa(printCat.words.length)} واژه • {printCat.cat}{printCat.withEx ? ' • با مثال' : ' • بدون مثال'}</>}
-          hint={printCat.withEx ? 'برگهٔ A4 — واژه + ترجمه + مثال کوتاه (فشرده)؛ اگر جا نشود خودکار کوچک می‌شود' : 'برگهٔ A4 دوستونه — واژه + ترجمه؛ اگر جا نشود خودکار کوچک می‌شود'}
+          meta={<>{toFa(printCat.words.length)} واژه • {printCat.cat} • {[printCat.opts.ex && 'مثال', printCat.opts.syn && 'مترادف', printCat.opts.ant && 'متضاد'].filter(Boolean).join(' + ') || 'فقط واژه و ترجمه'}</>}
+          hint="برگهٔ A4 — چیدمان خودکار (تک‌ستونه یا دوستونه، هر کدام بهتر جا شود)؛ اگر جا نشود فونت خودکار کوچک می‌شود"
           questions={
             <FitPrintList
-              columns={printCat.withEx ? 1 : 2}
+              columns="auto"
+              prefer={printCat.opts.ex ? 1 : 2}
               minScale={0.7}
-              deps={`${printCat.cat}|${printCat.words.length}|${printCat.withEx}`}
-              items={printCat.words.map((w, i) => (printCat.withEx ? renderPrintWord(w, i) : renderPrintWordCompact(w, i)))}
+              deps={`${printCat.cat}|${printCat.words.length}|${printCat.opts.ex}|${printCat.opts.syn}|${printCat.opts.ant}`}
+              items={printCat.words.map((w, i) => renderPrintItem(w, i, printCat.opts))}
             />
           }
         />
