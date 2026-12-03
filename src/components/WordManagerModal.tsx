@@ -10,6 +10,8 @@ interface WordManagerModalProps {
   onClose: () => void;
   onMoveWords: (wordIds: string[], targetCategory: string) => void;
   onBatchDelete: (wordIds: string[]) => void;
+  onBatchFull?: (wordIds: string[]) => void;
+  onBatchMid?: (wordIds: string[]) => void;
   onOpenDuplicateDetector?: () => void;
   onOpenQualityControl?: () => void;
   onOpenCategoryManager?: () => void;
@@ -17,12 +19,13 @@ interface WordManagerModalProps {
   /** inside the vocabulary sub-tab: no overlay, no own header (the tab provides it) */
   embedded?: boolean;
 }
-
 export const WordManagerModal: React.FC<WordManagerModalProps> = ({
   words,
   onClose,
   onMoveWords,
   onBatchDelete,
+  onBatchFull,
+  onBatchMid,
   onOpenDuplicateDetector,
   onOpenQualityControl,
   onOpenCategoryManager,
@@ -119,7 +122,17 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
     if (selectedIds.size === 0) return;
     onBatchDelete(Array.from(selectedIds));
   };
+  
+  const handleFull = () => {
+    if (selectedIds.size === 0 || !onBatchFull) return;
+    onBatchFull(Array.from(selectedIds));
+  };
 
+  const handleMid = () => {
+    if (selectedIds.size === 0 || !onBatchMid) return;
+    onBatchMid(Array.from(selectedIds));
+  };
+  
   return (
     <div
       className={embedded ? '' : 'fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 md:p-6 overflow-y-auto'}
@@ -333,14 +346,34 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
               </button>
             </div>
 
-            <button
-              onClick={handleDelete}
-              disabled={selectedIds.size === 0}
-              className="bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-950/60 dark:text-red-300 px-3.5 py-1.5 rounded-xl text-xs md:text-sm font-bold disabled:opacity-40 transition flex items-center justify-center gap-1.5"
-            >
-              <span>🗑 حذف انتخاب‌شده‌ها</span>
-              <span>({selectedIds.size})</span>
-            </button>
+            <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+              {onBatchFull && (
+                <button
+                  onClick={handleFull}
+                  disabled={selectedIds.size === 0}
+                  className="bg-blue-50 text-blue-600 hover:bg-blue-100 dark:bg-blue-950/60 dark:text-blue-300 px-3 py-1.5 rounded-xl text-xs md:text-sm font-bold disabled:opacity-40 transition flex items-center justify-center gap-1"
+                >
+                  <span>✨ تکمیل کامل</span>
+                </button>
+              )}
+              {onBatchMid && (
+                <button
+                  onClick={handleMid}
+                  disabled={selectedIds.size === 0}
+                  className="bg-indigo-50 text-indigo-600 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-300 px-3 py-1.5 rounded-xl text-xs md:text-sm font-bold disabled:opacity-40 transition flex items-center justify-center gap-1"
+                >
+                  <span>⚡ تکمیل نیمه</span>
+                </button>
+              )}
+              <button
+                onClick={handleDelete}
+                disabled={selectedIds.size === 0}
+                className="bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-950/60 dark:text-red-300 px-3.5 py-1.5 rounded-xl text-xs md:text-sm font-bold disabled:opacity-40 transition flex items-center justify-center gap-1.5"
+              >
+                <span>🗑 حذف انتخاب‌شده‌ها</span>
+                <span>({selectedIds.size})</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
