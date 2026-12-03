@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useLayoutEffect } from 'react';
 import { Word, WordStatus } from '../types';
 import { addExtraCat, removeExtraCat, renameExtraCat, getCategories, resolveCat, isLeech, isVerbPos } from '../utils/storage';
 import { statusOf, statusCounts, STATUS_SHORT, STATUS_BADGE, WORD_STATUSES } from '../utils/wordStatus';
@@ -82,6 +82,44 @@ interface VocabularyViewProps {
   onAddClose?: () => void;
 }
 
+/**
+ * FitPrintList — فهرست چاپی واژه‌ها با «shrink to fit»: اگر محتوا در یک برگهٔ A4 جا نشود، فونت و فاصله‌ها
+ * قدم‌به‌قدم کوچک می‌شوند (تا کفِ minScale)؛ اگر باز هم جا نشد، متن طبیعی به برگهٔ بعد می‌رود.
+ * columns=2 → چاپ دوستونه (چینش ستونی CSS؛ هر ردیف نشکن). ارتفاع قابل‌استفادهٔ هدف ≈ ۹۴۰ پیکسل (۲۵۰ میلی‌متر).
+ */
+const PRINT_FIT_HEIGHT = 940;
+/** عرض قابل‌چاپ A4 (۲۱۰ منهای حاشیهٔ ۱۳+۱۳ میلی‌متر) — اندازه‌گیری روی نسخهٔ پنهانی با همین عرض انجام می‌شود تا نتیجه به عرض صفحهٔ موبایل/دسکتاپ وابسته نباشد */
+const PRINT_FIT_WIDTH = '184mm';
+const FitPrintList: React.FC<{ columns: 1 | 2; minScale: number; deps: string; children: React.ReactNode }> = ({ columns, minScale, deps, children }) => {
+  const measureRef = useRef<HTMLOListElement | null>(null);
+  const [scale, setScale] = useState(1);
+  useLayoutEffect(() => {
+    const m = measureRef.current;
+    if (!m) return;
+    let sc = 1;
+    m.style.setProperty('--pc-s', String(sc));
+    let guard = 0;
+    while (m.scrollHeight > PRINT_FIT_HEIGHT && sc > minScale && guard++ < 40) {
+      sc = Math.max(minScale, Math.round((sc - 0.03) * 100) / 100);
+      m.style.setProperty('--pc-s', String(sc));
+    }
+    setScale(sc);
+  }, [columns, minScale, deps]);
+  const base: React.CSSProperties = {
+    listStyle: 'none', margin: 0, padding: 0,
+    ['--pc-s' as never]: String(scale),
+    ...(columns === 2 ? { columnCount: 2, columnGap: '8mm', columnRule: '1px solid #e2e8f0' } : {})
+  };
+  return (
+    <>
+      <style>{'@media print { .pc-measure { display: none !important; } }'}</style>
+      <ol style={base}>{children}</ol>
+      {/* نسخهٔ پنهان فقط برای اندازه‌گیری (در چاپ حذف می‌شود) */}
+      <ol ref={measureRef} className="pc-measure" aria-hidden="true" style={{ ...base, position: 'absolute', left: '-99999px', top: 0, width: PRINT_FIT_WIDTH, visibility: 'hidden', pointerEvents: 'none' }}>{children}</ol>
+    </>
+  );
+};
+
 export const VocabularyView: React.FC<VocabularyViewProps> = ({
   words,
   leechN = 4,
@@ -137,7 +175,9 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
   const [visFa, setVisFa] = useState<Record<string, boolean>>({});
 
   // درخواست کاربر: چاپ هر دسته با پرینت‌پیش‌نمایش مشترک — عنوان = نام دسته، صفحهٔ پرسش با واژه/حالت/ترجمه/مثال کوتاه، صفحهٔ پاسخنامه با ترجمهٔ هر دو مثال
-  const [printCat, setPrintCat] = useState<{ cat: string; words: Word[] } | null>(null);
+  const [printCat, setPrintCat] = useState<{ cat: string; words: Word[]; withEx: boolean } | null>(null);
+  /** پنجرهٔ پرسش پیش از چاپ: با مثال یا بدون مثال */
+  const [printAsk, setPrintAsk] = useState<{ cat: string; words: Word[] } | null>(null);
   /** کوتاه‌ترین مثال از دو مثال واژه را انتخاب می‌کند (درخواست کاربر: مثال کوتاه‌تر در برگهٔ پرسش) */
   const shorterExample = (w: Word): { de: string; fa: string } => {
     const a = (w.ex || '').trim();
@@ -147,65 +187,56 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
     if (b) return { de: b, fa: (w.ex2Fa || '').trim() };
     return { de: '', fa: '' };
   };
-  /** رندر یک واژه در برگهٔ پرسش: واژهٔ آلمانی (+ حرف اضافه/حالت برای فعل) + ترجمهٔ فارسی + مثال کوتاه‌تر */
-  const renderPrintWord = (w: Word, i: number) => {
+  /** سر واژه برای چاپ: آرتیکل + واژه، یا فعل با حرف اضافه/حالت */
+  const printHead = (w: Word) => {
     const vp = isVerbPos(w.pos) || hasHeadAnnotation(w.de) ? verbPrepFor(w.de) : null;
+    return (
+      <>
+        {w.art ? <span className="text-slate-700">{w.art} </span> : null}
+        {vp ? (
+          <span className="font-sans">
+            {vp.verb} <span className="text-[#1f5fbf]">{vp.prep}</span> <span className="text-[#b45309]">+{vp.kase}</span>
+          </span>
+        ) : (
+          <span className="font-sans">{w.de}</span>
+        )}
+      </>
+    );
+  };
+  // اندازه‌ها با --pc-s (ضریب shrink-to-fit) مقیاس می‌شوند
+  const pcF = (px: number) => `calc(${px}px * var(--pc-s, 1))`;
+  /** با مثال: واژه + ترجمه + مثال کوتاه‌تر؛ فشرده (فونت و فاصلهٔ خطوط کم) و بدون پاسخنامه */
+  const renderPrintWord = (w: Word, i: number) => {
     const short = shorterExample(w);
     return (
-      <li key={w.id} className="leading-7">
-        <div style={prG()} className="font-bold">
+      <li key={w.id} style={{ lineHeight: 1.35, marginBottom: pcF(5) }}>
+        <div style={prG({ fontSize: pcF(12) })} className="font-bold">
           <span className="text-slate-500">{i + 1}. </span>
-          {w.art ? <span className="text-slate-700">{w.art} </span> : null}
-          {vp ? (
-            <span className="font-sans">
-              {vp.verb} <span className="text-[#1f5fbf]">{vp.prep}</span> <span className="text-[#b45309]">+{vp.kase}</span>
-            </span>
-          ) : (
-            <span className="font-sans">{w.de}</span>
-          )}
+          {printHead(w)}
+          {w.fa && <span style={prFa({ fontSize: pcF(11) })} className="text-slate-600 font-normal"> — {w.fa}</span>}
         </div>
-        {w.fa && <div style={prFa()} className="text-[12px] text-slate-600">{w.fa}</div>}
         {short.de && (
-          <div style={prG()} className="text-[12px] italic text-slate-700 mt-0.5">
+          <div style={prG({ fontSize: pcF(10.5) })} className="italic text-slate-700">
             {short.de}
-            {short.fa && <span style={prFa()} className="text-slate-500 not-italic"> — {short.fa}</span>}
+            {short.fa && <span style={prFa({ fontSize: pcF(10) })} className="text-slate-500 not-italic"> — {short.fa}</span>}
           </div>
         )}
       </li>
     );
   };
-  /** رندر یک واژه در صفحهٔ پاسخنامه: هر دو مثال با ترجمهٔ فارسیشان */
-  const renderPrintWordSol = (w: Word, i: number) => {
-    const vp = isVerbPos(w.pos) || hasHeadAnnotation(w.de) ? verbPrepFor(w.de) : null;
-    return (
-      <li key={w.id} className="leading-7">
-        <div style={prG()} className="font-bold">
-          <span className="text-slate-500">{i + 1}. </span>
-          {w.art ? <span className="text-slate-700">{w.art} </span> : null}
-          {vp ? (
-            <span className="font-sans">
-              {vp.verb} <span className="text-[#1f5fbf]">{vp.prep}</span> <span className="text-[#b45309]">+{vp.kase}</span>
-            </span>
-          ) : (
-            <span className="font-sans">{w.de}</span>
-          )}
-          {w.fa && <span style={prFa()} className="text-[12px] text-slate-600 font-normal"> — {w.fa}</span>}
-        </div>
-        {w.ex && (
-          <div style={prG()} className="text-[12px] italic text-slate-700 mt-0.5">
-            {w.ex}
-            {w.exFa && <span style={prFa()} className="text-slate-500 not-italic"> — {w.exFa}</span>}
-          </div>
-        )}
-        {w.ex2 && (
-          <div style={prG()} className="text-[12px] italic text-slate-700 mt-0.5">
-            {w.ex2}
-            {w.ex2Fa && <span style={prFa()} className="text-slate-500 not-italic"> — {w.ex2Fa}</span>}
-          </div>
-        )}
-      </li>
-    );
-  };
+  /** بدون مثال: یک خط برای هر واژه (آلمانی چپ، فارسی راست) — برای چاپ دوستونه */
+  const renderPrintWordCompact = (w: Word, i: number) => (
+    <li
+      key={w.id}
+      style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 6, lineHeight: 1.3, padding: `${pcF(1)} 0`, borderBottom: '0.5px dotted #cbd5e1' }}
+    >
+      <span style={prG({ fontSize: pcF(11) })} className="font-bold">
+        <span className="text-slate-500 font-normal">{i + 1}. </span>
+        {printHead(w)}
+      </span>
+      {w.fa && <span style={prFa({ fontSize: pcF(10.5) })} className="text-slate-600">{w.fa}</span>}
+    </li>
+  );
 
   // Add / Edit form state
   const isEditing = !!editingWordId;
@@ -2079,7 +2110,7 @@ className="bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white px-4 py-2 rou
                   {/* درخواست کاربر: آیکون چاپ برای هر دسته — برگهٔ A4 با واژه/حالت/ترجمه و پاسخنامهٔ مستقل */}
                   <button
                     type="button"
-                    onClick={e => { e.stopPropagation(); setPrintCat({ cat, words: catWords }); }}
+                    onClick={e => { e.stopPropagation(); setPrintAsk({ cat, words: catWords }); }}
                     disabled={!catWords.length}
                     title="برگهٔ A4 واژه‌های این دسته"
                     aria-label="برگهٔ A4 واژه‌های این دسته"
@@ -2248,25 +2279,39 @@ className="bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white px-4 py-2 rou
       )}
 
       {/* چاپ دستهٔ واژگان — برگهٔ A4 با عنوان دسته + صفحهٔ پرسش (واژه/حالت/ترجمه/مثال کوتاه) + صفحهٔ پاسخنامه (هر دو مثال با ترجمه) */}
+      {printAsk && (
+        <div
+          className="fixed inset-0 z-[1001] bg-black/60 flex items-center justify-center p-4"
+          role="presentation"
+          onClick={e => { if (e.target === e.currentTarget) setPrintAsk(null); }}
+        >
+          <section role="dialog" aria-modal="true" dir="rtl" className="w-full max-w-sm rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1b2029] p-5 shadow-2xl text-right">
+            <h2 className="text-base font-extrabold mb-1">چاپ دستهٔ «{printAsk.cat}»</h2>
+            <p className="text-sm leading-7 text-slate-700 dark:text-slate-200">{toFa(printAsk.words.length)} واژه — با مثال چاپ شود یا بدون مثال؟</p>
+            <p className="text-[11px] leading-5 text-slate-500 dark:text-slate-400 mt-1">«بدون مثال» دوستونه و فشرده چاپ می‌شود تا واژهٔ بیشتری در هر برگه جا شود.</p>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => { setPrintCat({ ...printAsk, withEx: true }); setPrintAsk(null); }} className="rounded-xl px-4 py-2.5 text-sm font-bold bg-[#1f5fbf] hover:bg-[#194ea0] text-white">با مثال</button>
+              <button type="button" onClick={() => { setPrintCat({ ...printAsk, withEx: false }); setPrintAsk(null); }} className="rounded-xl px-4 py-2.5 text-sm font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700">بدون مثال</button>
+            </div>
+            <button type="button" onClick={() => setPrintAsk(null)} className="mt-2 w-full rounded-xl px-4 py-2 text-sm font-semibold text-slate-500">انصراف</button>
+          </section>
+        </div>
+      )}
+
+      {/* چاپ دستهٔ واژگان — بدون پاسخنامه. با مثال: یک ستون فشرده؛ بدون مثال: دوستونه؛ در هر دو حالت shrink-to-fit */}
       {printCat && (
         <PrintPreview
           open
           onClose={() => setPrintCat(null)}
           title={<span>Wortschatz — {printCat.cat}</span>}
           docTitle={`Wortschatz — ${printCat.cat}`}
-          meta={<>{toFa(printCat.words.length)} واژه • {printCat.cat}</>}
-          hint="برگهٔ A4 — واژه‌ها با مثال کوتاه‌تر در صفحهٔ پرسش؛ پاسخنامه با هر دو مثال و ترجمهٔ فارسی در صفحهٔ مستقل"
+          meta={<>{toFa(printCat.words.length)} واژه • {printCat.cat}{printCat.withEx ? ' • با مثال' : ' • بدون مثال'}</>}
+          hint={printCat.withEx ? 'برگهٔ A4 — واژه + ترجمه + مثال کوتاه (فشرده)؛ اگر جا نشود خودکار کوچک می‌شود' : 'برگهٔ A4 دوستونه — واژه + ترجمه؛ اگر جا نشود خودکار کوچک می‌شود'}
           questions={
-            <ol className="space-y-3">
-              {printCat.words.map((w, i) => renderPrintWord(w, i))}
-            </ol>
+            <FitPrintList columns={printCat.withEx ? 1 : 2} minScale={0.7} deps={`${printCat.cat}|${printCat.words.length}|${printCat.withEx}`}>
+              {printCat.words.map((w, i) => (printCat.withEx ? renderPrintWord(w, i) : renderPrintWordCompact(w, i)))}
+            </FitPrintList>
           }
-          solutions={
-            <ol className="space-y-3">
-              {printCat.words.map((w, i) => renderPrintWordSol(w, i))}
-            </ol>
-          }
-          solutionsMeta={<>{toFa(printCat.words.length)} واژه — پاسخ‌نامه با هر دو مثال</>}
         />
       )}
     </div>
