@@ -249,7 +249,6 @@ export default function App() {
   const [isImageExtractOpen, setIsImageExtractOpen] = useState(false);
   const [isAboutModalOpen, setIsAboutModalOpen] = useState(false);
   const [cloudSyncStatus, setCloudSyncStatus] = useState<'idle' | 'syncing' | 'success' | 'error'>('idle');
-  const [cloudUser, setCloudUser] = useState<any>(null);
   useEffect(() => onCloudUserChanged((u: any) => setCloudUser(u)), []);
   // CloudAccountModal enabling flag → App-level (kept simple: modal writes directly)
   const [activeHelpTopic, setActiveHelpTopic] = useState<string | null>(null);
