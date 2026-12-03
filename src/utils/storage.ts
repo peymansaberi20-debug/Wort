@@ -182,18 +182,35 @@ export function loadState(): AppState {
 
 export function saveState(st: AppState): boolean {
   try {
-    // عکس‌ها به IndexedDB منتقل می‌شوند تا JSON اصلی سبک بماند — روی iOS سهمیهٔ ~۵MB
-    // localStorage با چند dataURL عکس پر می‌شد و کل ذخیرهٔ خودکار شکست می‌خورد (باگ «عکس ذخیره نمیشه»)
     const imgs: Record<string, string> = {};
     st.words.forEach(w => { if (w.img) imgs[w.id] = w.img; });
-    if (imgDbBroken() || Object.keys(imgs).length === 0) {
-      // مسیر قدیمی: بدون IndexedDB عکس‌ها داخل همان JSON می‌مانند
-      localStorage.setItem(KEY, JSON.stringify(st));
-      return true;
+
+    // همیشه عکس‌ها از JSON اصلی localStorage جدا می‌شوند تا سهمیه ۵ مگابایتی پر نشود
+    const words = st.words.map(w => (w.img ? { ...w, img: '' } : w));
+    
+    // محدودسازی هوشمند تاریخچه (hist) برای جلوگیری از حجیم شدن بی‌رویه JSON
+    const cleanState = {
+      ...st,
+      words,
+      hist: Array.isArray(st.hist) ? st.hist.slice(-1500) : []
+    };
+
+    try {
+      localStorage.setItem(KEY, JSON.stringify(cleanState));
+    } catch (quotaErr: any) {
+      // اگر باز هم فضا پر بود، تاریخچه را کوتاه‌تر می‌کنیم تا برنامه کرش نکند و داده‌ها حفظ شوند
+      if (quotaErr.name === 'QuotaExceededError' || quotaErr.code === 22) {
+        cleanState.hist = cleanState.hist.slice(-300);
+        localStorage.setItem(KEY, JSON.stringify(cleanState));
+      } else {
+        throw quotaErr;
+      }
     }
-    const words = st.words.map(w => (imgs[w.id] ? { ...w, img: '' } : w));
-    localStorage.setItem(KEY, JSON.stringify({ ...st, words }));
-    void imgPutMany(imgs);
+
+    // ذخیره عکس‌ها در IndexedDB (اگر در دسترس باشد)
+    if (Object.keys(imgs).length > 0) {
+      void imgPutMany(imgs);
+    }
     return true;
   } catch (e) {
     console.error('Failed to save state:', e);
