@@ -75,7 +75,7 @@ const AppLazyFallback: React.FC = () => (
 
 /** تمرین‌های خودگردان گرامر — بدنه‌شان در لایهٔ keep-alive زیر رندر می‌شود تا با
  *  جابجایی تب‌ها (اصلی یا زیرتب‌های گرامر) باز بمانند؛ بستن فقط با ضربدرِ خود تمرین. */
-const GRAM_SELF_MODES: string[] = ['vprep', 'wsh', 'konnektoren', 'kpro', 'tstory', 'puzzle', 'irrverb', 'idioms', 'idioms_p', 'konjunktiv', 'passiv', 'trennbar', 'dialog', 'fullexam'];
+const GRAM_SELF_MODES: string[] = ['vprep', 'wsh', 'konnektoren', 'kpro', 'tstory', 'puzzle', 'irrverb', 'idioms', 'idioms_p', 'konjunktiv', 'passiv', 'trennbar', 'dialog', 'fullexam', 'synant'];
 /** آزمون کامل ۴ مهارت — سنگین است؛ lazy و فقط بعد از اولین باز شدن mount می‌شود (و تا بستنش زنده می‌ماند) */
 const FullExam = lazy(() => import('./components/FullExam').then(m => ({ default: m.FullExam })));
 
@@ -87,6 +87,7 @@ import { ImportExportView } from './views/ImportExportView';
 import { SettingsView } from './views/SettingsView';
 import { today } from './utils/dates';
 import { applyGermanQuality } from './utils/german';
+import { SynAntTrainer } from './components/SynAntTrainer';
 import { isDuplicateEntry } from './utils/duplicates';
 import { ImportDecision, applyImportPlan, mergeWordUpdate } from './utils/vocabMerge';
 import { getTtsWorkerBase } from './utils/audio';
@@ -99,7 +100,7 @@ export default function App() {
   const [state, setState] = useState<AppState>(() => loadState());
   const [extData, setExtData] = useState(() => getExtData());
   const [currentTab, setCurrentTab] = useState<NavTab>('dash');
-  // درخواست کاربر: تنظیمات دیگر پوشش تمام‌صفحه نیست — یک تب واقعی است تا منوی تب‌های پایین موقع تنظیمات هم دیده شود
+  // تنظیمات دیگر پوشش تمام‌صفحه نیست — یک تب واقعی است تا منوی تب‌های پایین موقع تنظیمات هم دیده شود
   const [settingsSection, setSettingsSection] = useState<string>('menu');
   const [overlay, setOverlay] = useState<null | { kind: 'backup' | 'restore' | 'io' }>(null);
   const [historyStack, setHistoryStack] = useState<NavTab[]>([]);
@@ -454,6 +455,17 @@ const [toastIsError, setToastIsError] = useState(false);
       if (editingWordId) setEditingWordId(null);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
+  };
+
+  const handleToggleTheme = () => {
+    // cycle: light → dark → green (night reading) → light
+    const nextTheme: 'light' | 'dark' | 'green' =
+      state.set.theme === 'light' ? 'dark' :
+      state.set.theme === 'dark' ? 'green' : 'light';
+    setState(prev => ({
+      ...prev,
+      set: { ...prev.set, theme: nextTheme }
+    }));
   };
 
   /** مسیر یکدست باز/بستن تمرین‌ها: ضربدرِ تمرین گرامر همان تمرین را ریست می‌کند (فقط ضربدر بسته می‌بندد) */
@@ -933,6 +945,10 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
       {/* Top Application Header */}
       <Header
         onBack={handleBack}
+        onAbout={() => setIsAboutModalOpen(true)}
+        theme={state.set.theme}
+        onToggleTheme={handleToggleTheme}
+        onSaveAndExit={handleSaveAndExit}
         onNavigate={(t: string) => {
           if (t === 'backup' || t === 'restore' || t === 'io') setOverlay({ kind: t });
           else if (t.startsWith('set')) {
@@ -951,6 +967,8 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
           isDuplicateModalOpen ||
           isWordManagerOpen
         }
+        onOpenCloud={() => setCloudOpen(true)}
+        cloudEmail={cloudUser?.email || null}
       />
       {showGroupImport && (
         <GroupImportView
@@ -1181,7 +1199,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
                 />
               )}
 
-              {/* درخواست کاربر: تنظیمات به‌جای پوشش تمام‌صفحه، یک تب واقعی است —
+              {/* تنظیمات به‌جای پوشش تمام‌صفحه، یک تب واقعی است —
                   تا منوی تب‌های اصلی پایین صفحه در تنظیمات هم دیده بماند */}
               {currentTab === 'set' && (
                 <SettingsView
@@ -1205,12 +1223,6 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
                     showToast('کلیهٔ واژگان پاک شدند.', true);
                   }}
                   onShowToast={showToast}
-                  onOpenOverlay={kind => setOverlay({ kind })}
-                  onOpenCloud={() => setCloudOpen(true)}
-                  onAbout={() => setIsAboutModalOpen(true)}
-                  onSaveAndExit={handleSaveAndExit}
-                  cloudEmail={cloudUser?.email || null}
-                  backupDue={backupDue}
                 />
               )}
 
@@ -1265,6 +1277,16 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
               </div>
               <div className={activeExercise === 'dialog' ? '' : 'hidden'}>
                 <DialogTrainer key={`dialog-${gramResets.dialog || 0}`} onShowToast={showToast} />
+              </div>
+              <div className={activeExercise === 'synant' ? '' : 'hidden'}>
+                <SynAntTrainer
+                  key={`synant-${gramResets.synant || 0}`}
+                  words={state.words}
+                  focusIds={practiceWordIds && practiceWordIds.length > 0 ? practiceWordIds : undefined}
+                  onRecord={(id, g) => { const w = state.words.find(x => x.id === id); if (w) handleRecordResult(w, 'synant', g, false); }}
+                  onShowToast={showToast}
+                  onClose={() => handleSelectExercise(null)}
+                />
               </div>
               {fullExamLive && (
                 <div className={activeExercise === 'fullexam' ? '' : 'hidden'}>

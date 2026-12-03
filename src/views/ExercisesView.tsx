@@ -30,7 +30,6 @@ import { today } from '../utils/dates';
 import { statusOf, STATUS_BADGE } from '../utils/wordStatus';
 import { ShadowingModal } from '../components/ShadowingModal';
 import { IconBtn } from '../components/IconBtn';
-import { SkillQuestTimer } from '../components/SkillQuestTimer';
 import { X, BookOpen, PencilLine, HelpCircle, Timer as TimerIcon, Mic, Sparkles, MessageSquarePlus, Network } from 'lucide-react';
 import { ConjugatedForm } from '../components/ConjugatedForm';
 import { generateWithGemini, parseAI } from '../utils/ai';
@@ -193,8 +192,10 @@ const GRAMMATIK_CATS: GramCat[] = [
   },
   {
     // B2 Spezifisch: اصطلاحات + Konjunktiv II + Passiv + Trennbare Verben — هدف: آمادگی آزمون B2
-    icon: '🎯', label: 'B2 Spezifisch', desc: 'Konjunktiv II، Passiv و فعل‌های جداشدنی — مهم‌ترین مباحث گرامر B2 (اصطلاحات به تب Redemittel رفتند)',
+    icon: '🎯', label: 'B2 Spezifisch', desc: 'اصطلاحات، Konjunktiv II، Passiv و فعل‌های جداشدنی — مهم‌ترین مباحث گرامر B2',
     tabs: [
+      { id: 'idioms', label: 'اصطلاحات (یادگیری)', mode: 'idioms' },
+      { id: 'idioms_p', label: 'اصطلاحات (تمرین)', mode: 'idioms_p' },
       { id: 'konjunktiv', label: 'Konjunktiv II', mode: 'konjunktiv' },
       { id: 'passiv', label: 'Passiv', mode: 'passiv' },
       { id: 'trennbar', label: 'Trennbare Verben', mode: 'trennbar' }
@@ -222,11 +223,11 @@ const MAIN_TABS: { id: MainTab; icon: string; label: string }[] = [
 ];
 
 const isSelfContainedMode = (m: ExerciseMode | null): boolean =>
-  m === 'freesent' || m === 'schreiben' || m === 'schreiben_exam' || m === 'puzzle' || m === 'dikt' || m === 'errnb' || m === 'vprep' || m === 'hoeren' || m === 'konnektoren' || m === 'tstory' || m === 'kpro' || m === 'wsh' || m === 'irrverb' || m === 'idioms' || m === 'idioms_p' || m === 'konjunktiv' || m === 'passiv' || m === 'trennbar' || m === 'dialog' || m === 'fullexam';
+  m === 'freesent' || m === 'schreiben' || m === 'schreiben_exam' || m === 'puzzle' || m === 'dikt' || m === 'errnb' || m === 'vprep' || m === 'hoeren' || m === 'konnektoren' || m === 'tstory' || m === 'kpro' || m === 'wsh' || m === 'irrverb' || m === 'idioms' || m === 'idioms_p' || m === 'konjunktiv' || m === 'passiv' || m === 'trennbar' || m === 'dialog' || m === 'fullexam' || m === 'synant';
 
 /** تمرین‌های خودگردان گرامر — بدنهٔ آن‌ها در لایهٔ keep-alive در App.tsx رندر می‌شود
  *  تا با جابجایی تب‌ها باز بمانند (تا وقتی کاربر ضربدر را نزده). */
-const GRAM_SELF_MODES: ExerciseMode[] = ['vprep', 'wsh', 'konnektoren', 'kpro', 'tstory', 'puzzle', 'irrverb', 'idioms', 'idioms_p', 'konjunktiv', 'passiv', 'trennbar', 'dialog', 'fullexam'];
+const GRAM_SELF_MODES: ExerciseMode[] = ['vprep', 'wsh', 'konnektoren', 'kpro', 'tstory', 'puzzle', 'irrverb', 'idioms', 'idioms_p', 'konjunktiv', 'passiv', 'trennbar', 'dialog', 'fullexam', 'synant'];
 const isGramSelfMode = (m: ExerciseMode | null): boolean => !!m && GRAM_SELF_MODES.includes(m);
 
 /**
@@ -713,13 +714,11 @@ const buildAdjQueue = (ws: Word[], n: number): string[] => {
   return out;
 };
 
-const synAntKey = (w: Word, sub = 'synant', force?: 'syn' | 'ant' | 'mix'): string => {
+const synAntKey = (w: Word, sub = 'synant'): string => {
   const kinds: string[] = [];
   if (splitList(w.syn).length) kinds.push('syn');
   if (splitList(w.ant).length) kinds.push('ant');
-  // درخواست کاربر: اگر نوع تمرین (فقط مترادف/فقط متضاد) در صفحهٔ پیکربندی انتخاب شده باشد، همان نوع اعمال می‌شود
-  const avail = force && force !== 'mix' && kinds.includes(force) ? [force] : kinds;
-  const kind = avail[Math.floor(Math.random() * avail.length)] || 'syn';
+  const kind = kinds[Math.floor(Math.random() * kinds.length)] || 'syn';
   return `${w.id}::${sub}::${kind}`;
 };
 
@@ -851,15 +850,6 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   const [flashDir, setFlashDir] = useState<'de' | 'fa' | 'rand'>(settings?.dir || 'de');
   const [flashCat, setFlashCat] = useState<string>('');
   const [isFlashConfigured, setIsFlashConfigured] = useState<boolean>(false);
-  // درخواست کاربر: صفحهٔ پیکربندی شروع تمرین مترادف/متضاد — نوع، نحوهٔ تمرین، تعداد و دسته‌ها
-  const [isSynAntConfigured, setIsSynAntConfigured] = useState<boolean>(false);
-  const [saType, setSaType] = useState<'mix' | 'syn' | 'ant'>('mix');
-  const [saPlay, setSaPlay] = useState<'written' | 'mcq'>('written');
-  const [saCount, setSaCount] = useState<number>(10);
-  const [saCats, setSaCats] = useState<string[]>([]);
-  // حالت ۴ گزینه‌ای: گزینه‌ها + پاسخ درست برای سؤال فعلی
-  const [saMcq, setSaMcq] = useState<{ rel: 'syn' | 'ant'; options: string[]; correct: string } | null>(null);
-  const [saPicked, setSaPicked] = useState<string | null>(null);
 
   const [queue, setQueue] = useState<string[]>([]);
   // صف برای کدام mode ساخته شده — تا هنگام جابه‌جایی تب‌ها کارت کهنهٔ «تبریک» فلش نزند
@@ -972,10 +962,6 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
       setConjPron(Math.floor(Math.random() * 6));
       setIsFreeStarted(false);
       setIsFlashConfigured(false);
-      // پیکربندی مترادف/متضاد هم در خروج از حالت ریست می‌شود تا دفعهٔ بعد صفحهٔ تنظیمات دوباره بیاید
-      setIsSynAntConfigured(false);
-      setSaMcq(null);
-      setSaPicked(null);
       stopSpeaking();
       return;
     }
@@ -1015,19 +1001,10 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
         qIds = buildAdjQueue(words.filter(w => practiceWordIds.includes(w.id)), 15);
       }
     } else if (activeMode === 'synant') {
-      // درخواست کاربر: تمرین مترادف/متضاد قبل از شروع، پیکربندی می‌شود (نوع، تعداد، دسته‌ها)
-      if (!isSynAntConfigured) return;
-      let synAntPool: Word[] = pool.filter((w: Word) => splitList(w.syn).length > 0 || splitList(w.ant).length > 0);
-      // دسته‌های انتخاب‌شده در صفحهٔ پیکربندی؛ اگر انتخاب نشده باشد، دسته‌های فعالِ تنظیمات از قبل روی pool اعمال شده‌اند
-      if (saCats.length > 0) {
-        const saAllow = new Set(saCats);
-        synAntPool = synAntPool.filter((w: Word) => saAllow.has(w.cat));
-      }
-      if (saType === 'syn') synAntPool = synAntPool.filter((w: Word) => splitList(w.syn).length > 0);
-      else if (saType === 'ant') synAntPool = synAntPool.filter((w: Word) => splitList(w.ant).length > 0);
+      const synAntPool: Word[] = pool.filter((w: Word) => splitList(w.syn).length > 0 || splitList(w.ant).length > 0);
       qIds = shuffleArr<Word>(synAntPool)
-        .slice(0, saCount)
-        .map((w: Word) => synAntKey(w, 'synant', saType));
+        .slice(0, 15)
+        .map((w: Word) => synAntKey(w));
     } else if (activeMode === 'n2v' || activeMode === 'v2n') {
       qIds = shuffleArr<Word>(pool.filter((w: Word) => familyCands(w, activeMode).length > 0))
         .slice(0, 15)
@@ -1153,50 +1130,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     setHintLevel(0);
     setFaShown(false);
     setConjPron(Math.floor(Math.random() * 6));
-  }, [activeMode, practiceWordIds, isFlashConfigured, flashCat, isSynAntConfigured, saType, saCount, saCats, settings?.order, settings?.activeCats, settings?.leechAct, settings?.leechN]);
-
-  // درخواست کاربر: حالت ۴ گزینه‌ای تمرین مترادف/متضاد — ساخت گزینه‌ها برای سؤال فعلی
-  useEffect(() => {
-    setSaPicked(null);
-    if (activeMode !== 'synant' || saPlay !== 'mcq') { setSaMcq(null); return; }
-    const w = words.find(x => x.id === keyParts[0]);
-    if (!w) { setSaMcq(null); return; }
-    const rel: 'syn' | 'ant' = currentKind === 'ant' && splitList(w.ant).length > 0 ? 'ant' : 'syn';
-    const correct = splitList(rel === 'ant' ? w.ant : w.syn)[0] || '';
-    if (!correct) { setSaMcq(null); return; }
-    const relOf = (x: Word) => splitList(rel === 'ant' ? x.ant : x.syn);
-    const others = words.filter(x => x.id !== w.id);
-    // گزینه‌های انحرافی: اول از مترادف/متضادِ واژه‌های دیگر، اگر کافی نبود از خود واژه‌ها
-    let raw = shuffleArr(others.filter(x => relOf(x).length > 0)).flatMap(x => relOf(x));
-    if (raw.length < 6) raw = raw.concat(shuffleArr(others.map(x => fullWord(x))));
-    const uniq: string[] = [];
-    for (const d of raw) {
-      const v = nz(d);
-      if (v && v !== nz(correct) && !uniq.some(u => nz(u) === v)) uniq.push(d);
-      if (uniq.length >= 3) break;
-    }
-    setSaMcq({ rel, correct, options: shuffleArr([correct, ...uniq]) });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentKey, saPlay, activeMode, words]);
-
-  const saMcqActive = activeMode === 'synant' && saPlay === 'mcq';
-
-  /** انتخاب گزینه در حالت ۴ گزینه‌ای — همان مسیر ثبت نتیجه و صفِ دوبارهٔ پاسخ غلط */
-  const handleSaMcqPick = (opt: string) => {
-    if (saPicked || !saMcq) return;
-    setSaPicked(opt);
-    const w = words.find(x => x.id === keyParts[0]);
-    if (!w) return;
-    const ok = nz(opt) === nz(saMcq.correct);
-    setAnswerResult({
-      ok: ok ? 1 : 0,
-      exp: saMcq.correct,
-      msg: ok ? undefined : `${saMcq.rel === 'ant' ? 'متضاد' : 'مترادف'} درست: ${saMcq.correct}`,
-      cands: [saMcq.correct]
-    });
-    record(w, 'synant', ok ? 2 : 0);
-    if (!ok) setQueue(prev => [...prev, currentKey]);
-  };
+  }, [activeMode, practiceWordIds, isFlashConfigured, flashCat, settings?.order, settings?.activeCats, settings?.leechAct, settings?.leechN]);
 
   const currentItem = useMemo(() => {
     if (queue.length === 0 || currentIndex >= queue.length) return null;
@@ -1218,12 +1152,10 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   useEffect(() => {
     const flashLike = activeMode === 'flash' || activeMode === 'free' || activeMode === 'review' || activeMode === 'daily';
     if (!flashLike || !currentItem || moreOpen) return;
-    // تمرین پشت تب دیگر مخفی است (keep-alive) → قفل اسکرول فقط برای خودِ تمرین است، نه بقیهٔ صفحه‌ها
-    if (paused && topRef.current && topRef.current.offsetParent === null) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => { document.body.style.overflow = prev; };
-  }, [activeMode, currentItem, moreOpen, paused]);
+  }, [activeMode, currentItem, moreOpen]);
 
   const adjInfo = useMemo(() => {
     if (qMode !== 'adjdecl' || !currentItem) return null;
@@ -1952,7 +1884,6 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
         {renderTabHeader()}
         <Suspense fallback={<LazyFallback label="در حال بارگذاری Sprechen…" />}>
           <SprechenTrainer onClose={() => setMainTab('flash')} onShowToast={onShowToast} onQuickAddWord={onQuickAddWord} words={allWords} onViewWord={onViewWord} />
-          <SkillQuestTimer kind="speaking" onShowToast={onShowToast} />
         </Suspense>
       </div>
     );
@@ -2340,142 +2271,6 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     );
   }
 
-  // درخواست کاربر: صفحهٔ پیکربندی تمرین مترادف/متضاد — تمرین بعد از انجام تنظیمات و زدن «شروع» آغاز می‌شود
-  if (activeMode === 'synant' && !isSynAntConfigured && !(practiceWordIds && practiceWordIds.length > 0)) {
-    let saAvail: Word[] = words.filter(w => splitList(w.syn).length > 0 || splitList(w.ant).length > 0);
-    if (settings?.leechAct === 'suspend') {
-      const leechThreshold = settings.leechN || 4;
-      saAvail = saAvail.filter(w => !isLeech(w, leechThreshold));
-    }
-    const saCatSet = saCats.length > 0
-      ? new Set(saCats)
-      : (settings?.activeCats && settings.activeCats.length > 0 ? new Set(settings.activeCats) : null);
-    if (saCatSet) saAvail = saAvail.filter(w => saCatSet.has(w.cat));
-    if (saType === 'syn') saAvail = saAvail.filter(w => splitList(w.syn).length > 0);
-    else if (saType === 'ant') saAvail = saAvail.filter(w => splitList(w.ant).length > 0);
-    const saWillPractice = Math.min(saCount, saAvail.length);
-    const saActiveCatsLabel = settings?.activeCats?.length ? settings.activeCats.join('، ') : '';
-
-    const saChoiceCls = (active: boolean) =>
-      `py-3 px-2 rounded-xl font-bold text-sm transition shadow-xs ${
-        active
-          ? 'bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white'
-          : 'bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-[#141923] dark:hover:bg-[#202a3a] dark:text-slate-200'
-      }`;
-
-    return (
-      <div ref={topRef} className="relative z-0 bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl p-5 md:p-6 shadow-sm space-y-5 text-right max-w-xl mx-auto">
-        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-          <h2 className="text-base md:text-lg font-bold flex items-center gap-2">
-            <span>↔️</span>
-            <span>تنظیمات شروع تمرین مترادف و متضاد</span>
-          </h2>
-          <button
-            onClick={() => onSelectMode(null)}
-            className="text-sm bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 px-3 py-1 rounded-xl font-semibold"
-          >
-            ↩ بازگشت
-          </button>
-        </div>
-
-        {/* ۱) نوع تمرین — سه دکمهٔ کنار هم، تک‌انتخابی */}
-        <div>
-          <label className="block text-sm font-bold mb-2">نوع تمرین:</label>
-          <div className="grid grid-cols-3 gap-2">
-            <button onClick={() => setSaType('syn')} className={saChoiceCls(saType === 'syn')}>🟰 فقط مترادف‌ها</button>
-            <button onClick={() => setSaType('ant')} className={saChoiceCls(saType === 'ant')}>↔️ فقط متضادها</button>
-            <button onClick={() => setSaType('mix')} className={saChoiceCls(saType === 'mix')}>🔀 ترکیبی</button>
-          </div>
-        </div>
-
-        {/* ۲) نحوهٔ تمرین */}
-        <div>
-          <label className="block text-sm font-bold mb-2">نحوهٔ تمرین:</label>
-          <div className="grid grid-cols-2 gap-2">
-            <button onClick={() => setSaPlay('written')} className={saChoiceCls(saPlay === 'written')}>✍️ نوشتاری (تایپ پاسخ)</button>
-            <button onClick={() => setSaPlay('mcq')} className={saChoiceCls(saPlay === 'mcq')}>☑️ چهارگزینه‌ای</button>
-          </div>
-        </div>
-
-        {/* ۳) تعداد واژه‌ها */}
-        <div>
-          <label className="block text-sm font-bold mb-2">تعداد واژه‌ای که می‌خواهی تمرین کنی:</label>
-          <div className="grid grid-cols-5 gap-2">
-            {[5, 8, 10, 12, 15].map(c => (
-              <button
-                key={c}
-                onClick={() => setSaCount(c)}
-                className={`py-2.5 rounded-xl font-extrabold text-sm transition shadow-xs ${
-                  saCount === c
-                    ? 'bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white'
-                    : 'bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-[#141923] dark:hover:bg-[#202a3a] dark:text-slate-200'
-                }`}
-              >
-                {c}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* ۴) دسته‌های واژگان — اختیاری؛ خالی = دسته‌های فعالِ تنظیمات */}
-        <div>
-          <label className="block text-sm font-bold mb-2">انتخاب دسته (اختیاری):</label>
-          {saActiveCatsLabel && (
-            <p className="text-xs text-[#5d6676] dark:text-[#a3adbd] mb-2">
-              اگر دسته‌ای انتخاب نکنی، طبق دسته‌های فعال در تنظیمات تمرین می‌کنی: <b>{saActiveCatsLabel}</b>
-            </p>
-          )}
-          <div className="flex flex-wrap gap-2">
-            {categories.map(([c, n]) => {
-              const sel = saCats.includes(c);
-              return (
-                <button
-                  key={c}
-                  onClick={() => setSaCats(prev => prev.includes(c) ? prev.filter(x => x !== c) : [...prev, c])}
-                  className={`px-3 py-1.5 rounded-full text-xs font-bold border transition ${
-                    sel
-                      ? 'bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white border-transparent shadow-xs'
-                      : 'bg-slate-50 hover:bg-slate-100 text-slate-600 border-[#dde1ea] dark:bg-[#141923] dark:hover:bg-[#202a3a] dark:text-slate-300 dark:border-slate-700'
-                  }`}
-                >
-                  {sel ? '✓ ' : ''}{c} ({n})
-                </button>
-              );
-            })}
-          </div>
-          {saCats.length > 0 && (
-            <button
-              onClick={() => setSaCats([])}
-              className="mt-2 text-xs font-bold text-[#1f5fbf] dark:text-[#7fb0ff] hover:underline"
-            >
-              ✕ پاک‌کردن انتخاب دسته‌ها
-            </button>
-          )}
-        </div>
-
-        {/* شروع تمرین */}
-        <div className="border-t border-slate-100 dark:border-slate-800 pt-4 space-y-2">
-          <p className="text-sm text-[#5d6676] dark:text-[#a3adbd]">
-            {saAvail.length > 0
-              ? <>✅ <b dir="ltr">{saWillPractice}</b> واژه با این تنظیمات آمادهٔ تمرین است{saAvail.length < saCount ? ' (موجودی کمتر از تعداد انتخابی است)' : ''}.</>
-              : <>⚠️ با این فیلترها واژه‌ای برای تمرین پیدا نشد — دسته یا نوع را عوض کن.</>}
-          </p>
-          <button
-            onClick={() => setIsSynAntConfigured(true)}
-            disabled={saAvail.length === 0}
-            className={`w-full py-3 rounded-xl font-bold text-sm shadow-sm transition ${
-              saAvail.length > 0
-                ? 'bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white hover:opacity-95'
-                : 'bg-slate-200 text-slate-400 dark:bg-slate-800 cursor-not-allowed'
-            }`}
-          >
-            ▶ شروع تمرین
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   if (activeMode === 'free' && !isFreeStarted) {
     const selectedCount = words.filter(w => !freeCat || w.cat === freeCat).length;
 
@@ -2535,7 +2330,6 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     return (
       <div className="relative z-0">
         <Suspense fallback={<LazyFallback label="در حال بارگذاری Hören…" />}>
-        <SkillQuestTimer kind="listening" onShowToast={onShowToast} />
         <HoerenTrainer
           initialView={activeMode === 'hoeren_archive' ? 'archive' : activeMode === 'hoeren_new' ? 'creator' : 'menu'}
           onClose={() => onSelectMode(null)}
@@ -3104,13 +2898,11 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
               )}
 
               {qMode === 'synant' && (() => {
-                // در حالت ۴ گزینه‌ای، رابطهٔ سؤال (مترادف/متضاد) از saMcq می‌آید تا با گزینه‌ها هم‌خوان باشد
-                const isAnt = saMcqActive && saMcq ? saMcq.rel === 'ant' : currentKind === 'ant';
-                const m = saMcqActive ? saMcq : null;
+                const isAnt = currentKind === 'ant';
                 return (
                   <div className="space-y-2">
                     <p className="text-sm font-semibold text-[#5d6676]">
-                      {isAnt ? 'متضاد (واژهٔ مخالف)' : 'مترادف (واژهٔ هم‌معنی)'} این واژه {saMcqActive ? 'کدام است؟' : 'را بنویسید:'}
+                      {isAnt ? 'متضاد (واژهٔ مخالف)' : 'مترادف (واژهٔ هم‌معنی)'} این واژه را بنویسید:
                     </p>
                     <div className="flex items-center justify-center gap-2">
                       <span className="text-2xl md:text-3xl font-extrabold font-sans" dir="ltr"><ClickableWords text={fullWord(w)} onWord={t => openWordLookup(t, w.lvl, w.cat)} /></span>
@@ -3127,31 +2919,6 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                     }`}>
                       {isAnt ? '↔️ متضاد' : '🟰 مترادف'}
                     </span>
-
-                    {/* درخواست کاربر: گزینه‌های چهارگزینه‌ای — دکمه‌های هم‌اندازه، دو تا بالا و دو تا پایین (۲×۲) */}
-                    {m && !answerResult && (
-                      <div className="grid grid-cols-2 gap-2.5 pt-2">
-                        {m.options.map(opt => (
-                          <button
-                            key={opt}
-                            onClick={() => handleSaMcqPick(opt)}
-                            disabled={!!saPicked}
-                            dir="ltr"
-                            className={`w-full min-h-[3.25rem] px-3 py-3 rounded-xl border-2 text-sm md:text-base font-bold font-sans text-center transition active:scale-[0.98] ${
-                              saPicked
-                                ? nz(opt) === nz(m.correct)
-                                  ? 'bg-emerald-100 border-emerald-500 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200'
-                                  : saPicked === opt
-                                    ? 'bg-red-100 border-red-500 text-red-900 dark:bg-red-950/60 dark:text-red-200'
-                                    : 'bg-slate-50 border-slate-200 text-slate-400 dark:bg-[#141923] dark:border-slate-800'
-                                : 'bg-white border-[#dde1ea] hover:border-[#1f5fbf] hover:bg-blue-50 text-slate-800 dark:bg-[#141923] dark:border-slate-700 dark:hover:border-[#7fb0ff] dark:hover:bg-[#202a3a] dark:text-slate-100'
-                            }`}
-                          >
-                            {opt}
-                          </button>
-                        ))}
-                      </div>
-                    )}
                   </div>
                 );
               })()}
@@ -3235,7 +3002,6 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                   onViewWord={onViewWord}
                 />
               )}
-              {(qMode === 'schreiben' || qMode === 'schreiben_exam' || qMode === 'freesent') && <SkillQuestTimer kind="writing" onShowToast={onShowToast} />}
               {qMode === 'schreiben' && (
                 <Suspense fallback={<LazyFallback label="در حال بارگذاری Schreiben…" />}>
                 <SchreibenCorrector
@@ -3272,7 +3038,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                 </div>
               )}
 
-              {(qMode === 'sent' || isSelfContainedMode(qMode) || saMcqActive) ? null : !answerResult ? (
+              {(qMode === 'sent' || isSelfContainedMode(qMode)) ? null : !answerResult ? (
                 <div className="space-y-3 pt-2 max-w-sm mx-auto">
                   <input
                     type="text"
@@ -3344,7 +3110,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                     </div>
                   )}
 
-                  {!answerResult.ok && !saMcqActive && (
+                  {!answerResult.ok && (
                     <MistakeComparison
                       user={userInput}
                       expected={answerResult.cands && answerResult.cands.length > 0 ? answerResult.cands : answerResult.exp}
