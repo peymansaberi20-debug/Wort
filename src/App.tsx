@@ -1201,7 +1201,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
 
               {/* تنظیمات به‌جای پوشش تمام‌صفحه، یک تب واقعی است —
                   تا منوی تب‌های اصلی پایین صفحه در تنظیمات هم دیده بماند */}
-              {currentTab === 'set' && (
+                     {currentTab === 'set' && (
                 <SettingsView
                   section={settingsSection}
                   onNavigateSection={setSettingsSection}
@@ -1223,9 +1223,14 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
                     showToast('کلیهٔ واژگان پاک شدند.', true);
                   }}
                   onShowToast={showToast}
+                  onOpenOverlay={kind => setOverlay({ kind })}
+                  onOpenCloud={() => setCloudOpen(true)}
+                  onAbout={() => setIsAboutModalOpen(true)}
+                  onSaveAndExit={handleSaveAndExit}
+                  cloudEmail={cloudUser?.email || null}
+                  backupDue={backupDue}
                 />
               )}
-
             </>
           )}
           {/* ── لایهٔ keep-alive تمرین‌های گرامر ──
