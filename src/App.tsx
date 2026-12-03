@@ -244,9 +244,7 @@ export default function App() {
   const [isDuplicateModalOpen, setIsDuplicateModalOpen] = useState(false);
   const [isImageExtractOpen, setIsImageExtractOpen] = useState(false);
   const [isAboutModalOpen, setIsAboutModalOpen] = useState(false);
-  const [cloudUser, setCloudUser] = useState<any>(null);
-  const [showGroupImport, setShowGroupImport] = useState(false);
-  const [cloudOpen, setCloudOpen] = useState(false);
+  const [cloudSyncStatus, setCloudSyncStatus] = useState<'idle' | 'syncing' | 'success' | 'error'>('idle');
   useEffect(() => onCloudUserChanged((u: any) => setCloudUser(u)), []);
   // CloudAccountModal enabling flag → App-level (kept simple: modal writes directly)
   const [activeHelpTopic, setActiveHelpTopic] = useState<string | null>(null);
@@ -969,6 +967,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
         }
         onOpenCloud={() => setCloudOpen(true)}
         cloudEmail={cloudUser?.email || null}
+        cloudSyncStatus={cloudSyncStatus}
       />
       {showGroupImport && (
         <GroupImportView
@@ -990,6 +989,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
         user={cloudUser}
         state={state}
         showToast={showToast}
+        onSyncStatusChange={setCloudSyncStatus}
       />
 
       {/* Main Container */}
@@ -1520,7 +1520,7 @@ const wordsSignature = (ws: Word[]): number => {
 };
 
 /** Silent background sync: after data changes, uploads to the cloud when enabled. */
-function AutoCloudSync({ user, state, showToast }: { user: any; state: any; showToast: (m: string, e?: boolean) => void }) {
+function AutoCloudSync({ user, state, showToast, onSyncStatusChange }: { user: any; state: any; showToast: (m: string, e?: boolean) => void; onSyncStatusChange: (status: 'idle' | 'syncing' | 'success' | 'error') => void }) {
   const timerRef = useRef<any>(null);
   const savingRef = useRef(false);
   const lastSigRef = useRef<string>('');
@@ -1535,12 +1535,20 @@ function AutoCloudSync({ user, state, showToast }: { user: any; state: any; show
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(async () => {
       savingRef.current = true;
+      onSyncStatusChange('syncing');
       try {
         await uploadStateToCloud(user, state);
         lastSigRef.current = sig;
-        showToast('☁️ همگام‌سازی ابری انجام شد.', false);
+        onSyncStatusChange('success');
+        setTimeout(() => {
+          onSyncStatusChange('idle');
+        }, 3000);
       } catch (e: any) {
+        onSyncStatusChange('error');
         showToast(e?.friendly || e?.message || 'خطا در همگام‌سازی ابری.', true);
+        setTimeout(() => {
+          onSyncStatusChange('idle');
+        }, 3000);
       } finally {
         savingRef.current = false;
       }
