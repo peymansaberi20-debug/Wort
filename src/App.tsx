@@ -10,6 +10,7 @@ import { imgGetAll, imgDel, imgDelNotIn } from './utils/imageStore';
 import { type User } from 'firebase/auth';
 import { CloudAccountModal } from './components/CloudAccountModal';
 import { GroupImportView } from './views/GroupImportView';
+import { processBatchWordsWithGemini } from './utils/ai';
 import { AppState, Word, CaseQuestion } from './types';
 import {
   loadState,
