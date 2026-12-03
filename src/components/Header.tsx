@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  ArrowRight, MoreVertical, Sparkles
+  ArrowRight, MoreVertical, Sparkles, Cloud, Check
 } from 'lucide-react';
 
 interface HeaderProps {
@@ -9,10 +9,11 @@ interface HeaderProps {
   onNavigate?: (target: string) => void;
   backupDue?: boolean;
   wordCount?: number;
+  cloudSyncStatus?: 'idle' | 'syncing' | 'success' | 'error';
 }
 
 export const Header: React.FC<HeaderProps> = ({
-  onBack, canGoBack, onNavigate, backupDue, wordCount
+  onBack, canGoBack, onNavigate, backupDue, wordCount, cloudSyncStatus
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -87,6 +88,31 @@ export const Header: React.FC<HeaderProps> = ({
 
       {/* ── Controls ── */}
       <div ref={menuRef} className="relative z-10 flex items-center gap-2 flex-shrink-0">
+        {cloudSyncStatus && cloudSyncStatus !== 'idle' && (
+          <div className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-full bg-white/15 border border-white/20 text-xs font-bold transition-all animate-fadeIn">
+            {cloudSyncStatus === 'syncing' && (
+              <div className="flex items-center gap-1.5">
+                <Cloud size={15} className="animate-spin" />
+                <span className="text-[11px] hidden sm:inline">همگام‌سازی...</span>
+              </div>
+            )}
+            {cloudSyncStatus === 'success' && (
+              <div className="flex items-center gap-1.5 text-emerald-300">
+                <div className="relative">
+                  <Cloud size={15} />
+                  <span className="absolute -bottom-0.5 -right-0.5 bg-emerald-500 text-white rounded-full text-[8px] w-3 h-3 flex items-center justify-center font-black">✓</span>
+                </div>
+                <span className="text-[11px] hidden sm:inline">ثبت شد</span>
+              </div>
+            )}
+            {cloudSyncStatus === 'error' && (
+              <div className="flex items-center gap-1.5 text-red-300">
+                <Cloud size={15} />
+                <span className="text-[11px] hidden sm:inline">خطا</span>
+              </div>
+            )}
+          </div>
+        )}
         {typeof wordCount === 'number' && (
           <span className="inline-flex items-center gap-1 h-8 px-2.5 rounded-full bg-white/15 border border-white/20 text-[11px] font-bold">
             <span aria-hidden="true">📚</span><span dir="ltr">{wordCount}</span>
