@@ -1017,10 +1017,10 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
           isWordManagerOpen
         }
         isLoggedIn={!!cloudUser}
-        // کلمات جدید امروز (انجام شده / سهمیه)
+        // کلمات جدید امروز
         newWordsToday={state.daily.d === today() ? (state.daily.sn ?? state.daily.n) : 0}
-        newWordsTarget={state.set.nw || 20}
-        // مرورهای امروز (انجام شده / کل سررسید)
+        newWordsTarget={state.set.nw || 18}
+        // مرورهای امروز (اصلاح شده برای مطابقت دقیق با داشبورد پایین)
         dueReviewsToday={state.daily.d === today() ? (state.daily.sr ?? state.daily.r) : 0}
         totalReviewsToday={
           (state.daily.d === today() ? (state.daily.sr ?? state.daily.r) : 0) +
