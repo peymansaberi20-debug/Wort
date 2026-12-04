@@ -1009,7 +1009,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
         .slice(0, 15)
         .map((w: Word) => synAntKey(w));
     } else if (activeMode === 'word_family') {
-      qIds = wordFamiliesMemo.slice(0, 20).map(f => f.id);
+      qIds = (wordFamiliesMemo.length > 0 ? wordFamiliesMemo : words.map(w => ({ id: w.id }))).slice(0, 20).map(f => f.id);
     } else if (activeMode === 'case') {
       qIds = shuffleArr<Word>(pool.filter((w: Word) => familyCands(w, activeMode).length > 0))
         .slice(0, 15)
