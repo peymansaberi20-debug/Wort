@@ -1024,7 +1024,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
         dueReviewsToday={state.daily.d === today() ? (state.daily.sr ?? state.daily.r) : 0}
         totalReviewsToday={
           (state.daily.d === today() ? (state.daily.sr ?? state.daily.r) : 0) +
-          state.words.filter(w => w.last && w.due <= n && !doneToday(w)).length
+          state.words.filter(w => w.last && w.due <= Date.now() && !doneToday(w)).length
         }
         onOpenCloudModal={() => setCloudOpen(true)}
         cloudSyncStatus={cloudSyncStatus}
