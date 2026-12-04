@@ -1009,11 +1009,16 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
         .slice(0, 15)
         .map((w: Word) => synAntKey(w));
     } else if (activeMode === 'word_family') {
-      qIds = (wordFamiliesMemo.length > 0 ? wordFamiliesMemo : words.map(w => ({ id: w.id }))).slice(0, 20).map(f => f.id);
-    } else if (activeMode === 'case') {
-      qIds = shuffleArr<Word>(pool.filter((w: Word) => familyCands(w, activeMode).length > 0))
-        .slice(0, 15)
-        .map((w: Word) => w.id);
+      let famPool = wordFamiliesMemo;
+      if (!famPool || famPool.length === 0) {
+         famPool = words.map(w => ({ id: w.id, head: w.de, headFa: w.fa, members: [{ role: 'head' as const, word: w, de: w.de, fa: w.fa }] }));
+      }
+      const activeCatsToUse = selectedFamilyCats.length > 0 ? selectedFamilyCats : (settings?.activeCats || []);
+      if (activeCatsToUse.length > 0) {
+         const allowed = new Set(activeCatsToUse);
+         famPool = famPool.filter(f => f.members.some(m => allowed.has(m.word?.cat || '')));
+      }
+      qIds = (famPool.length > 0 ? famPool : wordFamiliesMemo).slice(0, 20).map(f => f.id);
     } else if (activeMode === 'case') {
       qIds = pickCaseQueue();
     } else if (activeMode === 'adjdecl') {
