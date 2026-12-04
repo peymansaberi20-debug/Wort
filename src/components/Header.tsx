@@ -67,7 +67,7 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
       </div>
 
-      {/* ── بخش چپ: شمارنده‌های کسری و آیکن ابر در کنار هم ── */}
+      {/* ── بخش چپ: شمارنده‌های کسری و آیکن ابردر کنار هم ── */}
       <div className="relative z-10 flex items-center gap-2 flex-shrink-0">
         {/* باکس شمارنده‌های کسری */}
         <div className="flex items-center gap-2.5 bg-white/10 border border-white/20 px-3 py-1 rounded-2xl text-[11px] font-bold">
