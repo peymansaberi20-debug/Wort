@@ -69,7 +69,9 @@ const SCHREIBEN_TOPICS = [
   { id: 'rent', title: 'گزارش تعمیرات یا مشکلات ساختمان (Mängel)', level: 'B1/B2', desc: 'گزارش خرابی‌های فنی، درخواست تعمیر یا اعتراض به هزینه' },
   { id: 'apology', title: 'عذرخواهی رسمی (Entschuldigung)', level: 'A2/B1', desc: 'عذرخواهی از همکار، استاد یا دوست با دلیل موجه و پیشنهاد جبران' },
   { id: 'invitation', title: 'دعوت‌نامه رسمی (Einladung)', level: 'A2/B1', desc: 'دعوت به مراسم، جلسه یا جشن با ذکر جزئیات' },
-  { id: 'thesis', title: 'مقاله کوتاه علمی (Hausarbeit)', level: 'B2/C1', desc: 'نوشتن یک پاراگراف آغازین یا نتیجه‌گیری برای مقاله/تکلیف دانشگاهی' }
+  { id: 'thesis', title: 'مقاله کوتاه علمی (Hausarbeit)', level: 'B2/C1', desc: 'نوشتن یک پاراگراف آغازین یا نتیجه‌گیری برای مقاله/تکلیف دانشگاهی' },
+  // درخواست کاربر: نمونهٔ آزمون Argumentation (۱۸۰–۲۰۰ واژه، دو موضوع، پنج نکتهٔ راهنما) — قالب برای ساخت تمرین‌های تازه
+  { id: 'argument', title: 'متن استدلالی (Argumentation) — ۱۸۰ تا ۲۰۰ واژه', level: 'B2/C1', desc: 'یکی از دو موضوع (ضرب‌المثل یا گزاره) را با پنج نکته بنویس: نظر، دلایل، تجربهٔ شخصی، علایق و پاسخ به یک نزدیک. امتیاز: Inhalt، Aufbau، Wortschatz، Sprachrichtigkeit' }
 ];
 const EXAM_TOPICS: Record<string, string[]> = {
   A1: ['friend', 'doctor', 'shopping'], A2: ['friend', 'haus', 'doctor', 'travel', 'apology', 'shopping'],
@@ -264,13 +266,20 @@ const ISSUE_BADGE: Record<string, string> = {
 };
 
 /** Rubrics like the real exams: four criteria, 0-25 each; the total is summed in code. */
-const RUBRIC: Record<'task' | 'zus' | 'free', { labels: [string, string, string, string]; text: string }> = {
+const RUBRIC: Record<'task' | 'zus' | 'free' | 'arg', { labels: [string, string, string, string]; text: string }> = {
   task: {
     labels: ['محتوا و انجام تکلیف', 'ساختار و انسجام', 'واژگان', 'گرامر و درستی'],
     text: `- content: Erfüllung der Aufgabe (all required points covered, suitable register, length)
 - structure: Kohärenz und Struktur (greeting/closing, logical order, connectors)
 - vocab: Wortschatz (range, precision, spelling of words)
 - grammar: Grammatik (correctness and complexity of structures)`
+  },
+  arg: {
+    labels: ['محتوا (Inhalt)', 'ساختار (Aufbau)', 'واژگان (Wortschatz)', 'درستی زبان (Sprachrichtigkeit)'],
+    text: `- content: Inhalt (ONE of the offered Themen is chosen and ALL five bullet points of it are addressed with reasons and examples, incl. a real personal anecdote; length 180–200 words — clearly shorter or longer loses points)
+- structure: Aufbau (Einleitung, argumentative Absätze, Schluss; logical order; connectors such as zunächst, außerdem, denn, deshalb, allerdings, abschließend)
+- vocab: Wortschatz (range, precision, abstract vocabulary, collocations, no repetition)
+- grammar: Sprachrichtigkeit (correct and varied structures: Nebensätze, Konjunktiv II, Passiv; spelling and punctuation)`
   },
   zus: {
     labels: ['محتوا و نکات کلیدی', 'ساختار و انسجام', 'واژگان و بازنویسی', 'گرامر و درستی'],
@@ -300,7 +309,47 @@ interface StructuredTask {
   quote: string;       // نقل‌قول اصلی (ایتالیک در کادر جدا)
   instrBold: string;   // خط پررنگ دستور (تعداد واژه)
   instrRest: string[]; // خطوط معمولی بعد از آن
+  /** فقط برای Argumentation: یک یا دو «Thema» که هرکدام نقل‌قول/ضرب‌المثل + توضیح + نکات راهنما دارند */
+  themes?: ArgTheme[];
 }
+interface ArgTheme { quote: string; gloss: string; bullets: string[] }
+const argCheck = S.obj({ themes: S.arr(S.obj({ quote: S.req, gloss: S.str(), bullets: S.arr(S.str(), 3) }), 1) });
+
+/* ── Argumentation (۱۸۰–۲۰۰ واژه) ──
+ * قالب نمونهٔ آزمون: یک دستور کلی + «Thema 1/2»؛ هر Thema = ضرب‌المثل یا گزارهٔ کوتاه (+ توضیح داخل پرانتز) و پنج نکتهٔ راهنما.
+ * پنج نکته همیشه همین الگو را دارند: نظر ← دلایل ← تجربهٔ شخصی ← علاقه/آرزو ← پاسخ به فردی که شک دارد.
+ * نخستین بار همین نمونهٔ اصلی می‌آید (ARG_SAMPLE)؛ دفعه‌های بعد AI موضوع‌های تازه با همان قالب می‌سازد. */
+const ARG_WR = '180–200';
+const ARG_AUFGABE = `Schreiben Sie einen Text von ${ARG_WR} Wörtern zu einem der beiden Themen. Sie erhalten Punkte für Inhalt, Aufbau, Wortschatz und Sprachrichtigkeit.`;
+const ARG_SAMPLE: ArgTheme[] = [{
+  quote: '„Was Hänschen nicht lernt, lernt Hans nimmermehr.“',
+  gloss: '(= Was man nicht schon als Kind lernt, kann man als Erwachsene(r) nicht mehr lernen.)',
+  bullets: [
+    'Was halten Sie von diesem Sprichwort?',
+    'Welche Gründe könnte es dafür geben, dass das Lernen später nicht mehr so einfach ist?',
+    'Erzählen Sie von einer persönlichen Anekdote oder Erfahrung zu diesem Thema!',
+    'Welche Dinge möchten Sie noch gerne lernen – und warum?',
+    'Ihr Onkel / Ihre Tante hätte Lust, eine neue Sprache zu lernen. Er / Sie ist aber schon 60 Jahre alt und zweifelt daran, dass das noch möglich ist. Was entgegnen Sie ihm / ihr?'
+  ]
+}];
+const ARG_FA_POINTS = [
+  'بند اول: موضوع را معرفی کن و نظر خودت را روشن بگو (Einleitung + Stellungnahme).',
+  'دلایل را با weil / da / denn / dass / obwohl و حداقل یک مثال بنویس.',
+  'یک تجربهٔ شخصی کوتاه بیاور (Anekdote)؛ زمان گذشته (Perfekt/Präteritum) را درست به‌کار ببر.',
+  'نکتهٔ علاقه و آرزو را جدا و با دلیل بنویس (Ich würde gern … lernen, weil …).',
+  'به شخصِ شک‌کننده مؤدبانه و قانع‌کننده جواب بده (Ratschlag: Sie könnten …, Ich würde Ihnen empfehlen …) و در ۲–۳ جمله نتیجه بگیر.'
+];
+const ARG_FA = `متنی ${ARG_WR.replace('–', ' تا ')} واژه‌ای دربارهٔ یکی از موضوع‌ها بنویس. امتیاز بر اساس محتوا (Inhalt)، ساختار (Aufbau)، واژگان (Wortschatz) و درستی زبان (Sprachrichtigkeit) داده می‌شود. هر پنج نکتهٔ موضوعِ انتخابی را پوشش بده.`;
+/** صورت‌سوال ساخت‌یافته + متن ساده (برای تصحیح، ایده و بایگانی) از روی Themaها */
+const buildArgTask = (themes: ArgTheme[]) => {
+  const structured: StructuredTask = {
+    title: 'Argumentation', aufgabe: ARG_AUFGABE,
+    intro: `Thema 1: ${themes[0].quote}`, quote: themes[0].quote, instrBold: '', instrRest: [], themes
+  };
+  const body = themes.map((t, i) => `Thema ${i + 1}: ${t.quote}${t.gloss ? ` ${t.gloss}` : ''}\n\n${t.bullets.map(b => `* ${b}`).join('\n')}`).join('\n\n');
+  const taskDe = `Argumentation: ${ARG_AUFGABE}\n\n${body}`;
+  return { taskDe, taskFa: ARG_FA, sourceText: '', points: ARG_FA_POINTS, structured };
+};
 const reportCheck = S.obj({
   transcribed_de: S.str(), understood_fa: S.str(),
   criteria: S.obj({ content: S.num(0, 25), structure: S.num(0, 25), vocab: S.num(0, 25), grammar: S.num(0, 25) }),
@@ -383,7 +432,8 @@ export const SchreibenCorrector: React.FC<SchreibenCorrectorProps> = ({ onShowTo
   const [secondsLeft, setSecondsLeft] = useState(-1);
   const runCheckRef = useRef<() => void>(() => {});
 
-  const rubricKey: 'task' | 'zus' | 'free' = selectedTopic === 'zus' ? 'zus' : isExamMode ? 'task' : 'free';
+  const isArg = isExamMode && examType === 'free' && selectedTopic === 'argument';
+  const rubricKey: 'task' | 'zus' | 'free' | 'arg' = isArg ? 'arg' : selectedTopic === 'zus' ? 'zus' : isExamMode ? 'task' : 'free';
 
   const handleFilesSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []).filter(f => f.type.startsWith('image/'));
@@ -451,6 +501,37 @@ const isRepeat = (theme: string, quote: string, hist: string[]): boolean => {
     const angles = [...TASK_ANGLES].sort(() => Math.random() - 0.5).slice(0, 2);
     const bannedBlock = banned.length ? `Do NOT repeat or merely paraphrase these Aufgaben the learner already had:\n${banned.map((b, i) => `${i + 1}. ${b}`).join('\n')}\n` : '';
     try {
+      // ── مسیر «Argumentation»: نخستین بار نمونهٔ اصلی؛ بعد از آن AI با همان قالب دو Thema تازه می‌سازد ──
+      if (topicId === 'argument') {
+        const seenSample = banned.length > 0 || loadSaved().some(x => x.topicId === 'argument' && x.taskDe.includes('Hänschen'));
+        let themes: ArgTheme[] = ARG_SAMPLE;
+        if (seenSample) {
+          let r: { themes: ArgTheme[] } | null = null;
+          for (let attempt = 0; attempt < 2; attempt++) {
+            const p = `You design the German writing exam task type "Argumentation" (level ${lvl === 'C1' ? 'C1' : 'B2'}, ${ARG_WR} words, two Themen to choose from).
+Official sample for ONE Thema (copy this format, NOT its content):
+Thema 1: „Was Hänschen nicht lernt, lernt Hans nimmermehr.“ (= Was man nicht schon als Kind lernt, kann man als Erwachsene(r) nicht mehr lernen.)
+* Was halten Sie von diesem Sprichwort?
+* Welche Gründe könnte es dafür geben, dass das Lernen später nicht mehr so einfach ist?
+* Erzählen Sie von einer persönlichen Anekdote oder Erfahrung zu diesem Thema!
+* Welche Dinge möchten Sie noch gerne lernen – und warum?
+* Ihr Onkel / Ihre Tante hätte Lust, eine neue Sprache zu lernen. Er / Sie ist aber schon 60 Jahre alt und zweifelt daran, dass das noch möglich ist. Was entgegnen Sie ihm / ihr?
+Create TWO completely NEW Themen (Thema 1 and Thema 2) about different areas of life, built around "${angles[0]}" and "${angles[1]}". Each Thema starts with a real German proverb, saying or a short provocative statement as "quote" (with German quotation marks „…“); if it is a proverb, add a plain-German explanation as "gloss" in the form "(= …)", otherwise gloss is an empty string.
+Each Thema has EXACTLY 5 bullets in formal Sie-form, specific to that Thema (never generic), in this order: 1) opinion on the quote, 2) possible reasons/causes, 3) a personal anecdote or experience, 4) a personal wish/preference with "warum", 5) a short role-play situation with a relative/friend/colleague who doubts something, ending with a question like "Was entgegnen Sie ihm / ihr?" or "Was raten Sie ihm / ihr?".
+${bannedBlock}
+Return ONLY valid JSON: {"themes":[{"quote":"...","gloss":"...","bullets":["...","...","...","...","..."]},{"quote":"...","gloss":"...","bullets":["...","...","...","...","..."]}]}`;
+            const cur = await askJson<any>(p, argCheck, { timeoutMs: 45000 });
+            r = cur;
+            if (!isRepeat('', cur.themes.map((t: ArgTheme) => t.quote).join(' '), banned)) break;
+          }
+          if (r) themes = r.themes.slice(0, 2).map(t => ({ quote: t.quote, gloss: t.gloss, bullets: t.bullets.slice(0, 5) }));
+        }
+        const pd = buildArgTask(themes);
+        setPromptData(pd);
+        rememberExercise(topicId, lvl, pd);
+        saveTaskHist(topicId, pd.taskDe);
+        return;
+      }
       // ── مسیر «نظر و استدلال»: قالب ثابت آزمون + Zitat تازه از AI در هر بار (خواستهٔ کاربر) ──
       // متن ثابتِ دستورِ کار را کد می‌سازد؛ AI فقط موضوع و نقل‌قولِ نو تولید می‌کند، با تلاش مجدد روی تکراری‌بودن.
       if (topicId === 'opinion') {
@@ -652,6 +733,7 @@ Return ONLY valid JSON: {"ideas":[{"de":"...","fa":"ترجمهٔ فارسی کو
     const topicTitle = activeExamLabel;
     const hasImages = images.length > 0;
     const rubric = RUBRIC[rubricKey];
+    const source0 = s;
 
     const prompt = `You are an expert German exam corrector and teacher for Persian-speaking learners.
 ${hasImages ? 'First, carefully transcribe ALL handwritten or printed German text from the attached image(s) accurately into "transcribed_de". If the user also typed text, combine them.' : ''}
@@ -662,7 +744,7 @@ ${isExamMode && promptData ? `EXAM TASK:\n${promptData.taskDe}\n${promptData.sou
 
 RUBRIC — give each criterion an INTEGER 0-25 (do NOT output a total score):
 ${rubric.text}
-Be strict and honest; a text that ignores the task or is far too short scores low.
+${isArg ? `This is an ARGUMENTATION task: the learner chose ONE of the offered Themen and must cover ALL five bullet points of it in ${ARG_WR} words. The text has ${wc(source0)} words. Judge the length strictly (clearly outside ${ARG_WR} loses Inhalt points), check that the chosen Thema's five points are all answered, and that there is an Einleitung, argumentative body and Schluss.\n` : ''}Be strict and honest; a text that ignores the task or is far too short scores low.
 
 Also list the genuine errors:
 - Every "wrong" must be an exact substring of the original/transcribed text.
@@ -785,10 +867,23 @@ Return ONLY a valid JSON array with one object:
         <>
           <div style={prG({ fontSize: 15, fontWeight: 800, marginBottom: 10 })}>{promptData.structured.title}</div>
           <div style={prG({ fontSize: 12.5, fontWeight: 700, marginBottom: 8 })}>{promptData.structured.aufgabe}</div>
-          <div style={prG({ fontSize: 12.5, marginBottom: 8 })}>{promptData.structured.intro}</div>
-          <div style={prG({ fontSize: 12.5, fontStyle: 'italic', lineHeight: 1.9, border: '1px solid #bbb', borderRadius: 8, padding: '10px 12px', background: '#f6f6f6', marginBottom: 12 })}>{promptData.structured.quote}</div>
-          <div style={prG({ fontSize: 12.5, fontWeight: 700, marginBottom: 6 })}>{promptData.structured.instrBold}</div>
-          {promptData.structured.instrRest.map((l, i) => <div key={i} style={prG({ fontSize: 12.5, marginBottom: 4 })}>{l}</div>)}
+          {promptData.structured.themes && promptData.structured.themes.length > 0 ? (
+            promptData.structured.themes.map((th, ti) => (
+              <div key={ti} style={{ marginBottom: 10 }}>
+                <div style={prG({ fontSize: 12.5, fontWeight: 800, marginBottom: 4 })}>Thema {ti + 1}:</div>
+                <div style={prG({ fontSize: 12.5, fontStyle: 'italic', lineHeight: 1.8, border: '1px solid #bbb', borderRadius: 8, padding: '8px 12px', background: '#f6f6f6', marginBottom: 4 })}>{th.quote}</div>
+                {th.gloss && <div style={prG({ fontSize: 11.5, color: '#444', marginBottom: 4 })}>{th.gloss}</div>}
+                {th.bullets.map((b, bi) => <div key={bi} style={prG({ fontSize: 12, lineHeight: 1.6, marginBottom: 2, paddingLeft: 12 })}>• {b}</div>)}
+              </div>
+            ))
+          ) : (
+            <>
+              <div style={prG({ fontSize: 12.5, marginBottom: 8 })}>{promptData.structured.intro}</div>
+              <div style={prG({ fontSize: 12.5, fontStyle: 'italic', lineHeight: 1.9, border: '1px solid #bbb', borderRadius: 8, padding: '10px 12px', background: '#f6f6f6', marginBottom: 12 })}>{promptData.structured.quote}</div>
+              <div style={prG({ fontSize: 12.5, fontWeight: 700, marginBottom: 6 })}>{promptData.structured.instrBold}</div>
+              {promptData.structured.instrRest.map((l, i) => <div key={i} style={prG({ fontSize: 12.5, marginBottom: 4 })}>{l}</div>)}
+            </>
+          )}
         </>
       ) : (
         <div style={prG({ fontSize: 12.5, whiteSpace: 'pre-wrap', lineHeight: 1.8 })}>{promptData.taskDe}</div>
@@ -927,10 +1022,26 @@ Return ONLY a valid JSON array with one object:
                 <div className="space-y-2.5">
                   <div dir="ltr" className="text-left font-sans text-lg font-extrabold text-slate-900 dark:text-white leading-8"><ClickableWords text={promptData.structured.title} onWord={setLookup} /></div>
                   <div dir="ltr" className="text-left font-sans font-bold text-slate-800 dark:text-slate-100"><ClickableWords text={promptData.structured.aufgabe} onWord={setLookup} /></div>
-                  <div dir="ltr" className="text-left font-sans text-slate-700 dark:text-slate-300"><ClickableWords text={promptData.structured.intro} onWord={setLookup} /></div>
-                  <div dir="ltr" className="text-left font-serif italic text-[15px] leading-8 text-slate-800 dark:text-slate-100 bg-white dark:bg-[#141923] p-3.5 rounded-xl border border-indigo-100 dark:border-indigo-900/50"><ClickableWords text={promptData.structured.quote} onWord={setLookup} /></div>
-                  <div dir="ltr" className="text-left font-sans font-bold text-slate-800 dark:text-slate-100"><ClickableWords text={promptData.structured.instrBold} onWord={setLookup} /></div>
-                  {promptData.structured.instrRest.map((line, i) => <div key={i} dir="ltr" className="text-left font-sans text-slate-700 dark:text-slate-300"><ClickableWords text={line} onWord={setLookup} /></div>)}
+                  {promptData.structured.themes && promptData.structured.themes.length > 0 ? (
+                    /* Argumentation: هر Thema = عنوان پررنگ + ضرب‌المثل/گزاره در کادر + توضیح + پنج نکتهٔ راهنما */
+                    promptData.structured.themes.map((th, ti) => (
+                      <div key={ti} className="space-y-2 pt-1">
+                        <div dir="ltr" className="text-left font-sans font-extrabold text-slate-900 dark:text-white">Thema {ti + 1}:</div>
+                        <div dir="ltr" className="text-left font-serif italic text-[15px] leading-8 text-slate-800 dark:text-slate-100 bg-white dark:bg-[#141923] p-3.5 rounded-xl border border-indigo-100 dark:border-indigo-900/50"><ClickableWords text={th.quote} onWord={setLookup} /></div>
+                        {th.gloss && <div dir="ltr" className="text-left font-sans text-[13px] text-slate-600 dark:text-slate-400"><ClickableWords text={th.gloss} onWord={setLookup} /></div>}
+                        <ul dir="ltr" className="text-left font-sans list-disc pl-5 space-y-1.5 text-slate-800 dark:text-slate-100">
+                          {th.bullets.map((b, bi) => <li key={bi}><ClickableWords text={b} onWord={setLookup} /></li>)}
+                        </ul>
+                      </div>
+                    ))
+                  ) : (
+                    <>
+                      <div dir="ltr" className="text-left font-sans text-slate-700 dark:text-slate-300"><ClickableWords text={promptData.structured.intro} onWord={setLookup} /></div>
+                      <div dir="ltr" className="text-left font-serif italic text-[15px] leading-8 text-slate-800 dark:text-slate-100 bg-white dark:bg-[#141923] p-3.5 rounded-xl border border-indigo-100 dark:border-indigo-900/50"><ClickableWords text={promptData.structured.quote} onWord={setLookup} /></div>
+                      <div dir="ltr" className="text-left font-sans font-bold text-slate-800 dark:text-slate-100"><ClickableWords text={promptData.structured.instrBold} onWord={setLookup} /></div>
+                      {promptData.structured.instrRest.map((line, i) => <div key={i} dir="ltr" className="text-left font-sans text-slate-700 dark:text-slate-300"><ClickableWords text={line} onWord={setLookup} /></div>)}
+                    </>
+                  )}
                 </div>
               ) : (
                 <div dir="ltr" className="font-sans font-bold text-base text-slate-800 dark:text-slate-100 text-left bg-white dark:bg-[#141923] p-3 rounded-lg border border-indigo-100 dark:border-indigo-900/50 whitespace-pre-wrap"><ClickableWords text={promptData.taskDe} onWord={setLookup} /></div>
@@ -1018,6 +1129,12 @@ Return ONLY a valid JSON array with one object:
           placeholder={isExamMode ? 'Hier steht dein deutscher Text … (پاسخ آزمون را اینجا بنویسید)' : 'Hier steht dein deutscher Text … (در صورت تمایل متن را اینجا بنویسید یا فقط عکس بالا را بفرستید)'}
           className="w-full bg-slate-50 dark:bg-[#141923] border-2 border-[#1f5fbf] dark:border-[#7fb0ff] rounded-2xl px-4 py-3 font-sans text-base outline-none leading-relaxed shadow-xs" />
       )}
+
+      {isArg && promptData && (() => {
+        const n = wc(text);
+        const tone = n === 0 ? 'text-slate-500' : n < 180 ? 'text-amber-600 dark:text-amber-400' : n <= 200 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
+        return <div dir="ltr" className={`text-xs font-bold ${tone}`}>{n} Wörter — Ziel: {ARG_WR}{n > 0 && n < 180 ? ` (noch ${180 - n})` : n > 200 ? ` (${n - 200} zu viel)` : n >= 180 ? ' ✓' : ''}</div>;
+      })()}
 
       <div className="flex flex-wrap items-center gap-2">
         {(!isExamMode || promptData) && (
