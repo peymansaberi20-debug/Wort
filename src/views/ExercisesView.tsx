@@ -851,7 +851,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
 
   const [flashDir, setFlashDir] = useState<'de' | 'fa' | 'rand'>(settings?.dir || 'de');
   const [familyCatsOpen, setFamilyCatsOpen] = useState<boolean>(false);
-  const [selectedFamilyCats, setSelectedFamilyCats] = useState<string[]>([]);
+  const [flashCat, setFlashCat] = useState<string>('');
   const [isFlashConfigured, setIsFlashConfigured] = useState<boolean>(false);
 
   const [queue, setQueue] = useState<string[]>([]);
