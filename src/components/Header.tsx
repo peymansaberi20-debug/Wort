@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, Sparkles, Cloud } from 'lucide-react';
+import { ArrowRight, Sparkles } from 'lucide-react';
 
 interface HeaderProps {
   onBack: () => void;
@@ -87,10 +87,10 @@ export const Header: React.FC<HeaderProps> = ({
           )}
         </div>
 
-        {/* دکمه ابر هوشمند */}
+        {/* دکمه ابر هوشمند با ایموجی ☁️ */}
         <button
           onClick={handleCloudClick}
-          className="relative group flex items-center justify-center w-10 h-10 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/20 transition"
+          className="relative group flex items-center justify-center w-10 h-10 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/20 transition text-lg"
           title={isLoggedIn ? 'همگام‌سازی ابری (متصل)' : 'حساب ابری متصل نیست'}
           aria-label="وضعیت ابری"
         >
@@ -103,8 +103,8 @@ export const Header: React.FC<HeaderProps> = ({
           )}
 
           {isLoggedIn ? (
-            <div className="relative text-white flex items-center justify-center">
-              <Cloud size={20} />
+            <div className="relative flex items-center justify-center">
+              <span>☁️</span>
               {cloudSyncStatus === 'success' && (
                 <span className="absolute -bottom-1 -right-1 bg-emerald-500 text-white rounded-full text-[9px] w-3.5 h-3.5 flex items-center justify-center font-black shadow-xs">
                   ✓
@@ -112,8 +112,8 @@ export const Header: React.FC<HeaderProps> = ({
               )}
             </div>
           ) : (
-            <div className="relative text-white/70 flex items-center justify-center">
-              <Cloud size={20} className="opacity-70" />
+            <div className="relative flex items-center justify-center opacity-70">
+              <span>☁️</span>
               <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                 <div className="w-full h-0.5 bg-red-400 rotate-45 rounded-full shadow-xs" />
               </div>
