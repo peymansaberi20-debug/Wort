@@ -177,7 +177,7 @@ const PROD_KINDS: Set<string> = new Set([
 /** تمرین‌های «شناختی»: بازیابی معنی (واژه/صدا → معنی) — مسیر اصلی واژگان دریافتی */
 const RECOG_KINDS: Set<string> = new Set([
   'flash', 'review', 'daily', 'free', 'hard', 'cloze', 'art', 'dict', 'dikt',
-  'plural', 'n2v', 'v2n', 'synant', 'adjdecl', 'errnb', 'vmc',
+  'plural', 'n2v', 'v2n', 'synant', 'word_family', 'adjdecl', 'errnb', 'vmc',
 ]);
 
 export type MasteryKind = 'prod' | 'recog' | 'neutral';
