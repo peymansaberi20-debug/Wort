@@ -10,6 +10,7 @@ import { checkSynAnt, checkWord, familyCands, doneToday, fullWord, getCategories
 import { EXTRA_CASEQ, adjSourceByCode, adjSources, analyzeMistake, buildAdjItem, closestAnswer, parseSpec, randomSpec, specToString } from '../utils/grammar';
 import { speak, stopSpeaking } from '../utils/audio';
 import { checkConjAnswer, splitConj } from '../utils/conjugation';
+import { buildWordFamilies } from '../utils/wordFamily';
 
 /** Splits the six forms into two rows of three: [1..3] left column, [4..6] right column. */
 const splitConjColumns = (forms: string[]): [string[], string[]] =>
@@ -913,6 +914,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   const categories = useMemo(() => getCategories(words), [words]);
 
   const hardCountedRef = useRef<Set<string>>(new Set());
+  const wordFamiliesMemo = useMemo(() => buildWordFamilies(words), [words]);
 
   const currentKey = queue[currentIndex] || '';
   const keyParts = currentKey.split('::');
