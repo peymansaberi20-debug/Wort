@@ -592,69 +592,55 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
     setPendingDeletion({ words: selected, kind: 'bulk', source });
   };
 
-  const handleBatchFullProcess = async (wordIds: string[]) => {
+    const runBatchEnrich = async (wordIds: string[], depth: 'full' | 'mid') => {
     const idSet = new Set(wordIds);
     const selectedWords = state.words.filter(w => idSet.has(w.id));
     if (selectedWords.length === 0) return;
 
-    showToast(`در حال تکمیل کامل ${selectedWords.length} واژه با هوش مصنوعی…`);
+    const total = selectedWords.length;
+    const label = depth === 'full' ? 'تکمیل کامل' : 'تکمیل نیمه';
+    const chunkSize = 10;
+    let totalUpdated = 0;
+
     try {
-      const lines = selectedWords.map(w => w.de);
-      const { ws, errs } = await processBatchWordsWithGemini(
-        lines, state.words, undefined,
-        (d, t, m) => { /* پیشرفت */ },
-        'full'
-      );
-      
-      if (ws.length > 0) {
-        setState(prev => {
-          const map = new Map(ws.map(w => [w.de.toLowerCase(), w]));
-          const nextWords = prev.words.map(w => {
-            const updated = map.get(w.de.toLowerCase());
-            return updated ? { ...w, ...updated, id: w.id } : w;
+      for (let i = 0; i < total; i += chunkSize) {
+        const chunk = selectedWords.slice(i, i + chunkSize);
+        const currentEnd = Math.min(i + chunkSize, total);
+        showToast(`در حال ${label} (${currentEnd} از ${total} واژه)…`);
+
+        const lines = chunk.map(w => w.de);
+        const { ws, errs } = await processBatchWordsWithGemini(
+          lines,
+          state.words,
+          undefined,
+          () => {},
+          depth
+        );
+
+        if (ws.length > 0) {
+          totalUpdated += ws.length;
+          setState(prev => {
+            const map = new Map(ws.map(w => [w.de.toLowerCase().trim(), w]));
+            const nextWords = prev.words.map(w => {
+              if (!idSet.has(w.id)) return w;
+              const updated = map.get(w.de.toLowerCase().trim());
+              return updated ? mergeWordUpdate(w, updated) : w;
+            });
+            return { ...prev, words: nextWords };
           });
-          return { ...prev, words: nextWords };
-        });
-        showToast(`${ws.length} واژه با موفقیت تکمیل کامل شدند.`);
-      } else {
-        showToast(errs[0] || 'خطا در تکمیل واژگان.', true);
+        } else if (errs.length > 0 && totalUpdated === 0) {
+          showToast(errs[0], true);
+          return;
+        }
       }
+      showToast(`${totalUpdated} از ${total} واژه با موفقیت ${label} شدند.`);
     } catch (e: any) {
       showToast(e?.message || 'خطا در ارتباط با هوش مصنوعی.', true);
     }
   };
 
-  const handleBatchMidProcess = async (wordIds: string[]) => {
-    const idSet = new Set(wordIds);
-    const selectedWords = state.words.filter(w => idSet.has(w.id));
-    if (selectedWords.length === 0) return;
-
-    showToast(`در حال تکمیل نیمه ${selectedWords.length} واژه با هوش مصنوعی…`);
-    try {
-      const lines = selectedWords.map(w => w.de);
-      const { ws, errs } = await processBatchWordsWithGemini(
-        lines, state.words, undefined,
-        (d, t, m) => { /* پیشرفت */ },
-        'mid'
-      );
-      
-      if (ws.length > 0) {
-        setState(prev => {
-          const map = new Map(ws.map(w => [w.de.toLowerCase(), w]));
-          const nextWords = prev.words.map(w => {
-            const updated = map.get(w.de.toLowerCase());
-            return updated ? { ...w, ...updated, id: w.id } : w;
-          });
-          return { ...prev, words: nextWords };
-        });
-        showToast(`${ws.length} واژه با موفقیت تکمیل نیمه شدند.`);
-      } else {
-        showToast(errs[0] || 'خطا در تکمیل واژگان.', true);
-      }
-    } catch (e: any) {
-      showToast(e?.message || 'خطا در ارتباط با هوش مصنوعی.', true);
-    }
-  };
+  const handleBatchFullProcess = (wordIds: string[]) => runBatchEnrich(wordIds, 'full');
+  const handleBatchMidProcess = (wordIds: string[]) => runBatchEnrich(wordIds, 'mid');
   
   const confirmPendingDeletion = () => {
     if (!pendingDeletion || deletionLockRef.current) return;
