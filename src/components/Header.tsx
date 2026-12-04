@@ -10,7 +10,9 @@ interface HeaderProps {
   cloudSyncStatus?: 'idle' | 'syncing' | 'success' | 'error';
   isLoggedIn?: boolean;
   newWordsToday?: number;
+  newWordsTarget?: number;
   dueReviewsToday?: number;
+  totalReviewsToday?: number;
   onOpenCloud?: () => void;
   onOpenCloudModal?: () => void;
 }
@@ -23,7 +25,9 @@ export const Header: React.FC<HeaderProps> = ({
   cloudSyncStatus,
   isLoggedIn = false,
   newWordsToday = 0,
+  newWordsTarget = 10,
   dueReviewsToday = 0,
+  totalReviewsToday = 0,
   onOpenCloud,
   onOpenCloudModal
 }) => {
@@ -63,23 +67,37 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
       </div>
 
-      {/* ── بخش چپ: شمارنده‌ها و آیکن ابر در کنار هم ── */}
+      {/* ── بخش چپ: شمارنده‌های کسری و آیکن ابر در کنار هم ── */}
       <div className="relative z-10 flex items-center gap-2 flex-shrink-0">
-        {/* شمارنده‌های آمار روزانه (نزدیک به ابر) */}
-        <div className="flex items-center gap-1.5 bg-white/10 border border-white/20 px-2.5 py-1.5 rounded-2xl text-xs font-bold">
-          <div className="flex items-center gap-1" title="واژه‌های جدید امروز">
-            <span>✨</span>
-            <span dir="ltr">{newWordsToday}</span>
+        {/* باکس شمارنده‌های کسری (نزدیک به ابر) */}
+        <div className="flex items-center gap-2.5 bg-white/10 border border-white/20 px-3 py-1 rounded-2xl text-[11px] font-bold">
+          
+          {/* کسر واژه‌های جدید امروز (انجام شده / سهمیه روزانه) */}
+          <div className="flex items-center gap-1.5" title="واژه‌های جدید امروز (انجام‌شده / سهمیه روزانه)">
+            <span className="text-xs">✨</span>
+            <div className="flex flex-col items-center leading-none" dir="ltr">
+              <span className="pb-0.5">{newWordsToday}</span>
+              <span className="w-full min-w-[16px] h-[1px] bg-white/50 my-[1px]" />
+              <span className="pt-0.5 text-white/75 text-[10px]">{newWordsTarget}</span>
+            </div>
           </div>
-          <span className="text-white/40">|</span>
-          <div className="flex items-center gap-1" title="مرورهای امروز">
-            <span>🔄</span>
-            <span dir="ltr">{dueReviewsToday}</span>
+
+          <span className="text-white/30 h-6 w-[1px] bg-white/20" />
+
+          {/* کسر مرورهای امروز (مرورشده / کل سررسید امروز) */}
+          <div className="flex items-center gap-1.5" title="مرورهای امروز (انجام‌شده / کل مرورهای امروز)">
+            <span className="text-xs">🔄</span>
+            <div className="flex flex-col items-center leading-none" dir="ltr">
+              <span className="pb-0.5">{dueReviewsToday}</span>
+              <span className="w-full min-w-[16px] h-[1px] bg-white/50 my-[1px]" />
+              <span className="pt-0.5 text-white/75 text-[10px]">{totalReviewsToday}</span>
+            </div>
           </div>
+
           {typeof wordCount === 'number' && (
             <>
-              <span className="text-white/40 hidden sm:inline">|</span>
-              <div className="hidden sm:flex items-center gap-1" title="کل واژه‌ها">
+              <span className="hidden sm:inline text-white/30 h-6 w-[1px] bg-white/20" />
+              <div className="hidden sm:flex items-center gap-1" title="کل واژه‌های کتابخانه">
                 <span>📚</span>
                 <span dir="ltr">{wordCount}</span>
               </div>
