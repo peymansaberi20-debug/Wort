@@ -1020,12 +1020,9 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
         // کلمات جدید امروز (انجام شده / سهمیه روزانه)
         newWordsToday={state.daily.d === today() ? (state.daily.sn ?? state.daily.n) : 0}
         newWordsTarget={state.set.nw || 20}
-        // مرورهای امروز (انجام شده / کل سررسید امروز دقیقاً مطابق داشبورد پایین)
+        // مرورهای امروز (انجام شده / سهمیه مرور روزانه)
         dueReviewsToday={state.daily.d === today() ? (state.daily.sr ?? state.daily.r) : 0}
-        totalReviewsToday={
-          (state.daily.d === today() ? (state.daily.sr ?? state.daily.r) : 0) +
-          state.words.filter(w => w.last && w.due <= Date.now() && !doneToday(w)).length
-        }
+        totalReviewsToday={state.set.rv || 40}
         onOpenCloudModal={() => setCloudOpen(true)}
         cloudSyncStatus={cloudSyncStatus}
       />
