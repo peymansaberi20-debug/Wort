@@ -3123,7 +3123,90 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                 </div>
               )}
 
-              {(qMode === 'sent' || isSelfContainedMode(qMode)) ? null : !answerResult ? (
+        {/* رندر تمرین خانوادهٔ واژگان */}
+        {activeMode === 'word_family' && (() => {
+          const famId = queue[currentIndex];
+          const fam = wordFamiliesMemo.find(f => f.id === famId) || { head: queue[currentIndex], headFa: '', members: [] };
+
+          return (
+            <div className="space-y-4 text-right">
+              <div className="flex items-center justify-between bg-slate-50 dark:bg-[#141923] p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
+                <div>
+                  <div className="text-xs font-bold text-teal-600 dark:text-teal-400 uppercase tracking-wider mb-1">سرشاخهٔ خانواده (Wortfamilie)</div>
+                  <div className="text-2xl font-extrabold font-sans" dir="ltr">{fam.head}</div>
+                </div>
+                <div className="text-xl font-extrabold text-[#1f5fbf] dark:text-[#7fb0ff]">
+                  {fam.headFa || 'خانواده واژگان'}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <div className="text-xs font-bold text-slate-500 px-1">اعضای خانواده (Verb / Adjektiv / Nomen):</div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {/* ستون فعل */}
+                  <div className="bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200/60 dark:border-blue-900 rounded-2xl p-3 space-y-2">
+                    <div className="text-xs font-bold text-blue-700 dark:text-blue-300 border-b border-blue-200/50 dark:border-blue-900 pb-1">فعل (Verb)</div>
+                    <div className="space-y-1.5">
+                      {fam.members.filter(m => m.role === 'verb' || m.role === 'head').length === 0 ? (
+                        <div className="text-xs text-slate-400 p-2 italic" dir="ltr">{fam.head}</div>
+                      ) : (
+                        fam.members.filter(m => m.role === 'verb' || m.role === 'head').map((m, idx) => (
+                          <div key={idx} className="flex items-center justify-between text-sm bg-white dark:bg-[#1b2029] p-2 rounded-xl border border-blue-100 dark:border-blue-900/50" dir="ltr">
+                            <span className="font-bold text-slate-900 dark:text-slate-100">{m.word?.de || m.de || fam.head}</span>
+                            <span className="text-xs text-slate-500" dir="rtl">{m.fa || m.word?.fa}</span>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+
+                  {/* ستون صفت */}
+                  <div className="bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/60 dark:border-emerald-900 rounded-2xl p-3 space-y-2">
+                    <div className="text-xs font-bold text-emerald-700 dark:text-emerald-300 border-b border-emerald-200/50 dark:border-emerald-900 pb-1">صفت (Adjektiv)</div>
+                    <div className="space-y-1.5">
+                      {fam.members.filter(m => m.role === 'adj').length === 0 ? (
+                        <div className="text-xs text-slate-400 p-2 italic">صفتی ثبت نشده است</div>
+                      ) : (
+                        fam.members.filter(m => m.role === 'adj').map((m, idx) => (
+                          <div key={idx} className="flex items-center justify-between text-sm bg-white dark:bg-[#1b2029] p-2 rounded-xl border border-emerald-100 dark:border-emerald-900/50" dir="ltr">
+                            <span className="font-bold text-slate-900 dark:text-slate-100">{m.word?.de || m.de}</span>
+                            <span className="text-xs text-slate-500" dir="rtl">{m.fa || m.word?.fa}</span>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+
+                  {/* ستون اسم */}
+                  <div className="bg-purple-50/50 dark:bg-purple-950/20 border border-purple-200/60 dark:border-purple-900 rounded-2xl p-3 space-y-2">
+                    <div className="text-xs font-bold text-purple-700 dark:text-purple-300 border-b border-purple-200/50 dark:border-purple-900 pb-1">اسم (Nomen)</div>
+                    <div className="space-y-1.5">
+                      {fam.members.filter(m => m.role === 'noun').length === 0 ? (
+                        <div className="text-xs text-slate-400 p-2 italic">اسمی ثبت نشده است</div>
+                      ) : (
+                        fam.members.filter(m => m.role === 'noun').map((m, idx) => (
+                          <div key={idx} className="flex items-center justify-between text-sm bg-white dark:bg-[#1b2029] p-2 rounded-xl border border-purple-100 dark:border-purple-900/50" dir="ltr">
+                            <span className="font-bold text-slate-900 dark:text-slate-100">{m.word ? fullWord(m.word) : m.de}</span>
+                            <span className="text-xs text-slate-500" dir="rtl">{m.fa || m.word?.fa}</span>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                onClick={advanceQuestion}
+                className="w-full bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white py-3 rounded-xl font-bold text-sm shadow-md mt-4"
+              >
+                خانوادهٔ بعدی ⬅
+              </button>
+            </div>
+          );
+        })()}
+
+        {(qMode === 'sent' || isSelfContainedMode(qMode)) ? null : !answerResult ? (
                 <div className="space-y-3 pt-2 max-w-sm mx-auto">
                   <input
                     type="text"
