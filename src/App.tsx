@@ -998,9 +998,6 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
       {/* Top Application Header */}
       <Header
         onBack={handleBack}
-        theme={state.set.theme}
-        onToggleTheme={handleToggleTheme}
-        onSaveAndExit={handleSaveAndExit}
         onNavigate={(t: string) => {
           if (t === 'backup' || t === 'restore' || t === 'io') setOverlay({ kind: t });
           else if (t.startsWith('set')) {
@@ -1020,8 +1017,15 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
           isWordManagerOpen
         }
         isLoggedIn={!!cloudUser}
-        newWordsToday={state.daily.d === today() ? state.daily.n : 0}
-        dueReviewsToday={state.daily.d === today() ? state.daily.r : 0}
+        // کلمات جدید امروز (انجام شده / سهمیه)
+        newWordsToday={state.daily.d === today() ? (state.daily.sn ?? state.daily.n) : 0}
+        newWordsTarget={state.set.nw || 20}
+        // مرورهای امروز (انجام شده / کل سررسید)
+        dueReviewsToday={state.daily.d === today() ? (state.daily.sr ?? state.daily.r) : 0}
+        totalReviewsToday={
+          (state.daily.d === today() ? (state.daily.sr ?? state.daily.r) : 0) +
+          state.words.filter(w => w.last && w.due <= Date.now() && !doneToday(w)).length
+        }
         onOpenCloudModal={() => setCloudOpen(true)}
         cloudSyncStatus={cloudSyncStatus}
       />
