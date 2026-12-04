@@ -11,6 +11,7 @@ interface HeaderProps {
   isLoggedIn?: boolean;
   newWordsToday?: number;
   dueReviewsToday?: number;
+  onOpenCloud?: () => void;
   onOpenCloudModal?: () => void;
 }
 
@@ -20,11 +21,14 @@ export const Header: React.FC<HeaderProps> = ({
   backupDue,
   wordCount,
   cloudSyncStatus,
-  isLoggedIn = true, // به‌طور پیش‌فرض اگر لاگین است، حالت متصل در نظر گرفته شود
+  isLoggedIn = false,
   newWordsToday = 0,
   dueReviewsToday = 0,
+  onOpenCloud,
   onOpenCloudModal
 }) => {
+  const handleCloudClick = onOpenCloudModal || onOpenCloud;
+
   return (
     <header className="sticky top-0 z-20 bg-gradient-to-l from-[#6b4fd8] via-[#4a5ac9] to-[#1f5fbf] text-white shadow-lg flex items-center justify-between gap-2 px-3 md:px-5 h-16 md:h-[4.5rem]">
       <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
@@ -32,7 +36,7 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="absolute -bottom-12 right-10 w-40 h-40 rounded-full bg-fuchsia-300/15 blur-2xl" />
       </div>
 
-      {/* ── بخش راست: دکمه بازگشت و نام برنامه (بدون آیکن W) ── */}
+      {/* ── بخش راست: دکمه بازگشت و نام برنامه (بدون W) ── */}
       <div className="relative flex items-center gap-2.5 min-w-0">
         {canGoBack && (
           <button
@@ -59,47 +63,45 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
       </div>
 
-      {/* ── بخش وسط: آمار روزانه ── */}
-      <div className="flex items-center gap-2 bg-white/10 border border-white/20 px-3 py-1.5 rounded-2xl text-xs font-bold">
-        <div className="flex items-center gap-1" title="واژه‌های جدید امروز">
-          <span>✨</span>
-          <span dir="ltr">{newWordsToday}</span>
-        </div>
-        <span className="text-white/40">|</span>
-        <div className="flex items-center gap-1" title="مرورهای امروز">
-          <span>🔄</span>
-          <span dir="ltr">{dueReviewsToday}</span>
-        </div>
-        {typeof wordCount === 'number' && (
-          <>
-            <span className="text-white/40 hidden sm:inline">|</span>
-            <div className="hidden sm:flex items-center gap-1" title="کل واژه‌ها">
-              <span>📚</span>
-              <span dir="ltr">{wordCount}</span>
-            </div>
-          </>
-        )}
-      </div>
-
-      {/* ── بخش چپ: آیکن ابری هوشمند ── */}
+      {/* ── بخش چپ: شمارنده‌ها و آیکن ابر در کنار هم ── */}
       <div className="relative z-10 flex items-center gap-2 flex-shrink-0">
+        {/* شمارنده‌های آمار روزانه (نزدیک به ابر) */}
+        <div className="flex items-center gap-1.5 bg-white/10 border border-white/20 px-2.5 py-1.5 rounded-2xl text-xs font-bold">
+          <div className="flex items-center gap-1" title="واژه‌های جدید امروز">
+            <span>✨</span>
+            <span dir="ltr">{newWordsToday}</span>
+          </div>
+          <span className="text-white/40">|</span>
+          <div className="flex items-center gap-1" title="مرورهای امروز">
+            <span>🔄</span>
+            <span dir="ltr">{dueReviewsToday}</span>
+          </div>
+          {typeof wordCount === 'number' && (
+            <>
+              <span className="text-white/40 hidden sm:inline">|</span>
+              <div className="hidden sm:flex items-center gap-1" title="کل واژه‌ها">
+                <span>📚</span>
+                <span dir="ltr">{wordCount}</span>
+              </div>
+            </>
+          )}
+        </div>
+
+        {/* دکمه ابر هوشمند */}
         <button
-          onClick={onOpenCloudModal}
+          onClick={handleCloudClick}
           className="relative group flex items-center justify-center w-10 h-10 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/20 transition"
           title={isLoggedIn ? 'همگام‌سازی ابری (متصل)' : 'حساب ابری متصل نیست'}
           aria-label="وضعیت ابری"
         >
-          {/* حلقه متحرک دور ابر هنگام همگام‌سازی */}
           {cloudSyncStatus === 'syncing' && (
             <div className="absolute inset-0 rounded-2xl border-2 border-emerald-400 border-t-transparent animate-spin" />
           )}
 
-          {/* هشدار پشتیبان */}
           {backupDue && (
             <span className="absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-amber-400 border-2 border-[#4a5ac9] z-10" />
           )}
 
-          {/* بررسی وضعیت لاگین: اگر لاگین است ابر سفید و سالم، اگر نیست خط قرمز */}
           {isLoggedIn ? (
             <div className="relative text-white flex items-center justify-center">
               <Cloud size={20} />
