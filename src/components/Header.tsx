@@ -69,11 +69,11 @@ export const Header: React.FC<HeaderProps> = ({
 
       {/* ── بخش چپ: شمارنده‌های کسری و آیکن ابر در کنار هم ── */}
       <div className="relative z-10 flex items-center gap-2 flex-shrink-0">
-        {/* باکس شمارنده‌های کسری (نزدیک به ابر) */}
+        {/* باکس شمارنده‌های کسری */}
         <div className="flex items-center gap-2.5 bg-white/10 border border-white/20 px-3 py-1 rounded-2xl text-[11px] font-bold">
           
-          {/* کسر واژه‌های جدید امروز (انجام شده / سهمیه روزانه) */}
-          <div className="flex items-center gap-1.5" title="واژه‌های جدید امروز (انجام‌شده / سهمیه روزانه)">
+          {/* کسر واژه‌های جدید امروز (انجام‌شده بالا / سهمیه پایین) */}
+          <div className="flex items-center gap-1.5" title="واژه‌های جدید امروز">
             <span className="text-xs">✨</span>
             <div className="flex flex-col items-center leading-none" dir="ltr">
               <span className="pb-0.5">{newWordsToday}</span>
@@ -84,8 +84,8 @@ export const Header: React.FC<HeaderProps> = ({
 
           <span className="text-white/30 h-6 w-[1px] bg-white/20" />
 
-          {/* کسر مرورهای امروز (مرورشده / کل سررسید امروز) */}
-          <div className="flex items-center gap-1.5" title="مرورهای امروز (انجام‌شده / کل مرورهای امروز)">
+          {/* کسر مرورهای امروز (مرورشده بالا / کل سررسید پایین) */}
+          <div className="flex items-center gap-1.5" title="مرورهای امروز">
             <span className="text-xs">🔄</span>
             <div className="flex flex-col items-center leading-none" dir="ltr">
               <span className="pb-0.5">{dueReviewsToday}</span>
@@ -97,7 +97,7 @@ export const Header: React.FC<HeaderProps> = ({
           {typeof wordCount === 'number' && (
             <>
               <span className="hidden sm:inline text-white/30 h-6 w-[1px] bg-white/20" />
-              <div className="hidden sm:flex items-center gap-1" title="کل واژه‌های کتابخانه">
+              <div className="hidden sm:flex items-center gap-1" title="کل واژه‌ها">
                 <span>📚</span>
                 <span dir="ltr">{wordCount}</span>
               </div>
