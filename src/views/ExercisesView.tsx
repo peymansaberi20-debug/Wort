@@ -152,7 +152,7 @@ export const EXERCISE_NAMES: Record<ExerciseMode, { title: string; icon: string;
   dialog: { title: 'دیالوگ و مکالمه', icon: '🎭', desc: 'AI سناریوی واقعی می‌سازد (رستوران، دکتر، مصاحبه…)؛ نقش B را تایپ کن و معلم در بافت دیالوگ تصحیح می‌کند — مهم برای Sprechen B2' }
 };
 
-const WORTSCHATZ_MODES: ExerciseMode[] = ['flash', 'vmix', 'act', 'review', 'daily', 'free', 'sent', 'cloze', 'prod', 'word_family', 'synant', 'plural'];
+const WORTSCHATZ_MODES: ExerciseMode[] = ['flash', 'vmix', 'act', 'review', 'daily', 'free', 'sent', 'cloze', 'prod', 'word_family', 'synant', 'plural', 'art'];
 /** ساختار دو سطحی تب گرامر: ۴ دستهٔ اصلی؛ هر تمرین یک تب مستقل (بدون زیربخش داخلی) */
 interface GramTab { id: string; label: string; mode: ExerciseMode; vTab?: 'learn' | 'practice' | 'add' }
 interface GramCat { icon: string; label: string; desc: string; tabs: GramTab[] }
@@ -167,9 +167,8 @@ const GRAMMATIK_CATS: GramCat[] = [
     ],
   },
   {
-    icon: '🧱', label: 'اسم، آرتیکل، صفت و حالت', desc: 'der/die/das، پایانهٔ صفت، حرف اضافه + حالت',
+    icon: '🧱', label: 'صفت و حالت', desc: 'پایانهٔ صفت، حرف اضافه + حالت',
     tabs: [
-      { id: 'art', label: 'آرتیکل', mode: 'art' },
       { id: 'adjdecl', label: 'صرف صفت', mode: 'adjdecl' },
       { id: 'case', label: 'حالت و حرف اضافه', mode: 'case' },
     ],
