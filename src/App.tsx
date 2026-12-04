@@ -998,7 +998,6 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
       {/* Top Application Header */}
       <Header
         onBack={handleBack}
-        onAbout={() => setIsAboutModalOpen(true)}
         theme={state.set.theme}
         onToggleTheme={handleToggleTheme}
         onSaveAndExit={handleSaveAndExit}
@@ -1020,8 +1019,10 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
           isDuplicateModalOpen ||
           isWordManagerOpen
         }
-        onOpenCloud={() => setCloudOpen(true)}
-        cloudEmail={cloudUser?.email || null}
+        isLoggedIn={!!cloudUser}
+        newWordsToday={state.daily.d === today() ? state.daily.n : 0}
+        dueReviewsToday={state.daily.d === today() ? state.daily.r : 0}
+        onOpenCloudModal={() => setCloudOpen(true)}
         cloudSyncStatus={cloudSyncStatus}
       />
       {showGroupImport && (
