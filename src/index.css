@@ -167,3 +167,5 @@ body.green-tint::before {
   font-weight: 400;
   line-height: 1.6;
 }
+
+html, body { overscroll-behavior-x: none; }
