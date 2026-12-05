@@ -10,13 +10,15 @@
  * فیلتر دسته: فقط روی اعضای «پرسیده‌شده» اثر دارد؛ عضو داده‌شده از هر دسته‌ای می‌تواند باشد.
  * نتیجهٔ هر عضو پرسیده‌شده که واژهٔ واقعیِ کتابخانه باشد در مرور فاصله‌دار ثبت می‌شود (ghost ثبت نمی‌شود).
  *
- * اندازهٔ فونت: آلمانی text-2xl، فارسی text-xl.
+ * اندازهٔ فونت و ثانیه‌شمار: هم‌سبک بقیهٔ تمرین‌ها (واژهٔ داده‌شده text-2xl، ورودی/تصحیح text-lg، فارسی text-base/sm؛ ثانیه‌شمار با settings.timers.word_family).
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import type { Word } from '../types';
+import type { AppSettings, Word } from '../types';
 import { buildWordFamilies, type FamilyMember, type WordFamily } from '../utils/wordFamily';
 import { judgeTyped, type Verdict } from '../utils/synAnt';
-import { fullWord } from '../utils/storage';
+import { fullWord, getTimerCfg } from '../utils/storage';
+import { IconBtn } from './IconBtn';
+import { X, HelpCircle, Timer as TimerIcon } from 'lucide-react';
 import { stripHeadAnnotation } from '../data/verbPrep';
 
 const card = 'bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4';
@@ -100,27 +102,28 @@ interface Props {
   onShowToast?: (m: string, e?: boolean) => void;
   onClose?: () => void;
   onOpenHelp?: () => void;
+  /** تنظیمات برنامه (برای ثانیه‌شمار هر تمرین، مثل بقیهٔ تمرین‌ها) */
+  settings?: AppSettings;
+  onUpdateSettings?: (patch: Partial<AppSettings>) => void;
 }
 
-export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToast, onClose, onOpenHelp }) => {
+export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToast, onClose, onOpenHelp, settings, onUpdateSettings }) => {
   const [phase, setPhase] = useState<'setup' | 'quiz' | 'done'>('setup');
   const [count, setCount] = useState(10);
   const [catsOpen, setCatsOpen] = useState(false);
   const [unchecked, setUnchecked] = useState<Set<string>>(() => new Set());
 
-  // ثانیه‌شمار: ۰ = خاموش؛ ثانیه‌های مجاز برای هر خانواده (در مرورگر ذخیره می‌شود)
-  const [timerSec, setTimerSec] = useState<number>(() => {
-    try { const v = parseInt(localStorage.getItem('wf_timer_sec') || '0', 10); return isFinite(v) && v > 0 ? v : 0; } catch { return 0; }
-  });
-  const [timerOpen, setTimerOpen] = useState(false);
-  const [left, setLeft] = useState(0);
-  // معنی فارسیِ واژهٔ داده‌شده فقط با زدن روی چشم نشان داده می‌شود
+  // ثانیه‌شمار: مثل بقیهٔ تمرین‌ها (تنظیم ذخیره‌شده در settings.timers با کلید word_family)
+  const timerCfg = getTimerCfg(settings, 'word_family');
+  const [timerPopupOpen, setTimerPopupOpen] = useState(false);
+  const [timerSecDraft, setTimerSecDraft] = useState<string | null>(null);
+  const [left, setLeft] = useState<number | null>(null);
+  const pausedRef = useRef(false);
+  pausedRef.current = timerPopupOpen;
+  const setTimerCfg = (cfg: { on: boolean; sec: number }) =>
+    onUpdateSettings?.({ timers: { ...(settings?.timers || {}), word_family: cfg } } as Partial<AppSettings>);
+  // معنی فارسیِ واژهٔ داده‌شده فقط با زدن روی «نمایش معنی» دیده می‌شود
   const [faShown, setFaShown] = useState(false);
-  const saveTimer = (n: number) => {
-    const v = Math.max(0, Math.min(600, Math.floor(n) || 0));
-    setTimerSec(v);
-    try { localStorage.setItem('wf_timer_sec', String(v)); } catch { /* ignore */ }
-  };
 
   const families = useMemo(() => buildWordFamilies(words), [words]);
 
@@ -247,50 +250,75 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
     else check();
   };
 
-  // ثانیه‌شمار معکوس برای هر خانواده؛ با صفر شدن، پاسخ‌های نوشته‌شده خودکار بررسی می‌شوند
+  // ثانیه‌شمار معکوس برای هر خانواده (مثل بقیهٔ تمرین‌ها)؛ با صفر شدن، پاسخ‌های نوشته‌شده بررسی می‌شوند (خالی = اشتباه)
   const checkRef = useRef(check);
   checkRef.current = check;
   useEffect(() => {
-    if (phase !== 'quiz' || results || timerSec <= 0) return;
-    setLeft(timerSec);
-    let t = timerSec;
+    if (phase !== 'quiz' || results || !timerCfg.on || timerCfg.sec <= 0) { setLeft(null); return; }
+    let t = timerCfg.sec;
+    setLeft(t);
     const id = window.setInterval(() => {
+      if (pausedRef.current) return;
       t -= 1;
       setLeft(t);
       if (t <= 0) { window.clearInterval(id); checkRef.current(); }
     }, 1000);
     return () => window.clearInterval(id);
-  }, [phase, idx, !!results, timerSec]);
+  }, [phase, idx, !!results, timerCfg.on, timerCfg.sec]);
 
   const header = (
-    <div className="space-y-2">
-    <div className="flex items-center justify-between gap-2">
-      <div className="flex items-center gap-2 font-extrabold text-base"><span>🔄</span><span>خانوادهٔ واژگان</span></div>
-      <div className="flex items-center gap-2">
-        <button onClick={() => setTimerOpen(o => !o)} className={`h-8 px-2 rounded-full text-sm font-bold ${timerSec > 0 ? 'bg-[#1f5fbf] text-white' : 'bg-slate-100 dark:bg-slate-800'}`} title="تنظیم ثانیه‌شمار" aria-expanded={timerOpen}>⏱{timerSec > 0 ? ` ${toFa(timerSec)}` : ''}</button>
-        {onOpenHelp && <button onClick={onOpenHelp} className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-sm font-bold" title="راهنمای این تمرین">؟</button>}
-        {onClose && <button onClick={onClose} className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-red-500 font-bold" title="خروج از تمرین">✕</button>}
-      </div>
-    </div>
-    {timerOpen && (
-      <div className="rounded-xl border border-[#dde1ea] dark:border-[#333b4a] bg-slate-50 dark:bg-[#141923] p-3 space-y-2">
-        <div className="text-sm font-bold">⏱ ثانیه‌شمار برای هر خانواده</div>
-        <div className="flex flex-wrap gap-1.5">
-          {[0, 20, 30, 45, 60, 90, 120].map(n => (
-            <button key={n} onClick={() => saveTimer(n)} className={chip(timerSec === n)}>{n === 0 ? 'خاموش' : `${toFa(n)} ثانیه`}</button>
-          ))}
+    <>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 font-extrabold text-base"><span>🔄</span><span>خانوادهٔ واژگان</span></div>
+        <div className="flex items-center gap-2">
+          {onClose && <IconBtn onClick={onClose} title="خروج از تمرین"><X size={18} className="text-red-500" /></IconBtn>}
+          {onOpenHelp && <IconBtn onClick={onOpenHelp} title="راهنمای این تمرین"><HelpCircle size={18} className="text-[#1f5fbf]" /></IconBtn>}
+          <span className="relative">
+            <IconBtn onClick={() => { setTimerSecDraft(null); setTimerPopupOpen(true); }} title="تایمر این تمرین" active={timerCfg.on}><TimerIcon size={18} className={timerCfg.on ? 'text-orange-500' : 'text-slate-500'} /></IconBtn>
+            {timerCfg.on && <span className="absolute -top-1 -left-1 w-2.5 h-2.5 rounded-full bg-red-500" />}
+          </span>
         </div>
-        <div className="flex items-center gap-2 text-sm">
-          <span>دلخواه:</span>
-          <input type="number" min={0} max={600} inputMode="numeric" dir="ltr" value={timerSec || ''} placeholder="0"
-            onChange={e => saveTimer(Number(e.target.value))}
-            className="w-24 bg-white dark:bg-[#1b2029] border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1 font-bold outline-none" />
-          <span className="text-xs text-[#5d6676] dark:text-[#a3adbd]">ثانیه (۰ = خاموش)</span>
-        </div>
-        <div className="text-[11px] leading-5 text-[#5d6676] dark:text-[#a3adbd]">وقتی زمان تمام شود، پاسخ‌هایی که نوشته‌اید خودکار بررسی می‌شود.</div>
       </div>
-    )}
-    </div>
+      {timerPopupOpen && (
+        <div className="fixed inset-0 z-[70] bg-black/60 flex items-center justify-center p-4" onClick={() => setTimerPopupOpen(false)}>
+          <div className="w-full max-w-sm bg-white dark:bg-[#1b2029] rounded-2xl border border-[#dde1ea] dark:border-[#333b4a] p-5 space-y-4 text-right shadow-xl" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <h3 className="font-extrabold text-base">⏱ تایمر «خانوادهٔ واژگان»</h3>
+              <button onClick={() => setTimerPopupOpen(false)} className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 font-bold" aria-label="بستن">✕</button>
+            </div>
+            <label className="flex items-center gap-2.5 cursor-pointer text-sm font-semibold select-none">
+              <input
+                type="checkbox"
+                checked={timerCfg.on}
+                onChange={e => { const d = parseInt(timerSecDraft ?? '', 10); const sec = Number.isNaN(d) ? timerCfg.sec : Math.max(3, Math.min(600, d)); setTimerSecDraft(null); setTimerCfg({ on: e.target.checked, sec }); }}
+                className="w-4 h-4 accent-[#1f5fbf]"
+              />
+              <span>تایمر شمارش معکوس فعال باشد</span>
+            </label>
+            <div>
+              <label className="block text-sm font-bold mb-1.5">مدت زمان هر سؤال (ثانیه)</label>
+              <input
+                type="number"
+                min={3}
+                max={600}
+                value={timerSecDraft ?? String(timerCfg.sec)}
+                onChange={e => setTimerSecDraft(e.target.value.replace(/\D/g, ''))}
+                onBlur={() => { const n = parseInt(timerSecDraft ?? '', 10); if (Number.isNaN(n)) setTimerSecDraft(null); else setTimerCfg({ on: timerCfg.on, sec: Math.max(3, Math.min(600, n)) }); }}
+                className="w-full bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 text-center font-bold text-base outline-none"
+              />
+              <div className="flex gap-2 mt-2">
+                {[10, 20, 30, 60].map(v => (
+                  <button key={v} onClick={() => { setTimerSecDraft(null); setTimerCfg({ on: true, sec: v }); }} className="flex-1 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-sm font-bold">{v}s</button>
+                ))}
+              </div>
+            </div>
+            <p className="text-sm leading-6 text-[#5d6676] dark:text-[#a3adbd]">
+              وقتی زمان تمام شود، پاسخ‌هایی که نوشته‌اید بررسی می‌شود (جای خالی، اشتباه حساب می‌شود). این تنظیم فقط برای همین تمرین است و ذخیره می‌ماند.
+            </p>
+          </div>
+        </div>
+      )}
+    </>
   );
 
   // ───────── تنظیمات ─────────
@@ -413,12 +441,12 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
     })).filter(g => g.items.length > 0);
     return (
       <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#141923] p-3 space-y-3">
-        <div className="text-xl font-extrabold">🌳 درخت خانوادهٔ واژگان</div>
+        <div className="text-base font-extrabold">🌳 درخت خانوادهٔ واژگان</div>
         <div className={`flex items-center justify-between gap-2 rounded-xl border p-2 ${headMember ? rowCls(headMember) : 'border-slate-200 bg-white'}`} dir="ltr">
-          <span className="text-2xl font-extrabold font-sans">🌱 {fam.head}</span>
+          <span className="text-lg font-extrabold font-sans">🌱 {fam.head}</span>
           <span className="flex items-center gap-2">
             {headMember && badge(headMember)}
-            <span className="text-xl font-extrabold text-[#1f5fbf] dark:text-[#7fb0ff]" dir="rtl">{fam.headFa}</span>
+            <span className="text-sm font-bold text-[#1f5fbf] dark:text-[#7fb0ff]" dir="rtl">{fam.headFa}</span>
           </span>
         </div>
         {groups.length > 0 && (
@@ -426,15 +454,15 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
             {groups.map(g => (
               <div key={g.r} className="relative space-y-1.5">
                 <span className={`absolute -right-4 top-4 w-4 border-t-2 ${lineCls}`} />
-                <div className={`text-xl font-bold ${ROLE_META[g.r].head}`}>{ROLE_META[g.r].label}</div>
+                <div className={`text-sm font-bold ${ROLE_META[g.r].head}`}>{ROLE_META[g.r].label}</div>
                 <div className={`mr-3 border-r-2 pr-4 space-y-1.5 ${lineCls}`}>
                   {g.items.map(m => (
                     <div key={memberKey(m)} className={`relative flex items-center justify-between gap-2 rounded-xl border p-2 ${rowCls(m)}`} dir="ltr">
                       <span className={`absolute -right-4 top-1/2 w-4 border-t-2 ${lineCls}`} />
-                      <span className="text-2xl font-extrabold font-sans">{shownAnswer(m, fam)}</span>
+                      <span className="text-base font-bold font-sans">{shownAnswer(m, fam)}</span>
                       <span className="flex items-center gap-2">
                         {badge(m)}
-                        <span className="text-xl text-slate-600 dark:text-slate-300" dir="rtl">{faOf(m, fam)}</span>
+                        <span className="text-sm text-slate-600 dark:text-slate-300" dir="rtl">{faOf(m, fam)}</span>
                       </span>
                     </div>
                   ))}
@@ -455,40 +483,44 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
           <div className="w-full bg-slate-200 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
             <div className="bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] h-full transition-all duration-300" style={{ width: `${pct}%` }} />
           </div>
-          <div className="flex items-center justify-between text-sm text-[#5d6676] dark:text-[#a3adbd]">
-            <span className="font-medium">خانوادهٔ {toFa(idx + 1)} از {toFa(queue.length)}</span>
+          <div className="flex items-center justify-between text-xs sm:text-sm text-[#5d6676] dark:text-[#a3adbd]">
+            <span className="font-medium">
+              خانوادهٔ {toFa(idx + 1)} از {toFa(queue.length)}
+              {timerCfg.on && left !== null && !results && (
+                <span className="mr-2 px-2.5 py-0.5 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 font-bold font-mono animate-pulse">
+                  ⏱ {Math.max(0, left)}s
+                </span>
+              )}
+            </span>
             <span>{toFa(score.ok)} ✓ • {toFa(score.bad)} ✗</span>
           </div>
-          {timerSec > 0 && !results && (
-            <div className={`text-center text-xl font-extrabold ${left <= 10 ? 'text-rose-600 dark:text-rose-400' : 'text-[#1f5fbf] dark:text-[#7fb0ff]'}`}>⏱ {toFa(Math.max(0, left))}</div>
-          )}
         </div>
 
         {/* واژهٔ داده‌شده (بالا) */}
         <div className={`border rounded-2xl p-3 space-y-2 ${givenMeta.box}`}>
-          <div className={`text-xl font-bold border-b pb-1 border-slate-300/50 dark:border-slate-700 ${givenMeta.head}`}>{givenMeta.label} — داده‌شده</div>
+          <div className={`text-sm font-bold border-b pb-1 border-slate-300/50 dark:border-slate-700 ${givenMeta.head}`}>{givenMeta.label} — داده‌شده</div>
           <div className="flex items-center justify-between gap-2 bg-white dark:bg-[#141923] p-3 rounded-xl border border-slate-200 dark:border-slate-800">
-            <div className="text-2xl font-extrabold font-sans" dir="ltr">{shownAnswer(cur.given, cur.fam)}</div>
+            <div className="text-2xl md:text-3xl font-extrabold font-sans" dir="ltr">{shownAnswer(cur.given, cur.fam)}</div>
             {(faShown || !!results)
-              ? <div className="text-xl font-extrabold text-[#1f5fbf] dark:text-[#7fb0ff]">{faOf(cur.given, cur.fam)}</div>
-              : <button onClick={() => setFaShown(true)} className="w-11 h-11 rounded-full bg-slate-100 dark:bg-slate-800 text-2xl" title="نمایش معنی فارسی" aria-label="نمایش معنی فارسی">👁</button>}
+              ? <div className="text-base font-bold text-[#1f5fbf] dark:text-[#7fb0ff]">{faOf(cur.given, cur.fam)}</div>
+              : <button onClick={() => setFaShown(true)} className="text-sm font-bold text-[#5d6676] underline" title="نمایش معنی فارسی">👁️ نمایش معنی</button>}
           </div>
         </div>
 
-        <div className="text-lg font-bold text-slate-500 px-1">معادل آلمانی اعضای دیگر خانواده را بنویسید:</div>
+        <div className="text-sm font-bold text-slate-500 px-1">معادل آلمانی اعضای دیگر خانواده را بنویسید:</div>
         <div className="grid grid-cols-1 gap-3">
           {askedRoles.map(r => {
             const slots = slotsOfRole(r);
             const meta = ROLE_META[r];
             return (
               <div key={r} className={`border rounded-2xl p-3 space-y-2 ${meta.box}`}>
-                <div className={`text-xl font-bold border-b pb-1 border-slate-300/50 dark:border-slate-700 ${meta.head}`}>{meta.label}</div>
+                <div className={`text-sm font-bold border-b pb-1 border-slate-300/50 dark:border-slate-700 ${meta.head}`}>{meta.label}</div>
                 <div className="space-y-2">
                   {slots.map(s => {
                     const res = results?.[s.key];
                     return (
                       <div key={s.key} className={`rounded-xl border p-2 space-y-1.5 ${verdictStyle(res?.verdict)}`}>
-                        <div className="text-xl font-extrabold text-[#1f5fbf] dark:text-[#7fb0ff]">{s.fa}</div>
+                        <div className="text-base font-bold text-[#1f5fbf] dark:text-[#7fb0ff]">{s.fa}</div>
                         <input
                           ref={el => { inputRefs.current[s.key] = el; }}
                           type="text"
@@ -501,15 +533,15 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
                           value={inputs[s.key] || ''}
                           onChange={e => setInputs(p => ({ ...p, [s.key]: e.target.value }))}
                           onKeyDown={e => { if (e.key === 'Enter') focusNext(s.key); }}
-                          className="w-full bg-white dark:bg-[#141923] border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-2xl font-extrabold outline-none font-sans"
+                          className="w-full bg-white dark:bg-[#141923] border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2.5 text-lg font-bold outline-none font-sans"
                         />
-                        {hintOn && !results && <div className="text-xl text-amber-700 dark:text-amber-300 font-mono" dir="ltr">{hintFor(s)}</div>}
+                        {hintOn && !results && <div className="text-base text-amber-700 dark:text-amber-300 font-mono" dir="ltr">{hintFor(s)}</div>}
                         {res && (
-                          <div className="text-2xl space-y-0.5" dir="ltr">
-                            <div className={`font-extrabold font-sans ${res.verdict === 'bad' ? 'text-rose-700 dark:text-rose-300' : 'text-emerald-700 dark:text-emerald-300'}`}>
+                          <div className="text-lg space-y-0.5" dir="ltr">
+                            <div className={`font-bold font-sans ${res.verdict === 'bad' ? 'text-rose-700 dark:text-rose-300' : 'text-emerald-700 dark:text-emerald-300'}`}>
                               {res.verdict === 'ok' ? '✓ ' : res.verdict === 'close' ? '≈ ' : '✗ '}{shownAnswer(s.member, cur.fam)}
                             </div>
-                            {res.note && <div className="text-xl text-amber-700 dark:text-amber-300" dir="rtl">{res.note}</div>}
+                            {res.note && <div className="text-sm text-amber-700 dark:text-amber-300" dir="rtl">{res.note}</div>}
                           </div>
                         )}
                       </div>
@@ -525,12 +557,12 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
 
         {!results ? (
           <div className="flex items-center gap-2">
-            <button onClick={check} className="flex-1 bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white py-3 rounded-xl text-base font-bold shadow-xs">بررسی پاسخ</button>
-            <button onClick={() => setHintOn(true)} disabled={hintOn} className={`px-3.5 py-3 rounded-xl text-base font-bold border transition ${hintOn ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed' : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-300'}`}>💡 سرنخ</button>
-            <button onClick={check} className="px-3.5 py-3 rounded-xl text-base font-bold border bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-700">نمی‌دانم</button>
+            <button onClick={check} className="flex-1 bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white py-3 rounded-xl text-sm font-bold shadow-xs">بررسی پاسخ</button>
+            <button onClick={() => setHintOn(true)} disabled={hintOn} className={`px-3.5 py-3 rounded-xl text-sm font-bold border transition ${hintOn ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed' : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-300'}`}>💡 سرنخ</button>
+            <button onClick={check} className="px-3.5 py-3 rounded-xl text-sm font-bold border bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-700">نمی‌دانم</button>
           </div>
         ) : (
-          <button onClick={next} className="w-full bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white py-3 rounded-xl font-bold text-base shadow-md">
+          <button onClick={next} className="w-full bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white py-3 rounded-xl font-bold text-sm shadow-md">
             {idx + 1 >= queue.length ? 'پایان ✓' : 'خانوادهٔ بعدی ⬅'}
           </button>
         )}
