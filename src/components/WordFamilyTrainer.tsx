@@ -8,6 +8,9 @@
  * فیلتر دسته: فهرست کشویی با تیک چندتایی (مثل تمرین مترادف و متضاد)، مستقل از «دسته‌های فعال» تنظیمات.
  * اگر دسته‌ای انتخاب شود فقط اعضایی که در همان دسته‌اند پرسیده می‌شوند (بقیه فقط زمینه‌اند).
  * نتیجهٔ هر عضو که واژهٔ واقعیِ کتابخانه باشد در مرور فاصله‌دار ثبت می‌شود (عضو ghost ثبت نمی‌شود).
+ *
+ * اندازهٔ فونت: متن‌های آلمانی (کادر ورودی، تصحیح) هم‌اندازهٔ سرشاخه (text-2xl)،
+ * متن‌های فارسی (معنی‌ها) هم‌اندازهٔ معنی سرشاخه (text-xl).
  */
 import React, { useMemo, useRef, useState } from 'react';
 import type { Word } from '../types';
@@ -321,7 +324,7 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
           <div className="w-full bg-slate-200 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
             <div className="bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] h-full transition-all duration-300" style={{ width: `${pct}%` }} />
           </div>
-          <div className="flex items-center justify-between text-xs text-[#5d6676] dark:text-[#a3adbd]">
+          <div className="flex items-center justify-between text-sm text-[#5d6676] dark:text-[#a3adbd]">
             <span className="font-medium">خانوادهٔ {toFa(idx + 1)} از {toFa(queue.length)}</span>
             <span>{toFa(score.ok)} ✓ • {toFa(score.bad)} ✗</span>
           </div>
@@ -329,13 +332,13 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
 
         <div className="flex items-center justify-between bg-slate-50 dark:bg-[#141923] p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
           <div>
-            <div className="text-xs font-bold text-teal-600 dark:text-teal-400 mb-1">سرشاخهٔ خانواده (Wortfamilie)</div>
+            <div className="text-base font-bold text-teal-600 dark:text-teal-400 mb-1">سرشاخهٔ خانواده (Wortfamilie)</div>
             <div className="text-2xl font-extrabold font-sans" dir="ltr">{cur.fam.head}</div>
           </div>
           <div className="text-xl font-extrabold text-[#1f5fbf] dark:text-[#7fb0ff]">{cur.fam.headFa || ''}</div>
         </div>
 
-        <div className="text-xs font-bold text-slate-500 px-1">معادل آلمانی هر معنی را بنویسید:</div>
+        <div className="text-lg font-bold text-slate-500 px-1">معادل آلمانی هر معنی را بنویسید:</div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           {roles.map(r => {
             const slots = slotsOfRole(r);
@@ -344,13 +347,13 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
             const meta = ROLE_META[r];
             return (
               <div key={r} className={`border rounded-2xl p-3 space-y-2 ${meta.box}`}>
-                <div className={`text-xs font-bold border-b pb-1 border-slate-300/50 dark:border-slate-700 ${meta.head}`}>{meta.label}</div>
+                <div className={`text-xl font-bold border-b pb-1 border-slate-300/50 dark:border-slate-700 ${meta.head}`}>{meta.label}</div>
                 <div className="space-y-2">
                   {slots.map(s => {
                     const res = results?.[s.key];
                     return (
                       <div key={s.key} className={`rounded-xl border p-2 space-y-1.5 ${verdictStyle(res?.verdict)}`}>
-                        <div className="text-sm font-bold text-[#1f5fbf] dark:text-[#7fb0ff]">{s.fa}</div>
+                        <div className="text-xl font-extrabold text-[#1f5fbf] dark:text-[#7fb0ff]">{s.fa}</div>
                         <input
                           ref={el => { inputRefs.current[s.key] = el; }}
                           type="text"
@@ -363,24 +366,24 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
                           value={inputs[s.key] || ''}
                           onChange={e => setInputs(p => ({ ...p, [s.key]: e.target.value }))}
                           onKeyDown={e => { if (e.key === 'Enter') focusNext(s.key); }}
-                          className="w-full bg-white dark:bg-[#141923] border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-sm font-bold outline-none font-sans"
+                          className="w-full bg-white dark:bg-[#141923] border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-2xl font-extrabold outline-none font-sans"
                         />
-                        {hintOn && !results && <div className="text-[11px] text-amber-700 dark:text-amber-300 font-mono" dir="ltr">{hintFor(s)}</div>}
+                        {hintOn && !results && <div className="text-xl text-amber-700 dark:text-amber-300 font-mono" dir="ltr">{hintFor(s)}</div>}
                         {res && (
-                          <div className="text-xs space-y-0.5" dir="ltr">
-                            <div className={res.verdict === 'bad' ? 'text-rose-700 dark:text-rose-300 font-bold' : 'text-emerald-700 dark:text-emerald-300 font-bold'}>
+                          <div className="text-2xl space-y-0.5" dir="ltr">
+                            <div className={`font-extrabold font-sans ${res.verdict === 'bad' ? 'text-rose-700 dark:text-rose-300' : 'text-emerald-700 dark:text-emerald-300'}`}>
                               {res.verdict === 'ok' ? '✓ ' : res.verdict === 'close' ? '≈ ' : '✗ '}{shownAnswer(s.member)}
                             </div>
-                            {res.note && <div className="text-amber-700 dark:text-amber-300" dir="rtl">{res.note}</div>}
+                            {res.note && <div className="text-xl text-amber-700 dark:text-amber-300" dir="rtl">{res.note}</div>}
                           </div>
                         )}
                       </div>
                     );
                   })}
                   {ctx.map(m => (
-                    <div key={memberKey(m)} className="flex items-center justify-between text-xs bg-white/60 dark:bg-[#1b2029]/60 p-2 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 opacity-80" dir="ltr">
-                      <span className="font-bold">{shownAnswer(m)}</span>
-                      <span className="text-slate-500" dir="rtl">{m.fa || m.word.fa}</span>
+                    <div key={memberKey(m)} className="flex items-center justify-between gap-2 text-2xl bg-white/60 dark:bg-[#1b2029]/60 p-2 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 opacity-80" dir="ltr">
+                      <span className="font-extrabold font-sans">{shownAnswer(m)}</span>
+                      <span className="text-xl text-slate-500" dir="rtl">{m.fa || m.word.fa}</span>
                     </div>
                   ))}
                 </div>
@@ -391,12 +394,12 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
 
         {!results ? (
           <div className="flex items-center gap-2">
-            <button onClick={check} className="flex-1 bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white py-2.5 rounded-xl text-sm font-bold shadow-xs">بررسی پاسخ</button>
-            <button onClick={() => setHintOn(true)} disabled={hintOn} className={`px-3.5 py-2.5 rounded-xl text-sm font-bold border transition ${hintOn ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed' : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-300'}`}>💡 سرنخ</button>
-            <button onClick={check} className="px-3.5 py-2.5 rounded-xl text-sm font-bold border bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-700">نمی‌دانم</button>
+            <button onClick={check} className="flex-1 bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white py-3 rounded-xl text-base font-bold shadow-xs">بررسی پاسخ</button>
+            <button onClick={() => setHintOn(true)} disabled={hintOn} className={`px-3.5 py-3 rounded-xl text-base font-bold border transition ${hintOn ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed' : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-300'}`}>💡 سرنخ</button>
+            <button onClick={check} className="px-3.5 py-3 rounded-xl text-base font-bold border bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-700">نمی‌دانم</button>
           </div>
         ) : (
-          <button onClick={next} className="w-full bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white py-3 rounded-xl font-bold text-sm shadow-md">
+          <button onClick={next} className="w-full bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white py-3 rounded-xl font-bold text-base shadow-md">
             {idx + 1 >= queue.length ? 'پایان ✓' : 'خانوادهٔ بعدی ⬅'}
           </button>
         )}
