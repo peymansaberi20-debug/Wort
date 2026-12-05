@@ -11,6 +11,7 @@ import { type User } from 'firebase/auth';
 import { CloudAccountModal } from './components/CloudAccountModal';
 import { GroupImportView } from './views/GroupImportView';
 import { processBatchWordsWithGemini } from './utils/ai';
+import { useSwipeNav, SwipeDir } from './utils/useSwipeNav';
 import { AppState, Word, CaseQuestion } from './types';
 import {
   loadState,
@@ -459,6 +460,26 @@ const [toastIsError, setToastIsError] = useState(false);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
+// سوایپ بین تب‌های اصلی — ترتیب را مطابق Navigation.tsx تنظیم کن
+const MAIN_TAB_ORDER: NavTab[] = ['dash', 'prac', 'lib', 'set'];
+
+const swipeBlockedByModal =
+  !!overlay || !!selectedWord || isQualityModalOpen || isWordManagerOpen ||
+  isDuplicateModalOpen || isImageExtractOpen || isAboutModalOpen ||
+  !!activeHelpTopic || !!pendingDeletion || !!editingWordId ||
+  quickReviewOpen || weeklyReportOpen || showGroupImport || cloudOpen || addWordOpen;
+
+const handleSwipeTab = (dir: SwipeDir) => {
+  // وسط یک تمرین باز، تب اصلی با سوایپ عوض نمی‌شود (جلوگیری از خروج اتفاقی)
+  if (activeExercise && !exerciseHidden && !exerciseSuspended && !exMenuMode) return;
+  const i = MAIN_TAB_ORDER.indexOf(currentTab);
+  const next = MAIN_TAB_ORDER[i + dir];
+  if (i < 0 || !next) return;
+  if (next === 'set') setSettingsSection('menu');
+  navigateToTab(next);
+};
+
+useSwipeNav(handleSwipeTab, !swipeBlockedByModal);
 
   const handleToggleTheme = () => {
     // cycle: light → dark → green (night reading) → light
