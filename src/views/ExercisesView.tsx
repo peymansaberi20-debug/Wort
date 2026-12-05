@@ -1152,11 +1152,25 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   useEffect(() => { setMoreOpen(false); }, [cardKeyNow]);
   useEffect(() => {
     const flashLike = activeMode === 'flash' || activeMode === 'free' || activeMode === 'review' || activeMode === 'daily';
-    if (!flashLike || !currentItem || moreOpen) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = prev; };
-  }, [activeMode, currentItem, moreOpen]);
+    // paused = تمرین پنهان است (تب دیگر/ویرایش واژه) یا پنجرهٔ راهنما/افزودن واژه باز است → قفل نباید بماند
+    if (!flashLike || !currentItem || moreOpen || paused) return;
+    const body = document.body;
+    const prev = body.style.overflow;
+    // فقط وقتی صفحه کامل در صفحهٔ نمایش جا می‌شود قفل کن؛ اگر بلندتر است اسکرول آزاد بماند
+    const apply = () => {
+      const fits = document.documentElement.scrollHeight <= window.innerHeight + 2;
+      body.style.overflow = fits ? 'hidden' : prev;
+    };
+    apply();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(apply) : null;
+    ro?.observe(body);
+    window.addEventListener('resize', apply);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', apply);
+      body.style.overflow = prev;
+    };
+  }, [activeMode, currentItem, moreOpen, paused]);
 
   const adjInfo = useMemo(() => {
     if (qMode !== 'adjdecl' || !currentItem) return null;
