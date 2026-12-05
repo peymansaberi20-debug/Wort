@@ -2355,6 +2355,8 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
           onShowToast={onShowToast}
           onClose={() => onSelectMode(null)}
           onOpenHelp={() => onOpenHelp('word_family')}
+          settings={settings}
+          onUpdateSettings={onUpdateSettings}
         />
       </div>
     );
