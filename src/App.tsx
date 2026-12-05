@@ -11,7 +11,7 @@ import { type User } from 'firebase/auth';
 import { CloudAccountModal } from './components/CloudAccountModal';
 import { GroupImportView } from './views/GroupImportView';
 import { processBatchWordsWithGemini } from './utils/ai';
-import { useSwipeNav, SwipeDir } from './utils/useSwipeNav';
+import { useSwipeNav, useSwipeSubTabs, SwipeDir } from './utils/useSwipeNav';
 import { AppState, Word, CaseQuestion } from './types';
 import {
   loadState,
