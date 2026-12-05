@@ -481,6 +481,12 @@ const handleSwipeTab = (dir: SwipeDir) => {
 
 useSwipeNav(handleSwipeTab, !swipeBlockedByModal);
 
+useSwipeSubTabs(
+  ['learn', 'practice', 'add'] as const,
+  vprepTab,
+  setVprepTab,
+  activeExercise === 'vprep' && !exerciseHidden && !exMenuMode
+);
   const handleToggleTheme = () => {
     // cycle: light → dark → green (night reading) → light
     const nextTheme: 'light' | 'dark' | 'green' =
