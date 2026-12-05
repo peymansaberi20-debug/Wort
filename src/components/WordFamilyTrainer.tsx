@@ -1,18 +1,18 @@
 /**
- * WordFamilyTrainer.tsx — تمرین «خانوادهٔ واژگان» (بازنویسی کامل).
+ * WordFamilyTrainer.tsx — تمرین «خانوادهٔ واژگان» (نسخهٔ «یکی داده، دو تا بنویس»).
  *
- * منطق: برای هر خانواده، سرشاخه (فعل مصدر) با معنی فارسی نشان داده می‌شود و اعضای دیگر خانواده
- * (فعل‌های هم‌ریشه، صفت، اسم) فقط با معنی فارسی‌شان پرسیده می‌شوند؛ کاربر شکل آلمانی را تایپ می‌کند.
- * اعضایی که معنی فارسی ندارند پرسیده نمی‌شوند (پاسخ‌ناپذیر) و فقط به‌عنوان زمینه نمایش داده می‌شوند.
+ * منطق: سرشاخه دیگر نشان داده نمی‌شود. در هر سؤال به‌صورت تصادفی یکی از سه نقش (فعل / صفت / اسم)
+ * «داده‌شده» است (آلمانی + فارسی، بالای صفحه) و کاربر معادل آلمانی اعضای دو نقش دیگر را از روی معنی فارسی می‌نویسد.
+ * سرشاخهٔ خانواده (فعل مصدر ساده) در نقش «فعل» حساب می‌شود و می‌تواند داده‌شده یا پرسیده‌شده باشد.
+ * بعد از بررسی پاسخ، «درخت خانوادهٔ واژگان» (سرشاخه ← فعل‌ها / صفت‌ها / اسم‌ها) نمایش داده می‌شود.
  *
- * فیلتر دسته: فهرست کشویی با تیک چندتایی (مثل تمرین مترادف و متضاد)، مستقل از «دسته‌های فعال» تنظیمات.
- * اگر دسته‌ای انتخاب شود فقط اعضایی که در همان دسته‌اند پرسیده می‌شوند (بقیه فقط زمینه‌اند).
- * نتیجهٔ هر عضو که واژهٔ واقعیِ کتابخانه باشد در مرور فاصله‌دار ثبت می‌شود (عضو ghost ثبت نمی‌شود).
+ * اعضایی که معنی فارسی ندارند نه داده می‌شوند و نه پرسیده می‌شوند (فقط در درخت می‌آیند).
+ * فیلتر دسته: فقط روی اعضای «پرسیده‌شده» اثر دارد؛ عضو داده‌شده از هر دسته‌ای می‌تواند باشد.
+ * نتیجهٔ هر عضو پرسیده‌شده که واژهٔ واقعیِ کتابخانه باشد در مرور فاصله‌دار ثبت می‌شود (ghost ثبت نمی‌شود).
  *
- * اندازهٔ فونت: متن‌های آلمانی (کادر ورودی، تصحیح) هم‌اندازهٔ سرشاخه (text-2xl)،
- * متن‌های فارسی (معنی‌ها) هم‌اندازهٔ معنی سرشاخه (text-xl).
+ * اندازهٔ فونت: آلمانی text-2xl، فارسی text-xl.
  */
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { Word } from '../types';
 import { buildWordFamilies, type FamilyMember, type WordFamily } from '../utils/wordFamily';
 import { judgeTyped, type Verdict } from '../utils/synAnt';
@@ -23,7 +23,11 @@ const card = 'bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#3
 const chip = (on: boolean) => `px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border transition ${on ? 'bg-[#1f5fbf] text-white border-[#1f5fbf]' : 'bg-white dark:bg-[#141923] border-[#dde1ea] dark:border-[#333b4a] text-slate-700 dark:text-slate-300'}`;
 const toFa = (n: number) => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[+d]);
 const NONE = '';
-const MAX_BLANKS = 6;
+/** حداکثر تعداد جای‌خالی برای هر نقشِ پرسیده‌شده */
+const MAX_PER_ROLE = 2;
+
+type RoleKey = 'verb' | 'adj' | 'noun';
+const ROLES: RoleKey[] = ['verb', 'adj', 'noun'];
 
 const shuffle = <T,>(a: T[]): T[] => {
   const r = a.slice();
@@ -34,14 +38,17 @@ const shuffle = <T,>(a: T[]): T[] => {
   return r;
 };
 
-const ROLE_META: Record<'verb' | 'adj' | 'noun', { label: string; box: string; head: string }> = {
+const ROLE_META: Record<RoleKey, { label: string; box: string; head: string }> = {
   verb: { label: 'فعل (Verb)', box: 'bg-blue-50/50 dark:bg-blue-950/20 border-blue-200/60 dark:border-blue-900', head: 'text-blue-700 dark:text-blue-300' },
   adj: { label: 'صفت (Adjektiv)', box: 'bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-200/60 dark:border-emerald-900', head: 'text-emerald-700 dark:text-emerald-300' },
   noun: { label: 'اسم (Nomen)', box: 'bg-purple-50/50 dark:bg-purple-950/20 border-purple-200/60 dark:border-purple-900', head: 'text-purple-700 dark:text-purple-300' }
 };
 
+/** سرشاخه در نقش «فعل» حساب می‌شود */
+const roleOf = (m: FamilyMember): RoleKey => (m.role === 'head' ? 'verb' : m.role);
+
 /** پاسخ‌های قابل‌قبول یک عضو: با/بی پرانتز، با/بی sich و placeholderها، و (برای اسم) با آرتیکل */
-const answersFor = (m: FamilyMember): string[] => {
+const answersFor = (m: FamilyMember, fam: WordFamily): string[] => {
   const raw = (m.word.de || '').trim();
   const out = new Set<string>();
   const add = (s: string) => { const t = s.replace(/\s+/g, ' ').trim(); if (t) out.add(t); };
@@ -50,6 +57,7 @@ const answersFor = (m: FamilyMember): string[] => {
   const noParen = bare.replace(/\s*[（(][^)）]*[)）]?\s*/g, ' ');
   const noLead = noParen.replace(/^(?:sich|etw\.?|etwas|jdn\.?|jmdn\.?|jdm\.?|jmdm\.?)\s+/i, '');
   [raw, bare, noParen, noLead].forEach(add);
+  if (m.role === 'head') add(fam.head);
   if (m.role === 'noun' && m.word.art) {
     const base = noLead || raw;
     add(`${m.word.art} ${base}`);
@@ -57,8 +65,17 @@ const answersFor = (m: FamilyMember): string[] => {
   return Array.from(out);
 };
 
-/** پاسخ نمایشی (برای نشان‌دادن جواب درست) */
-const shownAnswer = (m: FamilyMember): string => (m.role === 'noun' ? fullWord(m.word) : (m.word.de || '').trim());
+/** شکل آلمانیِ نمایشی (برای نشان‌دادن جواب درست / واژهٔ داده‌شده) */
+const shownAnswer = (m: FamilyMember, fam: WordFamily): string =>
+  m.role === 'head' ? (fam.head || (m.word.de || '').trim())
+    : m.role === 'noun' ? fullWord(m.word)
+      : (m.word.de || '').trim();
+
+const faOf = (m: FamilyMember, fam: WordFamily): string =>
+  (m.fa || m.word.fa || (m.role === 'head' ? fam.headFa : '') || '').trim();
+
+/** عضوی که هم متن آلمانی و هم معنی فارسی دارد (قابل‌دادن یا قابل‌پرسیدن) */
+const hasText = (m: FamilyMember, fam: WordFamily) => !!faOf(m, fam) && !!(m.word.de || '').trim();
 
 interface Slot {
   key: string;
@@ -68,9 +85,9 @@ interface Slot {
 }
 interface Question {
   fam: WordFamily;
+  givenRole: RoleKey;
+  given: FamilyMember;
   slots: Slot[];
-  /** اعضای نمایشی بدون سؤال (فاقد ترجمه یا خارج از دستهٔ انتخاب‌شده یا بیش از سقف جای‌خالی) */
-  context: FamilyMember[];
 }
 interface Result { verdict: Verdict; note?: string }
 interface Missed { head: string; fa: string; answer: string; typed: string }
@@ -91,10 +108,22 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
   const [catsOpen, setCatsOpen] = useState(false);
   const [unchecked, setUnchecked] = useState<Set<string>>(() => new Set());
 
+  // ثانیه‌شمار: ۰ = خاموش؛ ثانیه‌های مجاز برای هر خانواده (در مرورگر ذخیره می‌شود)
+  const [timerSec, setTimerSec] = useState<number>(() => {
+    try { const v = parseInt(localStorage.getItem('wf_timer_sec') || '0', 10); return isFinite(v) && v > 0 ? v : 0; } catch { return 0; }
+  });
+  const [timerOpen, setTimerOpen] = useState(false);
+  const [left, setLeft] = useState(0);
+  // معنی فارسیِ واژهٔ داده‌شده فقط با زدن روی چشم نشان داده می‌شود
+  const [faShown, setFaShown] = useState(false);
+  const saveTimer = (n: number) => {
+    const v = Math.max(0, Math.min(600, Math.floor(n) || 0));
+    setTimerSec(v);
+    try { localStorage.setItem('wf_timer_sec', String(v)); } catch { /* ignore */ }
+  };
+
   const families = useMemo(() => buildWordFamilies(words), [words]);
 
-  /** اعضایی که می‌توانند سؤال شوند: غیر سر، دارای ترجمهٔ فارسی */
-  const askable = (m: FamilyMember) => m.role !== 'head' && !!(m.fa || m.word.fa || '').trim() && !!(m.word.de || '').trim();
   const catOf = (m: FamilyMember) => m.word.cat || NONE;
 
   // دسته‌هایی که حداقل یک عضو قابل‌پرسش دارند — مستقل از «دسته‌های فعال» تنظیمات
@@ -102,7 +131,7 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
     const map = new Map<string, number>();
     families.forEach(f => {
       const seen = new Set<string>();
-      f.members.forEach(m => { if (askable(m)) seen.add(catOf(m)); });
+      f.members.forEach(m => { if (hasText(m, f)) seen.add(catOf(m)); });
       seen.forEach(c => map.set(c, (map.get(c) || 0) + 1));
     });
     return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0], 'fa'));
@@ -114,28 +143,37 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
   );
   const toggleCat = (c: string) => setUnchecked(prev => { const n = new Set(prev); if (n.has(c)) n.delete(c); else n.add(c); return n; });
 
+  const passCat = (m: FamilyMember) => !selCats || selCats.has(catOf(m));
+
+  /** اعضای قابل‌استفادهٔ هر خانواده به تفکیک نقش */
+  const groupFam = (fam: WordFamily): Record<RoleKey, FamilyMember[]> => {
+    const g: Record<RoleKey, FamilyMember[]> = { verb: [], adj: [], noun: [] };
+    fam.members.filter(m => hasText(m, fam)).forEach(m => g[roleOf(m)].push(m));
+    return g;
+  };
+  /** نقش‌هایی که می‌توانند «داده‌شده» باشند: خودش عضو دارد و دست‌کم یک نقش دیگر عضوِ قابل‌پرسش (با فیلتر دسته) دارد */
+  const validGivenRoles = (g: Record<RoleKey, FamilyMember[]>): RoleKey[] =>
+    ROLES.filter(r => g[r].length > 0 && ROLES.some(o => o !== r && g[o].some(passCat)));
+
   const buildQuestion = (fam: WordFamily): Question | null => {
-    const eligible = fam.members.filter(m => askable(m) && (!selCats || selCats.has(catOf(m))));
-    if (eligible.length === 0) return null;
-    const chosen = eligible.length > MAX_BLANKS ? shuffle(eligible).slice(0, MAX_BLANKS) : eligible;
-    const chosenKeys = new Set(chosen.map(memberKey));
-    const slots: Slot[] = chosen.map(m => ({
-      key: memberKey(m),
-      member: m,
-      answers: answersFor(m),
-      fa: (m.fa || m.word.fa || '').trim()
-    }));
-    const context = fam.members.filter(m => m.role !== 'head' && !chosenKeys.has(memberKey(m)));
-    return { fam, slots, context };
+    const g = groupFam(fam);
+    const opts = validGivenRoles(g);
+    if (opts.length === 0) return null;
+    const givenRole = shuffle(opts)[0];
+    const given = shuffle(g[givenRole])[0];
+    const slots: Slot[] = [];
+    ROLES.filter(r => r !== givenRole).forEach(r => {
+      shuffle(g[r].filter(passCat)).slice(0, MAX_PER_ROLE).forEach(m => {
+        slots.push({ key: memberKey(m), member: m, answers: answersFor(m, fam), fa: faOf(m, fam) });
+      });
+    });
+    if (slots.length === 0) return null;
+    return { fam, givenRole, given, slots };
   };
 
   const pool = useMemo(
-    () => families.filter(f => f.members.some(m => askable(m) && (!selCats || selCats.has(catOf(m))))),
+    () => families.filter(f => validGivenRoles(groupFam(f)).length > 0),
     [families, selCats]
-  );
-  const totalBlanks = useMemo(
-    () => pool.reduce((s, f) => s + Math.min(MAX_BLANKS, f.members.filter(m => askable(m) && (!selCats || selCats.has(catOf(m)))).length), 0),
-    [pool, selCats]
   );
 
   // ───────── جلسه ─────────
@@ -165,6 +203,7 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
     setHintOn(false);
     setScore({ ok: 0, bad: 0 });
     setMissed([]);
+    setFaShown(false);
     setPhase('quiz');
   };
 
@@ -174,11 +213,12 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
     let ok = 0;
     let bad = 0;
     const newMissed: Missed[] = [];
+    const givenDe = shownAnswer(cur.given, cur.fam);
     cur.slots.forEach(s => {
       const typed = (inputs[s.key] || '').trim();
       const j = typed ? judgeTyped(typed, { answers: s.answers } as any) : { verdict: 'bad' as Verdict, note: undefined };
       res[s.key] = { verdict: j.verdict, note: (j as any).note };
-      if (j.verdict === 'ok' || j.verdict === 'close') ok++; else { bad++; newMissed.push({ head: cur.fam.head, fa: s.fa, answer: shownAnswer(s.member), typed }); }
+      if (j.verdict === 'ok' || j.verdict === 'close') ok++; else { bad++; newMissed.push({ head: givenDe, fa: s.fa, answer: shownAnswer(s.member, cur.fam), typed }); }
       // ثبت فقط برای واژهٔ واقعی کتابخانه؛ ۲ = درست بدون سرنخ، ۱ = درست با سرنخ/غلط املایی جزئی، ۰ = غلط
       if (!s.member.isGhost) {
         const grade = j.verdict === 'ok' ? (hintOn ? 1 : 2) : j.verdict === 'close' ? 1 : 0;
@@ -196,6 +236,7 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
     setInputs({});
     setResults(null);
     setHintOn(false);
+    setFaShown(false);
   };
 
   const focusNext = (key: string) => {
@@ -206,13 +247,49 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
     else check();
   };
 
+  // ثانیه‌شمار معکوس برای هر خانواده؛ با صفر شدن، پاسخ‌های نوشته‌شده خودکار بررسی می‌شوند
+  const checkRef = useRef(check);
+  checkRef.current = check;
+  useEffect(() => {
+    if (phase !== 'quiz' || results || timerSec <= 0) return;
+    setLeft(timerSec);
+    let t = timerSec;
+    const id = window.setInterval(() => {
+      t -= 1;
+      setLeft(t);
+      if (t <= 0) { window.clearInterval(id); checkRef.current(); }
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [phase, idx, !!results, timerSec]);
+
   const header = (
+    <div className="space-y-2">
     <div className="flex items-center justify-between gap-2">
       <div className="flex items-center gap-2 font-extrabold text-base"><span>🔄</span><span>خانوادهٔ واژگان</span></div>
       <div className="flex items-center gap-2">
+        <button onClick={() => setTimerOpen(o => !o)} className={`h-8 px-2 rounded-full text-sm font-bold ${timerSec > 0 ? 'bg-[#1f5fbf] text-white' : 'bg-slate-100 dark:bg-slate-800'}`} title="تنظیم ثانیه‌شمار" aria-expanded={timerOpen}>⏱{timerSec > 0 ? ` ${toFa(timerSec)}` : ''}</button>
         {onOpenHelp && <button onClick={onOpenHelp} className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-sm font-bold" title="راهنمای این تمرین">؟</button>}
         {onClose && <button onClick={onClose} className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-red-500 font-bold" title="خروج از تمرین">✕</button>}
       </div>
+    </div>
+    {timerOpen && (
+      <div className="rounded-xl border border-[#dde1ea] dark:border-[#333b4a] bg-slate-50 dark:bg-[#141923] p-3 space-y-2">
+        <div className="text-sm font-bold">⏱ ثانیه‌شمار برای هر خانواده</div>
+        <div className="flex flex-wrap gap-1.5">
+          {[0, 20, 30, 45, 60, 90, 120].map(n => (
+            <button key={n} onClick={() => saveTimer(n)} className={chip(timerSec === n)}>{n === 0 ? 'خاموش' : `${toFa(n)} ثانیه`}</button>
+          ))}
+        </div>
+        <div className="flex items-center gap-2 text-sm">
+          <span>دلخواه:</span>
+          <input type="number" min={0} max={600} inputMode="numeric" dir="ltr" value={timerSec || ''} placeholder="0"
+            onChange={e => saveTimer(Number(e.target.value))}
+            className="w-24 bg-white dark:bg-[#1b2029] border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1 font-bold outline-none" />
+          <span className="text-xs text-[#5d6676] dark:text-[#a3adbd]">ثانیه (۰ = خاموش)</span>
+        </div>
+        <div className="text-[11px] leading-5 text-[#5d6676] dark:text-[#a3adbd]">وقتی زمان تمام شود، پاسخ‌هایی که نوشته‌اید خودکار بررسی می‌شود.</div>
+      </div>
+    )}
     </div>
   );
 
@@ -224,7 +301,7 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
         <div className={card + ' space-y-4'}>
           {header}
           <p className="text-xs leading-6 text-[#5d6676] dark:text-[#a3adbd]">
-            سرشاخهٔ خانواده (فعل) با معنی نشان داده می‌شود و باید اعضای هم‌خانواده (فعل، صفت، اسم) را از روی معنی فارسی‌شان به آلمانی بنویسید.
+            در هر سؤال یکی از سه نقش (فعل، صفت، اسم) به‌صورت تصادفی داده می‌شود و باید معادل آلمانی اعضای دو نقش دیگرِ هم‌خانواده را از روی معنی فارسی‌شان بنویسید. بعد از پاسخ، درخت خانوادهٔ واژگان نمایش داده می‌شود.
           </p>
 
           <div className="space-y-1.5"><div className="text-[11px] font-bold text-[#5d6676] dark:text-[#a3adbd]">تعداد خانواده در هر جلسه</div>
@@ -248,7 +325,7 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
                       <span className="truncate">{c || 'بدون دسته'}</span><span className="mr-auto text-[11px] text-[#5d6676]">{toFa(n)} خانواده</span>
                     </label>
                   ))}
-                  <div className="text-[10px] text-[#5d6676] pt-1">فقط اعضایی که در دستهٔ انتخاب‌شده‌اند پرسیده می‌شوند؛ اعضای دیگر فقط برای زمینه نمایش داده می‌شوند.</div>
+                  <div className="text-[10px] text-[#5d6676] pt-1">فقط اعضایی که در دستهٔ انتخاب‌شده‌اند پرسیده می‌شوند؛ واژهٔ داده‌شده می‌تواند از هر دسته‌ای باشد.</div>
                 </div>
               )}
             </div>
@@ -263,7 +340,7 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
           <button onClick={start} disabled={pool.length === 0} className="w-full py-3 rounded-xl bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] disabled:opacity-40 text-white text-sm font-bold shadow-md">
             {pool.length === 0
               ? 'هیچ سؤالی با این تنظیمات نیست'
-              : `شروع (${toFa(Math.min(count, pool.length))} خانواده از ${toFa(pool.length)} • ${toFa(totalBlanks)} جای‌خالی)`}
+              : `شروع (${toFa(Math.min(count, pool.length))} خانواده از ${toFa(pool.length)})`}
           </button>
         </div>
       </div>
@@ -303,9 +380,7 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
 
   // ───────── سؤال ─────────
   const pct = Math.round(((idx + (results ? 1 : 0)) / queue.length) * 100);
-  const roles: Array<'verb' | 'adj' | 'noun'> = ['verb', 'adj', 'noun'];
-  const slotsOfRole = (r: 'verb' | 'adj' | 'noun') => cur.slots.filter(s => s.member.role === r);
-  const contextOfRole = (r: 'verb' | 'adj' | 'noun') => cur.context.filter(m => m.role === r);
+  const slotsOfRole = (r: RoleKey) => cur.slots.filter(s => roleOf(s.member) === r);
   const verdictStyle = (v?: Verdict) =>
     v === 'ok' ? 'border-emerald-400 bg-emerald-50 dark:bg-emerald-950/30'
       : v === 'close' ? 'border-amber-400 bg-amber-50 dark:bg-amber-950/30'
@@ -315,6 +390,62 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
     const a = (s.answers[s.answers.length - 1] || '').replace(/^(der|die|das)\s+/i, '');
     return a ? `${a[0]}${'·'.repeat(Math.max(0, a.length - 1))} (${toFa(a.length)})` : '';
   };
+
+  const givenMeta = ROLE_META[cur.givenRole];
+  const askedRoles = ROLES.filter(r => r !== cur.givenRole && slotsOfRole(r).length > 0);
+  const lineCls = 'border-slate-300 dark:border-slate-600';
+
+  // درخت خانواده (بعد از بررسی پاسخ)
+  const treeEl = results ? (() => {
+    const fam = cur.fam;
+    const givenKey = memberKey(cur.given);
+    const headMember = fam.members.find(m => m.role === 'head');
+    const rowCls = (m: FamilyMember) => {
+      const k = memberKey(m);
+      if (k === givenKey) return 'border-[#1f5fbf] bg-blue-50 dark:bg-blue-950/30';
+      const r = results[k];
+      return r ? verdictStyle(r.verdict) : 'border-slate-200 dark:border-slate-700 bg-white/60 dark:bg-[#1b2029]/60';
+    };
+    const badge = (m: FamilyMember) => (memberKey(m) === givenKey ? <span className="text-sm font-bold text-[#1f5fbf] dark:text-[#7fb0ff]">داده‌شده</span> : null);
+    const groups = ROLES.map(r => ({
+      r,
+      items: fam.members.filter(m => m.role !== 'head' && m.role === r)
+    })).filter(g => g.items.length > 0);
+    return (
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#141923] p-3 space-y-3">
+        <div className="text-xl font-extrabold">🌳 درخت خانوادهٔ واژگان</div>
+        <div className={`flex items-center justify-between gap-2 rounded-xl border p-2 ${headMember ? rowCls(headMember) : 'border-slate-200 bg-white'}`} dir="ltr">
+          <span className="text-2xl font-extrabold font-sans">🌱 {fam.head}</span>
+          <span className="flex items-center gap-2">
+            {headMember && badge(headMember)}
+            <span className="text-xl font-extrabold text-[#1f5fbf] dark:text-[#7fb0ff]" dir="rtl">{fam.headFa}</span>
+          </span>
+        </div>
+        {groups.length > 0 && (
+          <div className={`mr-4 border-r-2 pr-4 space-y-3 ${lineCls}`}>
+            {groups.map(g => (
+              <div key={g.r} className="relative space-y-1.5">
+                <span className={`absolute -right-4 top-4 w-4 border-t-2 ${lineCls}`} />
+                <div className={`text-xl font-bold ${ROLE_META[g.r].head}`}>{ROLE_META[g.r].label}</div>
+                <div className={`mr-3 border-r-2 pr-4 space-y-1.5 ${lineCls}`}>
+                  {g.items.map(m => (
+                    <div key={memberKey(m)} className={`relative flex items-center justify-between gap-2 rounded-xl border p-2 ${rowCls(m)}`} dir="ltr">
+                      <span className={`absolute -right-4 top-1/2 w-4 border-t-2 ${lineCls}`} />
+                      <span className="text-2xl font-extrabold font-sans">{shownAnswer(m, fam)}</span>
+                      <span className="flex items-center gap-2">
+                        {badge(m)}
+                        <span className="text-xl text-slate-600 dark:text-slate-300" dir="rtl">{faOf(m, fam)}</span>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  })() : null;
 
   return (
     <div className="space-y-3 text-right max-w-2xl mx-auto pb-10" dir="rtl">
@@ -328,22 +459,26 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
             <span className="font-medium">خانوادهٔ {toFa(idx + 1)} از {toFa(queue.length)}</span>
             <span>{toFa(score.ok)} ✓ • {toFa(score.bad)} ✗</span>
           </div>
+          {timerSec > 0 && !results && (
+            <div className={`text-center text-xl font-extrabold ${left <= 10 ? 'text-rose-600 dark:text-rose-400' : 'text-[#1f5fbf] dark:text-[#7fb0ff]'}`}>⏱ {toFa(Math.max(0, left))}</div>
+          )}
         </div>
 
-        <div className="flex items-center justify-between bg-slate-50 dark:bg-[#141923] p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
-          <div>
-            <div className="text-base font-bold text-teal-600 dark:text-teal-400 mb-1">سرشاخهٔ خانواده (Wortfamilie)</div>
-            <div className="text-2xl font-extrabold font-sans" dir="ltr">{cur.fam.head}</div>
+        {/* واژهٔ داده‌شده (بالا) */}
+        <div className={`border rounded-2xl p-3 space-y-2 ${givenMeta.box}`}>
+          <div className={`text-xl font-bold border-b pb-1 border-slate-300/50 dark:border-slate-700 ${givenMeta.head}`}>{givenMeta.label} — داده‌شده</div>
+          <div className="flex items-center justify-between gap-2 bg-white dark:bg-[#141923] p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+            <div className="text-2xl font-extrabold font-sans" dir="ltr">{shownAnswer(cur.given, cur.fam)}</div>
+            {(faShown || !!results)
+              ? <div className="text-xl font-extrabold text-[#1f5fbf] dark:text-[#7fb0ff]">{faOf(cur.given, cur.fam)}</div>
+              : <button onClick={() => setFaShown(true)} className="w-11 h-11 rounded-full bg-slate-100 dark:bg-slate-800 text-2xl" title="نمایش معنی فارسی" aria-label="نمایش معنی فارسی">👁</button>}
           </div>
-          <div className="text-xl font-extrabold text-[#1f5fbf] dark:text-[#7fb0ff]">{cur.fam.headFa || ''}</div>
         </div>
 
-        <div className="text-lg font-bold text-slate-500 px-1">معادل آلمانی هر معنی را بنویسید:</div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          {roles.map(r => {
+        <div className="text-lg font-bold text-slate-500 px-1">معادل آلمانی اعضای دیگر خانواده را بنویسید:</div>
+        <div className="grid grid-cols-1 gap-3">
+          {askedRoles.map(r => {
             const slots = slotsOfRole(r);
-            const ctx = contextOfRole(r);
-            if (slots.length === 0 && ctx.length === 0) return null;
             const meta = ROLE_META[r];
             return (
               <div key={r} className={`border rounded-2xl p-3 space-y-2 ${meta.box}`}>
@@ -372,7 +507,7 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
                         {res && (
                           <div className="text-2xl space-y-0.5" dir="ltr">
                             <div className={`font-extrabold font-sans ${res.verdict === 'bad' ? 'text-rose-700 dark:text-rose-300' : 'text-emerald-700 dark:text-emerald-300'}`}>
-                              {res.verdict === 'ok' ? '✓ ' : res.verdict === 'close' ? '≈ ' : '✗ '}{shownAnswer(s.member)}
+                              {res.verdict === 'ok' ? '✓ ' : res.verdict === 'close' ? '≈ ' : '✗ '}{shownAnswer(s.member, cur.fam)}
                             </div>
                             {res.note && <div className="text-xl text-amber-700 dark:text-amber-300" dir="rtl">{res.note}</div>}
                           </div>
@@ -380,17 +515,13 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
                       </div>
                     );
                   })}
-                  {ctx.map(m => (
-                    <div key={memberKey(m)} className="flex items-center justify-between gap-2 text-2xl bg-white/60 dark:bg-[#1b2029]/60 p-2 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 opacity-80" dir="ltr">
-                      <span className="font-extrabold font-sans">{shownAnswer(m)}</span>
-                      <span className="text-xl text-slate-500" dir="rtl">{m.fa || m.word.fa}</span>
-                    </div>
-                  ))}
                 </div>
               </div>
             );
           })}
         </div>
+
+        {treeEl}
 
         {!results ? (
           <div className="flex items-center gap-2">
