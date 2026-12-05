@@ -1,130 +1,329 @@
 /**
  * @license SPDX-License-Identifier: Apache-2.0
  *
- * JourneyMapPanel.tsx — مسیر سفر A1 → C2 (درخواست کاربر ۹)
+ * journeyMap.ts — مسیر سفر A1 → C2 (نسخهٔ اصلاح‌شده)
  *
- * یک پنل آکاردئونی در داشبورد که مسیر یادگیری را به‌صورت گرافیکی زیبا نشان می‌دهد:
- *   - ایستگاه‌های A1 → A2 → B1 → B2 → C1 → C2 به‌هم متصل
- *   - ایستگاه فعلی برجسته‌تر است
- *   - درصد پیشرفت هر ایستگاه و فاصله تا بعدی
- *   - تخمین روزهای باقی‌مانده
+ * تغییرات نسبت به نسخهٔ قبل:
+ *   ۱) هدف هر سطح قابل تنظیم است و با بانک واژگان واقعی (B1–C2-محور) جور شده؛ دیگر عددهای ثابت ۲۰۰…۵۰۰۰ نیست
+ *   ۲) مسیر قفل‌شده نیست: همهٔ سطوح مستقل پیشرفت دارند؛ «ایستگاه فعلی» = بالاترین سطحی که حداقل ۵۰٪ پیشرفته
+ *   ۳) «مسلط» سخت‌گیرانه‌تر: ivl ≥ ۲۱ و دقت ≥ ۷۵٪ (از ۳ پاسخ به بالا) و لیچ نبودن
+ *   ۴) سطح واژه نرمال می‌شود (A1–A2 ← A1)؛ واژه‌های بدون سطح جداگانه شمرده می‌شوند
+ *   ۵) تخمین روز از سرعت واقعی «واژه‌های مسلط‌شده» (عکس‌های روزانه در localStorage)؛ بدون داده کافی، عدد ساختگی نمی‌دهد
+ *   ۶) دقت ۳۰ روزه با یک Map و یک پیمایش (بدون words.find تو در تو)
+ *   ۷) «چند واژه باید به بانک اضافه شود» جدا از «چند واژه باید مسلط شود» نشان داده می‌شود
+ *
+ * هیچ خروجی قبلی حذف نشده؛ فقط فیلدهای جدید اضافه شده‌اند (سازگار با کدهای قبلی).
  */
-import React from 'react';
-import { AppState } from '../types';
-import { computeJourneyMap, Station } from '../utils/journeyMap';
+import { AppState, Word } from '../types';
+import { DAY } from './dates';
+import { isLeech } from './storage';
 
-interface Props {
-  state: AppState;
+export type Station = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+
+export const STATIONS: Station[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+
+export type EtaState = 'ok' | 'no-data' | 'no-progress' | 'done';
+
+export interface JourneyStation {
+  level: Station;
+  icon: string;
+  title: string;
+  /** تعداد واژگان مسلط در این سطح */
+  mastered: number;
+  /** تعداد کل واژگان این سطح در بانک */
+  total: number;
+  /** هدف تعداد واژگان مسلط برای این سطح (قابل تنظیم) */
+  target: number;
+  /** درصد پیشرفت = مسلط ÷ هدف */
+  progress: number;
+  /** دقت در این سطح (۰ تا ۱۰۰) بر اساس state.hist در ۳۰ روز اخیر */
+  accuracy: number;
+  /** آیا این ایستگاه فعلی است؟ */
+  current: boolean;
+  /** آیا این ایستگاه کامل شده است؟ (progress >= 100) */
+  completed: boolean;
+  /** پیشرفت دارد ولی هنوز کامل نشده */
+  partial: boolean;
+  /** حداقل چند واژهٔ جدید از این سطح باید به بانک اضافه شود تا هدف شدنی باشد */
+  toAdd: number;
+  /** رنگ مرحله */
+  color: string;
 }
 
-export const JourneyMapPanel: React.FC<Props> = ({ state }) => {
-  const map = React.useMemo(() => computeJourneyMap(state), [state.words, state.hist]);
-  const currentIdx = map.stations.findIndex(s => s.level === map.current);
+export interface JourneyMap {
+  stations: JourneyStation[];
+  /** ایستگاه فعلی (بالاترین سطح با ≥ ۵۰٪ پیشرفت) */
+  current: Station;
+  /** ایستگاهی که الان باید رویش کار کرد (فعلی، یا بعدی اگر فعلی کامل شده) */
+  focus: Station;
+  /** درصد کلی مسیر (۰ تا ۱۰۰) = مجموع مسلط‌های محدود به هدف ÷ مجموع اهداف */
+  overall: number;
+  /** تعداد واژهٔ مسلط لازم برای کامل‌شدن ایستگاه focus */
+  remaining: number;
+  /** واژهٔ جدیدی که باید به بانک اضافه شود (ایستگاه focus) */
+  toAdd: number;
+  /** تخمین روز برای کامل‌شدن focus؛ اگر etaState !== 'ok' برابر ۰ است */
+  estimatedDays: number;
+  etaState: EtaState;
+  /** سرعت تسلط (واژه در روز) از عکس‌های روزانه */
+  dailyRate: number;
+  /** مجموع واژگان مسلط (همهٔ سطوح) */
+  totalMastered: number;
+  /** تعداد واژه‌های بدون سطح (یا سطح نامعتبر) */
+  unleveled: number;
+}
 
-  return (
-    <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4 md:p-5 shadow-xs space-y-4 text-right">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="text-2xl">🗺️</span>
-          <div>
-            <b className="text-base text-slate-900 dark:text-slate-100">مسیر سفر از A1 تا C2</b>
-            <p className="text-xs text-[#5d6676] dark:text-[#a3adbd]">
-              پیشرفت کلی: {map.overall}٪ • ایستگاه فعلی: {map.stations[currentIdx]?.icon} {map.current}
-            </p>
-          </div>
-        </div>
-        {map.remaining > 0 && (
-          <div className="text-[11px] font-bold px-3 py-1 rounded-full bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white">
-            تا ایستگاه بعدی: {map.remaining} واژه • ~{map.estimatedDays} روز
-          </div>
-        )}
-      </div>
+const LVL_META: Record<Station, { icon: string; title: string; color: string }> = {
+  A1: { icon: '🌱', title: 'بنیاد', color: 'from-emerald-400 to-emerald-600' },
+  A2: { icon: '🌿', title: 'مقدماتی', color: 'from-sky-400 to-sky-600' },
+  B1: { icon: '🌳', title: 'متوسط', color: 'from-blue-400 to-blue-600' },
+  B2: { icon: '🏔️', title: 'پیشرفته', color: 'from-violet-400 to-violet-600' },
+  C1: { icon: '⛰️', title: 'حرفه‌ای', color: 'from-purple-500 to-purple-700' },
+  C2: { icon: '👑', title: 'تسلط', color: 'from-amber-500 to-fuchsia-600' }
+};
 
-      {/* مسیر گرافیکی */}
-      <div className="relative overflow-x-auto pb-2">
-        <div className="min-w-[560px] flex items-start justify-between gap-1">
-          {map.stations.map((s, i) => {
-            const isLast = i === map.stations.length - 1;
-            return (
-              <div key={s.level} className="relative flex-1 flex flex-col items-center">
-                {/* خط اتصال */}
-                {!isLast && (
-                  <div
-                    className={`absolute top-6 left-1/2 h-1 rounded-full ${s.completed ? 'bg-emerald-400' : 'bg-slate-200 dark:bg-slate-700'}`}
-                    style={{ width: '100%', transform: 'translateX(50%)' }}
-                  />
-                )}
-                {/* دایره ایستگاه */}
-                <div className="relative z-10">
-                  <div
-                    className={`w-12 h-12 md:w-14 md:h-14 rounded-full flex items-center justify-center text-2xl shadow-md transition-all ${
-                      s.current
-                        ? 'bg-gradient-to-br ' + s.color + ' text-white scale-110 ring-4 ring-amber-300 dark:ring-amber-500 animate-pulse'
-                        : s.completed
-                          ? 'bg-gradient-to-br ' + s.color + ' text-white'
-                          : 'bg-slate-100 dark:bg-[#141923] text-slate-400 dark:text-slate-500 border-2 border-slate-200 dark:border-slate-700'
-                    }`}
-                    title={`${s.level}: ${s.title}`}
-                  >
-                    {s.completed && !s.current ? '✓' : s.icon}
-                  </div>
-                  {s.current && (
-                    <div className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-amber-400 border-2 border-white dark:border-[#1b2029] flex items-center justify-center text-[8px] font-extrabold text-amber-900">
-                      ★
-                    </div>
-                  )}
-                </div>
-                {/* برچسب ایستگاه */}
-                <div className="mt-2 text-center">
-                  <div className={`text-xs font-extrabold ${s.current ? 'text-[#1f5fbf] dark:text-[#7fb0ff]' : s.completed ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'}`}>
-                    {s.level}
-                  </div>
-                  <div className="text-[10px] text-[#5d6676] dark:text-[#a3adbd]">{s.title}</div>
-                </div>
-                {/* نوار پیشرفت زیر ایستگاه */}
-                <div className="mt-1 w-14 h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                  <div
-                    className={`h-full transition-all duration-500 ${
-                      s.current
-                        ? 'bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8]'
-                        : s.completed
-                          ? 'bg-emerald-500'
-                          : 'bg-slate-300 dark:bg-slate-600'
-                    }`}
-                    style={{ width: `${Math.max(s.completed ? 100 : 4, s.progress)}%` }}
-                  />
-                </div>
-                <div className="mt-0.5 text-[10px] text-[#5d6676] dark:text-[#a3adbd]">
-                  {s.progress}٪ • {s.mastered}/{s.total}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
+/**
+ * هدف پیش‌فرض (واژهٔ مسلط در هر سطح). A1/A2 کوچک‌اند چون بانک تو عمداً واژه‌های ساده را کم دارد.
+ * از داخل پنل قابل تغییر است.
+ */
+export const DEFAULT_TARGETS: Record<Station, number> = {
+  A1: 100,
+  A2: 250,
+  B1: 600,
+  B2: 1000,
+  C1: 1500,
+  C2: 2000
+};
 
-      {/* اطلاعات ایستگاه فعلی */}
-      <div className="rounded-xl border border-[#1f5fbf]/30 dark:border-[#7fb0ff]/30 bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-950/30 dark:to-indigo-950/30 p-3 space-y-1">
-        <div className="flex items-center justify-between">
-          <b className="text-sm">{map.stations[currentIdx]?.icon} {map.current}: {map.stations[currentIdx]?.title}</b>
-          {map.stations[currentIdx]?.accuracy > 0 && (
-            <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
-              دقت ۳۰ روز: {map.stations[currentIdx]?.accuracy}٪
-            </span>
-          )}
-        </div>
-        <p className="text-xs text-[#5d6676] dark:text-[#a3adbd]">
-          {map.remaining > 0
-            ? `برای رسیدن به سطح بعد، ${map.remaining} واژهٔ دیگر در این سطح را به تسلط برسان. تخمیناً ${map.estimatedDays} روز با سرعت فعلی.`
-            : '🎉 ایستگاه فعلی کامل شده — به ایستگاه بعدی نگاه کن!'}
-        </p>
-      </div>
+/** آستانهٔ «مسلط» برای واژه: ivl >= 21 روز */
+const MASTERY_IVL = 21;
+/** حداقل دقت واژه برای مسلط‌شدن (وقتی حداقل ۳ پاسخ دارد) */
+const MASTERY_MIN_ACC = 0.75;
+/** حداقل سن داده برای تخمین سرعت (روز) */
+const MIN_RATE_DAYS = 5;
 
-      {/* نکتهٔ انگیزشی */}
-      <div className="text-xs text-[#5d6676] dark:text-[#a3adbd] flex items-center gap-1.5">
-        <span>💡</span>
-        <span>مسیر بر اساس تعداد واژگان مسلط در هر سطح محاسبه می‌شود — واژه را «مسلط» می‌کنیم وقتی فاصلهٔ مرور به ۲۱ روز یا بیشتر برسد.</span>
-      </div>
-    </div>
-  );
+const TARGETS_KEY = 'wb_journey_targets';
+const SNAP_KEY = 'wb_journey_snap';
+
+/* ----------------------------- اهداف ----------------------------- */
+
+export const loadTargets = (): Record<Station, number> => {
+  const out: Record<Station, number> = { ...DEFAULT_TARGETS };
+  try {
+    const raw = localStorage.getItem(TARGETS_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      for (const l of STATIONS) {
+        const n = Number(p?.[l]);
+        if (Number.isFinite(n) && n >= 1 && n <= 20000) out[l] = Math.round(n);
+      }
+    }
+  } catch {
+    /* localStorage در دسترس نیست → پیش‌فرض */
+  }
+  return out;
+};
+
+export const saveTargets = (t: Record<Station, number>): void => {
+  try {
+    localStorage.setItem(TARGETS_KEY, JSON.stringify(t));
+  } catch {
+    /* نادیده */
+  }
+};
+
+/* ----------------------------- سطح و تسلط ----------------------------- */
+
+/** A1–A2 / B1-B2 / b2 / «سطح B1» → اولین سطح معتبر؛ خالی/نامعتبر → null */
+export const normalizeLevel = (lvl?: string): Station | null => {
+  const m = String(lvl || '').toUpperCase().match(/[ABC][12]/);
+  return m ? (m[0] as Station) : null;
+};
+
+export const isMasteredWord = (w: Word, leechN: number): boolean => {
+  if ((w.ivl || 0) < MASTERY_IVL) return false;
+  if (isLeech(w, leechN)) return false;
+  const ok = w.ok || 0;
+  const t = ok + (w.bad || 0);
+  return t < 3 || ok / t >= MASTERY_MIN_ACC;
+};
+
+/* ----------------------------- عکس‌های روزانهٔ تسلط ----------------------------- */
+
+interface Snap {
+  d: string; // YYYY-MM-DD (محلی)
+  t: number; // زمان آخرین ثبت
+  m: number; // مجموع واژگان مسلط در آن روز
+}
+
+const dayKey = (ts: number): string => {
+  const d = new Date(ts);
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${mm}-${dd}`;
+};
+
+const readSnaps = (): Snap[] => {
+  try {
+    const raw = localStorage.getItem(SNAP_KEY);
+    if (!raw) return [];
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return [];
+    return arr
+      .filter(s => s && typeof s.d === 'string' && Number.isFinite(s.t) && Number.isFinite(s.m))
+      .sort((a: Snap, b: Snap) => a.t - b.t);
+  } catch {
+    return [];
+  }
+};
+
+/** هر بار که داشبورد باز می‌شود صدا زده شود؛ برای هر روز فقط یک رکورد نگه می‌دارد. */
+export const recordMasterySnapshot = (mastered: number): void => {
+  try {
+    const now = Date.now();
+    const d = dayKey(now);
+    const snaps = readSnaps();
+    const last = snaps[snaps.length - 1];
+    if (last && last.d === d) {
+      last.t = now;
+      last.m = mastered;
+    } else {
+      snaps.push({ d, t: now, m: mastered });
+    }
+    localStorage.setItem(SNAP_KEY, JSON.stringify(snaps.slice(-90)));
+  } catch {
+    /* نادیده */
+  }
+};
+
+/** سرعت تسلط (واژه/روز) در ۲۱ روز اخیر؛ اگر داده کافی نیست null */
+const masteryRate = (now: number, currentMastered: number): number | null => {
+  const snaps = readSnaps().filter(s => s.t >= now - 21 * DAY);
+  if (!snaps.length) return null;
+  const first = snaps[0];
+  const days = (now - first.t) / DAY;
+  if (days < MIN_RATE_DAYS) return null;
+  return (currentMastered - first.m) / days;
+};
+
+/* ----------------------------- محاسبهٔ اصلی ----------------------------- */
+
+const zero = (): Record<Station, number> => ({ A1: 0, A2: 0, B1: 0, B2: 0, C1: 0, C2: 0 });
+
+export const computeJourneyMap = (
+  state: AppState,
+  targets: Record<Station, number> = loadTargets()
+): JourneyMap => {
+  const words = state.words || [];
+  const leechN = state.set?.leechN || 4;
+  const now = Date.now();
+
+  // یک پیمایش روی واژه‌ها: شمارش کل/مسلط هر سطح + Map برای دقت
+  const total = zero();
+  const mastered = zero();
+  const lvlById = new Map<string, Station>();
+  let unleveled = 0;
+  for (const w of words) {
+    const l = normalizeLevel(w.lvl);
+    if (!l) {
+      unleveled++;
+      continue;
+    }
+    lvlById.set(w.id, l);
+    total[l]++;
+    if (isMasteredWord(w, leechN)) mastered[l]++;
+  }
+
+  // یک پیمایش روی تاریخچه: دقت ۳۰ روز اخیر هر سطح
+  const accAll = zero();
+  const accOk = zero();
+  const since = now - 30 * DAY;
+  for (const h of state.hist || []) {
+    if (!(h.t > since)) continue;
+    const l = lvlById.get(h.id);
+    if (!l) continue;
+    accAll[l]++;
+    if (h.ok) accOk[l]++;
+  }
+
+  const stations: JourneyStation[] = STATIONS.map(level => {
+    const target = Math.max(1, targets[level] || DEFAULT_TARGETS[level]);
+    const progress = Math.min(100, Math.round((mastered[level] / target) * 100));
+    const completed = progress >= 100;
+    return {
+      level,
+      icon: LVL_META[level].icon,
+      title: LVL_META[level].title,
+      mastered: mastered[level],
+      total: total[level],
+      target,
+      progress,
+      accuracy: accAll[level] ? Math.round((accOk[level] / accAll[level]) * 100) : 0,
+      current: false,
+      completed,
+      partial: progress > 0 && !completed,
+      toAdd: Math.max(0, target - total[level]),
+      color: LVL_META[level].color
+    };
+  });
+
+  // ایستگاه فعلی: بالاترین سطح با ≥ ۵۰٪؛ وگرنه سطحی که بیشترین پیشرفت را دارد؛ وگرنه A1
+  let currentIdx = -1;
+  stations.forEach((s, i) => {
+    if (s.progress >= 50) currentIdx = i;
+  });
+  if (currentIdx < 0) {
+    let best = 0;
+    stations.forEach((s, i) => {
+      if (s.progress > stations[best].progress) best = i;
+    });
+    currentIdx = best;
+  }
+  stations[currentIdx].current = true;
+
+  // ایستگاه هدف: اگر فعلی کامل شده، بعدی
+  const focusIdx =
+    stations[currentIdx].completed && currentIdx < stations.length - 1 ? currentIdx + 1 : currentIdx;
+  const focus = stations[focusIdx];
+
+  // درصد کلی: مسلط‌های محدود به هدف ÷ مجموع اهداف
+  let capped = 0;
+  let sumTargets = 0;
+  stations.forEach(s => {
+    capped += Math.min(s.mastered, s.target);
+    sumTargets += s.target;
+  });
+  const overall = sumTargets ? Math.round((capped / sumTargets) * 100) : 0;
+
+  const totalMastered = STATIONS.reduce((a, l) => a + mastered[l], 0);
+  const remaining = Math.max(0, focus.target - focus.mastered);
+
+  let etaState: EtaState = 'ok';
+  let estimatedDays = 0;
+  let dailyRate = 0;
+  if (remaining === 0) {
+    etaState = 'done';
+  } else {
+    const r = masteryRate(now, totalMastered);
+    if (r === null) etaState = 'no-data';
+    else if (r <= 0) etaState = 'no-progress';
+    else {
+      dailyRate = r;
+      estimatedDays = Math.max(1, Math.ceil(remaining / r));
+    }
+  }
+
+  return {
+    stations,
+    current: stations[currentIdx].level,
+    focus: focus.level,
+    overall,
+    remaining,
+    toAdd: focus.toAdd,
+    estimatedDays,
+    etaState,
+    dailyRate,
+    totalMastered,
+    unleveled
+  };
 };
