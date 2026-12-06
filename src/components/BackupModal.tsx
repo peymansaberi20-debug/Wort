@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { AppState, Word } from '../types';
-import { fullWord } from '../utils/storage';
+import { fullWord, writeRestoredState } from '../utils/storage';
 // درخواست کاربر ۱۶: نمایش snapshotهای خودکار هفتگی + restore
 import { loadSnapshotsMeta, loadSnapshotData, deleteSnapshot, createSnapshot, snapshotsSummary, SnapshotMeta } from '../utils/autoBackup';
 // درخواست کاربر ۱۷: اشتراک‌گذاری دستهٔ واژگان
@@ -217,7 +217,7 @@ const SnapshotsSection: React.FC<{ state: AppState; onRestore: (msg: string, isE
     if (!data) { onRestore('بازیابی ناموفق بود — داده خراب است.', true); return; }
     try {
       // ذخیرهٔ state بازیابی‌شده در localStorage و reload
-      localStorage.setItem('deutschlab_pro_fa_v1', JSON.stringify(data));
+      await writeRestoredState(data);
       onRestore('✅ بازیابی انجام شد — صفحه تازه می‌شود…');
       setTimeout(() => window.location.reload(), 1000);
     } catch (e: any) {
