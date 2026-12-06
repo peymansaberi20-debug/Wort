@@ -348,11 +348,11 @@ export const ComprehensiveExam: React.FC<Props> = ({ words, onShowToast, onExit 
       <div className="space-y-4 text-right max-w-2xl mx-auto" dir="rtl">
         <div className={card + ' space-y-4'}>
           <div className="flex items-center justify-between">
-            <h3 className="font-extrabold text-base">🏁 آزمون جامع چندبخشی</h3>
+            <h3 className="font-extrabold text-base">🧪 آزمون واژگان و گرامر</h3>
             <button onClick={onExit} className="px-3 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">↩ بازگشت</button>
           </div>
           <p className="text-xs text-[#5d6676] dark:text-[#a3adbd] leading-7">
-            آزمون جامع از ۵ بخش ساخته می‌شود: جای‌خالی واژه • حالت و حرف اضافه • فعل+حرف اضافه • صرف صفت • آرتیکل.
+            این آزمون از ۵ بخش ساخته می‌شود: جای‌خالی واژه • حالت و حرف اضافه • فعل+حرف اضافه • صرف صفت • آرتیکل.
             هر بخش تایمر جدا دارد و در پایان نمرهٔ کل محاسبه می‌شود.
           </p>
           <div className="space-y-3">
@@ -527,8 +527,8 @@ export const ComprehensiveExam: React.FC<Props> = ({ words, onShowToast, onExit 
         <PrintPreview
           open
           onClose={() => setPrintOpen(null)}
-          title={<span>Comprehensive Exam — {printOpen.org} {printOpen.level}{printOpen.strict ? ' (بدون کمک)' : ''}</span>}
-          docTitle={`Comprehensive Exam — ${printOpen.org} ${printOpen.level}`}
+          title={<span>Vokabel- und Grammatiktest — {printOpen.org} {printOpen.level}{printOpen.strict ? ' (بدون کمک)' : ''}</span>}
+          docTitle={`Vokabel- und Grammatiktest — ${printOpen.org} ${printOpen.level}`}
           meta={<>{faDate(printOpen.ts)} • نمره: {toFa(printOpen.avg)}%</>}
           hint="برگهٔ A4 — سؤال‌ها در صفحهٔ پرسش، پاسخ‌نامهٔ کامل در صفحهٔ مستقل"
           questions={
