@@ -54,6 +54,7 @@ const LazyFallback: React.FC<{ label?: string }> = ({ label }) => (
 
 // فاز ۴ #۵: PratText مشترک با هایلایت قرمزِ بخش تغییرکرده (بدون تعریف محلی)
 import { PratText } from '../components/PratText';
+import { PerfektText } from '../components/PerfektText';
 import { trickOf } from '../utils/german';
 import { stripHeadAnnotation, hasHeadAnnotation } from '../data/verbPrep';
 import { VerbPhrase, verbPrepFor } from '../components/VerbPhrase';
@@ -1785,7 +1786,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
             {w.perf && (
               <div className="rounded-2xl p-3 border bg-sky-50/50 border-sky-200 text-sky-900 dark:bg-sky-950/20 dark:border-sky-900 dark:text-sky-100">
                 <div className="text-xs font-bold opacity-75 mb-0.5">Perfekt (گذشته نقلی)</div>
-                <div className="text-base font-bold font-sans">{w.perf}</div>
+                <div className="text-base font-bold text-slate-800 dark:text-slate-100"><PerfektText inf={w.de} perf={w.perf} sep={w.sep} /></div>
               </div>
             )}
           </div>
