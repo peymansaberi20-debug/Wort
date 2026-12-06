@@ -994,3 +994,96 @@ export const getTimerCfg = (set: AppSettings | undefined, mode: string): Exercis
   if (FLASH_TIMER_MODES.includes(mode) && (set?.revealSec || 0) > 0) return { on: true, sec: clamp(set!.revealSec) };
   return { on: false, sec: 30 };
 };
+
+/* ============================================================
+ * ذخیره‌گاه ثانویهٔ حالت اصلی در IndexedDB
+ * (localStorage سهمیهٔ ~۵MB دارد؛ IndexedDB صدها مگابایت)
+ * ============================================================ */
+const STATE_DB = 'deutschlab_state_db';
+const STATE_STORE = 'kv';
+const STATE_REC = 'main';
+let stateIdbCache: string | null = null;
+let stateIdbFailed = false;
+let idbPending: string | null = null;
+let idbBusy = false;
+
+function openStateDb(): Promise<IDBDatabase> {
+  return new Promise((res, rej) => {
+    if (typeof indexedDB === 'undefined') return rej(new Error('no indexedDB'));
+    const r = indexedDB.open(STATE_DB, 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore(STATE_STORE); };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+
+async function stateIdbGet(): Promise<string | null> {
+  const db = await openStateDb();
+  return new Promise((res, rej) => {
+    const rq = db.transaction(STATE_STORE, 'readonly').objectStore(STATE_STORE).get(STATE_REC);
+    rq.onsuccess = () => { db.close(); res(typeof rq.result === 'string' ? rq.result : null); };
+    rq.onerror = () => { db.close(); rej(rq.error); };
+  });
+}
+
+async function stateIdbPut(json: string): Promise<void> {
+  const db = await openStateDb();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(STATE_STORE, 'readwrite');
+    tx.objectStore(STATE_STORE).put(json, STATE_REC);
+    tx.oncomplete = () => { db.close(); res(); };
+    tx.onerror = () => { db.close(); rej(tx.error); };
+    tx.onabort = () => { db.close(); rej(tx.error); };
+  });
+}
+
+/** نوشتن پشت‌سرهم و بدون هم‌پوشانی؛ همیشه آخرین نسخه نوشته می‌شود */
+function queueIdbWrite(json: string): void {
+  idbPending = json;
+  if (idbBusy) return;
+  idbBusy = true;
+  void (async () => {
+    try {
+      while (idbPending !== null) {
+        const j = idbPending;
+        idbPending = null;
+        await stateIdbPut(j);
+        stateIdbCache = j;
+      }
+      stateIdbFailed = false;
+    } catch (e) {
+      stateIdbFailed = true;
+      console.error('IndexedDB state save failed:', e);
+    } finally {
+      idbBusy = false;
+    }
+  })();
+}
+
+/** باید یک‌بار قبل از رندر اپ await شود (main.tsx) */
+export async function initStorage(): Promise<void> {
+  try {
+    stateIdbCache = await Promise.race([
+      stateIdbGet(),
+      new Promise<null>(r => setTimeout(() => r(null), 3000))
+    ]);
+  } catch { stateIdbCache = null; }
+  try { void navigator.storage?.persist?.(); } catch { /* ignore */ }
+}
+
+const tsOf = (raw: string): number => {
+  try { return +JSON.parse(raw)._t || 0; } catch { return -1; }
+};
+
+/** تازه‌ترین نسخه بین localStorage و IndexedDB */
+function pickRaw(): string | null {
+  let ls: string | null = null;
+  try { ls = localStorage.getItem(KEY); } catch { /* ignore */ }
+  const ix = stateIdbCache;
+  if (!ls) return ix;
+  if (!ix) return ls;
+  return tsOf(ix) >= tsOf(ls) ? ix : ls;
+}
+
+/** فقط عکس‌های تازه/تغییرکرده دوباره نوشته شوند */
+const lastImgSaved = new Map<string, string>();
