@@ -131,7 +131,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
 
 export function loadState(): AppState {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = pickRaw();
     if (raw) {
       const o = JSON.parse(raw);
       if (o && Array.isArray(o.words)) {
@@ -183,35 +183,40 @@ export function loadState(): AppState {
 export function saveState(st: AppState): boolean {
   try {
     const imgs: Record<string, string> = {};
-    st.words.forEach(w => { if (w.img) imgs[w.id] = w.img; });
+    st.words.forEach(w => {
+      if (!w.img) { lastImgSaved.delete(w.id); return; }
+      if (lastImgSaved.get(w.id) !== w.img) imgs[w.id] = w.img;
+    });
 
-    // همیشه عکس‌ها از JSON اصلی localStorage جدا می‌شوند تا سهمیه ۵ مگابایتی پر نشود
     const words = st.words.map(w => (w.img ? { ...w, img: '' } : w));
-    
-    // محدودسازی هوشمند تاریخچه (hist) برای جلوگیری از حجیم شدن بی‌رویه JSON
-    const cleanState = {
-      ...st,
-      words,
-      hist: Array.isArray(st.hist) ? st.hist.slice(-1500) : []
-    };
+    const hist = Array.isArray(st.hist) ? st.hist.slice(-1500) : [];
+    const _t = Date.now();
 
+    // نسخهٔ کامل → IndexedDB (ذخیره‌گاه اصلی و بدون محدودیت عملی)
+    const fullJson = JSON.stringify({ ...st, words, hist, _t });
+    const idbOk = typeof indexedDB !== 'undefined';
+    if (idbOk) queueIdbWrite(fullJson);
+
+    // کپی سریع → localStorage (اختیاری؛ اگر جا نبود مهم نیست)
+    let lsOk = false;
     try {
-      localStorage.setItem(KEY, JSON.stringify(cleanState));
-    } catch (quotaErr: any) {
-      // اگر باز هم فضا پر بود، تاریخچه را کوتاه‌تر می‌کنیم تا برنامه کرش نکند و داده‌ها حفظ شوند
-      if (quotaErr.name === 'QuotaExceededError' || quotaErr.code === 22) {
-        cleanState.hist = cleanState.hist.slice(-300);
-        localStorage.setItem(KEY, JSON.stringify(cleanState));
-      } else {
-        throw quotaErr;
-      }
+      localStorage.setItem(KEY, fullJson);
+      lsOk = true;
+    } catch {
+      try {
+        localStorage.setItem(KEY, JSON.stringify({ ...st, words, hist: hist.slice(-300), _t }));
+        lsOk = true;
+      } catch { /* localStorage پر است؛ IndexedDB نگه می‌دارد */ }
     }
 
-    // ذخیره عکس‌ها در IndexedDB (اگر در دسترس باشد)
+    // عکس‌ها → IndexedDB (فقط موارد جدید)
     if (Object.keys(imgs).length > 0) {
-      void imgPutMany(imgs);
+      Promise.resolve(imgPutMany(imgs))
+        .then(() => { for (const id in imgs) lastImgSaved.set(id, imgs[id]); })
+        .catch(e => console.warn('image save failed:', e));
     }
-    return true;
+
+    return lsOk || (idbOk && !stateIdbFailed);
   } catch (e) {
     console.error('Failed to save state:', e);
     return false;
