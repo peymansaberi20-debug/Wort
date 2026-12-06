@@ -246,12 +246,6 @@ export function segmentConjugation(
       const c = lowStem[i];
       if (isVowel(c)) {
         red[i] = true;
-        // a vowel added next to a matched vowel forms one new vowel group (e -> ie, i -> ei)
-        if (ops[i] === 'I') {
-          for (const j of [i - 1, i + 1]) {
-            if (j >= 0 && j < stem.length && ops[j] === 'M' && isVowel(lowStem[j])) red[j] = true;
-          }
-        }
       } else {
         const doubling =
           (i > 0 && ops[i - 1] === 'M' && lowStem[i - 1] === c) ||
