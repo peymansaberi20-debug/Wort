@@ -1928,13 +1928,13 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
             onStartFull={() => onSelectMode('fullexam')}
             onAddWords={onAddWords}
             renderComp={() => (
-              <Suspense fallback={<LazyFallback label="در حال بارگذاری آزمون جامع…" />}>
+              <Suspense fallback={<LazyFallback label="در حال بارگذاری آزمون واژگان و گرامر…" />}>
                 <ComprehensiveExam words={allWords} onShowToast={onShowToast} onExit={() => setMainTab('flash')} />
               </Suspense>
             )}
           />
         ) : (
-          <Suspense fallback={<LazyFallback label="در حال بارگذاری آزمون جامع…" />}>
+          <Suspense fallback={<LazyFallback label="در حال بارگذاری آزمون واژگان و گرامر…" />}>
             <ComprehensiveExam words={allWords} onShowToast={onShowToast} onExit={() => setMainTab('flash')} />
           </Suspense>
         )}
