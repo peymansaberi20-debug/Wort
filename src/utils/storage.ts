@@ -1092,3 +1092,25 @@ function pickRaw(): string | null {
 
 /** فقط عکس‌های تازه/تغییرکرده دوباره نوشته شوند */
 const lastImgSaved = new Map<string, string>();
+
+/**
+ * بازیابی state از snapshot/پشتیبان — هم IndexedDB و هم localStorage را با مهر زمانی تازه می‌نویسد
+ * (نوشتن مستقیم در localStorage کافی نیست: نسخهٔ IndexedDB قدیمی‌تر می‌شد ولی چون ذخیره‌گاه اصلی است،
+ * pickRaw با مهر زمانی تازه‌تر تصمیم می‌گیرد؛ این تابع هر دو را هم‌زمان به‌روز می‌کند)
+ */
+export async function writeRestoredState(data: any): Promise<void> {
+  const imgs: Record<string, string> = {};
+  const words = (Array.isArray(data?.words) ? data.words : []).map((w: any) => {
+    if (w && typeof w.img === 'string' && w.img) {
+      if (w.id) imgs[w.id] = w.img;
+      return { ...w, img: '' };
+    }
+    return w;
+  });
+  const json = JSON.stringify({ ...data, words, _t: Date.now() });
+  if (Object.keys(imgs).length > 0) await imgPutMany(imgs);
+  let ok = false;
+  try { await stateIdbPut(json); stateIdbCache = json; ok = true; } catch { /* ignore */ }
+  try { localStorage.setItem(KEY, json); ok = true; } catch { /* ignore */ }
+  if (!ok) throw new Error('ذخیرهٔ داده‌های بازیابی‌شده ممکن نشد (حافظهٔ مرورگر پر است).');
+}
