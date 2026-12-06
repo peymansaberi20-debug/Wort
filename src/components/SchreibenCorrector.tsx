@@ -3,7 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { structureTask, TOPIC_DE } from '../utils/schreibenTask';
 import { ShadowingModal } from './ShadowingModal';
 import { ErrorBoundary } from './ErrorBoundary';
 import { ImageCropper } from './ImageCropper';
@@ -16,6 +17,7 @@ import { Printer } from 'lucide-react';
 import { ClickableWords, WordLookupModal } from './WordLookup';
 import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank } from '../utils/aiBank';
 import type { Word } from '../types';
+import { structureTask, TOPIC_DE } from '../utils/schreibenTask';
 
 /** Shrinks a photo to max 1800px JPEG so the upload stays small and reliable. */
 const shrinkImage = (file: File): Promise<{ dataUrl: string; mimeType: string; base64: string }> =>
@@ -378,7 +380,18 @@ export const SchreibenCorrector: React.FC<SchreibenCorrectorProps> = ({ onShowTo
   // نوع آزمون Schreiben: گوته/ÖSD/telc/EPD یا «تمرین آزاد» با رفتار قبلی (درخواست کاربر)
   const [examType, setExamType] = useState<string>('free');
   const [selectedTeil, setSelectedTeil] = useState<string>('');
-  const [promptData, setPromptData] = useState<{ taskDe: string; taskFa: string; sourceText: string; points: string[]; structured?: StructuredTask } | null>(null);
+  const [promptRaw, setPromptData] = useState<{ taskDe: string; taskFa: string; sourceText: string; points: string[]; structured?: StructuredTask } | null>(null);
+  const promptData = useMemo<NonNullable<typeof promptRaw> | null>(() => {
+    if (!promptRaw) return null;
+    if (promptRaw.structured) return promptRaw;
+    const prof = EXAM_PROFILES.find(p => p.id === examType);
+    const teil = prof ? teilOf(examType, selectedTeil) : undefined;
+    const top = TOPIC_DE[selectedTopic];
+    const ctx = teil && prof
+      ? { title: `${prof.nameDe} ${targetLevel} — Schreiben`, aufgabe: `${teil.titleDe}.`, wr: teil.wr, force: true }
+      : { title: top ? `Thema: „${top.title}"` : 'Schreiben', aufgabe: top ? `Aufgabe: ${top.verb}.` : 'Aufgabe: Text schreiben.' };
+    return { ...promptRaw, structured: structureTask(promptRaw.taskDe, ctx) };
+  }, [promptRaw, examType, selectedTopic, selectedTeil, targetLevel]);
   const [generatingPrompt, setGeneratingPrompt] = useState(false);
   const [showFa, setShowFa] = useState(false);
   // ایده‌های نوشتن: اگر کاربر ایده‌ای برای متن نداشت (درخواست جدید کاربر)
