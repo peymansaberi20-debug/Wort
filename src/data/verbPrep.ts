@@ -255,8 +255,9 @@ export const baseVerb = (v: string): string => (v || '').trim().replace(/^sich\s
 const INDEX = () => {
   const m = new Map<string, VP>();
   for (const vp of allVerbPreps()) {
-    m.set(vp.verb.trim().toLowerCase(), vp);          // با sich
-    m.set(baseVerb(vp.verb), vp);                      // بدون sich
+    for (const key of [vp.verb.trim().toLowerCase(), baseVerb(vp.verb)]) {
+      if (vp.custom || !m.has(key)) m.set(key, vp);
+    }
   }
   return m;
 };
@@ -282,6 +283,13 @@ export const verbPrepOf = (de: string): VP | null => {
   const t = (de || '').trim();
   if (!t) return null;
   const lower = t.toLowerCase();
+  if (hasHeadAnnotation(t)) {
+    const h = vpFromHead(t);
+    if (h) {
+      const hit = allVerbPreps().find(v => baseVerb(v.verb) === baseVerb(h.verb) && v.prep === h.prep);
+      return hit ? { ...hit, verb: h.verb, kase: h.kase } : h;
+    }
+  }
   const idx = INDEX();
   const direct = idx.get(lower) || idx.get(baseVerb(lower));
   if (direct) return direct;
@@ -303,7 +311,7 @@ export const verbPrepOf = (de: string): VP | null => {
  * فعلی که در این فهرست یا دیتاست بالا نباشد، بدون حالت می‌ماند (چیزی از خود نمی‌سازیم).
  * ============================================================ */
 const BARE_AKK_VERBS = new Set<string>(
-  ('essen trinken lesen schreiben kaufen machen sehen hören brauchen finden geben nehmen haben wissen lernen lieben hassen spielen arbeiten kosten tragen waschen kochen fahren gehen sagen bringen schicken zeigen erzählen fragen antworten verstehen vergessen repeat vergessen benutzen erwähnen erklären wiederholen beginnen beenden öffnen schließen treffen besuchen besitzen verkaufen bestellen bezahlen probieren tragen legen stellen setzen legen hängen stecken werfen fangen halten begrüßen einladen(err) feiern annehmen behalten verlieren gewinnen suchen finden vermissen ändern prüfen testen retten töten lieben mögen wollen dürfen können sollen müssen werden bleiben heißen nennen kennen fühlen spüren bemerken beobachten')
+  ('essen trinken lesen schreiben kaufen machen sehen hören brauchen finden geben nehmen haben wissen lernen lieben hassen spielen kosten tragen waschen kochen sagen bringen schicken zeigen erzählen fragen verstehen vergessen benutzen erwähnen erklären wiederholen beginnen beenden öffnen schließen treffen besuchen besitzen verkaufen bestellen bezahlen probieren legen stellen setzen hängen stecken werfen fangen halten begrüßen feiern annehmen behalten verlieren gewinnen suchen vermissen ändern prüfen testen retten töten mögen nennen kennen fühlen spüren bemerken beobachten')
     .split(/\s+/).map(x => x.toLowerCase())
 );
 /* چند فعل رایج داتیو (بدون حرف اضافه): کمک کردن/تشکر کردن/پیروی کردن/جواب دادن */
@@ -397,23 +405,27 @@ export function isVerbHead(de: string, opts: HeadAnnotationInput = {}): boolean 
   return /^[a-zäöüß]{2,}(?:eln|ern|en)$/i.test((de || '').trim());
 }
 
-/** دیتاست (سفارشی کاربر اول، بعد پایهٔ ویرایش‌شده) جفت حرف اضافه/حالت این فعل را دارد؟ */
-function datasetPrepCase(base: string): { prep: string; kase: 'A' | 'D' | 'G' | 'A/D' } | null {
+function datasetEntries(base: string): VP[] {
   const t = (base || '').trim().toLowerCase();
-  if (!t) return null;
-  for (const vp of [...loadCustom(), ...effectiveBase()]) {
-    if (baseVerb(vp.verb) === t) return { prep: vp.prep, kase: vp.kase };
-  }
-  return null;
+  if (!t) return [];
+  return [...loadCustom(), ...effectiveBase()].filter(vp => baseVerb(vp.verb) === t);
 }
 
-/** دیتاست این فعل را بازتابی ثبت کرده؟ (مثل sich freuen) */
-function datasetHasReflexive(base: string): boolean {
-  const t = (base || '').trim().toLowerCase();
-  if (!t) return false;
-  return allVerbPreps().some(vp => baseVerb(vp.verb) === t && /^sich\s+/i.test(vp.verb.trim()));
+/** ردیف هم‌شکل (بازتابی/غیربازتابی) را ترجیح می‌دهد؛ اگر notes حرف اضافه‌ای گفته که در دیتاست هست، همان */
+function datasetPrepCase(base: string, refl: boolean, notesPrep = ''): { prep: string; kase: 'A' | 'D' | 'G' | 'A/D' } | null {
+  const all = datasetEntries(base);
+  if (!all.length) return null;
+  const same = all.filter(vp => /^sich\s+/i.test(vp.verb.trim()) === refl);
+  const pool = same.length ? same : all;
+  const hit = (notesPrep && pool.find(vp => vp.prep === notesPrep)) || pool[0];
+  return { prep: hit.prep, kase: hit.kase };
 }
 
+/** فقط وقتی همهٔ ردیف‌های دیتاست بازتابی‌اند */
+function datasetOnlyReflexive(base: string): boolean {
+  const all = datasetEntries(base);
+  return all.length > 0 && all.every(vp => /^sich\s+/i.test(vp.verb.trim()));
+}
 /** جدول صرف نشان می‌دهد فعل بازتابی است؟ (ضمیر بازتابی داخل شکل‌ها) */
 function conjLooksReflexive(conj?: string): boolean {
   const forms = splitConj(String(conj || ''));
@@ -459,9 +471,10 @@ export function annotatedHeadword(de: string, opts: HeadAnnotationInput = {}): s
   if (!isVerbHead(raw, opts)) return raw;
   const base = raw.replace(/^sich\s+/i, '').trim();
   if (!base) return raw;
-  const refl = /^sich\s+/i.test(raw) || datasetHasReflexive(base) || conjLooksReflexive(opts.conj);
-  const fromDataset = datasetPrepCase(base);
-  const fromNotes = fromDataset ? null : prepCaseFromNotes(opts.notes);
+  const hasConj = splitConj(String(opts.conj || '')).length > 0;
+  const refl = /^sich\s+/i.test(raw) || (hasConj ? conjLooksReflexive(opts.conj) : datasetOnlyReflexive(base));
+  const fromNotes = prepCaseFromNotes(opts.notes);
+  const fromDataset = datasetPrepCase(base, refl, fromNotes?.prep || '');
   const prep = fromDataset?.prep ?? fromNotes?.prep ?? '';
   let kase: 'A' | 'D' | 'G' | 'A/D' | null = fromDataset?.kase ?? fromNotes?.kase ?? null;
   // درخواست کاربر: فعل متعدی/داتیو رایج بدون حرف اضافه هم پسوند حالت بگیرد
