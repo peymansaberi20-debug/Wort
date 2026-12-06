@@ -12,8 +12,9 @@ import { ShadowingModal } from './ShadowingModal';
 import { ImageCropper } from './ImageCropper';
 import { PratText } from './PratText';
 import { VerbPhrase, verbPrepFor } from './VerbPhrase';
-import { hasHeadAnnotation } from '../data/verbPrep';
-import { X, Pencil, Trash2, Mic, Sparkles, Volume2, Eye, EyeOff, Camera, Network } from 'lucide-react';
+import { hasHeadAnnotation, stripHeadAnnotation } from '../data/verbPrep';
+import { splitList } from '../utils/synAnt';
+import { X, Pencil, Trash2, Mic, Sparkles, Volume2, Eye, EyeOff, Camera, Network, ExternalLink } from 'lucide-react';
 import {
   statusOf, clusterOf, clusterGuide, promotionReady, activationReady, PROMO_STREAK, AKT_STREAK,
   STATUS_LABELS, STATUS_SHORT, STATUS_BADGE, STATUS_BADGE_HERO, STATUS_HINTS,
@@ -37,7 +38,7 @@ interface WordDetailModalProps {
 }
 
 export const WordDetailModal: React.FC<WordDetailModalProps> = ({
-  word,
+  word: propWord,
   words = [],
   leechN = 4,
   onPatchWord,
@@ -47,6 +48,14 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
   onImageChange,
   onOpenFamily
 }) => {
+    // ناوبری داخلی: باز کردن پروفایل مترادف/متضاد و برگشت به پروفایل قبلی (با همان جای اسکرول)
+  const [viewId, setViewId] = useState<string | null>(null);
+  const [trail, setTrail] = useState<{ id: string; top: number }[]>([]);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const restoreTopRef = useRef(0);
+  useEffect(() => { setViewId(null); setTrail([]); }, [propWord?.id]);
+  const word = (viewId && propWord ? words.find(w => w.id === viewId) : null) || propWord;
+
   const [showFa, setShowFa] = useState(false);
   const [shadowOpen, setShadowOpen] = useState(false);
 
@@ -92,9 +101,62 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
     setShowFa(false);
     setSettingsOpen(false);
     setClusterDraft(word?.synCluster || '');
+    const t = restoreTopRef.current;
+    restoreTopRef.current = 0;
+    requestAnimationFrame(() => scrollRef.current?.scrollTo({ top: t }));
   }, [word?.id]);
 
   if (!word) return null;
+
+  const handleClose = () => {
+    setShowFa(false);
+    if (trail.length > 0) {
+      const prev = trail[trail.length - 1];
+      restoreTopRef.current = prev.top;
+      setTrail(trail.slice(0, -1));
+      setViewId(prev.id);
+      return;
+    }
+    onClose();
+  };
+  const openLinked = (target: Word) => {
+    setTrail(t => [...t, { id: word.id, top: scrollRef.current?.scrollTop || 0 }]);
+    setViewId(target.id);
+  };
+  const libKey = (s: string) =>
+    (s || '').toLowerCase().replace(/[（(][^)）]*[)）]?/g, ' ').replace(/^(der|die|das|sich)\s+/, '').replace(/\s+/g, ' ').trim();
+  const safeStrip = (s: string) => { try { return stripHeadAnnotation(s) || s; } catch { return s; } };
+  const findLinked = (entry: string): Word | undefined => {
+    const k = libKey(entry);
+    if (!k) return undefined;
+    return words.find(w => w.id !== word.id && (libKey(w.de) === k || libKey(safeStrip(w.de)) === k));
+  };
+  const renderRefList = (raw: string) => {
+    const items = splitList(raw);
+    if (items.length === 0) return <span className="font-bold" dir="ltr">{raw}</span>;
+    return (
+      <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1 font-bold" dir="ltr">
+        {items.map((it, i) => {
+          const lw = findLinked(it);
+          return (
+            <React.Fragment key={i}>
+              {lw ? (
+                <button
+                  type="button"
+                  onClick={() => openLinked(lw)}
+                  title="باز کردن پروفایل این واژه"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-[#1f5fbf] dark:text-[#7fb0ff] border border-blue-200 dark:border-blue-900 hover:bg-blue-100 dark:hover:bg-blue-900/50 transition"
+                >
+                  <span>{it}</span><ExternalLink size={12} />
+                </button>
+              ) : <span>{it}</span>}
+              {i < items.length - 1 && <span className="text-slate-400">,</span>}
+            </React.Fragment>
+          );
+        })}
+      </span>
+    );
+  };
 
   const handlePickImage = () => {
     const fileInput = document.createElement('input');
@@ -366,7 +428,7 @@ const seg = pluralSegments2();
     <div
       className="fixed inset-0 z-[1000] bg-black/60 flex items-center justify-center p-3 md:p-6 overflow-y-auto"
       onClick={e => {
-        if (e.target === e.currentTarget) { setShowFa(false); onClose(); }
+        if (e.target === e.currentTarget) handleClose();
       }}
     >
       {shadowOpen && <ShadowingModal word={word} onClose={() => setShadowOpen(false)} />}
@@ -520,7 +582,7 @@ const seg = pluralSegments2();
           </div>
         </div>
       )}
-      <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl w-full max-w-2xl max-h-[92vh] overflow-y-auto shadow-2xl flex flex-col">
+      <div ref={scrollRef} className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl w-full max-w-2xl max-h-[92vh] overflow-y-auto shadow-2xl flex flex-col">
         {/*
           Fulfills User Request #9:
           "همون بالا دکمه های : بازگشت ، ویرایش ، حذف و افزودن عکس هست. کمی به هم ریخته هستند .
@@ -530,7 +592,7 @@ const seg = pluralSegments2();
         <div className="sticky top-0 z-20">
           <div dir="ltr" className="bg-white/95 dark:bg-[#1b2029]/95 backdrop-blur-md px-4 py-3 border-b border-[#dde1ea] dark:border-[#333b4a] flex items-center justify-start gap-2">
             {/* نوار آیکن‌ها — چینش حرفه‌ای: بستن/شنیدن/ترجمه ← ویرایش/تصویر/تمرین ← تنظیمات ← حذف (جدا) */}
-            <IconBtn onClick={() => { setShowFa(false); onClose(); }} title="بستن"><X size={18} className="text-red-500" /></IconBtn>
+            <IconBtn onClick={handleClose} title={trail.length > 0 ? 'بازگشت به پروفایل قبلی' : 'بستن'}><X size={18} className="text-red-500" /></IconBtn>
             <div className="flex flex-wrap items-center gap-1.5">
               <IconBtn onClick={() => onEdit(word)} title="ویرایش واژه"><Pencil size={18} className="text-[#1f5fbf]" /></IconBtn>
               <IconBtn onClick={handlePickImage} active={!!word.img} title={word.img ? 'تغییر تصویر' : 'افزودن تصویر'}>
@@ -674,14 +736,14 @@ const seg = pluralSegments2();
               {word.syn && (
                 <div className="flex flex-wrap items-center gap-2 justify-start">
                   <span className="font-bold text-[#1f5fbf] dark:text-[#7fb0ff]">مترادف:</span>
-                  <span className="font-bold" dir="ltr">{word.syn}</span>
+                  {renderRefList(word.syn)}
                   {showFa && word.synFa && <span className="text-[#5d6676] dark:text-[#a3adbd]">({word.synFa})</span>}
                 </div>
               )}
               {word.ant && (
                 <div className="flex flex-wrap items-center gap-2 justify-start">
                   <span className="font-bold text-amber-600 dark:text-amber-400">متضاد:</span>
-                  <span className="font-bold" dir="ltr">{word.ant}</span>
+                  {renderRefList(word.ant)}
                   {showFa && word.antFa && <span className="text-[#5d6676] dark:text-[#a3adbd]">({word.antFa})</span>}
                 </div>
               )}
