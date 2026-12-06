@@ -11,6 +11,7 @@ import { IconBtn } from './IconBtn';
 import { ShadowingModal } from './ShadowingModal';
 import { ImageCropper } from './ImageCropper';
 import { PratText } from './PratText';
+import { PerfektText } from './PerfektText';
 import { VerbPhrase, verbPrepFor } from './VerbPhrase';
 import { hasHeadAnnotation, stripHeadAnnotation } from '../data/verbPrep';
 import { splitList } from '../utils/synAnt';
@@ -371,7 +372,7 @@ const seg = pluralSegments2();
               </div>
               <div className="text-xs space-y-1" dir="ltr">
                 <div className="text-slate-500 text-[11px]">Hilfsverb + Partizip II:</div>
-                <div className="font-bold text-sm text-emerald-700 dark:text-emerald-300">{word.perf}</div>
+                <div className="font-bold text-sm text-slate-800 dark:text-slate-200"><PerfektText inf={word.de} perf={word.perf} sep={word.sep} /></div>
               </div>
             </div>
           )}
