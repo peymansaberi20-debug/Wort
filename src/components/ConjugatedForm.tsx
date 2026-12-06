@@ -16,7 +16,7 @@ interface ConjugatedFormProps {
 const SEG_CLASS: Record<SegKind, string> = {
   stem: 'text-slate-900 dark:text-slate-100',
   change:
-    'text-red-700 dark:text-red-400 font-extrabold underline decoration-red-500 decoration-2 underline-offset-2',
+    'text-red-600 dark:text-red-400 font-black underline decoration-red-500/60 decoration-2 underline-offset-4',
   ending: 'text-blue-700 dark:text-blue-400 font-extrabold',
   extra: 'text-slate-600 dark:text-slate-300 font-normal'
 };
