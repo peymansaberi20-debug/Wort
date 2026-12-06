@@ -1,6 +1,6 @@
 /**
- * ExamHub.tsx — تب «Prüfung»: هدف و برنامه + شبیه‌سازی کامل ۴ مهارت (FullExam) + آزمون جامع واژگان/گرامر (ComprehensiveExam).
- * هیچ‌یک از قابلیت‌های قبلی حذف نشده؛ آزمون جامع قبلی عیناً زیر تب سوم است.
+ * ExamHub.tsx — تب «Prüfung»: هدف و برنامه + شبیه‌سازی کامل ۴ مهارت (FullExam) + آزمون واژگان و گرامر (ComprehensiveExam).
+ * هیچ‌یک از قابلیت‌های قبلی حذف نشده؛ «آزمون واژگان و گرامر» (نام قبلی: آزمون جامع) عیناً در همین هاب است.
  */
 import React, { lazy, Suspense, useState } from 'react';
 import type { AppSettings, Word } from '../types';
@@ -10,7 +10,7 @@ import { EXAM_HISTORY, loadList, minutesFor } from '../utils/trainerKit';
 const VocabCoverage = lazy(() => import('./VocabCoverage').then(m => ({ default: m.VocabCoverage })));
 
 type Seg = 'goal' | 'full' | 'comp' | 'cover';
-const SEGS: { id: Seg; label: string }[] = [{ id: 'goal', label: '🎯 هدف و برنامه' }, { id: 'full', label: '🏁 آزمون کامل ۴ مهارت' }, { id: 'cover', label: '📚 پوشش واژگان' }, { id: 'comp', label: '🧪 آزمون جامع واژگان/گرامر' }];
+const SEGS: { id: Seg; label: string }[] = [{ id: 'goal', label: '🎯 هدف و برنامه' }, { id: 'full', label: '🏁 آزمون کامل ۴ مهارت' }, { id: 'cover', label: '📚 پوشش واژگان' }, { id: 'comp', label: '🧪 آزمون واژگان و گرامر' }];
 const card = 'bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4';
 
 export const ExamHub: React.FC<{
