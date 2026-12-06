@@ -339,7 +339,7 @@ const [toastIsError, setToastIsError] = useState(false);
   // Sync state to localStorage on state changes
   useEffect(() => {
     if (!saveState(state)) {
-      showToast('ذخیرهٔ خودکار ناموفق بود — فضای مرورگر پر است. چند تصویر را حذف کن یا از تنظیمات خروجی بگیر.', true);
+      showToast('ذخیرهٔ خودکار ناموفق بود — حافظهٔ مرورگر پر است یا مرورگر ذخیره را مسدود کرده. همین حالا از تنظیمات ← پشتیبان‌گیری خروجی بگیر.', true);
     }
   }, [state]);
 
