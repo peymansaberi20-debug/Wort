@@ -4,6 +4,7 @@
  * قالب هر خط: «آلمانی | فارسی | (مثال اختیاری)». واژه‌ای که بین *ستاره* باشد همان است که در تمرین جای‌خالی می‌شود.
  */
 import { IDIOMS, IDIOM_CATS } from './idioms';
+import { TELC_CATS, TELC_RAW } from './telcB2Models';
 export type PhraseKind = 'redemittel' | 'nvv' | 'kolloc' | 'idiom';
 export interface Phrase { id: string; kind: PhraseKind; cat: string; de: string; fa: string; ex?: string; exFa?: string; level?: string; literal?: string; use?: 'S' | 'M' | 'SM' }
 
@@ -21,7 +22,8 @@ export const CATS: Record<PhraseKind, { id: string; label: string; use?: 'S' | '
     { id: 'vortrag', label: 'Vortrag', use: 'M' },
     { id: 'diskussion', label: 'Diskussion', use: 'M' },
     { id: 'grafik', label: 'نمودار و آمار', use: 'SM' },
-    { id: 'ueberleitung', label: 'پیوند و جمع‌بندی', use: 'SM' }
+    { id: 'ueberleitung', label: 'پیوند و جمع‌بندی', use: 'SM' },
+    ...TELC_CATS
   ],
   nvv: [{ id: 'nvv', label: 'همه' }],
   idiom: IDIOM_CATS.map(c => ({ id: c, label: c })),
@@ -286,7 +288,7 @@ const slug = (s: string) => s.toLowerCase().replace(/\*/g, '').replace(/[^a-zä�
 function parse(): Phrase[] {
   const out: Phrase[] = [];
   const seen = new Set<string>();
-  Object.entries(RAW).forEach(([key, body]) => {
+  Object.entries({ ...RAW, ...TELC_RAW }).forEach(([key, body]) => {
     const [kind, cat] = key.split(':') as [PhraseKind, string];
     const use = CATS[kind].find(c => c.id === cat)?.use;
     body.split('\n').map(l => l.trim()).filter(Boolean).forEach(line => {
