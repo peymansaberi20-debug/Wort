@@ -4,7 +4,8 @@
  */
 
 import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
-import { onCloudUserChanged, uploadStateToCloud } from './utils/cloud';
+import { onCloudUserChanged, uploadStateToCloud, downloadCloudBundle, fetchCloudMeta, deviceId, getTombstones, addTombstones, mergeTombstones } from './utils/cloud';
+import { mergeStates } from './utils/cloudSync';
 import { shrinkImageForStorage } from './utils/image';
 import { imgGetAll, imgDel, imgDelNotIn } from './utils/imageStore';
 import { type User } from 'firebase/auth';
@@ -1080,6 +1081,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
         state={state}
         showToast={showToast}
         onSyncStatusChange={setCloudSyncStatus}
+        onApplyState={fn => setState(fn)}
       />
 
       {/* Main Container */}
@@ -1616,18 +1618,107 @@ const wordsSignature = (ws: Word[]): number => {
   return h;
 };
 
-/** Silent background sync: after data changes, uploads to the cloud when enabled. */
-function AutoCloudSync({ user, state, showToast, onSyncStatusChange }: { user: any; state: any; showToast: (m: string, e?: boolean) => void; onSyncStatusChange?: (status: 'idle' | 'syncing' | 'success' | 'error') => void }) {
+/**
+ * Silent two-way cloud sync.
+ * 1) On sign-in (and whenever another device uploads) the cloud is DOWNLOADED and losslessly MERGED
+ *    into the local library — nothing is uploaded before this first reconcile succeeds.
+ * 2) Only then are local changes uploaded (debounced). Deleted words are tracked (tombstones) so
+ *    they don't come back after a merge. A shrink-guard in uploadStateToCloud is the last safety net.
+ */
+function AutoCloudSync({ user, state, showToast, onSyncStatusChange, onApplyState }: { user: any; state: any; showToast: (m: string, e?: boolean) => void; onSyncStatusChange?: (status: 'idle' | 'syncing' | 'success' | 'error') => void; onApplyState: (fn: (prev: any) => any) => void }) {
   const timerRef = useRef<any>(null);
   const savingRef = useRef(false);
+  const reconcilingRef = useRef(false);
   const lastSigRef = useRef<string>('');
+  const readyRef = useRef(false);
+  const lastSeenRef = useRef(0);
+  const prevIdsRef = useRef<Set<string> | null>(null);
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  const userRef = useRef(user);
+  userRef.current = user;
+  const [ready, setReady] = useState(false);
+  const uid: string | undefined = user?.uid;
 
-  // debounced auto-sync: whenever signed-in AND data changed, upload the latest snapshot
+  const sigOf = (s: any) => JSON.stringify([s.words.length, s.hist.length, s.daily, wordsSignature(s.words), s.set]);
+
+  const reconcile = async () => {
+    const u = userRef.current;
+    if (!u || savingRef.current || reconcilingRef.current) return;
+    reconcilingRef.current = true;
+    onSyncStatusChange?.('syncing');
+    try {
+      const bundle = await downloadCloudBundle(u);
+      if (bundle) {
+        mergeTombstones(u.uid, bundle.del);
+        const deletedIds = new Set(Object.keys(getTombstones(u.uid)));
+        const merged = mergeStates(stateRef.current, bundle.state, { deletedIds });
+        if (sigOf(merged) === sigOf(bundle.state)) lastSigRef.current = sigOf(merged); // cloud already identical → no re-upload
+        if (sigOf(merged) !== sigOf(stateRef.current)) onApplyState(prev => mergeStates(prev, bundle.state, { deletedIds }));
+        lastSeenRef.current = bundle.updatedAt;
+      }
+      readyRef.current = true;
+      setReady(true);
+      onSyncStatusChange?.('success');
+      setTimeout(() => onSyncStatusChange?.('idle'), 3000);
+    } catch (e: any) {
+      onSyncStatusChange?.('error'); // no upload happens; will retry on focus / online / timer
+      setTimeout(() => onSyncStatusChange?.('idle'), 3000);
+    } finally {
+      reconcilingRef.current = false;
+    }
+  };
+  const reconcileRef = useRef(reconcile);
+  reconcileRef.current = reconcile;
+
+  // sign-in / account switch → fresh reconcile (download + merge) BEFORE any upload
   useEffect(() => {
-    if (!user) return;
-    const sig = JSON.stringify([state.words.length, state.hist.length, state.daily, wordsSignature(state.words), state.set]);
+    readyRef.current = false; setReady(false);
+    lastSigRef.current = ''; prevIdsRef.current = null; lastSeenRef.current = 0;
+    if (!uid) return;
+    void reconcileRef.current();
+  }, [uid]);
+
+  // pick up changes made on other devices (focus / back online / every 60 s)
+  useEffect(() => {
+    if (!uid) return;
+    const poll = async () => {
+      const u = userRef.current;
+      if (!u || savingRef.current || reconcilingRef.current) return;
+      if (!readyRef.current) { await reconcileRef.current(); return; }
+      try {
+        const meta = await fetchCloudMeta(u);
+        if (!meta) return;
+        if (meta.by === deviceId()) { lastSeenRef.current = Math.max(lastSeenRef.current, meta.updatedAt); return; }
+        if (meta.updatedAt > lastSeenRef.current) await reconcileRef.current();
+      } catch { /* offline — try again later */ }
+    };
+    const onVis = () => { if (document.visibilityState === 'visible') void poll(); };
+    window.addEventListener('focus', poll);
+    window.addEventListener('online', poll);
+    document.addEventListener('visibilitychange', onVis);
+    const iv = setInterval(poll, 60000);
+    return () => {
+      window.removeEventListener('focus', poll);
+      window.removeEventListener('online', poll);
+      document.removeEventListener('visibilitychange', onVis);
+      clearInterval(iv);
+    };
+  }, [uid]);
+
+  // debounced upload — only after the first successful reconcile
+  useEffect(() => {
+    if (!user || !readyRef.current) return;
+    const ids = new Set<string>(state.words.map((w: Word) => w.id));
+    if (prevIdsRef.current) {
+      const removed = [...prevIdsRef.current].filter(id => !ids.has(id));
+      if (removed.length) addTombstones(user.uid, removed);
+    }
+    prevIdsRef.current = ids;
+
+    const sig = sigOf(state);
     if (sig === lastSigRef.current) return;
-    if (savingRef.current) return;
+    if (savingRef.current || reconcilingRef.current) return;
     if (state.words.length === 0) return; // never auto-push an empty library
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(async () => {
@@ -1637,21 +1728,17 @@ function AutoCloudSync({ user, state, showToast, onSyncStatusChange }: { user: a
         await uploadStateToCloud(user, state);
         lastSigRef.current = sig;
         onSyncStatusChange?.('success');
-        setTimeout(() => {
-          onSyncStatusChange?.('idle');
-        }, 3000);
+        setTimeout(() => onSyncStatusChange?.('idle'), 3000);
       } catch (e: any) {
         onSyncStatusChange?.('error');
         showToast(e?.friendly || e?.message || 'خطا در همگام‌سازی ابری.', true);
-        setTimeout(() => {
-          onSyncStatusChange?.('idle');
-        }, 3000);
+        setTimeout(() => onSyncStatusChange?.('idle'), 3000);
       } finally {
         savingRef.current = false;
       }
     }, 3000);
     return () => clearTimeout(timerRef.current);
-  }, [state, user]);
+  }, [state, user, ready]);
 
   return null;
 }
