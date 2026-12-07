@@ -247,7 +247,6 @@ export default function App() {
   const [isQualityModalOpen, setIsQualityModalOpen] = useState(false);
   const [isWordManagerOpen, setIsWordManagerOpen] = useState(false);
   const [catMgrSignal, setCatMgrSignal] = useState(0);
-  const [dupSignal, setDupSignal] = useState(0);
   const [isDuplicateModalOpen, setIsDuplicateModalOpen] = useState(false);
   const [isImageExtractOpen, setIsImageExtractOpen] = useState(false);
   const [isAboutModalOpen, setIsAboutModalOpen] = useState(false);
@@ -714,6 +713,12 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
   };
 
   // Word Image Change — قبل از ذخیره فشرده می‌شود تا هم زیر سقف norm() بماند هم localStorage را پر نکند (باگ «عکس ذخیره نمیشه»)
+  // تکمیل درجای واژه (نیمه/کامل) پشت فلش‌کارت — واژهٔ ادغام‌شده جایگزین می‌شود
+  const handleCompleteWord = (updated: Word) => {
+    setState(prev => ({ ...prev, words: prev.words.map(w => (w.id === updated.id ? updated : w)) }));
+    if (selectedWord?.id === updated.id) setSelectedWord(updated);
+  };
+
   const handleImageChange = (word: Word, newImg: string) => {
     if (!newImg) {
       setState(prev => ({
@@ -1095,6 +1100,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
             <div className={(exerciseSuspended || exerciseHidden) ? 'hidden' : ''}>
             <ExercisesView
               onOpenWordFamily={handleOpenWordFamily}
+              onCompleteWord={handleCompleteWord}
               onAddWords={handleAddWords}
               paused={exerciseSuspended || exerciseHidden || !!activeHelpTopic || addWordOpen}
               words={state.words}
@@ -1209,6 +1215,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
               {currentTab === 'prac' && (
                 <ExercisesView
                   onOpenWordFamily={handleOpenWordFamily}
+                  onCompleteWord={handleCompleteWord}
                   onAddWords={handleAddWords}
                   words={state.words}
                   settings={state.set}
@@ -1243,8 +1250,6 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
                   isWordProfileOpen={!!selectedWord}
                   onOpenWordManager={() => setIsWordManagerOpen(true)}
                   openCatMgrSignal={catMgrSignal}
-                  openDupSignal={dupSignal}
-                  onAddWords={handleAddWords}
                   renderGroupImport={close => (
                     <GroupImportView
                       words={state.words}
@@ -1257,12 +1262,13 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
                   renderManager={close => (
                     <WordManagerModal
                       words={state.words}
+                      onOpenCategoryManager={() => { close(); setCatMgrSignal(n => n + 1); }}
                       onClose={close}
                       onMoveWords={handleBatchMoveWords}
                       onBatchDelete={handleBatchDeleteWords}
                       onBatchFull={handleBatchFullProcess}
                       onBatchMid={handleBatchMidProcess}
-                      onOpenDuplicateDetector={() => { close(); setDupSignal(n => n + 1); }}
+                      onOpenDuplicateDetector={() => setIsDuplicateModalOpen(true)}
                       onOpenQualityControl={() => setIsQualityModalOpen(true)}
                       qualityIssueCount={qualityIssueCount}
                       embedded
@@ -1278,21 +1284,6 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
                       onDeleteWord={handleDeleteWord}
                       embedded
                     />
-                  )}
-                  renderDuplicates={close => (
-                    <Suspense fallback={<AppLazyFallback />}>
-                    <DuplicateDetectorModal
-                      words={state.words}
-                      onClose={close}
-                      onDeleteWord={handleDeleteWord}
-                      onDeleteWords={ws => handleBatchDeleteWords(ws.map(x => x.id), 'تکراری‌ها')}
-                      onMergeWords={handleMergeWords}
-                      onEditWord={handleEditWord}
-                      onImageChange={handleImageChange}
-                      onShowToast={showToast}
-                      embedded
-                    />
-                    </Suspense>
                   )}
                   onOpenGroupImport={() => setShowGroupImport(true)}
                   onOpenQualityModal={() => setIsQualityModalOpen(true)}
@@ -1463,12 +1454,13 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
         {isWordManagerOpen && (
           <WordManagerModal
             words={state.words}
+            onOpenCategoryManager={() => { setIsWordManagerOpen(false); setCatMgrSignal(n => n + 1); }}
             onClose={() => setIsWordManagerOpen(false)}
             onMoveWords={handleBatchMoveWords}
             onBatchDelete={handleBatchDeleteWords}
             onBatchFull={handleBatchFullProcess}
             onBatchMid={handleBatchMidProcess}
-            onOpenDuplicateDetector={() => { setIsWordManagerOpen(false); setCurrentTab('lib'); setDupSignal(n => n + 1); }}
+            onOpenDuplicateDetector={() => setIsDuplicateModalOpen(true)}
             onOpenQualityControl={() => setIsQualityModalOpen(true)}
             qualityIssueCount={qualityIssueCount}
           />
