@@ -535,7 +535,22 @@ const seg = pluralSegments2();
 
                 {/* ۳) خوشهٔ مترادف — قاعدهٔ «یک بلیط فعال، بقیه دریافتی» */}
                 <div className="space-y-1.5">
-                  <div className="flex items-center gap-2">
+                   <div className="flex items-center gap-2 overflow-x-auto flex-nowrap py-1 shrink-0 no-scrollbar">
+    {/* آیکون وضعیت تکمیل (کامل/نیمه) */}
+    {word.status !== 'complete' && (
+      <button
+        onClick={() => onUpdateWord({ ...word, status: 'complete' })}
+        title={word.status === 'partial' ? 'تکمیل واژه (نیمه‌کاره)' : 'تکمیل واژه'}
+        className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors shrink-0 ${
+          word.status === 'partial'
+            ? 'bg-amber-500/10 text-amber-600 hover:bg-amber-500/20 border border-amber-500/30'
+            : 'bg-rose-500/10 text-rose-600 hover:bg-rose-500/20 border border-rose-500/30'
+        }`}
+      >
+        <span className="w-2 h-2 rounded-full bg-current animate-pulse"></span>
+        <span>{word.status === 'partial' ? 'تکمیل نیمه' : 'تکمیل'}</span>
+      </button>
+    )}
                     <span className="font-bold text-emerald-600 dark:text-emerald-400 text-sm">🔗 خوشهٔ مترادف:</span>
                     <input
                       type="text"
