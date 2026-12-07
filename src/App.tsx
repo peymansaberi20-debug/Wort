@@ -247,6 +247,7 @@ export default function App() {
   const [isQualityModalOpen, setIsQualityModalOpen] = useState(false);
   const [isWordManagerOpen, setIsWordManagerOpen] = useState(false);
   const [catMgrSignal, setCatMgrSignal] = useState(0);
+  const [dupSignal, setDupSignal] = useState(0);
   const [isDuplicateModalOpen, setIsDuplicateModalOpen] = useState(false);
   const [isImageExtractOpen, setIsImageExtractOpen] = useState(false);
   const [isAboutModalOpen, setIsAboutModalOpen] = useState(false);
@@ -1242,6 +1243,8 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
                   isWordProfileOpen={!!selectedWord}
                   onOpenWordManager={() => setIsWordManagerOpen(true)}
                   openCatMgrSignal={catMgrSignal}
+                  openDupSignal={dupSignal}
+                  onAddWords={handleAddWords}
                   renderGroupImport={close => (
                     <GroupImportView
                       words={state.words}
@@ -1254,13 +1257,12 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
                   renderManager={close => (
                     <WordManagerModal
                       words={state.words}
-                      onOpenCategoryManager={() => { close(); setCatMgrSignal(n => n + 1); }}
                       onClose={close}
                       onMoveWords={handleBatchMoveWords}
                       onBatchDelete={handleBatchDeleteWords}
                       onBatchFull={handleBatchFullProcess}
                       onBatchMid={handleBatchMidProcess}
-                      onOpenDuplicateDetector={() => setIsDuplicateModalOpen(true)}
+                      onOpenDuplicateDetector={() => { close(); setDupSignal(n => n + 1); }}
                       onOpenQualityControl={() => setIsQualityModalOpen(true)}
                       qualityIssueCount={qualityIssueCount}
                       embedded
@@ -1276,6 +1278,21 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
                       onDeleteWord={handleDeleteWord}
                       embedded
                     />
+                  )}
+                  renderDuplicates={close => (
+                    <Suspense fallback={<AppLazyFallback />}>
+                    <DuplicateDetectorModal
+                      words={state.words}
+                      onClose={close}
+                      onDeleteWord={handleDeleteWord}
+                      onDeleteWords={ws => handleBatchDeleteWords(ws.map(x => x.id), 'تکراری‌ها')}
+                      onMergeWords={handleMergeWords}
+                      onEditWord={handleEditWord}
+                      onImageChange={handleImageChange}
+                      onShowToast={showToast}
+                      embedded
+                    />
+                    </Suspense>
                   )}
                   onOpenGroupImport={() => setShowGroupImport(true)}
                   onOpenQualityModal={() => setIsQualityModalOpen(true)}
@@ -1446,13 +1463,12 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
         {isWordManagerOpen && (
           <WordManagerModal
             words={state.words}
-            onOpenCategoryManager={() => { setIsWordManagerOpen(false); setCatMgrSignal(n => n + 1); }}
             onClose={() => setIsWordManagerOpen(false)}
             onMoveWords={handleBatchMoveWords}
             onBatchDelete={handleBatchDeleteWords}
             onBatchFull={handleBatchFullProcess}
             onBatchMid={handleBatchMidProcess}
-            onOpenDuplicateDetector={() => setIsDuplicateModalOpen(true)}
+            onOpenDuplicateDetector={() => { setIsWordManagerOpen(false); setCurrentTab('lib'); setDupSignal(n => n + 1); }}
             onOpenQualityControl={() => setIsQualityModalOpen(true)}
             qualityIssueCount={qualityIssueCount}
           />

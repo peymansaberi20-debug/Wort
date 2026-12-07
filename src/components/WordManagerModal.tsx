@@ -155,11 +155,6 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
 
         {/* Filters and Search Bar */}
         <div className="p-4 border-b border-[#dde1ea] dark:border-[#333b4a] space-y-3 bg-slate-50/40 dark:bg-slate-900/20">
-          {onOpenCategoryManager && (
-            <button onClick={onOpenCategoryManager} className="w-full bg-sky-50 hover:bg-sky-100 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 rounded-xl px-3 py-2.5 text-sm font-bold flex items-center justify-center gap-2">
-              <span className="text-xl">📁</span> مدیریت دسته‌ها (افزودن، تغییر نام، حذف)
-            </button>
-          )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-bold text-[#5d6676] dark:text-[#a3adbd] mb-1">

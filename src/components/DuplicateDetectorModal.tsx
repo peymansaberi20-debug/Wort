@@ -13,6 +13,7 @@ export interface DuplicateGroup {
 }
 
 interface DuplicateDetectorModalProps {
+  embedded?: boolean;
   words: Word[];
   onClose: () => void;
   onDeleteWord: (word: Word) => void;
@@ -44,7 +45,8 @@ export const DuplicateDetectorModal: React.FC<DuplicateDetectorModalProps> = ({
   onEditWord,
   onImageChange,
   hidden,
-  onShowToast
+  onShowToast,
+  embedded
 }) => {
   // Word shown in the full profile (opened with "مشاهده"); the list context below is kept untouched
   const [viewWordId, setViewWordId] = useState<string | null>(null);
@@ -342,14 +344,16 @@ Reply with ONLY a valid JSON object matching these keys:
 
   return (
     <div
-      className={`fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 md:p-6 overflow-y-auto ${hidden ? 'hidden' : ''}`}
+      className={embedded ? '' : `fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 md:p-6 overflow-y-auto ${hidden ? 'hidden' : ''}`}
       onClick={e => {
-        if (e.target === e.currentTarget) onClose();
+        if (!embedded && e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl w-full max-w-3xl max-h-[92vh] overflow-hidden shadow-2xl flex flex-col text-right">
-        {/* Header */}
-        <div className="px-5 py-3.5 border-b border-[#dde1ea] dark:border-[#333b4a] flex items-center justify-between gap-2 bg-slate-50 dark:bg-[#141923]">
+      <div className={embedded
+        ? 'bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl w-full overflow-hidden flex flex-col text-right'
+        : 'bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl w-full max-w-3xl max-h-[92vh] overflow-hidden shadow-2xl flex flex-col text-right'}>
+        {/* Header (standalone popup only — the vocabulary tab provides its own uniform header) */}
+        {!embedded && <div className="px-5 py-3.5 border-b border-[#dde1ea] dark:border-[#333b4a] flex items-center justify-between gap-2 bg-slate-50 dark:bg-[#141923]">
           <div className="flex items-center gap-2">
             <span className="text-xl">🔍</span>
             <h3 className="font-bold text-lg md:text-lg text-slate-900 dark:text-slate-100">
@@ -362,7 +366,7 @@ Reply with ONLY a valid JSON object matching these keys:
           >
             ×
           </button>
-        </div>
+        </div>}
 
         {/* Filter bar */}
         <div className="p-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/20 flex flex-wrap items-center justify-between gap-2 text-sm">
@@ -506,7 +510,7 @@ Reply with ONLY a valid JSON object matching these keys:
         <div
           ref={listRef}
           onScroll={e => { scrollTopRef.current = e.currentTarget.scrollTop; }}
-          className="p-4 overflow-y-auto flex-1 max-h-[58vh] space-y-4"
+          className={embedded ? 'p-4 space-y-4' : 'p-4 overflow-y-auto flex-1 max-h-[58vh] space-y-4'}
         >
           {visibleGroups.length === 0 ? (
             <div className="text-center py-12 text-slate-400 text-sm">
@@ -627,7 +631,7 @@ Reply with ONLY a valid JSON object matching these keys:
         </div>
       </div>
 
-      {viewWord && !hidden && (
+      {viewWord && (!hidden || embedded) && (
         <WordDetailModal
           word={viewWord}
           onClose={() => setViewWordId(null)}

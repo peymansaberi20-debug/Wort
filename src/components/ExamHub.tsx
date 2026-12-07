@@ -2,15 +2,13 @@
  * ExamHub.tsx — تب «Prüfung»: هدف و برنامه + شبیه‌سازی کامل ۴ مهارت (FullExam) + آزمون واژگان و گرامر (ComprehensiveExam).
  * هیچ‌یک از قابلیت‌های قبلی حذف نشده؛ «آزمون واژگان و گرامر» (نام قبلی: آزمون جامع) عیناً در همین هاب است.
  */
-import React, { lazy, Suspense, useState } from 'react';
+import React, { useState } from 'react';
 import type { AppSettings, Word } from '../types';
 import { ExamGoalCard } from './ExamGoalCard';
 import { EXAM_HISTORY, loadList, minutesFor } from '../utils/trainerKit';
 
-const VocabCoverage = lazy(() => import('./VocabCoverage').then(m => ({ default: m.VocabCoverage })));
-
-type Seg = 'goal' | 'full' | 'comp' | 'cover';
-const SEGS: { id: Seg; label: string }[] = [{ id: 'goal', label: '🎯 هدف و برنامه' }, { id: 'full', label: '🏁 آزمون کامل ۴ مهارت' }, { id: 'cover', label: '📚 پوشش واژگان' }, { id: 'comp', label: '🧪 آزمون واژگان و گرامر' }];
+type Seg = 'goal' | 'full' | 'comp';
+const SEGS: { id: Seg; label: string }[] = [{ id: 'goal', label: '🎯 هدف و برنامه' }, { id: 'full', label: '🏁 آزمون کامل ۴ مهارت' }, { id: 'comp', label: '🧪 آزمون واژگان و گرامر' }];
 const card = 'bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4';
 
 export const ExamHub: React.FC<{
@@ -18,10 +16,9 @@ export const ExamHub: React.FC<{
   settings: AppSettings;
   onUpdateSettings?: (patch: Partial<AppSettings>) => void;
   onStartFull: () => void;
-  onAddWords?: (ws: Partial<import('../types').Word>[]) => number;
   renderComp: () => React.ReactNode;
-}> = ({ words, settings, onUpdateSettings, onStartFull, onAddWords, renderComp }) => {
-  const [seg, setSeg] = useState<Seg>(() => (sessionStorage.getItem('wb_exam_seg') as Seg) || 'goal');
+}> = ({ words, settings, onUpdateSettings, onStartFull, renderComp }) => {
+  const [seg, setSeg] = useState<Seg>(() => { const v = sessionStorage.getItem('wb_exam_seg'); return v === 'full' || v === 'comp' || v === 'goal' ? v : 'goal'; });
   const pick = (s: Seg) => { setSeg(s); try { sessionStorage.setItem('wb_exam_seg', s); } catch { /* ignore */ } };
   const level = settings.examLevel || 'B2';
   const hist = loadList<{ id: string; date: string; org: string; level: string; avg: number }>(EXAM_HISTORY).slice(0, 5);
@@ -65,12 +62,6 @@ export const ExamHub: React.FC<{
             </div>
           )}
         </div>
-      )}
-
-      {seg === 'cover' && (
-        <Suspense fallback={<div className={card + ' text-center text-xs'}>در حال بارگذاری فهرست مرجع…</div>}>
-          <VocabCoverage words={words} onAddWords={onAddWords} />
-        </Suspense>
       )}
 
       {seg === 'comp' && renderComp()}

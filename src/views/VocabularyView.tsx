@@ -13,6 +13,7 @@ import { X, Save, HelpCircle, Eye, EyeOff, Printer } from 'lucide-react';
 import { PrintPreview, prG, prFa, toFa } from '../components/trainerUI';
 // درخواست کاربر ۳: تب خانواده واژگان
 import { WordFamiliesView } from '../components/WordFamiliesView';
+const VocabCoverage = React.lazy(() => import('../components/VocabCoverage').then(m => ({ default: m.VocabCoverage })));
 import { QuickTranslatePopup, findExactWord } from '../components/QuickTranslatePopup';
 
 // Match a vocabulary entry after Unicode normalization, whitespace cleanup, and case folding.
@@ -69,6 +70,9 @@ interface VocabularyViewProps {
   onOpenWordManager: () => void;
   onOpenGroupImport: () => void;
   openCatMgrSignal?: number;
+  openDupSignal?: number;
+  renderDuplicates?: (close: () => void) => React.ReactNode;
+  onAddWords?: (ws: Partial<Word>[]) => number;
   renderGroupImport?: (close: () => void) => React.ReactNode;
   renderManager?: (close: () => void) => React.ReactNode;
   renderQuality?: (close: () => void) => React.ReactNode;
@@ -185,6 +189,9 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
   onOpenWordManager,
   onOpenGroupImport,
   openCatMgrSignal,
+  openDupSignal,
+  renderDuplicates,
+  onAddWords,
   renderGroupImport,
   renderManager,
   renderQuality,
@@ -210,7 +217,6 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
 
   // Category open accordion
   const [openCat, setOpenCat] = useState<string | null>(null);
-  const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
   const [catsVer, setCatsVer] = useState(0);
   const [catMgrNew, setCatMgrNew] = useState('');
   // تغییر نام درون‌خطی + مودال تأیید حذف سفارشی (جایگزین prompt/confirm مرورگر که در حالت webapp کار نمی‌کنند)
@@ -219,7 +225,8 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
   const [catDeleteTarget, setCatDeleteTarget] = useState<string | null>(null);
   const [catMergePending, setCatMergePending] = useState<{ from: string; to: string } | null>(null);
   const [flatView, setFlatView] = useState(false);
-  React.useEffect(() => { if (openCatMgrSignal) setCategoryManagerOpen(true); }, [openCatMgrSignal]);
+  React.useEffect(() => { if (openCatMgrSignal) setTab('catmgr'); }, [openCatMgrSignal]);
+  React.useEffect(() => { if (openDupSignal) setTab('dups'); }, [openDupSignal]);
   const [compareOpen, setCompareOpen] = useState(false);
   const [collapsedInSearch, setCollapsedInSearch] = useState<Set<string>>(new Set());
 
@@ -293,7 +300,7 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
   const editingWord = isEditing ? words.find(w => w.id === editingWordId) : null;
   // Tabs: list / add (also edit) / group import / compare / manage / quality / families — all shown inline, no popups
   // درخواست کاربر ۳: تب جدید «خانواده واژگان»
-  const [tab, setTab] = useState<'list' | 'add' | 'group' | 'compare' | 'manage' | 'quality' | 'families'>(isEditing || addOnly ? 'add' : 'list');
+  const [tab, setTab] = useState<'list' | 'add' | 'group' | 'compare' | 'manage' | 'catmgr' | 'quality' | 'dups' | 'families' | 'cover'>(isEditing || addOnly ? 'add' : 'list');
   const isFormOpen = tab === 'add';
   const setIsFormOpen = (v: boolean) => {
     // در حالت پنجرهٔ افزودن، «بستن فرم» یعنی بستن کل پنجره (بعد از ذخیره یا انصراف)
@@ -1196,24 +1203,27 @@ FILE SIZE
     <div className="space-y-4 text-right">
       {/* Tab bar (same look as the exercises tabs) */}
       <div className={addOnly ? 'hidden' : 'sticky top-16 md:top-[4.5rem] z-10 -mx-1 px-1 py-2 bg-[#f6f7fb] dark:bg-[#12151c]'}>
-        <div className="grid grid-cols-7 gap-1 p-1 bg-slate-100 dark:bg-[#141923] rounded-2xl border border-[#dde1ea] dark:border-[#333b4a]">
+        <div className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden p-1.5 bg-slate-100 dark:bg-[#141923] rounded-2xl border border-[#dde1ea] dark:border-[#333b4a] text-xs sm:text-sm font-bold shadow-xs">
           {([
             { id: 'list', icon: '📚', label: 'لیست واژگان' },
+            { id: 'families', icon: '🌐', label: 'خانواده واژگان' },
             { id: 'add', icon: isEditing ? '✏️' : '➕', label: isEditing ? 'ویرایش واژه' : 'افزودن تکی' },
             { id: 'group', icon: '📦', label: 'افزودن گروهی' },
             { id: 'compare', icon: '⚖️', label: 'مقایسه لغت‌ها' },
             { id: 'manage', icon: '🗂', label: 'مدیریت گروهی' },
+            { id: 'catmgr', icon: '📁', label: 'مدیریت دسته' },
             { id: 'quality', icon: '✅', label: 'کنترل کیفیت' },
-            { id: 'families', icon: '🌐', label: 'خانواده واژگان' }
+            { id: 'dups', icon: '🔍', label: 'تکراری‌ها و مشابه' },
+            { id: 'cover', icon: '🎯', label: 'پوشش واژگان' }
           ] as const).map(t => (
             <button
               key={t.id}
               type="button"
               onClick={() => { familyEditReturnRef.current = null; familyAddFormRef.current = false; setTab(t.id); }}
-              className={`min-w-0 py-2 px-0.5 rounded-xl flex flex-col items-center gap-0.5 transition ${tab === t.id ? 'bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white shadow-md' : 'text-slate-700 dark:text-slate-300'}`}
+              className={`flex-1 min-w-[68px] shrink-0 py-2.5 px-1 rounded-xl transition flex flex-col items-center gap-1 ${tab === t.id ? 'bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white shadow-md' : 'text-slate-700 dark:text-slate-300'}`}
             >
-              <span className="text-xl leading-none" aria-hidden="true">{t.icon}</span>
-              <span className="text-[10px] font-bold leading-tight text-center">{t.label}</span>
+              <span className="text-base leading-none" aria-hidden="true">{t.icon}</span>
+              <span className="text-[11px] leading-tight whitespace-nowrap">{t.label}</span>
             </button>
           ))}
         </div>
@@ -1888,35 +1898,8 @@ onShowToast={onShowToast}
       )}
 
       {/* Category Management Modal: hidden until the pale-blue action button is pressed */}
-      {categoryManagerOpen && (
-        <div
-          className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 md:p-6"
-          onClick={e => {
-            if (e.target === e.currentTarget) { setCategoryManagerOpen(false); setRenamingCat(null); setCatDeleteTarget(null); setCatMergePending(null); }
-          }}
-        >
-          <div className="w-full max-w-xl max-h-[85vh] overflow-y-auto bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4 shadow-2xl">
-            <div className="flex items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
-              <h3 className="font-bold text-base">🗂 مدیریت دسته‌ها ({categories.length})</h3>
-              <div className="flex items-center gap-2">
-                {/* Fulfills Request #20: Help for Category Management */}
-                <button
-                  type="button"
-                  onClick={() => onOpenHelp('cat_mgr')}
-                  className="text-xs bg-blue-50 text-[#1f5fbf] hover:bg-blue-100 dark:bg-blue-950/60 dark:text-blue-300 px-2.5 py-1.5 rounded-lg font-bold"
-                >
-                  ❓ راهنما
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setCategoryManagerOpen(false); setRenamingCat(null); setCatDeleteTarget(null); setCatMergePending(null); }}
-                  aria-label="بستن مدیریت دسته‌ها"
-                  className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-bold"
-                >
-                  ✕
-                </button>
-              </div>
-            </div>
+      {tab === 'catmgr' && renderEmbedTab('🗂', `مدیریت دسته‌ها (${categories.length})`, 'cat_mgr', (
+          <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4">
 
         {/*
           Fulfills User Request #23:
@@ -2082,8 +2065,7 @@ onShowToast={onShowToast}
           </div>
         )}
           </div>
-        </div>
-      )}
+        ))}
 
       {tab === 'list' && (<>
       {/*
@@ -2113,15 +2095,6 @@ onShowToast={onShowToast}
         </div>
 
         <div className="flex items-center gap-2">
-          {onOpenDuplicateDetector && (
-            <button
-              onClick={onOpenDuplicateDetector}
-              className="bg-amber-50 hover:bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200 border border-amber-200 dark:border-amber-800 px-3 py-1 rounded-xl font-bold transition flex items-center gap-1 shadow-2xs"
-            >
-              <span>🔍</span>
-              <span>بررسی تکراری‌ها و مشابه</span>
-            </button>
-          )}
           {searchQuery && (
             <button
               onClick={() => {
@@ -2305,6 +2278,12 @@ onShowToast={onShowToast}
       ))}
       {tab === 'manage' && renderManager && renderEmbedTab('🗂', 'مدیریت گروهی', 'manager', renderManager(() => setTab('list')))}
       {tab === 'quality' && renderQuality && renderEmbedTab('✅', 'کنترل کیفیت', 'quality', renderQuality(() => setTab('list')))}
+      {tab === 'dups' && renderDuplicates && renderEmbedTab('🔍', 'بررسی تکراری‌ها و مشابه', 'duplicates', renderDuplicates(() => setTab('list')))}
+      {tab === 'cover' && renderEmbedTab('🎯', 'پوشش واژگان', 'vocab_cover', (
+        <React.Suspense fallback={<div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4 text-center text-xs">در حال بارگذاری فهرست مرجع…</div>}>
+          <VocabCoverage words={words} onAddWords={onAddWords} />
+        </React.Suspense>
+      ))}
       {/* درخواست کاربر ۳: تب خانواده واژگان */}
       {tab === 'families' && renderEmbedTab('🌐', 'خانواده واژگان', 'families', (
         <WordFamiliesView
