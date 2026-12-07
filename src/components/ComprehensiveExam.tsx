@@ -1,32 +1,33 @@
 /**
  * @license SPDX-License-Identifier: Apache-2.0
  *
- * ComprehensiveExam.tsx — آزمون جامع چندبخشی (درخواست کاربر ۱۳)
+ * ComprehensiveExam.tsx — آزمون واژگان و گرامر (نام قبلی: آزمون جامع)
  *
- * یک آزمون جامع که از تمرین‌های موجود برنامه ساخته می‌شود:
+ * یک آزمون چندبخشی که از تمرین‌های موجود برنامه ساخته می‌شود:
  *   ۱) جای‌خالی واژه (cloze) — از مثال‌های واژگان کاربر
  *   ۲) حالت و حرف اضافه (case) — از CASEQ/EXTRA_CASEQ
  *   ۳) فعل + حرف اضافه (vprep) — از دیتاست allVerbPreps
  *   ۴) صرف صفت (adjdecl) — از صفت‌های واژگان کاربر + randomSpec/buildAdjItem
  *   ۵) آرتیکل (art) — از اسم‌های واژگان کاربر
  *
- * - تب «آزمون جامع» بعد از تب Lesen در MAIN_TABS اضافه می‌شود.
  * - انتخاب فقط نوع آزمون + سطح + دکمهٔ «بدون کمک».
- * - ذخیره در localStorage + آرشیو + امکان «آزمون دوباره».
- * - چاپ با پاسخنامه (PrintPreview مشترک همهٔ تمرین‌ها).
+ * - هر آزمون زیر هر «سطح» ذخیره می‌شود (localStorage + پشتیبان/ابر) و نتیجهٔ هر دفعه می‌ماند.
+ * - آرشیو: چاپ با پاسخنامه، آزمون دوباره (سؤال‌های تازه)، آزمون دوباره با همان سؤال‌ها، حذف.
+ * - مقایسهٔ آزمون‌ها: آخرین با قبلی (خودکار) یا دو آزمون دلخواه → هر بخش بهتر/بدتر شده (ExamArchive.tsx).
  * - حالت strict (بدون کمک): هیچ ترجمهٔ فارسی، تایمر واقعی، پاپ‌آپ واژه غیرفعال.
  *
- * قرمز: هیچ قابلیت دیگری حذف نشده — فقط یک تمرین جدید اضافه شده.
+ * قرمز: هیچ قابلیت دیگری حذف نشده.
  */
-import React, { useMemo, useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Word, CaseQuestion } from '../types';
 import { CASEQ } from '../data/seed';
-import { EXTRA_CASEQ, buildAdjItem, randomSpec, adjSources, parseSpec, specToString, type AdjItem } from '../utils/grammar';
-import { allVerbPreps, levelOf, splitEx, baseVerb, VP } from '../data/verbPrep';
-import { isVerbPos, isNounPos, isAdjPos } from '../utils/storage';
+import { EXTRA_CASEQ, buildAdjItem, randomSpec, adjSources, specToString, type AdjItem } from '../utils/grammar';
+import { allVerbPreps, levelOf, splitEx, VP } from '../data/verbPrep';
+import { isNounPos, isAdjPos } from '../utils/storage';
+import { loadList, saveList } from '../utils/trainerKit';
 import { PrintPreview, prG, prFa, toFa, LevelChips, useConfirm } from './trainerUI';
-import { IconBtn } from './IconBtn';
-import { X, Printer, Eye, EyeOff, Timer as TimerIcon, RotateCcw, Flag } from 'lucide-react';
+import { ArchiveEntry, ComparePanel, ExamArchive, PrintCompare, findPrevious } from './ExamArchive';
+import { Printer, Eye, EyeOff, Timer as TimerIcon } from 'lucide-react';
 
 type Org = 'Goethe' | 'ÖSD' | 'telc' | 'EPD';
 
@@ -38,7 +39,7 @@ interface ExamItem {
   q: string;
   /** پاسخ درست */
   a: string;
-  /** توضیح فارسی یا پاسخ‌نامهٔ扩展 */
+  /** توضیح فارسی یا پاسخ‌نامهٔ کامل */
   ex?: string;
   /** پاسخ کاربر (پس از ثبت) */
   user?: string;
@@ -49,7 +50,8 @@ interface ExamRec {
   id: string;
   ts: number;
   date: string;
-  org: Org;
+  /** قدیمی: نوع آزمون دیگر انتخاب نمی‌شود؛ فقط برای رکوردهای قبلی نگه داشته شده */
+  org?: Org;
   level: string;
   strict: boolean;
   sections: SectionResult[];
@@ -57,14 +59,10 @@ interface ExamRec {
   passed: boolean;
 }
 
+/** کلید قبلی حفظ شده تا آزمون‌های ذخیره‌شده از دست نروند؛ در trainerKit به EXTRA_KEYS اضافه شود تا در پشتیبان/ابر هم برود */
 const ARCH_KEY = 'wb_comprehensive_exam_v1';
+const ARCH_MAX = 60;
 
-const ORGS: { id: Org; label: string }[] = [
-  { id: 'Goethe', label: 'Goethe-Zertifikat' },
-  { id: 'ÖSD', label: 'ÖSD' },
-  { id: 'telc', label: 'telc Deutsch' },
-  { id: 'EPD', label: 'EPD (دانشگاهی وین)' }
-];
 
 const shuffle = <T,>(a: T[]): T[] => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 const pick = <T,>(a: T[]): T => a[Math.floor(Math.random() * a.length)];
@@ -76,11 +74,18 @@ const faDate = (ts: number): string => {
   catch { return new Date(ts).toLocaleDateString(); }
 };
 
-const loadArch = (): ExamRec[] => {
-  try { const a = JSON.parse(localStorage.getItem(ARCH_KEY) || '[]'); return Array.isArray(a) ? a.filter((x: ExamRec) => x?.id) : []; }
-  catch { return []; }
-};
-const saveArch = (a: ExamRec[]): void => { try { localStorage.setItem(ARCH_KEY, JSON.stringify(a.slice(0, 30))); } catch { /* ignore */ } };
+const loadArch = (): ExamRec[] => loadList<ExamRec>(ARCH_KEY).filter(x => x?.id);
+const saveArch = (a: ExamRec[]): void => saveList(ARCH_KEY, a.slice(0, ARCH_MAX));
+
+const toEntry = (r: ExamRec): ArchiveEntry => ({
+  id: r.id,
+  ts: r.ts,
+  org: '',   // گروه‌بندی فقط بر اساس سطح (رکوردهای قدیمی Goethe/ÖSD… با هم ادغام می‌شوند)
+  level: r.level,
+  avg: r.avg,
+  strict: r.strict,
+  parts: r.sections.map(s => ({ id: s.id, label: s.label, icon: s.icon, pct: s.max > 0 ? Math.round((s.score / s.max) * 100) : 0 }))
+});
 
 interface Props {
   words: Word[];
@@ -183,7 +188,6 @@ function genArticle(words: Word[], n: number, strict: boolean): ExamItem[] {
 
 export const ComprehensiveExam: React.FC<Props> = ({ words, onShowToast, onExit }) => {
   const [phase, setPhase] = useState<'setup' | 'running' | 'between' | 'done'>('setup');
-  const [org, setOrg] = useState<Org>('Goethe');
   const [level, setLevel] = useState('B1');
   const [strict, setStrict] = useState(false);
   const [sections, setSections] = useState<SectionResult[]>([]);
@@ -192,28 +196,20 @@ export const ComprehensiveExam: React.FC<Props> = ({ words, onShowToast, onExit 
   const [typed, setTyped] = useState('');
   const [revealedAns, setRevealedAns] = useState<Record<number, boolean>>({});
   const [timer, setTimer] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const [paused] = useState(false);
   const [arch, setArch] = useState<ExamRec[]>(loadArch);
   const [printOpen, setPrintOpen] = useState<ExamRec | null>(null);
   const { ask: askDel, dialog: delDialog } = useConfirm();
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
-  const levels = org === 'EPD' ? ['B2', 'C1', 'C2'] : ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+  const levels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+  const entries = arch.map(toEntry);
 
-  // تولید سؤال‌ها در شروع آزمون
-  const buildSections = (): SectionResult[] => {
-    const isEPD = org === 'EPD';
-    const isHigh = level === 'B2' || level === 'C1' || level === 'C2';
-    const specs: SectionSpec[] = isEPD
-      ? [
-          { id: 'cloze', label: 'جای‌خالی واژه', icon: '✍️', count: 6, minutes: 12 },
-          { id: 'case', label: 'حالت و حرف اضافه', icon: '🧩', count: 6, minutes: 12 },
-          { id: 'vprep', label: 'فعل + حرف اضافه', icon: '🔗', count: 6, minutes: 10 },
-          { id: 'adjdecl', label: 'صرف صفت', icon: '🧱', count: 6, minutes: 12 },
-          { id: 'art', label: 'آرتیکل', icon: '🎨', count: 6, minutes: 8 }
-        ]
-      : isHigh
+  // تولید سؤال‌ها در شروع آزمون (پارامترها صریح‌اند تا «آزمون دوباره» بدون انتظار برای state کار کند)
+  const buildSections = (lv: string = level, st: boolean = strict): SectionResult[] => {
+    const isHigh = lv === 'B2' || lv === 'C1' || lv === 'C2';
+    const specs: SectionSpec[] = isHigh
         ? [
             { id: 'cloze', label: 'جای‌خالی واژه', icon: '✍️', count: 6, minutes: 10 },
             { id: 'case', label: 'حالت و حرف اضافه', icon: '🧩', count: 5, minutes: 10 },
@@ -230,22 +226,24 @@ export const ComprehensiveExam: React.FC<Props> = ({ words, onShowToast, onExit 
           ];
     return specs.map(s => {
       let items: ExamItem[] = [];
-      if (s.id === 'cloze') items = genCloze(words, s.count, strict);
-      else if (s.id === 'case') items = genCase(s.count, strict);
-      else if (s.id === 'vprep') items = genVPrep(s.count, level, strict);
-      else if (s.id === 'adjdecl') items = genAdjDecl(words, s.count, level);
-      else if (s.id === 'art') items = genArticle(words, s.count, strict);
+      if (s.id === 'cloze') items = genCloze(words, s.count, st);
+      else if (s.id === 'case') items = genCase(s.count, st);
+      else if (s.id === 'vprep') items = genVPrep(s.count, lv, st);
+      else if (s.id === 'adjdecl') items = genAdjDecl(words, s.count, lv);
+      else if (s.id === 'art') items = genArticle(words, s.count, st);
       return { id: s.id, label: s.label, icon: s.icon, score: 0, max: items.length || 0, minutes: s.minutes, items };
     }).filter(s => s.items.length > 0);
   };
 
-  const start = () => {
-    const built = buildSections();
+  /** اجرای یک مجموعه بخش آماده */
+  const launch = (built: SectionResult[]) => {
     if (!built.length) { onShowToast('برای این سطح/واژگان سؤالی ساخته نشد — واژگان بیشتری اضافه کن.', true); return; }
     setSections(built); setSecIdx(0); setItemIdx(0); setTyped(''); setRevealedAns({});
     setTimer(built[0].minutes * 60);
     setPhase('running');
   };
+
+  const start = () => launch(buildSections());
 
   // تایمر هر بخش
   useEffect(() => {
@@ -291,18 +289,18 @@ export const ComprehensiveExam: React.FC<Props> = ({ words, onShowToast, onExit 
 
   const finishSection = () => {
     if (secIdx + 1 >= sections.length) {
-      // آزمون تمام شد
+      // آزمون تمام شد → نتیجه زیر «نوع آزمون + سطح» در آرشیو ذخیره می‌شود
       const avg = Math.round(sections.reduce((a, s) => a + (s.max > 0 ? (s.score / s.max) * 100 : 0), 0) / sections.length);
       const rec: ExamRec = {
         id: 'ce_' + Date.now(),
         ts: Date.now(),
         date: new Date().toLocaleDateString('de-AT'),
-        org, level, strict,
+        level, strict,
         sections: sections.map(s => ({ ...s })),
         avg,
         passed: avg >= 60
       };
-      const list = [rec, ...arch].slice(0, 30);
+      const list = [rec, ...arch].slice(0, ARCH_MAX);
       setArch(list); saveArch(list);
       setPhase('done');
     } else {
@@ -324,22 +322,92 @@ export const ComprehensiveExam: React.FC<Props> = ({ words, onShowToast, onExit 
     }
   };
 
-  const redo = (rec: ExamRec) => {
-    // ساخت مجدد آزمون با همان تنظیمات
-    setOrg(rec.org); setLevel(rec.level); setStrict(rec.strict);
-    setPhase('setup');
-    onShowToast('تنظیمات آزمون بارگذاری شد — دوباره شروع کن.');
+  /** آزمون دوباره: همان نوع آزمون/سطح/حالت، با سؤال‌های تازه */
+  const redo = async (id: string) => {
+    const rec = arch.find(x => x.id === id);
+    if (!rec) return;
+    if (!await askDel('آزمون مجدد', `آزمون سطح ${rec.level}${rec.strict ? ' (بدون کمک)' : ''} با سؤال‌های تازه شروع شود؟`, 'شروع آزمون')) return;
+    setLevel(rec.level); setStrict(rec.strict);
+    launch(buildSections(rec.level, rec.strict));
   };
 
-  const removeArch = async (rec: ExamRec) => {
+  /** آزمون دوباره با دقیقاً همان سؤال‌ها — برای سنجش پیشرفت روی یک مجموعهٔ ثابت */
+  const redoSame = async (id: string) => {
+    const rec = arch.find(x => x.id === id);
+    if (!rec) return;
+    if (!await askDel('همان سؤال‌ها', `آزمون سطح ${rec.level} با همان سؤال‌های قبلی دوباره شروع شود؟`, 'شروع آزمون')) return;
+    const same: SectionResult[] = rec.sections.map(s => ({
+      ...s,
+      score: 0,
+      items: s.items.map(i => ({ q: i.q, a: i.a, ex: i.ex }))
+    }));
+    setLevel(rec.level); setStrict(rec.strict);
+    launch(same);
+  };
+
+  const removeArch = async (id: string) => {
     if (!await askDel('حذف آزمون', 'این آزمون از آرشیو حذف شود؟')) return;
-    const next = arch.filter(x => x.id !== rec.id);
+    const next = arch.filter(x => x.id !== id);
     setArch(next); saveArch(next);
   };
 
   const fmtTime = (s: number): string => {
     const m = Math.floor(s / 60); const r = s % 60;
     return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+  };
+
+  /** پیش‌نمایش چاپ آزمون ذخیره‌شده: سؤال‌ها + پاسخنامه + (در صورت وجود) مقایسه با آزمون قبلی همان سطح */
+  const renderPrint = () => {
+    if (!printOpen) return null;
+    const e = toEntry(printOpen);
+    const pv = findPrevious(entries, e);
+    return (
+      <PrintPreview
+        open
+        onClose={() => setPrintOpen(null)}
+        title={<span>Vokabel- und Grammatiktest — {printOpen.level}{printOpen.strict ? ' (بدون کمک)' : ''}</span>}
+        docTitle={`Vokabel- und Grammatiktest — ${printOpen.level}`}
+        meta={<>{faDate(printOpen.ts)} • نمره: {toFa(printOpen.avg)}%</>}
+        hint="برگهٔ A4 — سؤال‌ها در صفحهٔ پرسش، پاسخ‌نامهٔ کامل در صفحهٔ مستقل"
+        questions={
+          <div className="space-y-4">
+            {printOpen.sections.map((s, si) => (
+              <div key={s.id}>
+                <div className="font-bold text-sm mb-1.5">{si + 1}. {s.icon} {s.label}</div>
+                <ol className="space-y-2 list-decimal pr-5">
+                  {s.items.map((it, ii) => (
+                    <li key={ii} className="leading-7">
+                      <div style={prG()} className="font-sans font-bold">{it.q}</div>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ))}
+          </div>
+        }
+        solutions={
+          <div className="space-y-4">
+            {printOpen.sections.map((s, si) => (
+              <div key={s.id}>
+                <div className="font-bold text-sm mb-1.5">{si + 1}. {s.icon} {s.label} — پاسخ‌ها ({toFa(s.score)}/{toFa(s.max)})</div>
+                <ol className="space-y-2 list-decimal pr-5">
+                  {s.items.map((it, ii) => (
+                    <li key={ii} className="leading-7">
+                      <div style={prG()} className="font-sans">
+                        <b>پاسخ: </b><span className="font-bold text-[#1f5fbf]">{it.a}</span>
+                        {it.user && <span className="ml-2 text-[11px] text-slate-500">— پاسخ شما: {it.user} {it.ok ? '✓' : '✗'}</span>}
+                      </div>
+                      {it.ex && <div style={prFa()} className="text-[11px] text-slate-600 whitespace-pre-wrap mt-0.5">{it.ex}</div>}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ))}
+          </div>
+        }
+        extraPages={pv ? [{ title: 'Vergleich — مقایسه با آزمون قبلی', meta: <>Niveau {printOpen.level}</>, content: <PrintCompare older={pv} newer={e} /> }] : undefined}
+      />
+    );
   };
 
   /* ───────────────────── SETUP ───────────────────── */
@@ -353,15 +421,9 @@ export const ComprehensiveExam: React.FC<Props> = ({ words, onShowToast, onExit 
           </div>
           <p className="text-xs text-[#5d6676] dark:text-[#a3adbd] leading-7">
             این آزمون از ۵ بخش ساخته می‌شود: جای‌خالی واژه • حالت و حرف اضافه • فعل+حرف اضافه • صرف صفت • آرتیکل.
-            هر بخش تایمر جدا دارد و در پایان نمرهٔ کل محاسبه می‌شود.
+            هر بخش تایمر جدا دارد و در پایان نمرهٔ کل محاسبه می‌شود. نتیجهٔ هر دفعه زیر همان سطح ذخیره می‌شود و می‌توانی با دفعه‌های قبل مقایسه کنی.
           </p>
           <div className="space-y-3">
-            <div>
-              <label className="block text-[13px] font-bold mb-1">نوع آزمون</label>
-              <select value={org} onChange={e => { const o = e.target.value as Org; setOrg(o); if (o === 'EPD' && !['B2', 'C1', 'C2'].includes(level)) setLevel('B2'); }} className="w-full bg-slate-50 dark:bg-[#141923] border rounded-xl px-3 py-2.5 text-sm font-bold">
-                {ORGS.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
-              </select>
-            </div>
             <div>
               <label className="block text-[13px] font-bold mb-1">سطح</label>
               <LevelChips value={level} onChange={l => setLevel(l)} levels={levels} />
@@ -376,23 +438,16 @@ export const ComprehensiveExam: React.FC<Props> = ({ words, onShowToast, onExit 
           <button onClick={start} className="w-full bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white py-3.5 rounded-xl font-bold text-sm shadow-md">شروع آزمون 🚀</button>
         </div>
 
-        {arch.length > 0 && (
-          <div className={card + ' space-y-2'}>
-            <div className="font-bold text-sm">📈 آزمون‌های قبلی ({toFa(arch.length)})</div>
-            {arch.slice(0, 6).map(h => (
-              <div key={h.id} className="flex items-center justify-between text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60">
-                <span dir="ltr" className="font-sans text-xs">{h.date} · {h.org} {h.level}{h.strict ? ' · بدون کمک' : ''}</span>
-                <div className="flex items-center gap-2">
-                  <span className={`font-extrabold ${h.passed ? 'text-emerald-600' : 'text-rose-600'}`} dir="ltr">{toFa(h.avg)}%</span>
-                  <button onClick={() => setPrintOpen(h)} title="چاپ با پاسخنامه" className="w-8 h-8 rounded-lg bg-[#1f5fbf] text-white flex items-center justify-center"><Printer size={14} /></button>
-                  <button onClick={() => redo(h)} title="آزمون دوباره" className="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center"><RotateCcw size={14} /></button>
-                  <button onClick={() => void removeArch(h)} title="حذف" className="w-8 h-8 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-600 flex items-center justify-center">🗑</button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+        <ExamArchive
+          title="آزمون‌های قبلی"
+          entries={entries}
+          onPrint={id => setPrintOpen(arch.find(x => x.id === id) || null)}
+          onRedo={id => void redo(id)}
+          onRedoSame={id => void redoSame(id)}
+          onDelete={id => void removeArch(id)}
+        />
         {delDialog}
+        {renderPrint()}
       </div>
     );
   }
@@ -417,6 +472,8 @@ export const ComprehensiveExam: React.FC<Props> = ({ words, onShowToast, onExit 
   if (phase === 'done') {
     const last = arch[0];
     if (!last) return null;
+    const lastEntry = toEntry(last);
+    const prevEntry = findPrevious(entries, lastEntry);
     return (
       <div className="space-y-3 text-right max-w-2xl mx-auto" dir="rtl">
         <div className={card + ' text-center'}>
@@ -436,6 +493,10 @@ export const ComprehensiveExam: React.FC<Props> = ({ words, onShowToast, onExit 
             <button onClick={() => setPhase('setup')} className="flex-1 h-12 rounded-xl bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white font-bold text-sm">آزمون دوباره</button>
           </div>
         </div>
+        {prevEntry
+          ? <ComparePanel older={prevEntry} newer={lastEntry} title="مقایسه با آزمون قبلی همین سطح" />
+          : <p className="text-[11px] text-[#5d6676] dark:text-[#a3adbd] leading-6 px-1">این اولین آزمون سطح {last.level} است؛ از دفعهٔ بعد مقایسه با این نتیجه اینجا نمایش داده می‌شود. نتیجه در «آزمون‌های قبلی» ذخیره شد.</p>}
+        {renderPrint()}
       </div>
     );
   }
@@ -521,54 +582,6 @@ export const ComprehensiveExam: React.FC<Props> = ({ words, onShowToast, onExit 
           ))}
         </div>
       </div>
-
-      {/* چاپ آزمون ذخیره‌شده — فقط در حالت done/between/setup باز می‌شود */}
-      {printOpen && (
-        <PrintPreview
-          open
-          onClose={() => setPrintOpen(null)}
-          title={<span>Vokabel- und Grammatiktest — {printOpen.org} {printOpen.level}{printOpen.strict ? ' (بدون کمک)' : ''}</span>}
-          docTitle={`Vokabel- und Grammatiktest — ${printOpen.org} ${printOpen.level}`}
-          meta={<>{faDate(printOpen.ts)} • نمره: {toFa(printOpen.avg)}%</>}
-          hint="برگهٔ A4 — سؤال‌ها در صفحهٔ پرسش، پاسخ‌نامهٔ کامل در صفحهٔ مستقل"
-          questions={
-            <div className="space-y-4">
-              {printOpen.sections.map((s, si) => (
-                <div key={s.id}>
-                  <div className="font-bold text-sm mb-1.5">{si + 1}. {s.icon} {s.label}</div>
-                  <ol className="space-y-2 list-decimal pr-5">
-                    {s.items.map((it, ii) => (
-                      <li key={ii} className="leading-7">
-                        <div style={prG()} className="font-sans font-bold">{it.q}</div>
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-              ))}
-            </div>
-          }
-          solutions={
-            <div className="space-y-4">
-              {printOpen.sections.map((s, si) => (
-                <div key={s.id}>
-                  <div className="font-bold text-sm mb-1.5">{si + 1}. {s.icon} {s.label} — پاسخ‌ها ({toFa(s.score)}/{toFa(s.max)})</div>
-                  <ol className="space-y-2 list-decimal pr-5">
-                    {s.items.map((it, ii) => (
-                      <li key={ii} className="leading-7">
-                        <div style={prG()} className="font-sans">
-                          <b>پاسخ: </b><span className="font-bold text-[#1f5fbf]">{it.a}</span>
-                          {it.user && <span className="ml-2 text-[11px] text-slate-500">— پاسخ شما: {it.user} {it.ok ? '✓' : '✗'}</span>}
-                        </div>
-                        {it.ex && <div style={prFa()} className="text-[11px] text-slate-600 whitespace-pre-wrap mt-0.5">{it.ex}</div>}
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-              ))}
-            </div>
-          }
-        />
-      )}
     </div>
   );
 };
