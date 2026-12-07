@@ -16,6 +16,7 @@ import { faDate, LevelChips, PrintPreview, WriteLines, prFa, prG, toFa } from '.
 import { Printer } from 'lucide-react';
 import { ClickableWords, WordLookupModal } from './WordLookup';
 import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank } from '../utils/aiBank';
+import { schreibenDetail } from '../utils/skillDetail';
 import type { Word } from '../types';
 
 /** Shrinks a photo to max 1800px JPEG so the upload stays small and reliable. */
@@ -777,7 +778,7 @@ Return ONLY a valid JSON array with one object:
       const issues = r.issues.filter((i: any) => i.wrong || i.correct);
       if (issues.length) addErrors(issues.map((i: any) => ({ ...sentenceFix(source, i.wrong, i.correct), type: i.type, why: i.why_fa, src: 'Schreiben' })));
       setReport({ transcribed_de: r.transcribed_de || undefined, understood_fa: r.understood_fa, score, criteria: crit, corrected_de: r.corrected_de, issues, tip_fa: r.tip_fa });
-      exam?.onFinish({ score, max: 100, note: r.tip_fa });
+      exam?.onFinish({ score, max: 100, note: r.tip_fa, detail: schreibenDetail(activeExamLabel, promptData?.taskDe || '', promptData?.sourceText || '', source, r.corrected_de, issues) });
     } catch (e: any) {
       setErrMsg(describeAiError(e));
       onShowToast(describeAiError(e), true);
