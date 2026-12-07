@@ -1,0 +1,313 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { X } from 'lucide-react';
+import type { Word } from '../types';
+import { AIP, aiToIMP, buildSinglePromptDepth, generateWithGemini, getDynamicCategories, parseAI } from '../utils/ai';
+import { getCategories, matchCat } from '../utils/storage';
+import { stripHeadAnnotation } from '../utils/conjugation';
+
+/**
+ * ترجمهٔ سریع از داخل جستجوی واژگان.
+ *  • یک پرسش بسیار کوچک (فقط واژه/آرتیکل/معنی/سطح/نوع) و بدون فکر کردن مدل (lean)
+ *  • نتیجه در حافظهٔ نشست کش می‌شود (جستجوی دوباره = بدون توکن)
+ *  • «سریع» با دسته‌ای که خودت انتخاب کنی هیچ پرسش دومی به هوش مصنوعی نمی‌فرستد
+ *  • «نیمه» و «کامل» همان پرامپت‌های تکمیل نیمه/کامل فرم افزودن‌اند
+ */
+
+type Depth = 'light' | 'mid' | 'full';
+
+interface Lookup {
+  de: string;
+  art: string;
+  fa: string;
+  en: string;
+  lvl: string;
+  pos: string; // برچسب فارسی (اسم / فعل / ...)
+}
+
+const POS_FA: Record<string, string> = {
+  nomen: 'اسم',
+  verb: 'فعل',
+  adjektiv: 'صفت',
+  adverb: 'قید',
+  'präposition': 'حرف اضافه',
+  praposition: 'حرف اضافه',
+  redewendung: 'اصطلاح'
+};
+
+/** کلید مقایسهٔ واژه: بدون آرتیکل، sich و پسوند حرف اضافه/حالت (warten auf +A → warten) */
+const lemmaKey = (s: string): string =>
+  stripHeadAnnotation(String(s || ''))
+    .normalize('NFC')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .replace(/^(der|die|das)\s+/i, '')
+    .replace(/^sich\s+/i, '')
+    .toLocaleLowerCase('de');
+
+/**
+ * آیا «عینِ همین واژه» در کتابخانه هست؟ (فقط برابری کامل؛ واژهٔ مشابه مثل übertreiben برای treiben حساب نمی‌شود)
+ * اگر هر دو آرتیکل داشته باشند و فرق کنند (der See / die See) واژهٔ دیگری حساب می‌شود.
+ */
+export function findExactWord(input: string, art: string, words: Word[]): Word | null {
+  const raw = String(input || '').trim();
+  const key = lemmaKey(raw);
+  if (!key) return null;
+  const m = /^(der|die|das)\s+/i.exec(raw);
+  const qArt = (m ? m[1] : art || '').toLowerCase();
+  return words.find(w => lemmaKey(w.de) === key && (!qArt || !w.art || w.art === qArt)) || null;
+}
+
+const CACHE = new Map<string, Lookup>();
+const CACHE_MAX = 150;
+
+const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
+
+async function lookupWord(q: string): Promise<Lookup> {
+  const key = q.toLocaleLowerCase('de');
+  const hit = CACHE.get(key);
+  if (hit) return hit;
+
+  const prompt = `German-Persian dictionary. Input: "${q}"
+If the input is German, translate it (fix an obvious typo). If it is Persian or English, give the closest standard German word.
+Reply ONLY a JSON array with one object:
+[{"de":"German word without article","art":"der|die|das|","fa":"short natural Persian meaning, max 3 meanings separated by «،»","en":"English, lowercase","lvl":"A1|A2|B1|B2|C1|C2|","pos":"Nomen|Verb|Adjektiv|Adverb|Präposition|Redewendung"}]
+Verbs: infinitive. Only nouns are capitalized. Use "" if unsure; never invent.`;
+
+  const text = await generateWithGemini(prompt, { timeoutMs: 15000, retries: 1, lean: true });
+  const r: any = parseAI(text)[0];
+  let de = str(r?.de);
+  let art = str(r?.art).toLowerCase();
+  const m = /^(der|die|das)\s+(.+)$/i.exec(de);
+  if (m) { if (!art) art = m[1].toLowerCase(); de = m[2].trim(); }
+  if (!['der', 'die', 'das'].includes(art)) art = '';
+  const fa = str(r?.fa);
+  if (!de || !fa) throw new Error('معنایی پیدا نشد؛ املای واژه را بررسی کنید.');
+  const posRaw = str(r?.pos).replace(/\s*\(.*\)\s*$/, '').toLowerCase();
+  const lvl = str(r?.lvl).toUpperCase();
+  const res: Lookup = {
+    de,
+    art,
+    fa,
+    en: str(r?.en).toLowerCase(),
+    lvl: /^(A1|A2|B1|B2|C1|C2)$/.test(lvl) ? lvl : '',
+    pos: POS_FA[posRaw] || ''
+  };
+  if (CACHE.size >= CACHE_MAX) CACHE.delete(CACHE.keys().next().value as string);
+  CACHE.set(key, res);
+  return res;
+}
+
+/** انتخاب خودکار دسته با یک پرسش کوچک (فقط وقتی «سریع» و دسته انتخاب نشده) */
+async function pickCategory(r: Lookup, words: Word[]): Promise<string> {
+  const cats = getDynamicCategories(words);
+  try {
+    const text = await generateWithGemini(
+      `Choose the single best category for the German word "${r.art ? r.art + ' ' : ''}${r.de}" (Persian: "${r.fa}").\nCategories:\n${cats.map(c => '- ' + c).join('\n')}\nReply ONLY a JSON array: [{"cat":"exact category name from the list"}]`,
+      { timeoutMs: 12000, retries: 0, lean: true }
+    );
+    return matchCat(str((parseAI(text)[0] as any)?.cat), words) || '';
+  } catch {
+    return ''; // دستهٔ پیش‌فرض برنامه جایگزین می‌شود
+  }
+}
+
+interface Props {
+  query: string;
+  words: Word[];
+  onClose: () => void;
+  onSaveWord: (data: Partial<Word>, isEdit: boolean) => void;
+  onSelectWord: (w: Word) => void;
+  onShowToast: (msg: string, isErr?: boolean) => void;
+}
+
+export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, onSaveWord, onSelectWord, onShowToast }) => {
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [result, setResult] = useState<Lookup | null>(null);
+  const [errMsg, setErrMsg] = useState('');
+  const [cat, setCat] = useState(''); // '' = خودکار
+  const [busy, setBusy] = useState<Depth | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const wordsRef = useRef(words);
+  wordsRef.current = words;
+
+  useEffect(() => {
+    let alive = true;
+    setStatus('loading');
+    setErrMsg('');
+    lookupWord(query.trim())
+      .then(r => { if (alive) { setResult(r); setStatus('ready'); } })
+      .catch((e: any) => { if (alive) { setErrMsg(e?.message || 'ترجمه سریع ناموفق بود.'); setStatus('error'); } });
+    return () => { alive = false; };
+  }, [query, attempt]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !busy) onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [busy, onClose]);
+
+  const categories = useMemo(() => {
+    const set = new Set<string>(getDynamicCategories(words));
+    getCategories(words).forEach(([c]) => set.add(c));
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'fa'));
+  }, [words]);
+
+  const existing = result ? findExactWord(result.de, result.art, words) : null;
+
+  const add = async (depth: Depth) => {
+    if (!result || busy) return;
+    if (findExactWord(result.de, result.art, wordsRef.current)) {
+      onShowToast('این واژه از قبل در کتابخانه وجود دارد.', true);
+      return;
+    }
+    setBusy(depth);
+    try {
+      let raw: any;
+      if (depth === 'light') {
+        raw = { de: result.de, art: result.art, fa: result.fa, en: result.en, lvl: result.lvl, pos: result.pos };
+        raw.cat = cat || (await pickCategory(result, wordsRef.current));
+      } else {
+        const prompt = depth === 'full'
+          ? AIP(result.de, wordsRef.current, cat || undefined)
+          : buildSinglePromptDepth(result.de, wordsRef.current, 'mid', cat || undefined);
+        const text = await generateWithGemini(prompt, { timeoutMs: 45000, retries: 1 });
+        raw = parseAI(text)[0];
+        if (!raw || !str(raw.de)) throw new Error('پاسخ هوش مصنوعی خالی بود؛ دوباره امتحان کنید.');
+        if (!str(raw.fa)) raw.fa = result.fa;
+      }
+      const { ws, errs } = aiToIMP([raw], wordsRef.current, cat || undefined);
+      const w = ws[0];
+      if (!w) throw new Error(errs[0] || 'ساخت واژه ناموفق بود.');
+      if (findExactWord(w.de, w.art, wordsRef.current)) {
+        onShowToast('این واژه از قبل در کتابخانه وجود دارد.', true);
+        return;
+      }
+      onSaveWord({ ...w, needsFull: depth !== 'full' }, false);
+      onClose();
+    } catch (e: any) {
+      onShowToast(e?.message || 'افزودن واژه ناموفق بود.', true);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const DEPTHS: { id: Depth; label: string; hint: string }[] = [
+    { id: 'light', label: '⚡ سریع', hint: 'فقط معنی، آرتیکل و سطح' },
+    { id: 'mid', label: '⚙️ نیمه', hint: 'جمع و نوع واژه هم' },
+    { id: 'full', label: '💎 کامل', hint: 'پروفایل کامل با مثال‌ها' }
+  ];
+
+  const typedKey = lemmaKey(query);
+  const corrected = result && lemmaKey(result.de) !== typedKey && /[A-Za-zÄÖÜäöüß]/.test(query);
+
+  return (
+    <div
+      className="fixed inset-0 z-[65] flex items-end sm:items-center justify-center bg-black/60 p-3"
+      role="dialog"
+      aria-modal="true"
+      aria-label="ترجمه سریع"
+      onClick={() => { if (!busy) onClose(); }}
+    >
+      <div
+        dir="rtl"
+        onClick={e => e.stopPropagation()}
+        className="relative w-full max-w-md max-h-[90vh] overflow-y-auto bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl p-5 pt-14 shadow-2xl space-y-4"
+      >
+        {/* ضربدر خروج — بالا سمت چپ */}
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={!!busy}
+          aria-label="بستن"
+          className="absolute top-3 left-3 w-9 h-9 rounded-full flex items-center justify-center bg-slate-100 dark:bg-[#141923] text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#232b3a] disabled:opacity-40"
+        >
+          <X size={18} />
+        </button>
+
+        {/* واژه و ترجمه */}
+        <div className="rounded-2xl border border-[#dde1ea] dark:border-[#333b4a] bg-slate-50 dark:bg-[#141923] p-4 text-center min-h-[96px] flex flex-col items-center justify-center">
+          {status === 'loading' && (
+            <div className="text-sm text-[#5d6676] dark:text-[#a3adbd]">
+              <span className="inline-block animate-spin mr-1">⏳</span> در حال ترجمه «{query.trim()}»…
+            </div>
+          )}
+          {status === 'error' && (
+            <div className="space-y-2">
+              <div className="text-sm text-red-600 dark:text-red-400">{errMsg}</div>
+              <button
+                type="button"
+                onClick={() => setAttempt(a => a + 1)}
+                className="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-200 dark:bg-[#232b3a] text-slate-800 dark:text-slate-100"
+              >
+                🔄 تلاش دوباره
+              </button>
+            </div>
+          )}
+          {status === 'ready' && result && (
+            <>
+              <div dir="ltr" className="text-2xl font-extrabold font-sans text-slate-900 dark:text-slate-50 break-words">
+                {result.art && <span className="text-[#1f5fbf] dark:text-[#7aa7f0] mr-1.5">{result.art}</span>}
+                {result.de}
+              </div>
+              <div className="mt-1.5 text-lg font-bold text-slate-800 dark:text-slate-100">{result.fa}</div>
+              <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5 text-[11px]">
+                {result.pos && <span className="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-[#232b3a] text-slate-700 dark:text-slate-200">{result.pos}</span>}
+                {result.lvl && <span className="px-2 py-0.5 rounded-full bg-orange-200 dark:bg-orange-500/20 text-orange-900 dark:text-orange-200">{result.lvl}</span>}
+                {result.en && <span dir="ltr" className="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-[#232b3a] text-slate-700 dark:text-slate-200 font-sans">{result.en}</span>}
+              </div>
+              {corrected && (
+                <div className="mt-2 text-[11px] text-amber-700 dark:text-amber-300">
+                  نتیجه برای «{result.art ? result.art + ' ' : ''}{result.de}» (با اصلاح املا یا برگردان از فارسی/انگلیسی)
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        {/* افزودن به واژگان */}
+        {status === 'ready' && result && (
+          existing ? (
+            <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50 dark:bg-emerald-950/30 p-3 text-sm space-y-2">
+              <div className="font-bold text-emerald-800 dark:text-emerald-200">این واژه از قبل در واژگان شماست.</div>
+              <button
+                type="button"
+                onClick={() => { onClose(); onSelectWord(existing); }}
+                className="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white"
+              >
+                مشاهدهٔ پروفایل «{existing.art ? existing.art + ' ' : ''}{existing.de}»
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              <div className="font-bold text-sm text-slate-800 dark:text-slate-100">➕ افزودن به واژگان</div>
+              <select
+                value={cat}
+                onChange={e => setCat(e.target.value)}
+                disabled={!!busy}
+                className="w-full bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2.5 text-sm outline-none focus:border-[#1f5fbf]"
+              >
+                <option value="">🤖 دسته: خودکار (انتخاب هوشمند)</option>
+                {categories.map(c => <option key={c} value={c}>{c}</option>)}
+              </select>
+              <div className="grid grid-cols-3 gap-2">
+                {DEPTHS.map(d => (
+                  <button
+                    key={d.id}
+                    type="button"
+                    onClick={() => void add(d.id)}
+                    disabled={!!busy}
+                    title={d.hint}
+                    className="py-2.5 px-1 rounded-xl text-xs font-bold bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white disabled:opacity-50 flex flex-col items-center gap-0.5"
+                  >
+                    {busy === d.id ? <span className="inline-block animate-spin">⏳</span> : <span>{d.label}</span>}
+                    <span className="text-[9px] font-normal opacity-80 leading-tight">{d.hint}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )
+        )}
+      </div>
+    </div>
+  );
+};
