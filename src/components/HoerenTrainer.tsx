@@ -14,6 +14,7 @@ import { ClickableWords, WordLookupModal } from './WordLookup';
 import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank, omitTop } from '../utils/aiBank';
 import { LevelChips, PrintPreview, WriteLines } from './trainerUI';
 import { Printer } from 'lucide-react';
+import { hoerenDetail } from '../utils/skillDetail';
 import type { Word } from '../types';
 
 type ExamType = 'Standard' | 'Goethe' | 'OESD' | 'Telc' | 'EPD';
@@ -553,7 +554,7 @@ Ausgabe NUR als JSON: {"results":[{"id":"gap-0","points":1,"feedback":"Begründu
       const hist = [...historyAttempts, { date: new Date().toLocaleDateString('de-AT'), score, maxScore, percentage, gradeLabel, passed }];
       setHistoryAttempts(hist);
       persistCurrentToArchive(exercise, transcript, answers, true, finalRes, hist);
-      exam?.onFinish({ score, max: maxScore, note: tcFa });
+      exam?.onFinish({ score, max: maxScore, note: tcFa, detail: hoerenDetail(exercise, transcript, finalRes) });
     } catch (e: any) {
       setError(describeAiError(e));
     } finally {
