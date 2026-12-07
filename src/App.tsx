@@ -33,6 +33,7 @@ import { advanceDailyQuest } from './utils/dailyQuest';
 import { isWeak as isWeakWord, isLeech as isLeechWord, doneToday } from './utils/storage';
 import { applyModeResult, promotionReady, activationReady } from './utils/wordStatus';
 import { stripHeadAnnotation } from './data/verbPrep';
+import { lev as levDist } from './utils/storage';
 // درخواست کاربر ۱۶: پشتیبان‌گیری خودکار هفتگی
 import { maybeAutoSnapshot } from './utils/autoBackup';
 // درخواست کاربر ۱۸: یادآور روزانه با PWA Notifications
@@ -92,7 +93,7 @@ import { today } from './utils/dates';
 import { applyGermanQuality } from './utils/german';
 import { SynAntTrainer } from './components/SynAntTrainer';
 import { isDuplicateEntry } from './utils/duplicates';
-import { ImportDecision, applyImportPlan, mergeWordUpdate } from './utils/vocabMerge';
+import { ImportDecision, applyImportPlan, mergeWordUpdate, mergeCompletion } from './utils/vocabMerge';
 import { getTtsWorkerBase } from './utils/audio';
 import { wordFamilyOf } from './utils/wordFamily';
 
@@ -620,50 +621,69 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
     setPendingDeletion({ words: selected, kind: 'bulk', source });
   };
 
-    const runBatchEnrich = async (wordIds: string[], depth: 'full' | 'mid') => {
+  // تکمیل گروهی (نیمه/کامل) — امن: فقط فیلدهای «خالی» پر می‌شوند، دسته/id/de/آمار یادگیری هرگز تغییر نمی‌کنند،
+  // هر نتیجهٔ AI فقط به واژهٔ هم‌نام خودش وصل می‌شود، و هر دسته بلافاصله ذخیره می‌شود (قطع شدن وسط کار چیزی خراب نمی‌کند).
+  const enrichBusyRef = useRef(false);
+  const runBatchEnrich = async (wordIds: string[], depth: 'full' | 'mid') => {
+    if (enrichBusyRef.current) { showToast('یک تکمیل گروهی در حال اجراست؛ صبر کن تمام شود.', true); return; }
     const idSet = new Set(wordIds);
     const selectedWords = state.words.filter(w => idSet.has(w.id));
     if (selectedWords.length === 0) return;
+    enrichBusyRef.current = true;
 
+    // نسخهٔ پشتیبان سبک (بدون عکس) از واژه‌های انتخابی، پیش از شروع
+    try {
+      localStorage.setItem('wort.preEnrichBackup', JSON.stringify({ t: Date.now(), words: selectedWords.map(w => ({ ...w, img: '' })) }));
+    } catch { /* best-effort */ }
+
+    const bare = (x: string) => stripHeadAnnotation(x || '').replace(/^sich\s+/i, '').replace(/^(der|die|das)\s+/i, '').trim().toLocaleLowerCase('de');
     const total = selectedWords.length;
     const label = depth === 'full' ? 'تکمیل کامل' : 'تکمیل نیمه';
     const chunkSize = 10;
     let totalUpdated = 0;
+    let firstErr = '';
 
     try {
       for (let i = 0; i < total; i += chunkSize) {
         const chunk = selectedWords.slice(i, i + chunkSize);
-        const currentEnd = Math.min(i + chunkSize, total);
-        showToast(`در حال ${label} (${currentEnd} از ${total} واژه)…`);
-
-        const lines = chunk.map(w => w.de);
+        showToast(`در حال ${label} (${Math.min(i + chunkSize, total)} از ${total} واژه)…`);
         const { ws, errs } = await processBatchWordsWithGemini(
-          lines,
-          state.words,
-          undefined,
-          () => {},
-          depth
+          chunk.map(w => stripHeadAnnotation(w.de).trim()),
+          state.words, undefined, () => {}, depth
         );
+        if (!firstErr && errs.length) firstErr = errs[0];
 
-        if (ws.length > 0) {
-          totalUpdated += ws.length;
-          setState(prev => {
-            const map = new Map(ws.map(w => [w.de.toLowerCase().trim(), w]));
-            const nextWords = prev.words.map(w => {
-              if (!idSet.has(w.id)) return w;
-              const updated = map.get(w.de.toLowerCase().trim());
-              return updated ? mergeWordUpdate(w, updated) : w;
-            });
-            return { ...prev, words: nextWords };
-          });
-        } else if (errs.length > 0 && totalUpdated === 0) {
-          showToast(errs[0], true);
-          return;
+        // هر نتیجه فقط به نزدیک‌ترین واژهٔ هم‌نام (فاصلهٔ ≤ ۲) در همین دسته وصل می‌شود
+        const free = new Set(chunk.map(w => w.id));
+        const updates = new Map<string, Word>();
+        for (const got of ws) {
+          let best: Word | null = null; let bd = 99;
+          for (const w of chunk) {
+            if (!free.has(w.id)) continue;
+            const d = levDist(bare(got.de), bare(w.de));
+            if (d < bd) { bd = d; best = w; }
+          }
+          if (best && bd <= 2) { updates.set(best.id, got); free.delete(best.id); }
+        }
+        if (updates.size > 0) {
+          totalUpdated += updates.size;
+          setState(prev => ({
+            ...prev,
+            words: prev.words.map(w => {
+              const got = updates.get(w.id);
+              if (!got) return w;
+              const m = mergeCompletion(w, got, depth);
+              return { ...m, id: w.id, de: w.de, cat: w.cat }; // دسته و هویت واژه هرگز عوض نمی‌شود
+            })
+          }));
         }
       }
-      showToast(`${totalUpdated} از ${total} واژه با موفقیت ${label} شدند.`);
+      if (totalUpdated === 0) showToast(firstErr || `${label}: هیچ واژه‌ای تغییر نکرد.`, true);
+      else showToast(`${totalUpdated} از ${total} واژه با موفقیت ${label} شدند.${totalUpdated < total ? ' بقیه بدون تغییر ماندند.' : ''}`);
     } catch (e: any) {
-      showToast(e?.message || 'خطا در ارتباط با هوش مصنوعی.', true);
+      showToast((totalUpdated ? `${totalUpdated} واژه تکمیل شد؛ ` : '') + (e?.message || 'خطا در ارتباط با هوش مصنوعی.'), true);
+    } finally {
+      enrichBusyRef.current = false;
     }
   };
 
