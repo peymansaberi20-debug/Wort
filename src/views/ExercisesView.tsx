@@ -6,7 +6,7 @@
 import React, { useState, useMemo, useEffect, useRef, lazy, Suspense } from 'react';
 import { AppSettings, CaseQuestion, ExerciseTimerCfg, Word } from '../types';
 import { CASEQ, P6 } from '../data/seed';
-import { checkSynAnt, checkWord, familyCands, doneToday, fullWord, getCategories, intervalPreview, isAdjPos, isLeech, isNounPos, isVerbPos, nz, nz2, getTimerCfg } from '../utils/storage';
+import { checkSynAnt, checkWord, familyCands, doneToday, fullWord, getCategories, intervalPreview, isAdjPos, isLeech, isNounPos, isVerbPos, lev, nz, nz2, getTimerCfg } from '../utils/storage';
 import { EXTRA_CASEQ, adjSourceByCode, adjSources, analyzeMistake, buildAdjItem, closestAnswer, parseSpec, randomSpec, specToString } from '../utils/grammar';
 import { speak, stopSpeaking } from '../utils/audio';
 import { checkConjAnswer, splitConj } from '../utils/conjugation';
@@ -33,7 +33,8 @@ import { ShadowingModal } from '../components/ShadowingModal';
 import { IconBtn } from '../components/IconBtn';
 import { X, BookOpen, PencilLine, HelpCircle, Timer as TimerIcon, Mic, Sparkles, MessageSquarePlus, Network } from 'lucide-react';
 import { ConjugatedForm } from '../components/ConjugatedForm';
-import { generateWithGemini, parseAI } from '../utils/ai';
+import { AIP, aiToIMP, buildSinglePromptDepth, generateWithGemini, parseAI } from '../utils/ai';
+import { mergeCompletion } from '../utils/vocabMerge';
 const HoerenTrainer = lazy(() => import('../components/HoerenTrainer').then(m => ({ default: m.HoerenTrainer })));
 const SprechenTrainer = lazy(() => import('../components/SprechenTrainer').then(m => ({ default: m.SprechenTrainer })));
 const LesenTrainer = lazy(() => import('../components/LesenTrainer').then(m => ({ default: m.LesenTrainer })));
@@ -798,7 +799,12 @@ interface ExercisesViewProps {
   onSetVprepTab?: (t: 'learn' | 'practice' | 'add') => void;
   /** باز کردن برگهٔ خانوادهٔ واژگان واژهٔ جاری؛ خروجی true یعنی باز شد */
   onOpenWordFamily?: (word: Word) => boolean | void;
+  /** ذخیرهٔ واژهٔ تکمیل‌شده (تکمیل نیمه/کامل پشت فلش‌کارت) — واژهٔ ادغام‌شده را جایگزین می‌کند */
+  onCompleteWord?: (updated: Word) => void;
 }
+
+/** واژه کامل نیست: برچسب «تکمیل سریع/نیمه» دارد یا هنوز تعریف/مثال ندارد */
+const wordIncomplete = (w: Word): boolean => !!w.needsFull || !(w.ex || '').trim();
 
 const ALLOC_KEY = 'wb_flash_new_alloc';
 const readAlloc = (d: string): string[] | null => {
@@ -829,7 +835,8 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   onEnterMenu,
   vprepTab: vprepTabProp,
   onSetVprepTab,
-  onOpenWordFamily
+  onOpenWordFamily,
+  onCompleteWord
 }) => {
   const topRef = useRef<HTMLDivElement>(null);
   const words = useMemo(() => {
@@ -861,6 +868,31 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
 
   const [revealedCardId, setRevealedCardId] = useState<string | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
+  // تکمیل درجای واژهٔ ناقص پشت فلش‌کارت (نیمه / کامل)
+  const [completing, setCompleting] = useState<null | 'mid' | 'full'>(null);
+  const completeWord = async (w: Word, depth: 'mid' | 'full') => {
+    if (completing || !onCompleteWord) return;
+    setCompleting(depth);
+    try {
+      const target = stripHeadAnnotation(w.de).trim();
+      const cat = w.cat || undefined;
+      const prompt = depth === 'full'
+        ? AIP(target, allWords, cat)
+        : buildSinglePromptDepth(target, allWords, 'mid', cat);
+      const text = await generateWithGemini(prompt, { timeoutMs: depth === 'full' ? 45000 : 25000, retries: 1 });
+      const { ws, errs } = aiToIMP(parseAI(text), allWords, cat);
+      const got = ws[0];
+      if (!got) throw new Error(errs[0] || 'پاسخ هوش مصنوعی قابل استفاده نبود؛ دوباره امتحان کنید.');
+      const bare = (x: string) => stripHeadAnnotation(x).replace(/^sich\s+/i, '').trim().toLocaleLowerCase('de');
+      if (lev(bare(got.de), bare(w.de)) > 3) throw new Error('هوش مصنوعی واژهٔ دیگری برگرداند؛ چیزی تغییر نکرد.');
+      onCompleteWord(mergeCompletion(w, got, depth));
+      onShowToast(depth === 'full' ? '✅ واژه به‌صورت کامل تکمیل شد.' : '✅ واژه به‌صورت نیمه تکمیل شد.');
+    } catch (e: any) {
+      onShowToast(e?.message || 'تکمیل واژه ناموفق بود.', true);
+    } finally {
+      setCompleting(null);
+    }
+  };
   const [flashImgZoom, setFlashImgZoom] = useState(false); // بزرگ‌نمایی تصویر واژه روی پشت فلش‌کارت
 
   /** تب گرامر دو سطحی: دستهٔ بازشده در فهرست + تب فعال VerbPrep (سه تمرین جدا) */
@@ -1927,6 +1959,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
             settings={settings}
             onUpdateSettings={onUpdateSettings}
             onStartFull={() => onSelectMode('fullexam')}
+            onAddWords={onAddWords}
             renderComp={() => (
               <Suspense fallback={<LazyFallback label="در حال بارگذاری آزمون واژگان و گرامر…" />}>
                 <ComprehensiveExam words={allWords} onShowToast={onShowToast} onExit={() => setMainTab('flash')} />
@@ -2646,7 +2679,34 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                   </button>
 
                   <div className={`overflow-hidden transition-all duration-300 ease-out ${moreOpen ? 'max-h-[3000px] opacity-100' : 'max-h-0 opacity-0'}`}>
-                    {moreOpen && renderUnifiedWordCard(w)}
+                    {moreOpen && (
+                      <>
+                        {onCompleteWord && wordIncomplete(w) && (
+                          <div className="mb-2 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/30 p-2.5 space-y-2">
+                            <div className="text-xs font-bold text-amber-800 dark:text-amber-200 text-center">این واژه هنوز کامل نیست؛ همین‌جا با هوش مصنوعی کامل کن:</div>
+                            <div className="grid grid-cols-2 gap-2">
+                              <button
+                                type="button"
+                                onClick={() => void completeWord(w, 'mid')}
+                                disabled={!!completing}
+                                className="py-2.5 rounded-xl text-sm font-bold bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white disabled:opacity-50 active:scale-95 transition"
+                              >
+                                {completing === 'mid' ? '⏳ در حال تکمیل…' : '⚙️ تکمیل نیمه'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void completeWord(w, 'full')}
+                                disabled={!!completing}
+                                className="py-2.5 rounded-xl text-sm font-bold bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white disabled:opacity-50 active:scale-95 transition"
+                              >
+                                {completing === 'full' ? '⏳ در حال تکمیل…' : '💎 تکمیل کامل'}
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                        {renderUnifiedWordCard(w)}
+                      </>
+                    )}
                   </div>
 
                   {qMode === 'free' ? (
