@@ -118,35 +118,101 @@ export interface CloudMeta {
   words: number;
   hist: number;
   updatedAt: number;
+  /** شناسهٔ دستگاهی که آخرین بار آپلود کرده */
+  by?: string;
 }
 
-/** Replaces the whole cloud mirror with the given state. */
-export async function uploadStateToCloud(user: User, state: AppState): Promise<void> {
+/* ---------- شناسهٔ دستگاه + «سنگ‌قبر»ِ حذف‌ها (تا واژهٔ حذف‌شده با ادغام برنمی‌گردد) ---------- */
+export const deviceId = (): string => {
+  try {
+    let d = localStorage.getItem('wort.deviceId');
+    if (!d) { d = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('wort.deviceId', d); }
+    return d;
+  } catch { return 'dev'; }
+};
+const TOMB_KEY = (uid: string) => `wort.tomb.${uid}`;
+const TOMB_TTL = 180 * 864e5;
+const TOMB_MAX = 3000;
+export function getTombstones(uid: string): Record<string, number> {
+  try { return JSON.parse(localStorage.getItem(TOMB_KEY(uid)) || '{}') || {}; } catch { return {}; }
+}
+function saveTombstones(uid: string, t: Record<string, number>) {
+  const now = Date.now();
+  let e = Object.entries(t).filter(([, ts]) => now - ts < TOMB_TTL);
+  if (e.length > TOMB_MAX) e = e.sort((x, y) => y[1] - x[1]).slice(0, TOMB_MAX);
+  try { localStorage.setItem(TOMB_KEY(uid), JSON.stringify(Object.fromEntries(e))); } catch { /* ignore */ }
+}
+export function addTombstones(uid: string, ids: string[]): void {
+  if (!ids.length) return;
+  const t = getTombstones(uid); const now = Date.now();
+  ids.forEach(id => { t[id] = now; });
+  saveTombstones(uid, t);
+}
+export function mergeTombstones(uid: string, remote: string[]): void {
+  if (!remote?.length) return;
+  const t = getTombstones(uid); const now = Date.now();
+  remote.forEach(id => { if (!(id in t)) t[id] = now; });
+  saveTombstones(uid, t);
+}
+
+/**
+ * Writes the local state to the cloud mirror — SAFELY:
+ *  1) new chunks are written first (old data is never deleted before new data exists),
+ *  2) only stale chunk docs are removed afterwards, 3) meta is written last.
+ *  Shrink guard: if this device holds far fewer words than the cloud (and the
+ *  difference is not explained by recorded deletions) the upload is refused,
+ *  so a fresh/empty device can never overwrite a big cloud library.
+ */
+export async function uploadStateToCloud(user: User, state: AppState, opts: { force?: boolean } = {}): Promise<void> {
   ensureInit();
   const db = getFirestore();
+  const metaRef = doc(db, 'users', user.uid, 'meta', 'main');
+  const tomb = Object.keys(getTombstones(user.uid));
 
-  // remove previous chunks (both collections)
-  for (const col of ['words', 'hist'] as const) {
-    const snap = await getDocs(collection(db, 'users', user.uid, col));
-    if (!snap.empty) {
-      const del = writeBatch(db);
-      snap.forEach(d => del.delete(d.ref));
-      await del.commit();
+  if (!opts.force) {
+    const ms = await getDoc(metaRef);
+    if (ms.exists()) {
+      const cw = +(ms.data() as any).words || 0;
+      const drop = cw - state.words.length;
+      if (drop > 3 && state.words.length < cw * 0.7 && drop > tomb.length) {
+        throw { friendly: `محافظ داده: ابر ${cw} واژه دارد ولی این دستگاه فقط ${state.words.length} واژه. برای جلوگیری از پاک‌شدن، آپلود انجام نشد. ابتدا «دریافت از ابر» را بزن.` };
+      }
     }
   }
 
-  // write new chunks (batched; max 500 ops per batch)
   let batch = writeBatch(db);
   let ops = 0;
+  const add = async (fn: (b: ReturnType<typeof writeBatch>) => void) => {
+    fn(batch); ops++;
+    if (ops >= 400) { await batch.commit(); batch = writeBatch(db); ops = 0; }
+  };
   const flush = async () => { if (ops > 0) { await batch.commit(); batch = writeBatch(db); ops = 0; } };
-  chunkBySize(sanitize(state.words)).forEach((items, i) => { batch.set(doc(db, 'users', user.uid, 'words', `c${i}`), { i, items }); ops++; });
-  chunkBySize(sanitize(state.hist)).forEach((items, i) => { batch.set(doc(db, 'users', user.uid, 'hist', `c${i}`), { i, items }); ops++; });
+
+  const plan: Record<'words' | 'hist', any[][]> = {
+    words: chunkBySize(sanitize(state.words)),
+    hist: chunkBySize(sanitize(state.hist)),
+  };
+  for (const col of ['words', 'hist'] as const) {
+    for (let i = 0; i < plan[col].length; i++) {
+      const items = plan[col][i];
+      await add(b => b.set(doc(db, 'users', user.uid, col, `c${i}`), { i, items }));
+    }
+  }
+  await flush();
+
+  // remove only stale chunks (e.g. library shrank)
+  for (const col of ['words', 'hist'] as const) {
+    const keep = new Set(plan[col].map((_, i) => `c${i}`));
+    const snap = await getDocs(collection(db, 'users', user.uid, col));
+    for (const d of snap.docs) if (!keep.has(d.id)) await add(b => b.delete(d.ref));
+  }
   await flush();
 
   try { window.dispatchEvent(new CustomEvent('wort-cloud-synced')); } catch { /* ignore */ }
-  await setDoc(doc(db, 'users', user.uid, 'meta', 'main'), sanitize({
+  await setDoc(metaRef, sanitize({
     v: state.v, sv: state.sv, set: state.set, daily: state.daily,
-    words: state.words.length, hist: state.hist.length, updatedAt: Date.now()
+    words: state.words.length, hist: state.hist.length, updatedAt: Date.now(),
+    by: deviceId(), del: tomb.slice(0, TOMB_MAX)
   }));
 }
 
@@ -163,11 +229,13 @@ export async function fetchCloudMeta(user: User): Promise<CloudMeta | null> {
   const snap = await getDoc(doc(getFirestore(), 'users', user.uid, 'meta', 'main'));
   if (!snap.exists()) return null;
   const d = snap.data() as any;
-  return { words: +d.words || 0, hist: +d.hist || 0, updatedAt: +d.updatedAt || 0 };
+  return { words: +d.words || 0, hist: +d.hist || 0, updatedAt: +d.updatedAt || 0, by: d.by || '' };
 }
 
-/** Downloads the cloud mirror and reassembles the AppState (null = empty). */
-export async function downloadStateFromCloud(user: User): Promise<AppState | null> {
+export interface CloudBundle { state: AppState; del: string[]; updatedAt: number; by: string; }
+
+/** Downloads + validates the cloud mirror (null = empty). Throws if the read looks incomplete. */
+export async function downloadCloudBundle(user: User): Promise<CloudBundle | null> {
   ensureInit();
   const db = getFirestore();
   const metaSnap = await getDoc(doc(db, 'users', user.uid, 'meta', 'main'));
@@ -184,9 +252,21 @@ export async function downloadStateFromCloud(user: User): Promise<AppState | nul
 
   const words = (await collect('words')) as Word[];
   const hist = (await collect('hist')) as HistItem[];
+  if (words.length < (+meta.words || 0)) throw { friendly: 'دریافت از ابر ناقص بود؛ دوباره تلاش می‌شود.' };
   return {
-    v: meta.v || 1, sv: meta.sv || 1,
-    words, hist,
-    set: meta.set || {}, daily: meta.daily || { d: '', n: 0, r: 0 }
-  } as AppState;
+    state: {
+      v: meta.v || 1, sv: meta.sv || 1,
+      words, hist,
+      set: meta.set || {}, daily: meta.daily || { d: '', n: 0, r: 0 }
+    } as AppState,
+    del: Array.isArray(meta.del) ? meta.del : [],
+    updatedAt: +meta.updatedAt || 0,
+    by: meta.by || ''
+  };
+}
+
+/** Downloads the cloud mirror and reassembles the AppState (null = empty). */
+export async function downloadStateFromCloud(user: User): Promise<AppState | null> {
+  const b = await downloadCloudBundle(user);
+  return b ? b.state : null;
 }
