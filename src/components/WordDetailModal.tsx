@@ -654,6 +654,22 @@ const seg = pluralSegments2();
                 </IconBtn>
               )}
               <div className="w-px h-5 bg-[#dde1ea] dark:bg-[#333b4a]" aria-hidden="true" />
+                {/* تکمیل کامل */}
+              <IconBtn
+                onClick={() => onPatchWord?.(word, { status: 'complete' as WordStatus })}
+                title="تکمیل کامل"
+              >
+                <span className="text-lg">💎</span>
+              </IconBtn>
+
+              {/* تکمیل نیمه */}
+              <IconBtn
+                onClick={() => onPatchWord?.(word, { status: 'partial' as WordStatus })}
+                title="تکمیل نیمه"
+              >
+                <span className="text-lg">⚙️</span>
+              </IconBtn>
+
               <IconBtn onClick={() => onDelete(word)} title="حذف واژه" danger><Trash2 size={18} className="text-red-500" /></IconBtn>
             </div>
           </div>
