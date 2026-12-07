@@ -15,7 +15,6 @@ import { TatoebaLuecke } from './TatoebaLuecke';
 import type { Word } from '../types';
 import { Clock, Volume2, Square, Eye, EyeOff, Lightbulb, PauseCircle, Printer } from 'lucide-react';
 import { lesenDetail } from '../utils/skillDetail';
-import { hoerenDetail } from '../utils/skillDetail';
 
 interface LesenTrainerProps {
   onClose: () => void;
