@@ -15,7 +15,7 @@ import { PerfektText } from './PerfektText';
 import { VerbPhrase, verbPrepFor } from './VerbPhrase';
 import { hasHeadAnnotation, stripHeadAnnotation } from '../data/verbPrep';
 import { splitList } from '../utils/synAnt';
-import { X, Pencil, Trash2, Mic, Sparkles, Volume2, Eye, EyeOff, Camera, Network, ExternalLink } from 'lucide-react';
+import { X, Pencil, Trash2, Mic, Sparkles, Volume2, Eye, EyeOff, Camera, Network, ExternalLink, CheckCircle2, CircleDashed } from 'lucide-react';
 import {
   statusOf, clusterOf, clusterGuide, promotionReady, activationReady, PROMO_STREAK, AKT_STREAK,
   STATUS_LABELS, STATUS_SHORT, STATUS_BADGE, STATUS_BADGE_HERO, STATUS_HINTS,
@@ -606,10 +606,36 @@ const seg = pluralSegments2();
         */}
         {/* Sticky block: icon strip + frozen word bar — while scrolling, word and Persian meaning remain visible (request #7) */}
         <div className="sticky top-0 z-20">
-          <div dir="ltr" className="bg-white/95 dark:bg-[#1b2029]/95 backdrop-blur-md px-4 py-3 border-b border-[#dde1ea] dark:border-[#333b4a] flex items-center justify-start gap-2">
+          <div dir="ltr" className="bg-white/95 dark:bg-[#1b2029]/95 backdrop-blur-md px-2 py-2 border-b border-[#dde1ea] dark:border-[#333b4a] flex items-center gap-1 overflow-x-auto">
             {/* نوار آیکن‌ها — چینش حرفه‌ای: بستن/شنیدن/ترجمه ← ویرایش/تصویر/تمرین ← تنظیمات ← حذف (جدا) */}
             <IconBtn onClick={handleClose} title={trail.length > 0 ? 'بازگشت به پروفایل قبلی' : 'بستن'}><X size={18} className="text-red-500" /></IconBtn>
-            <div className="flex flex-wrap items-center gap-1.5">
+             {/* تکمیل وضعیت واژه؛ فقط برای واژه‌های تکمیل‌نشده */}
+{word.status !== 'complete' && (
+  <IconBtn
+    onClick={() =>
+      onPatchWord?.(word, { status: 'complete' as WordStatus })
+    }
+    title={
+      word.status === 'partial'
+        ? 'تکمیل کامل واژه (وضعیت فعلی: نیمه‌کامل)'
+        : 'تکمیل کامل واژه'
+    }
+  >
+    <CheckCircle2 size={18} className="text-emerald-600" />
+  </IconBtn>
+)}
+
+{word.status === 'complete' && (
+  <IconBtn
+    onClick={() =>
+      onPatchWord?.(word, { status: 'partial' as WordStatus })
+    }
+    title="تغییر وضعیت به تکمیل نیمه"
+  >
+    <CircleDashed size={18} className="text-amber-500" />
+  </IconBtn>
+)}
+            <div className="flex items-center gap-1 shrink-0">
               <IconBtn onClick={() => onEdit(word)} title="ویرایش واژه"><Pencil size={18} className="text-[#1f5fbf]" /></IconBtn>
               <IconBtn onClick={handlePickImage} active={!!word.img} title={word.img ? 'تغییر تصویر' : 'افزودن تصویر'}>
                 <Camera size={18} className="text-slate-500 dark:text-slate-300" />
