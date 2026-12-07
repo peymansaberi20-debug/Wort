@@ -26,6 +26,7 @@ import { addErrors } from '../utils/errorBook';
 import { ExamRun, S, askJson, useNoHelp } from '../utils/trainerKit';
 import { LevelChips } from './trainerUI';
 import { ClickableWords, WordLookupModal } from './WordLookup';
+import { sprechenDetail } from '../utils/skillDetail';
 import type { Word } from '../types';
 // درخواست کاربر ۵: ادغام DialogTrainer — استفاده از همان کامپوننت موجود
 import { DialogTrainer } from './DialogTrainer';
@@ -519,7 +520,7 @@ Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"v
       if (r.corrections.length) addErrors(r.corrections.map((x: any) => ({ original: x.original, corrected: x.corrected, type: 'گرامر', why: x.why_fa, src: 'Sprechen' })));
       const rep: Report = { score, passed: score >= 60, level_estimate: r.level_estimate, criteria: crit, summary_fa: r.summary_fa, strengths_fa: r.strengths_fa, improvements_fa: r.improvements_fa, corrections: r.corrections, model_answer_de: r.model_answer_de, flu };
       setReport(rep); setScreen('report');
-      exam?.onFinish({ score, max: 100, note: r.summary_fa });
+      exam?.onFinish({ score, max: 100, note: r.summary_fa, detail: sprechenDetail(parts, list, rep) });
     } catch (e: any) { setErr(describeAiError(e)); }
     finally { setBusy(false); busyRef.current = false; }
   };
