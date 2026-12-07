@@ -63,7 +63,7 @@ export class AiError extends Error {
   }
 }
 
-export interface GenerateOpts { json?: boolean; timeoutMs?: number; retries?: number; model?: string; }
+export interface GenerateOpts { json?: boolean; timeoutMs?: number; retries?: number; model?: string; /** پرسش کوتاه و سریع: دمای کم، سقف خروجی کم و (فقط Gemini 2.5 Flash) بدون «فکر کردن» */ lean?: boolean; }
 export interface AIConfig { key: string; model: string; provider: ProviderId; source: string; }
 export interface AiDebugInfo { found: boolean; source: string; provider: ProviderId; model: string; keyLen: number; }
 
@@ -568,14 +568,21 @@ async function callProvider(prompt: string, images: Array<{ mimeType: string; da
             parts: [{ text: prompt }, ...images.map(i => ({ inlineData: { mimeType: i.mimeType, data: i.data } }))],
           }],
           // maxOutputTokens: the default can truncate several full 28-field profiles (thinking tokens count too)
-          generationConfig: { temperature: 0.8, maxOutputTokens: 32768, ...(json ? { responseMimeType: 'application/json' } : {}) },
+          generationConfig: opts.lean
+            ? {
+                temperature: 0.2,
+                maxOutputTokens: 2048,
+                ...(/^gemini-2\.5-flash/.test(model) ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+                ...(json ? { responseMimeType: 'application/json' } : {}),
+              }
+            : { temperature: 0.8, maxOutputTokens: 32768, ...(json ? { responseMimeType: 'application/json' } : {}) },
         }),
       };
     } else {
       init = {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${cfg.key}` },
-        body: JSON.stringify({ model, messages: toOpenAiMessages(prompt, images, json), temperature: 0.8 }),
+        body: JSON.stringify({ model, messages: toOpenAiMessages(prompt, images, json), temperature: opts.lean ? 0.2 : 0.8, ...(opts.lean ? { max_tokens: 1500 } : {}) }),
       };
     }
 

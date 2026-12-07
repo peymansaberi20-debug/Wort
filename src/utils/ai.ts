@@ -745,13 +745,14 @@ export function aiToIMP(list: any[], existingWords: Word[], targetCategory?: str
  */
 export async function generateWithGemini(
   prompt: string,
-  options?: { timeoutMs?: number; model?: string; retries?: number }
+  options?: { timeoutMs?: number; model?: string; retries?: number; lean?: boolean }
 ): Promise<string> {
   return generateText(prompt, {
     json: true,
     timeoutMs: options?.timeoutMs || 60000,
     retries: options?.retries ?? 1,
-    model: options?.model
+    model: options?.model,
+    lean: options?.lean
   });
 }
 
