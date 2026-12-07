@@ -15,7 +15,7 @@ import { PerfektText } from './PerfektText';
 import { VerbPhrase, verbPrepFor } from './VerbPhrase';
 import { hasHeadAnnotation, stripHeadAnnotation } from '../data/verbPrep';
 import { splitList } from '../utils/synAnt';
-import { X, Pencil, Trash2, Mic, Sparkles, Volume2, Eye, EyeOff, Camera, Network, ExternalLink, CheckCircle2, CircleDashed } from 'lucide-react';
+import { X, Pencil, Trash2, Mic, Sparkles, Volume2, Eye, EyeOff, Camera, Network, ExternalLink, Gem, Zap } from 'lucide-react';
 import {
   statusOf, clusterOf, clusterGuide, promotionReady, activationReady, PROMO_STREAK, AKT_STREAK,
   STATUS_LABELS, STATUS_SHORT, STATUS_BADGE, STATUS_BADGE_HERO, STATUS_HINTS,
@@ -36,6 +36,8 @@ interface WordDetailModalProps {
   onImageChange: (word: Word, newImg: string) => void;
   /** باز کردن برگهٔ خانوادهٔ واژگان این واژه (اگر نداشت، فراخواننده پیام می‌دهد) */
   onOpenFamily?: (word: Word) => boolean | void;
+  /** تکمیل واژه با هوش مصنوعی (همان تکمیل کامل/نیمهٔ مدیریت واژگان) */
+  onCompleteWord?: (word: Word, depth: 'full' | 'mid') => Promise<void> | void;
 }
 
 export const WordDetailModal: React.FC<WordDetailModalProps> = ({
@@ -47,7 +49,8 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
   onEdit,
   onDelete,
   onImageChange,
-  onOpenFamily
+  onOpenFamily,
+  onCompleteWord
 }) => {
     // ناوبری داخلی: باز کردن پروفایل مترادف/متضاد و برگشت به پروفایل قبلی (با همان جای اسکرول)
   const [viewId, setViewId] = useState<string | null>(null);
@@ -55,7 +58,15 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
   const scrollRef = useRef<HTMLDivElement>(null);
   const restoreTopRef = useRef(0);
   useEffect(() => { setViewId(null); setTrail([]); }, [propWord?.id]);
-  const word = (viewId && propWord ? words.find(w => w.id === viewId) : null) || propWord;
+  // همیشه نسخهٔ تازهٔ واژه از کتابخانه (تا بعد از تکمیل با AI پروفایل به‌روز شود)
+  const freshProp = propWord ? (words.find(w => w.id === propWord.id) || propWord) : null;
+  const word = (viewId && propWord ? words.find(w => w.id === viewId) : null) || freshProp;
+  const [completing, setCompleting] = useState<null | 'full' | 'mid'>(null);
+  const runComplete = async (depth: 'full' | 'mid') => {
+    if (!word || !onCompleteWord || completing) return;
+    setCompleting(depth);
+    try { await onCompleteWord(word, depth); } finally { setCompleting(null); }
+  };
 
   const [showFa, setShowFa] = useState(false);
   const [shadowOpen, setShadowOpen] = useState(false);
@@ -536,21 +547,6 @@ const seg = pluralSegments2();
                 {/* ۳) خوشهٔ مترادف — قاعدهٔ «یک بلیط فعال، بقیه دریافتی» */}
                 <div className="space-y-1.5">
                    <div className="flex items-center gap-2 overflow-x-auto flex-nowrap py-1 shrink-0 no-scrollbar">
-    {/* آیکون وضعیت تکمیل (کامل/نیمه) */}
-    {word.status !== 'complete' && (
-      <button
-        onClick={() => onUpdateWord({ ...word, status: 'complete' })}
-        title={word.status === 'partial' ? 'تکمیل واژه (نیمه‌کاره)' : 'تکمیل واژه'}
-        className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors shrink-0 ${
-          word.status === 'partial'
-            ? 'bg-amber-500/10 text-amber-600 hover:bg-amber-500/20 border border-amber-500/30'
-            : 'bg-rose-500/10 text-rose-600 hover:bg-rose-500/20 border border-rose-500/30'
-        }`}
-      >
-        <span className="w-2 h-2 rounded-full bg-current animate-pulse"></span>
-        <span>{word.status === 'partial' ? 'تکمیل نیمه' : 'تکمیل'}</span>
-      </button>
-    )}
                     <span className="font-bold text-emerald-600 dark:text-emerald-400 text-sm">🔗 خوشهٔ مترادف:</span>
                     <input
                       type="text"
@@ -606,36 +602,10 @@ const seg = pluralSegments2();
         */}
         {/* Sticky block: icon strip + frozen word bar — while scrolling, word and Persian meaning remain visible (request #7) */}
         <div className="sticky top-0 z-20">
-          <div dir="ltr" className="bg-white/95 dark:bg-[#1b2029]/95 backdrop-blur-md px-2 py-2 border-b border-[#dde1ea] dark:border-[#333b4a] flex items-center gap-1 overflow-x-auto">
+          <div dir="ltr" className="bg-white/95 dark:bg-[#1b2029]/95 backdrop-blur-md px-1.5 sm:px-2 py-2 border-b border-[#dde1ea] dark:border-[#333b4a] flex items-center justify-between gap-0.5 sm:gap-1 max-sm:[&_button]:w-8 max-sm:[&_button]:h-8">
             {/* نوار آیکن‌ها — چینش حرفه‌ای: بستن/شنیدن/ترجمه ← ویرایش/تصویر/تمرین ← تنظیمات ← حذف (جدا) */}
             <IconBtn onClick={handleClose} title={trail.length > 0 ? 'بازگشت به پروفایل قبلی' : 'بستن'}><X size={18} className="text-red-500" /></IconBtn>
-             {/* تکمیل وضعیت واژه؛ فقط برای واژه‌های تکمیل‌نشده */}
-{word.status !== 'complete' && (
-  <IconBtn
-    onClick={() =>
-      onPatchWord?.(word, { status: 'complete' as WordStatus })
-    }
-    title={
-      word.status === 'partial'
-        ? 'تکمیل کامل واژه (وضعیت فعلی: نیمه‌کامل)'
-        : 'تکمیل کامل واژه'
-    }
-  >
-    <CheckCircle2 size={18} className="text-emerald-600" />
-  </IconBtn>
-)}
-
-{word.status === 'complete' && (
-  <IconBtn
-    onClick={() =>
-      onPatchWord?.(word, { status: 'partial' as WordStatus })
-    }
-    title="تغییر وضعیت به تکمیل نیمه"
-  >
-    <CircleDashed size={18} className="text-amber-500" />
-  </IconBtn>
-)}
-            <div className="flex items-center gap-1 shrink-0">
+            <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
               <IconBtn onClick={() => onEdit(word)} title="ویرایش واژه"><Pencil size={18} className="text-[#1f5fbf]" /></IconBtn>
               <IconBtn onClick={handlePickImage} active={!!word.img} title={word.img ? 'تغییر تصویر' : 'افزودن تصویر'}>
                 <Camera size={18} className="text-slate-500 dark:text-slate-300" />
@@ -654,22 +624,26 @@ const seg = pluralSegments2();
                 </IconBtn>
               )}
               <div className="w-px h-5 bg-[#dde1ea] dark:bg-[#333b4a]" aria-hidden="true" />
-                {/* تکمیل کامل */}
-              <IconBtn
-                onClick={() => onPatchWord?.(word, { status: 'complete' as WordStatus })}
-                title="تکمیل کامل"
-              >
-                <span className="text-lg">💎</span>
-              </IconBtn>
-
-              {/* تکمیل نیمه */}
-              <IconBtn
-                onClick={() => onPatchWord?.(word, { status: 'partial' as WordStatus })}
-                title="تکمیل نیمه"
-              >
-                <span className="text-lg">⚙️</span>
-              </IconBtn>
-
+              {onCompleteWord && (
+                <>
+                  <IconBtn
+                    onClick={() => void runComplete('full')}
+                    disabled={!!completing}
+                    active={completing === 'full'}
+                    title="تکمیل کامل واژه با هوش مصنوعی"
+                  >
+                    <Gem size={18} className={`text-blue-600 dark:text-blue-400 ${completing === 'full' ? 'animate-pulse' : ''}`} />
+                  </IconBtn>
+                  <IconBtn
+                    onClick={() => void runComplete('mid')}
+                    disabled={!!completing}
+                    active={completing === 'mid'}
+                    title="تکمیل نیمهٔ واژه با هوش مصنوعی (سریع‌تر)"
+                  >
+                    <Zap size={18} className={`text-indigo-500 dark:text-indigo-400 ${completing === 'mid' ? 'animate-pulse' : ''}`} />
+                  </IconBtn>
+                </>
+              )}
               <IconBtn onClick={() => onDelete(word)} title="حذف واژه" danger><Trash2 size={18} className="text-red-500" /></IconBtn>
             </div>
           </div>
