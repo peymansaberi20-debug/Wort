@@ -14,6 +14,7 @@ import { WikiLesenLibrary } from './WikiLesenLibrary';
 import { TatoebaLuecke } from './TatoebaLuecke';
 import type { Word } from '../types';
 import { Clock, Volume2, Square, Eye, EyeOff, Lightbulb, PauseCircle, Printer } from 'lucide-react';
+import { lesenDetail } from '../utils/skillDetail';
 
 interface LesenTrainerProps {
   onClose: () => void;
@@ -179,7 +180,7 @@ export const LesenTrainer: React.FC<LesenTrainerProps> = ({ onShowToast, onQuick
     stopSpeaking(); setIsPlayingAudio(false);
     if (!currentExam) return;
     const rec = saveExamResult(currentExam, userAnswers);
-    if (run) run.onFinish({ score: rec.score, max: rec.total, note: `${rec.percentage}%` });
+    if (run) run.onFinish({ score: rec.score, max: rec.total, note: `${rec.percentage}%`, detail: lesenDetail(currentExam, userAnswers) });
     else setView('result');
   };
 
