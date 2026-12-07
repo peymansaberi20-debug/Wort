@@ -13,6 +13,7 @@ import { X, Save, HelpCircle, Eye, EyeOff, Printer } from 'lucide-react';
 import { PrintPreview, prG, prFa, toFa } from '../components/trainerUI';
 // درخواست کاربر ۳: تب خانواده واژگان
 import { WordFamiliesView } from '../components/WordFamiliesView';
+import { QuickTranslatePopup, findExactWord } from '../components/QuickTranslatePopup';
 
 // Match a vocabulary entry after Unicode normalization, whitespace cleanup, and case folding.
 const duplicateKey = (value: string) =>
@@ -199,6 +200,8 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   // تیک «در مترادف‌ها هم جستجو شود؟» — پیش‌فرض خاموش: جستجو فقط در آلمانی/فارسی/انگلیسی (درخواست کاربر)
   const [searchSyn, setSearchSyn] = useState(false);
+  // ترجمهٔ سریع از داخل جستجو (پاپ‌اپ)
+  const [qtOpen, setQtOpen] = useState(false);
   const [filterArt, setFilterArt] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterWStatus, setFilterWStatus] = useState<'all' | WordStatus>('all'); // فاز ۱: فیلتر فعال/دریافتی/کاندید
@@ -535,6 +538,8 @@ return words
   };
 // Phase 3: search found nothing → offer the existing creation workflow
   const noResults = !!searchQuery.trim() && filteredWords.length === 0;
+  // دکمهٔ «ترجمه سریع» فقط وقتی عینِ همین واژه در کتابخانه باشد غیرفعال می‌شود (واژهٔ مشابه مثل übertreiben برای treiben حساب نمی‌شود)
+  const exactInLibrary = useMemo(() => findExactWord(searchQuery, '', words), [searchQuery, words]);
   const addFromSearch = () => {
     const q = searchQuery.trim();
     const m = /^(der|die|das)\s+(.+)$/i.exec(q);
@@ -922,7 +927,8 @@ Answer ONLY a JSON array, no code fence, no commentary:
     if (!pasteAiJson.trim()) return;
     try {
       const parsed = parseAI(pasteAiJson);
-      const { ws, errs } = aiToIMP(parsed, words);
+      const keepCat = formCat && formCat !== '__new' ? formCat : undefined; // دستهٔ از قبل تعریف‌شده دست‌نخورده می‌ماند
+      const { ws, errs } = aiToIMP(parsed, words, keepCat);
       if (errs.length > 0) {
         onShowToast(errs[0], true);
         return;
@@ -933,7 +939,7 @@ Answer ONLY a JSON array, no code fence, no commentary:
         if (item.art) setFormArt(item.art);
         if (item.fa) setFormFa(item.fa);
         if (item.en) setFormEn(item.en);
-        if (item.cat) setFormCat(item.cat);
+        if (item.cat && !keepCat && formCat !== '__new') setFormCat(item.cat);
         if (item.syn) setFormSyn(item.syn);
         if (item.synFa) setFormSynFa(item.synFa);
         if (item.ant) setFormAnt(item.ant);
@@ -1017,7 +1023,7 @@ Answer ONLY a JSON array, no code fence, no commentary:
       return;
     }
     try {
-      await navigator.clipboard.writeText(AIP(formDe.trim(), words));
+      await navigator.clipboard.writeText(AIP(formDe.trim(), words, formCat && formCat !== '__new' ? formCat : undefined));
       onShowToast('دستور با موفقیت کپی شد. می‌توانید در ChatGPT یا Claude بچسبانید.');
     } catch (e) {
       onShowToast('کپی در کلیپ‌بورد ممکن نشد.', true);
@@ -1247,6 +1253,16 @@ className="bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white px-4 py-2 rou
 ➕ افزودن «{searchQuery.trim()}»
 </button>
 </div>
+)}
+{tab === 'list' && qtOpen && searchQuery.trim() && (
+<QuickTranslatePopup
+query={searchQuery}
+words={words}
+onClose={() => setQtOpen(false)}
+onSaveWord={onSaveWord}
+onSelectWord={onSelectWord}
+onShowToast={onShowToast}
+/>
 )}
 {/* Add / Edit Word Form Accordion */}
       {isFormOpen && (
@@ -1767,6 +1783,7 @@ className="bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white px-4 py-2 rou
       <div className="space-y-2.5 bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4 shadow-xs">
         {/* Line 1: Search input by itself — تیک «در مترادف‌ها هم جستجو شود؟» کنار جستجو (درخواست کاربر) */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+          <div className="flex items-center gap-2 w-full sm:flex-1">
           <input
             type="text"
             placeholder="🔍 جستجو: واژهٔ آلمانی، معنی فارسی/انگلیسی..."
@@ -1775,8 +1792,18 @@ className="bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white px-4 py-2 rou
               setSearchQuery(e.target.value);
               setCollapsedInSearch(new Set());
             }}
-            className="w-full sm:flex-1 bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3.5 py-2.5 text-base outline-none focus:border-[#1f5fbf]"
+            className="flex-1 min-w-0 bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3.5 py-2.5 text-base outline-none focus:border-[#1f5fbf]"
           />
+          <button
+            type="button"
+            onClick={() => setQtOpen(true)}
+            disabled={!searchQuery.trim() || !!exactInLibrary}
+            title={exactInLibrary ? 'این واژه از قبل در واژگان شما هست' : 'ترجمهٔ فوری واژهٔ جستجوشده'}
+            className="flex-shrink-0 whitespace-nowrap px-3 py-2.5 rounded-xl text-xs md:text-sm font-bold bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            ⚡ ترجمه سریع
+          </button>
+          </div>
           <label
             className="flex items-center gap-2 text-xs md:text-sm font-bold cursor-pointer whitespace-nowrap flex-shrink-0 select-none text-[#5d6676] hover:text-slate-700 dark:text-[#a3adbd] dark:hover:text-slate-300"
             title="اگر فعال باشد، مترادف‌های آلمانی/فارسی و خوشهٔ مترادف هر واژه هم در نتایج جستجو می‌آیند"
