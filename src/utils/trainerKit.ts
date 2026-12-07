@@ -9,7 +9,10 @@ import { useState } from 'react';
 import { generateWithGemini, parseAI } from './ai';
 
 export type Skill = 'lesen' | 'hoeren' | 'schreiben' | 'sprechen';
-export interface SkillResult { score: number; max: number; note?: string }
+export interface SkillItem { q: string; user?: string; correct?: string; ok?: boolean; note?: string }
+export interface SkillBlock { h?: string; text?: string; items?: SkillItem[] }
+export interface SkillDetail { title?: string; blocks: SkillBlock[] }
+export interface SkillResult { score: number; max: number; note?: string; detail?: SkillDetail }
 export interface ExamRun {
   org: 'ÖSD' | 'Goethe' | 'telc' | 'EPD';
   level: string;
