@@ -4,15 +4,31 @@ import { HoerenTrainer } from './HoerenTrainer';
 import { SchreibenCorrector } from './SchreibenCorrector';
 import { SprechenTrainer } from './SprechenTrainer';
 import { EXAM_HISTORY, ExamRun, SKILLS, Skill, SkillResult, loadList, minutesFor, saveList } from '../utils/trainerKit';
-import { LevelChips } from './trainerUI';
+import { LevelChips, PrintPreview, prFa, useConfirm } from './trainerUI';
+import { ArchiveEntry, ComparePanel, DetailBlocks, ExamArchive, PrintCompare, findPrevious } from './ExamArchive';
+import { Printer } from 'lucide-react';
 import type { Word } from '../types';
 
 type Org = 'ÖSD' | 'Goethe' | 'telc' | 'EPD';
-interface HistoryRec { id: string; date: string; org: Org; level: string; results: Partial<Record<Skill, SkillResult>>; avg: number }
+/** ts اختیاری است تا رکوردهای قدیمی (فقط id مثل fe_1733…) هم کار کنند */
+interface HistoryRec { id: string; ts?: number; date: string; org: Org; level: string; results: Partial<Record<Skill, SkillResult>>; avg: number }
 
 /** Order of the real Goethe / ÖSD exams. */
 const ORDER: Skill[] = ['lesen', 'hoeren', 'schreiben', 'sprechen'];
 const pct = (r?: SkillResult) => (r && r.max > 0 ? Math.round((r.score / r.max) * 100) : 0);
+const tsOf = (h: HistoryRec): number => h.ts ?? (Number(String(h.id).replace(/\D/g, '')) || 0);
+const toEntry = (h: HistoryRec): ArchiveEntry => ({
+  id: h.id,
+  ts: tsOf(h),
+  org: h.org,
+  level: h.level,
+  avg: h.avg,
+  hasDetail: ORDER.some(s => !!h.results[s]?.detail),
+  parts: ORDER.filter(s => h.results[s]).map(s => {
+    const m = SKILLS.find(x => x.id === s)!;
+    return { id: s, label: m.label, icon: m.icon, pct: pct(h.results[s]) };
+  })
+});
 
 interface Props {
   onShowToast: (m: string, e?: boolean) => void;
@@ -27,9 +43,14 @@ export const FullExam: React.FC<Props> = ({ onShowToast, onQuickAddWord, onExit 
   const [stage, setStage] = useState(0);
   const [results, setResults] = useState<Partial<Record<Skill, SkillResult>>>({});
   const [history, setHistory] = useState<HistoryRec[]>(() => loadList<HistoryRec>(EXAM_HISTORY));
+  const [printRec, setPrintRec] = useState<HistoryRec | null>(null);
+  /** آزمونی که سؤال‌ها و پاسخ‌هایش روی صفحه باز است */
+  const [viewRec, setViewRec] = useState<HistoryRec | null>(null);
+  const { ask, dialog } = useConfirm();
   const levels = org === 'EPD' ? ['B2', 'C1'] : ['A1', 'A2', 'B1', 'B2', 'C1'];
   const card = 'bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4';
   const totalMin = ORDER.reduce((a, s) => a + minutesFor(level, s), 0);
+  const entries = history.map(toEntry);
 
   const start = () => { setResults({}); setStage(0); setPhase('running'); };
   const abort = () => { if (window.confirm('آزمون نیمه‌کاره رها شود؟ نتیجه‌ای ذخیره نمی‌شود.')) setPhase('setup'); };
@@ -39,14 +60,120 @@ export const FullExam: React.FC<Props> = ({ onShowToast, onQuickAddWord, onExit 
     setResults(next);
     if (stage >= ORDER.length - 1) {
       const avg = Math.round(ORDER.reduce((a, s) => a + pct(next[s]), 0) / ORDER.length);
-      const rec: HistoryRec = { id: 'fe_' + Date.now(), date: new Date().toLocaleDateString('de-AT'), org, level, results: next, avg };
-      const list = [rec, ...history].slice(0, 30);
+      const now = Date.now();
+      const rec: HistoryRec = { id: 'fe_' + now, ts: now, date: new Date().toLocaleDateString('de-AT'), org, level, results: next, avg };
+      const list = [rec, ...history].slice(0, 50);   // با ذخیرهٔ خود سؤال‌ها هر آزمون بزرگ‌تر است
       setHistory(list); saveList(EXAM_HISTORY, list);
       setPhase('done');
     } else setPhase('between');
   };
 
   const run = (skill: Skill): ExamRun => ({ org, level, minutes: minutesFor(level, skill), onFinish: r => finishSkill(skill, r) });
+
+  /** آزمون دوباره با همان نوع آزمون و سطح (سؤال‌های تازه) */
+  const redo = async (id: string) => {
+    const h = history.find(x => x.id === id);
+    if (!h) return;
+    if (!await ask('آزمون مجدد', `آزمون ${h.org} ${h.level} (۴ مهارت) از ابتدا شروع شود؟`, 'شروع آزمون')) return;
+    setOrg(h.org); setLevel(h.level); start();
+  };
+  const removeRec = async (id: string) => {
+    if (!await ask('حذف آزمون', 'این آزمون از آرشیو حذف شود؟')) return;
+    const next = history.filter(x => x.id !== id);
+    setHistory(next); saveList(EXAM_HISTORY, next);
+  };
+
+  /** پیش‌نمایش چاپ: کارنامه + (در صورت وجود) مقایسه با آزمون قبلی همان سطح */
+  const renderPrint = () => {
+    if (!printRec) return null;
+    const e = toEntry(printRec);
+    const pv = findPrevious(entries, e);
+    const cell: React.CSSProperties = { border: '1px solid #94a3b8', padding: '6px 8px', fontSize: 13 };
+    return (
+      <PrintPreview
+        open
+        onClose={() => setPrintRec(null)}
+        title={<span>Prüfungsbericht — {printRec.org} {printRec.level}</span>}
+        docTitle={`Prüfungsbericht — ${printRec.org} ${printRec.level}`}
+        meta={<>{printRec.date} • {printRec.avg}%</>}
+        hint="کارنامهٔ آزمون ۴ مهارت — برگهٔ A4"
+        questions={
+          <div className="space-y-4">
+            <table style={{ width: '100%', borderCollapse: 'collapse', direction: 'ltr' }}>
+              <thead>
+                <tr style={{ background: '#f1f5f9' }}>
+                  <th style={{ ...cell, textAlign: 'left' }}>Teil</th>
+                  <th style={cell}>Punkte</th>
+                  <th style={cell}>%</th>
+                  <th style={cell}> </th>
+                </tr>
+              </thead>
+              <tbody>
+                {ORDER.filter(s => printRec.results[s]).map(s => {
+                  const m = SKILLS.find(x => x.id === s)!; const r = printRec.results[s]!; const p = pct(r);
+                  return (
+                    <tr key={s}>
+                      <td style={{ ...cell, textAlign: 'left', fontWeight: 700 }}>{m.icon} {m.label}</td>
+                      <td style={{ ...cell, textAlign: 'center' }}>{Math.round(r.score * 10) / 10}/{r.max}</td>
+                      <td style={{ ...cell, textAlign: 'center', fontWeight: 700 }}>{p}%</td>
+                      <td style={{ ...cell, textAlign: 'center', color: p >= 60 ? '#047857' : '#be123c' }}>{p >= 60 ? '✓' : '✗'}</td>
+                    </tr>
+                  );
+                })}
+                <tr style={{ background: '#f8fafc' }}>
+                  <td style={{ ...cell, textAlign: 'left', fontWeight: 800 }}>Gesamt</td>
+                  <td style={cell}> </td>
+                  <td style={{ ...cell, textAlign: 'center', fontWeight: 800 }}>{printRec.avg}%</td>
+                  <td style={{ ...cell, textAlign: 'center', color: printRec.avg >= 60 ? '#047857' : '#be123c' }}>{printRec.avg >= 60 ? '✓' : '✗'}</td>
+                </tr>
+              </tbody>
+            </table>
+            {ORDER.filter(s => printRec.results[s]?.note).map(s => {
+              const m = SKILLS.find(x => x.id === s)!;
+              return (
+                <div key={s} style={prFa({ fontSize: 12, lineHeight: 1.9 })} dir="auto" className="whitespace-pre-wrap">
+                  <b>{m.icon} {m.label}: </b>{printRec.results[s]!.note}
+                </div>
+              );
+            })}
+          </div>
+        }
+        extraPages={[
+          ...ORDER.filter(s => printRec.results[s]?.detail).map(s => {
+            const m = SKILLS.find(x => x.id === s)!;
+            return { title: `${m.icon} ${m.label} — Fragen & Antworten`, meta: <>{printRec.org} {printRec.level}</>, content: <DetailBlocks detail={printRec.results[s]!.detail!} print /> };
+          }),
+          ...(pv ? [{ title: 'Vergleich — مقایسه با آزمون قبلی', meta: <>{printRec.org} {printRec.level}</>, content: <PrintCompare older={pv} newer={e} /> }] : [])
+        ]}
+      />
+    );
+  };
+
+  if (phase === 'setup' && viewRec) {
+    return (
+      <div className={card + ' space-y-3 text-right'} dir="rtl">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="font-extrabold text-sm">👁 سؤال‌ها و پاسخ‌ها — {viewRec.org} {viewRec.level} · {viewRec.date}</h3>
+          <button onClick={() => setViewRec(null)} className="px-3 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">↩ بازگشت</button>
+        </div>
+        {ORDER.filter(s => viewRec.results[s]).map(s => {
+          const m = SKILLS.find(x => x.id === s)!; const r = viewRec.results[s]!;
+          return (
+            <details key={s} className="rounded-2xl border border-[#dde1ea] dark:border-[#333b4a]">
+              <summary className="cursor-pointer select-none p-3 text-sm font-extrabold flex items-center justify-between gap-2">
+                <span>{m.icon} {m.label}</span>
+                <span dir="ltr" className={pct(r) >= 60 ? 'text-emerald-600' : 'text-rose-600'}>{pct(r)}%</span>
+              </summary>
+              <div className="px-3 pb-3 space-y-2">
+                {r.note && <div className="text-xs leading-6 text-[#5d6676] dark:text-[#a3adbd]">{r.note}</div>}
+                {r.detail ? <DetailBlocks detail={r.detail} /> : <p className="text-[11px] text-[#5d6676]">برای این بخش، سؤال‌ها ذخیره نشده‌اند (آزمون قدیمی‌تر از این قابلیت است).</p>}
+              </div>
+            </details>
+          );
+        })}
+      </div>
+    );
+  }
 
   if (phase === 'setup') {
     return (
@@ -79,22 +206,22 @@ export const FullExam: React.FC<Props> = ({ onShowToast, onQuickAddWord, onExit 
             <li>بدون ترجمهٔ فارسی، بدون راهنما و بدون ترجمهٔ فوری واژه.</li>
             <li>در Hören هر متن فقط ۲ بار پخش می‌شود و متن تا پایان مخفی است.</li>
             <li>نتیجهٔ همهٔ بخش‌ها در پایان نمایش داده می‌شود؛ خطاها در «دفتر خطاها» ذخیره می‌شوند.</li>
+            <li>نتیجهٔ هر آزمون زیر همان نوع آزمون و سطح ذخیره می‌شود و بعداً می‌توانی با آزمون‌های قبلی مقایسه کنی.</li>
             <li>قبل از شروع اینترنت پایدار و میکروفون (برای Sprechen) را آماده کن.</li>
           </ul>
           <button onClick={start} className="w-full bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white py-3.5 rounded-xl font-bold text-sm shadow-md">شروع آزمون 🚀</button>
         </div>
 
-        {history.length > 0 && (
-          <div className={card + ' space-y-2'}>
-            <div className="font-bold text-sm">📈 آزمون‌های قبلی</div>
-            {history.slice(0, 6).map(h => (
-              <div key={h.id} className="flex items-center justify-between text-xs p-2 rounded-xl bg-slate-50 dark:bg-slate-800/60">
-                <span dir="ltr">{h.date} · {h.org} {h.level}</span>
-                <span className="font-bold" dir="ltr">{ORDER.map(s => `${s[0].toUpperCase()}${pct(h.results[s])}`).join(' ')} · <span className={h.avg >= 60 ? 'text-emerald-600' : 'text-rose-600'}>{h.avg}%</span></span>
-              </div>
-            ))}
-          </div>
-        )}
+        <ExamArchive
+          title="آزمون‌های قبلی"
+          entries={entries}
+          onPrint={id => setPrintRec(history.find(x => x.id === id) || null)}
+          onRedo={id => void redo(id)}
+          onView={id => setViewRec(history.find(x => x.id === id) || null)}
+          onDelete={id => void removeRec(id)}
+        />
+        {dialog}
+        {renderPrint()}
       </div>
     );
   }
@@ -120,6 +247,9 @@ export const FullExam: React.FC<Props> = ({ onShowToast, onQuickAddWord, onExit 
 
   if (phase === 'done') {
     const avg = Math.round(ORDER.reduce((a, s) => a + pct(results[s]), 0) / ORDER.length);
+    const lastRec = history[0];
+    const lastEntry = lastRec ? toEntry(lastRec) : null;
+    const prevEntry = lastEntry ? findPrevious(entries, lastEntry) : undefined;
     return (
       <div className={card + ' space-y-4 text-right'} dir="rtl">
         <div className="text-center space-y-1 border-b pb-4">
@@ -143,8 +273,27 @@ export const FullExam: React.FC<Props> = ({ onShowToast, onQuickAddWord, onExit 
             );
           })}
         </div>
-        <p className="text-[11px] text-[#5d6676]">خطاهای Hören، Schreiben و Sprechen به «دفتر خطاها» اضافه شد؛ از آنجا «مرور خطاهای این هفته» را بزن.</p>
-        <button onClick={() => setPhase('setup')} className="w-full bg-[#1f5fbf] text-white py-3 rounded-xl font-bold text-sm">بازگشت 🔄</button>
+        {ORDER.some(s => results[s]?.detail) && (
+          <details className="rounded-2xl border border-[#dde1ea] dark:border-[#333b4a]">
+            <summary className="cursor-pointer select-none p-3 text-sm font-extrabold">👁 سؤال‌ها و پاسخ‌های این آزمون (ذخیره شد)</summary>
+            <div className="px-3 pb-3 space-y-3">
+              {ORDER.filter(s => results[s]?.detail).map(s => {
+                const m = SKILLS.find(x => x.id === s)!;
+                return <div key={s} className="space-y-1.5"><div className="text-xs font-extrabold">{m.icon} {m.label}</div><DetailBlocks detail={results[s]!.detail!} /></div>;
+              })}
+            </div>
+          </details>
+        )}
+        {lastEntry && prevEntry && <ComparePanel older={prevEntry} newer={lastEntry} title="مقایسه با آزمون قبلی همین سطح" />}
+        {lastEntry && !prevEntry && <p className="text-[11px] text-[#5d6676] dark:text-[#a3adbd] leading-6">این اولین آزمون {org} {level} است؛ از دفعهٔ بعد مقایسه با این نتیجه اینجا نمایش داده می‌شود.</p>}
+        <p className="text-[11px] text-[#5d6676]">این نتیجه در «آزمون‌های قبلی» ذخیره شد. خطاهای Hören، Schreiben و Sprechen به «دفتر خطاها» اضافه شد؛ از آنجا «مرور خطاهای این هفته» را بزن.</p>
+        <div className="flex gap-2">
+          {lastRec && (
+            <button onClick={() => setPrintRec(lastRec)} className="flex-1 h-12 rounded-xl bg-[#1f5fbf] text-white font-bold text-sm flex items-center justify-center gap-2" aria-label="چاپ کارنامه"><Printer size={16} /> کارنامه</button>
+          )}
+          <button onClick={() => setPhase('setup')} className="flex-1 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-sm">بازگشت 🔄</button>
+        </div>
+        {renderPrint()}
       </div>
     );
   }
