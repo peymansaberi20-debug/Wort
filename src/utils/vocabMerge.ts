@@ -84,6 +84,33 @@ export function mergeWordUpdate(old: Word, incoming: Partial<Word>, opts: MergeO
   return out as Word;
 }
 
+/**
+ * تکمیل درجا (فلش‌کارت): فقط فیلدهای «خالی» واژه پر می‌شوند؛ چیزی که کاربر یا تکمیل قبلی نوشته دست‌نخورده می‌ماند.
+ * دسته، آرتیکل/de موجود، عکس و همهٔ دادهٔ یادگیری (id/SRS/آمار) هیچ‌وقت تغییر نمی‌کنند.
+ * جملهٔ جای‌خالی و پاسخش (cloze/ans/acc) فقط با هم پر می‌شوند تا با جملهٔ مثال ناهماهنگ نشوند.
+ * needsFull فقط با «تکمیل کامل» false می‌شود.
+ */
+export function mergeCompletion(old: Word, incoming: Partial<Word>, depth: 'mid' | 'full'): Word {
+  const out: any = { ...old };
+  const SKIP = new Set(['de', 'needsFull', 'cloze', 'ans']);
+  CONTENT_FIELDS.forEach(f => {
+    if (SKIP.has(String(f))) return;
+    const v = (incoming as any)[f];
+    if (isEmptyValue((old as any)[f]) && !isEmptyValue(v)) out[f] = typeof v === 'string' ? v.trim() : v;
+  });
+  if (isEmptyValue(old.cloze) && !isEmptyValue(incoming.cloze) && !isEmptyValue(incoming.ans)) {
+    out.cloze = String(incoming.cloze).trim();
+    out.ans = String(incoming.ans).trim();
+    if (Array.isArray(incoming.acc) && incoming.acc.length) {
+      out.acc = Array.from(new Set([...(old.acc || []), ...incoming.acc.filter(a => !isEmptyValue(a))]));
+    }
+  }
+  if (isEmptyValue(old.cat) && !isEmptyValue(incoming.cat)) out.cat = incoming.cat;
+  if (depth === 'full') out.needsFull = false;
+  delete out.suggestedNewCat;
+  return out as Word;
+}
+
 export interface FieldChange {
   field: string;
   label: string;
