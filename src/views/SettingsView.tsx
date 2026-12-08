@@ -8,7 +8,7 @@ import { PROVIDERS, describeAiError, getActiveProvider, getApiKey, getModel, tes
 import { loadNotificationSettings, enableNotifications, disableNotifications, updateNotificationTime, notificationsSupported, notificationPermission, nextReminderText, formatTime } from '../utils/notifications';
 // نسخهٔ schema برای نمایش در فوتر تنظیمات
 import { CURRENT_SCHEMA_VERSION } from '../utils/migrations';
-import { PALETTES, DEFAULT_PALETTE } from '../utils/palettes';
+import { ThemeSettingsSection } from '../components/ThemeSettingsSection';
 
 /** کارت منوی تنظیمات — هم برای بخش‌های اصلی و هم آیتم‌های منتقل‌شده از منوی سه‌نقطهٔ هدر */
 const MenuCard: React.FC<{ icon: string; title: string; desc?: string; badge?: string; danger?: boolean; onClick: () => void }> = ({ icon, title, desc, badge, danger, onClick }) => (
@@ -211,7 +211,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {[
-              { id: 'appearance', icon: '🎨', title: 'ظاهر و فلش‌کارت', desc: 'پوسته و جهت نمایش کارت‌ها' },
+              { id: 'appearance', icon: '🎨', title: 'پوسته و تم‌ها', desc: 'حالت روشن/تیره و تم رنگی برنامه' },
               { id: 'learning', icon: '🎓', title: 'یادگیری و مرور', desc: 'سهمیه روزانه، ترتیب و فیلترها' },
               { id: 'audio', icon: '🔊', title: 'صدا و تلفظ', desc: 'صدا، سرعت و لهجه' },
               { id: 'goal', icon: '🎯', title: 'هدف روزانه و یادآوری', desc: 'هدف‌ها و اعلان‌ها' },
@@ -242,90 +242,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
         </div>
       )}
-      {show('appearance') && (
-        <div className="bg-card border border-slate-200/90 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-5 transition-all">
-          <div className="flex items-center gap-3.5 border-b border-slate-100 dark:border-slate-800 pb-4">
-            <div className="w-10 h-10 rounded-2xl bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 flex items-center justify-center text-xl shadow-inner">🎨</div>
-            <div>
-              <h3 className="font-extrabold text-base md:text-lg text-slate-900 dark:text-slate-100">پوسته و جهت فلش‌کارت‌ها</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">شخصی‌سازی ظاهر برنامه و نحوه نمایش کارت‌های یادگیری</p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-sunken/70 border border-slate-100 dark:border-slate-800 space-y-2">
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                پوستهٔ برنامه:
-              </label>
-              <select
-                value={settings.theme || 'light'}
-                onChange={e => onUpdateSettings({ theme: e.target.value as 'light' | 'dark' | 'green' })}
-                className="w-full bg-card border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs md:text-sm outline-none font-medium transition focus:ring-2 focus:ring-primary-500/20"
-              >
-                <option value="light">☀️ روشن (پیش‌فرض)</option>
-                <option value="dark">🌙 تیره (Dark Mode)</option>
-                <option value="green">🌿 مطالعهٔ سبز (تیره + ته سبز — آرامش چشم در شب)</option>
-              </select>
-            </div>
-
-            {/* انتخابگر پالت رنگی — مقادیر رنگ فقط در src/styles/tokens.css تعریف شده‌اند */}
-            <div className="sm:col-span-2 p-4 rounded-2xl bg-slate-50/80 dark:bg-sunken/70 border border-slate-100 dark:border-slate-800 space-y-3">
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                تم رنگی برنامه:
-              </label>
-              <div role="radiogroup" aria-label="تم رنگی" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {PALETTES.map(pal => {
-                  const active = (settings.palette || DEFAULT_PALETTE) === pal.id;
-                  return (
-                    <button
-                      key={pal.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
-                      onClick={() => onUpdateSettings({ palette: pal.id })}
-                      className={`text-right rounded-xl border-2 p-2.5 transition flex items-center gap-3 ${active ? 'border-primary bg-primary-soft' : 'border-line bg-card hover:border-primary/50'}`}
-                    >
-                      {/* پیش‌نمایش زنده: با data-palette همان توکن‌های واقعی پالت را می‌گیرد */}
-                      <span data-palette={pal.id} dir="ltr" className="shrink-0 w-20 h-14 rounded-lg bg-page border border-line p-1.5 flex flex-col justify-between">
-                        <span className="block h-6 rounded-lg bg-card border border-line shadow-sm px-1.5 flex items-center gap-1">
-                          <span className="w-3 h-3 rounded-full bg-primary-solid" />
-                          <span className="w-3 h-3 rounded-full bg-accent-solid" />
-                          <span className="flex-1 h-1 rounded-full bg-line" />
-                        </span>
-                        <span className="block h-1.5 w-10 rounded-full bg-ink/70" />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="flex items-center gap-1.5 text-sm font-extrabold text-ink">
-                          {pal.fa}
-                          {active && <span className="text-2xs font-bold text-primary">✓ فعال</span>}
-                        </span>
-                        <span dir="ltr" className="block text-xs text-subtle font-sans text-right">{pal.de}</span>
-                        <span className="block text-xs text-muted leading-5 mt-0.5">{pal.desc}</span>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-sunken/70 border border-slate-100 dark:border-slate-800 space-y-2">
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                جهت پیش‌فرض نمایش فلش‌کارت‌ها:
-              </label>
-              <select
-                value={settings.dir || 'de'}
-                onChange={e => onUpdateSettings({ dir: e.target.value as 'de' | 'fa' | 'rand' })}
-                className="w-full bg-card border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs md:text-sm outline-none font-medium transition focus:ring-2 focus:ring-primary-500/20"
-              >
-                <option value="de">🇩🇪 آلمانی ← فارسی</option>
-                <option value="fa">🇮🇷 فارسی ← آلمانی</option>
-                <option value="rand">🔀 جهت تصادفی برای هر کارت (مستقل)</option>
-              </select>
-            </div>
-          </div>
-        </div>
-      )}
-
+      {show('appearance') && <ThemeSettingsSection settings={settings} onUpdateSettings={onUpdateSettings} />}
       {show('learning') && (
         <>
           <div className="bg-card border border-slate-200/90 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-5 transition-all">
