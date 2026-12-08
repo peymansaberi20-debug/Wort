@@ -29,6 +29,10 @@ export interface PrepEntry {
   note?: string;
   /** سطح پیشنهادی، از همان فهرست LEVELS فعل‌ها */
   lvl: string;
+  /** حرف اضافهٔ افزودهٔ کاربر (در wb_prepcase_custom) */
+  custom?: boolean;
+  /** نسخهٔ ویرایش‌شدهٔ کاربر از یک ردیف پایه — برابر با نام اصلی حرف اضافه در دیتاست */
+  editOf?: string;
 }
 
 const [A12, B1, B2, C1] = [LEVELS[0], LEVELS[1], LEVELS[2], LEVELS[3]];
@@ -130,12 +134,82 @@ const fold = (s: string): string =>
     .replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 'ss')
     .replace(/ae/g, 'a').replace(/oe/g, 'o').replace(/ue/g, 'u');
 
-const INDEX = (() => {
-  const m = new Map<string, PrepEntry>();
-  for (const e of PREP_CASES) m.set(fold(e.prep), e);
-  // املای دیگر: auf Grund / außer → ausser (fold بالا پوشش می‌دهد)
+/* ───────── افزودن / ویرایش / حذف حروف اضافه (درخواست کاربر) ─────────
+ * مثل «فعل + حرف اضافه»:
+ *   - افزودهٔ کاربر → wb_prepcase_custom
+ *   - ویرایش ردیف پایه → نسخهٔ جایگزین در wb_prepcase_edits با کلید «نام اصلی»
+ *   - حذف ردیف پایه → فقط پنهان (wb_prepcase_deleted) و قابل بازیابی؛ دیتاست سورس دست‌نخورده می‌ماند.
+ * allPrepCases() همهٔ مصرف‌کننده‌ها (جدول، علامت حالت در واژگان) را هم‌گام نگه می‌دارد. */
+const CUSTOM_KEY = 'wb_prepcase_custom';
+const EDITS_KEY = 'wb_prepcase_edits';
+const DELETED_KEY = 'wb_prepcase_deleted';
+
+const readJSON = <T,>(k: string, d: T): T => {
+  try { const v = JSON.parse(localStorage.getItem(k) || ''); return v ?? d; } catch { return d; }
+};
+const writeJSON = (k: string, v: unknown): void => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ } };
+
+let _cache: Map<string, PrepEntry> | null = null;
+const invalidate = (): void => { _cache = null; };
+
+export const loadPrepCustom = (): PrepEntry[] => {
+  const v = readJSON<unknown>(CUSTOM_KEY, []);
+  return Array.isArray(v) ? (v as PrepEntry[]).filter(x => x && typeof x.prep === 'string' && x.prep && x.kase) : [];
+};
+export const savePrepCustom = (list: PrepEntry[]): void => { writeJSON(CUSTOM_KEY, list); invalidate(); };
+
+export const loadPrepEdits = (): Record<string, PrepEntry> => {
+  const v = readJSON<unknown>(EDITS_KEY, {});
+  return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, PrepEntry>) : {};
+};
+export const loadPrepDeleted = (): string[] => {
+  const v = readJSON<unknown>(DELETED_KEY, []);
+  return Array.isArray(v) ? (v as unknown[]).filter((x): x is string => typeof x === 'string') : [];
+};
+
+/** ثبت ویرایش ردیف پایه — کلید = نام اصلی حرف اضافه */
+export const upsertPrepEdit = (origPrep: string, e: PrepEntry): Record<string, PrepEntry> => {
+  const m = loadPrepEdits();
+  m[origPrep] = { ...e, custom: false, editOf: origPrep };
+  writeJSON(EDITS_KEY, m); invalidate();
   return m;
-})();
+};
+export const removePrepEdit = (origPrep: string): Record<string, PrepEntry> => {
+  const m = loadPrepEdits();
+  delete m[origPrep];
+  writeJSON(EDITS_KEY, m); invalidate();
+  return m;
+};
+export const deletePrepCase = (origPrep: string): string[] => {
+  const ids = [...new Set([...loadPrepDeleted(), origPrep])];
+  writeJSON(DELETED_KEY, ids); invalidate();
+  return ids;
+};
+export const restorePrepCase = (origPrep: string): string[] => {
+  const ids = loadPrepDeleted().filter(x => x !== origPrep);
+  writeJSON(DELETED_KEY, ids); invalidate();
+  return ids;
+};
+
+/** ردیف‌های پایه با اعمال حذف/ویرایش کاربر */
+export const effectivePrepBase = (): PrepEntry[] => {
+  const del = new Set(loadPrepDeleted());
+  const ed = loadPrepEdits();
+  return PREP_CASES.filter(e => !del.has(e.prep)).map(e => ed[e.prep] || e);
+};
+/** همهٔ حروف اضافه: پایه (با ویرایش/حذف‌ها) + افزودهٔ کاربر */
+export const allPrepCases = (): PrepEntry[] => [
+  ...effectivePrepBase(),
+  ...loadPrepCustom().map(e => ({ ...e, custom: true })),
+];
+
+const INDEX = (): Map<string, PrepEntry> => {
+  if (_cache) return _cache;
+  const m = new Map<string, PrepEntry>();
+  for (const e of allPrepCases()) m.set(fold(e.prep), e);
+  _cache = m;
+  return m;
+};
 
 /** برچسب نقش «حرف اضافه» (فارسی/آلمانی/انگلیسی) — مثل «Präposition (حرف اضافه)» */
 export const isPrepPos = (pos?: string): boolean =>
@@ -149,7 +223,7 @@ const stripAnn = (de: string): string =>
 export const prepEntryOf = (de: string): PrepEntry | null => {
   const t = stripAnn(de);
   if (!t || /\s/.test(t)) return null;
-  return INDEX.get(fold(t)) || null;
+  return INDEX().get(fold(t)) || null;
 };
 
 /**

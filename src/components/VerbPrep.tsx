@@ -67,7 +67,7 @@ const save = (k: string, v: any) => { try { localStorage.setItem(k, JSON.stringi
  * از پیش‌نمایش مشترک trainerUI استفاده می‌شود (یکدست با همهٔ تمرین‌ها).
  * اینجا فقط استایل‌های محتوای برگه تعریف شده — قواعدِ body-isolation و نوار دکمه‌ها
  * و پنجرهٔ چاپ همه از PRINT_PREVIEW_CSS مشترک می‌آیند. */
-const VPP_PRINT_CSS = `
+export const VPP_PRINT_CSS = `
 .vpp-head { text-align: center; margin-bottom: 7pt; }
 .vpp-title { font-size: 14.5pt; font-weight: 800; letter-spacing: .2pt; }
 .vpp-sub { font-size: 9pt; color: #555; margin-top: 2.5pt; direction: rtl; unicode-bidi: embed; }
@@ -180,8 +180,8 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
   const [addLvl, setAddLvl] = useState('B1');
   // جستجوی یادگیری (آلمانی + فارسی)
   const [search, setSearch] = useState('');
-  // درخواست کاربر: ۳ کارت بالای تب یادگیری (همه/یادگرفته‌ها/نوبت مرور) + نمایش/پنهان per-row
-  const [learnView, setLearnView] = useState<'all' | 'learned' | 'due'>('all');
+  // درخواست کاربر: ۳ کارت بالای تب یادگیری حذف شد؛ جایش یک دکمهٔ «خودآزمایی» (مثل جدول حروف اضافه) + چشمِ هر ردیف
+  const [hideMode, setHideMode] = useState(false);
   const [revealedRows, setRevealedRows] = useState<Set<string>>(new Set());
   const toggleRowReveal = (id: string) => setRevealedRows(prev => {
     const next = new Set(prev);
@@ -203,10 +203,8 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
   }, [all, srsMap]);
   /** فهرست نمایشی تب یادگیری بر اساس کارت انتخابی (همه/یادگرفته‌ها/نوبت مرور) + فیلتر/جستجوی فعلی */
   const displayLearnList = useMemo(() => {
-    const baseSet = learnView === 'learned' ? new Set(learnedVerbs.map(v => v.id)) : learnView === 'due' ? new Set(dueVerbs.map(v => v.id)) : null;
     const q = search.trim().toLowerCase();
     const matches = all.filter(v => {
-      if (baseSet && !baseSet.has(v.id)) return false;
       if (fPrep && v.prep !== fPrep) return false;
       if (fLvl && levelOf(v) !== fLvl) return false;
       if (!q) return true;
@@ -217,7 +215,7 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
     });
     // معنی‌های نزدیک به هم کنار هم، بعد الفبای آلمانی (درخواست کاربر)
     return [...matches].sort((a, b) => (a.fa || '').localeCompare(b.fa || '', 'fa') || a.verb.localeCompare(b.verb, 'de'));
-  }, [all, learnView, learnedVerbs, dueVerbs, fPrep, fLvl, search]);
+  }, [all, fPrep, fLvl, search]);
   // practice session
   const [count, setCount] = useState(10);
   const [pMode, setPMode] = useState<'sentence' | 'classic'>('sentence');
@@ -568,24 +566,6 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
       {/* ---------------- LEARN ---------------- */}
       {tab === 'learn' && (
         <div className="space-y-3">
-          {/* درخواست کاربر: ۳ کارت بالای تب یادگیری (همه/یادگرفته‌ها/نوبت مرور) با badge تعد */}
-          <div className="grid grid-cols-3 gap-2">
-            {([
-              { id: 'all' as const, label: 'همه فعل‌ها', icon: '📚', count: all.length },
-              { id: 'learned' as const, label: 'یادگرفته‌ها', icon: '🎓', count: learnedVerbs.length },
-              { id: 'due' as const, label: 'نوبت مرور', icon: '🔁', count: dueVerbs.length }
-            ]).map(opt => (
-              <button
-                key={opt.id}
-                onClick={() => setLearnView(opt.id)}
-                className={`py-2.5 px-2 rounded-xl text-xs font-bold border transition flex flex-col items-center gap-0.5 ${learnView === opt.id ? 'bg-primary-solid text-white border-transparent shadow-sm' : 'bg-card dark:bg-card border-line text-muted dark:text-muted'}`}
-              >
-                <span className="text-base leading-none">{opt.icon}</span>
-                <span>{opt.label}</span>
-                <span className={`text-2xs font-extrabold px-1.5 py-0.5 rounded-full ${learnView === opt.id ? 'bg-card/20 text-white' : 'bg-slate-100 dark:bg-slate-800 text-muted dark:text-muted'}`}>{toFa(opt.count)}</span>
-              </button>
-            ))}
-          </div>
           {/* جستجو: هم آلمانی هم فارسی (درخواست کاربر) */}
           <div className="relative">
             <input
@@ -610,12 +590,20 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
             ))}
           </div>
 
+          {/* خودآزمایی — دقیقاً مثل «جدول حروف اضافه و حالت‌ها»: حرف اضافه، حالت و مثال پنهان می‌شود؛ با چشمِ هر ردیف باز می‌شود */}
+          <button
+            onClick={() => { setHideMode(v => !v); setRevealedRows(new Set()); }}
+            className={`w-full py-2.5 rounded-xl border-2 text-sm font-bold transition ${hideMode ? 'border-primary bg-primary/10 text-primary' : 'border-dashed border-primary/50 text-primary'}`}
+          >
+            {hideMode ? '👁 نمایش دوبارهٔ حرف اضافه‌ها' : '🙈 خودآزمایی: حرف اضافه و حالت را بپوشان و حدس بزن'}
+          </button>
+
           <div className={card + ' !p-3'}>
             <div className="flex items-center justify-between flex-wrap gap-1">
               <b className="text-base font-sans" dir="ltr">{fPrep || 'همهٔ حرف‌های اضافه'} <span className="text-xs font-normal text-muted">({toFa(displayLearnList.length)})</span></b>
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-2xs text-muted">
-                  {learnView === 'learned' ? 'فعل‌های دانش‌آموخته — حرف اضافه/ترجمه با چشم باز می‌شود' : learnView === 'due' ? 'نوبت مرور — حرف اضافه/ترجمه با چشم باز می‌شود' : 'مرتب بر اساس معنی‌های نزدیک، سپس الفبای آلمانی'}
+                  {hideMode ? 'حالت خودآزمایی — حرف اضافه، حالت و مثال با چشم باز می‌شود' : 'مرتب بر اساس معنی‌های نزدیک، سپس الفبای آلمانی'}
                 </span>
                 {/* برگهٔ A4 فهرست فعل‌ها با معنی و مثال — همان فیلتر/جستجویی که دیده می‌شود، چاپ می‌شود */}
                 <button
@@ -629,7 +617,7 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
             </div>
             {displayLearnList.length === 0 && (
               <div className="text-sm text-muted py-3 text-center">
-                {learnView === 'learned' ? 'هنوز فعلی دانش‌آموخته نشده — با ۳ پاسخ درست پیاپی در تمرین، فعل به اینجا می‌آید.' : learnView === 'due' ? 'فعلی برای مرور نیست — همهٔ فعل‌ها یا دانش‌آموخته‌اند یا هنوز نوبتشان نشده.' : 'فعلی با این فیلتر/جستجو پیدا نشد.'}
+                فعلی با این فیلتر/جستجو پیدا نشد.
               </div>
             )}
             {displayLearnList.map(v => {
@@ -642,12 +630,12 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
                     {/* درخواست کاربر: در حالت «یادگرفته‌ها/نوبت مرور» حرف اضافه و ترجمه پنهان است؛ با چشم باز می‌شود */}
                     <b dir="ltr" className="font-sans text-base text-left">
                       {v.verb}{' '}
-                      {(learnView === 'all' || revealed)
+                      {(!hideMode || revealed)
                         ? <span className="text-primary">{v.prep}</span>
                         : <span className="text-slate-400">____</span>}
                     </b>
                     <div className="flex items-center gap-1.5 flex-wrap justify-end flex-shrink-0">
-                      <span className={`text-2xs font-bold px-2 py-0.5 rounded-full ${kCol(v.kase)}`}>{kName(v.kase)}</span>
+                      {(!hideMode || revealed) && <span className={`text-2xs font-bold px-2 py-0.5 rounded-full ${kCol(v.kase)}`}>{kName(v.kase)}</span>}
                       <span className="text-2xs font-bold px-2 py-0.5 rounded-full bg-primary-100 text-primary-800 dark:bg-primary-950/60 dark:text-primary-300">{levelOf(v)}</span>
                       {/* نشان دانش‌آموخته (graduated) — درخواست کاربر */}
                       {isGraduated && <span className="text-2xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">🎓 دانش‌آموخته</span>}
@@ -655,8 +643,8 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
                       {!v.custom && edits[origIdOf(v)] && <span className="text-2xs font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300">ویرایش‌شده</span>}
                       {v.custom && <span className="text-2xs font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">افزودهٔ من</span>}
                       {/* درخواست کاربر: چشم برای نمایش/پنهان حرف اضافه و ترجمه در حالت یادگرفته‌ها/نوبت مرور */}
-                      {learnView !== 'all' && (
-                        <button onClick={() => toggleRowReveal(v.id)} title={revealed ? 'پنهان‌کردن' : 'نمایش حرف اضافه و ترجمه'} aria-label={revealed ? 'پنهان‌کردن' : 'نمایش'} className="w-7 h-7 rounded-lg border border-line bg-slate-50 dark:bg-slate-800 flex items-center justify-center flex-shrink-0 transition">
+                      {hideMode && (
+                        <button onClick={() => toggleRowReveal(v.id)} title={revealed ? 'پنهان‌کردن' : 'نمایش حرف اضافه، حالت و مثال'} aria-label={revealed ? 'پنهان‌کردن' : 'نمایش'} className="w-7 h-7 rounded-lg border border-line bg-slate-50 dark:bg-slate-800 flex items-center justify-center flex-shrink-0 transition">
                           {revealed ? <EyeOff size={14} /> : <Eye size={14} />}
                         </button>
                       )}
@@ -673,9 +661,9 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
                     </div>
                   </div>
                   {/* ترجمهٔ فارسی: راست‌به‌چپ، راست‌چین — در حالت all یا revealed دیده می‌شود */}
-                  {(learnView === 'all' || revealed) && <div className="text-sm text-right">{v.fa}</div>}
+                  <div className="text-sm text-right">{v.fa}</div>
                   {/* مثال آلمانی: چپ‌به‌راست، چپ‌چین */}
-                  {(learnView === 'all' || revealed) && <div dir="ltr" className="text-sm leading-7 text-left"><Ex v={v} onTap={w => tapWord(w, v.ex)} /></div>}
+                  {(!hideMode || revealed) && <div dir="ltr" className="text-sm leading-7 text-left"><Ex v={v} onTap={w => tapWord(w, v.ex)} /></div>}
                 </div>
               );
             })}

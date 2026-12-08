@@ -1371,7 +1371,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
                 <VerbPrep key={`vprep-${gramResets.vprep || 0}`} initialTab={vprepTab} showTabBar={false} onShowToast={showToast} onQuickAddWord={handleQuickAddWord} words={state.words} onViewWord={setSelectedWord} />
               </div>
               <div className={activeExercise === 'prepcase' ? '' : 'hidden'}>
-                <PrepCaseTable key={`prepcase-${gramResets.prepcase || 0}`} />
+                <PrepCaseTable key={`prepcase-${gramResets.prepcase || 0}`} onShowToast={showToast} />
               </div>
               <div className={activeExercise === 'wsh' ? '' : 'hidden'}>
                 <WorksheetTrainer key={`wsh-${gramResets.wsh || 0}`} kind="prep" onShowToast={showToast} words={state.words} onQuickAddWord={handleQuickAddWord} onViewWord={setSelectedWord} />
