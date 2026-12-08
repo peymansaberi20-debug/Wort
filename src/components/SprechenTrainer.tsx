@@ -20,7 +20,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { Mic, MicOff, Send, Square, Volume2, Clock, PlusCircle, Repeat } from 'lucide-react';
-import { speak, stopSpeaking, getTtsWorkerBase, setTtsWorkerBase } from '../utils/audio';
+import { speak, stopSpeaking } from '../utils/audio';
 import { describeAiError } from '../utils/aiProvider';
 import { addErrors } from '../utils/errorBook';
 import { ExamRun, S, askJson, useNoHelp } from '../utils/trainerKit';
@@ -259,8 +259,6 @@ export const SprechenTrainer: React.FC<SprechenTrainerProps> = ({ onClose, onSho
   const [partSecondsLeft, setPartSecondsLeft] = useState<number>(180);
   const [showFa, setShowFa] = useState(false);
   const [noHelp, setNoHelp] = useNoHelp();
-  const [ttsWorkerInput, setTtsWorkerInput] = useState<string>(() => getTtsWorkerBase() || '');
-  const [ttsWorkerSaved, setTtsWorkerSaved] = useState<string | null>(null);
   const limited = !!exam || noHelp;
 
   const msgsRef = useRef<Msg[]>([]);
@@ -537,37 +535,6 @@ Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"v
         <button onClick={() => setPrefs({ autoSend: !prefs.autoSend })} className={chip(prefs.autoSend)}>⚡ ارسال خودکار</button>
         <button onClick={() => setNoHelp(!noHelp)} className={chip(noHelp)}>🚫 بدون کمک</button>
       </div>
-      <div className="border-t border-slate-100 dark:border-slate-800 pt-2.5 space-y-1.5">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-bold text-muted">☁️ صدای ابری (Worker TTS)</span>
-          <span className={`text-2xs font-bold px-2 py-0.5 rounded-full ${ttsWorkerInput.trim() ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-800'}`}>
-            {ttsWorkerInput.trim() ? 'فعال' : 'غیرفعال (مرورگری)'}
-          </span>
-        </div>
-        <div className="flex gap-1.5">
-          <input
-            dir="ltr"
-            value={ttsWorkerInput}
-            onChange={e => { setTtsWorkerInput(e.target.value); setTtsWorkerSaved(null); }}
-            placeholder="https://wort-tts.peymansaberi20.workers.dev"
-            className="flex-1 min-w-0 bg-slate-50 dark:bg-sunken border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-mono outline-none"
-          />
-          <button
-            onClick={() => {
-              const v = ttsWorkerInput.trim().replace(/\/+$/, '');
-              setTtsWorkerBase(v);
-              setTtsWorkerInput(v);
-              setTtsWorkerSaved(v ? 'ذخیره شد ✓' : 'پاک شد (حالت مرورگری)');
-              setTimeout(() => setTtsWorkerSaved(null), 2500);
-            }}
-            className="px-3 py-2 rounded-xl bg-primary-solid text-white text-xs font-bold whitespace-nowrap"
-          >ذخیره</button>
-        </div>
-        <div className="text-2xs text-muted leading-5">
-          وقتی آدرس Worker ثبت شود، صدا از سرور ابری پخش می‌شود (باکیفیت، یکدست در همه دستگاه‌ها و iOS). خالی گذاشتن = صدای مرورگر.
-          {ttsWorkerSaved && <span className="block text-emerald-600 font-bold mt-0.5">{ttsWorkerSaved}</span>}
-        </div>
-      </div>
     </div>
   );
 
@@ -696,7 +663,6 @@ Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"v
   <div className="min-w-0 flex-1"><div className="text-sm font-bold leading-snug">Dialog-Simulation (مکالمهٔ سناریویی)</div><div className="text-2xs leading-5 text-muted mt-0.5">سناریوهای واقعی B2 — رستوران، پزشک، مصاحبه شغلی، ... — نقش A از پیش، نقش B را تو تایپ می‌کنی، تصحیح با معلم</div></div>
   <span className="text-slate-400 text-base flex-shrink-0">›</span>
 </button>
-          <button onClick={() => { goHub(); onClose(); }} className="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">↩ بازگشت</button>
         </div>
       )}
 
