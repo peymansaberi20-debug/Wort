@@ -6,13 +6,17 @@
  * افزوده (دور ۵): دکمهٔ «🤖 افزودن اعضای نبوده با هوش مصنوعی» در کارت هر خانواده.
  * واژه‌های ghost (نارنجی) را دسته‌ای با همان پرامپت کامل برنامه تکمیل می‌کند و به واژگان می‌افزاید؛
  * بعد از افزودن، همین کارت خانواده باز می‌ماند و اعضا از نارنجی به واقعی تبدیل می‌شوند.
+ *
+ * افزوده (دور ۶): فیلتر سطح (A1–C2)، فیلتر چندتایی دسته (با انتخاب همه / عدم انتخاب همه)،
+ * مرتب‌سازی، و چاپ جدولی افقی با پیش‌نمایش (کامپوننت WordFamiliesPrint). بقیهٔ قابلیت‌ها دست‌نخورده‌اند.
  */
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { Word } from '../types';
 import { buildWordFamilies, WordFamily, FamilyMember } from '../utils/wordFamily';
 import { processBatchWordsWithGemini } from '../utils/ai';
 import { getActiveProvider, hasApiKey } from '../utils/aiProvider';
 import { isDuplicateEntry } from '../utils/duplicates';
+import { FamilyPrintOverlay } from './WordFamiliesPrint';
 
 interface Props {
   words: Word[];
@@ -22,9 +26,48 @@ interface Props {
   onOpenFamilyChange?: (id: string | null) => void;
 }
 
+/* ───────────── فیلتر / مرتب‌سازی ───────────── */
+const LEVEL_ORDER = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+const NONE = '__none__';
+type SortKey = 'count' | 'lvl-asc' | 'lvl-desc' | 'alpha' | 'cat';
+
+const levelRank = (l: string): number => {
+  const i = LEVEL_ORDER.indexOf((l || '').toUpperCase());
+  return i < 0 ? 99 : i;
+};
+
+/** دستهٔ خانواده: دستهٔ سرِ واقعی، وگرنه اولین دستهٔ ناتهیِ یکی از اعضای واقعی */
+const familyCat = (f: WordFamily): string => {
+  const h = f.members.find(m => m.role === 'head' && !m.isGhost);
+  const c = (h?.word.cat || '').trim();
+  if (c) return c;
+  for (const m of f.members) {
+    if (m.isGhost) continue;
+    const x = (m.word.cat || '').trim();
+    if (x) return x;
+  }
+  return '';
+};
+
+const SELECT_CLS =
+  'w-full px-3 py-2.5 rounded-xl border border-line bg-card dark:bg-sunken text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary';
+
+const PrinterIcon: React.FC = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <polyline points="6 9 6 2 18 2 18 9" />
+    <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+    <rect x="6" y="14" width="12" height="8" />
+  </svg>
+);
+
 export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWord, openFamilyId, onOpenFamilyChange }) => {
   const [query, setQuery] = useState('');
   const [internalFamilyId, setInternalFamilyId] = useState<string | null>(null);
+  const [levelFilter, setLevelFilter] = useState('');
+  const [catSel, setCatSel] = useState<string[]>([]); // خالی = همهٔ دسته‌ها
+  const [catOpen, setCatOpen] = useState(false);
+  const [sortKey, setSortKey] = useState<SortKey>('count');
+  const [printMode, setPrintMode] = useState<null | 'filtered' | 'all'>(null);
   const families = useMemo(() => buildWordFamilies(words), [words]);
 
   const isControlled = typeof onOpenFamilyChange === 'function';
@@ -38,7 +81,53 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
     [families, selectedFamilyId]
   );
 
-  const filtered = useMemo(() => {
+  const catOf = useMemo(() => {
+    const m = new Map<string, string>();
+    families.forEach(f => m.set(f.id, familyCat(f)));
+    return m;
+  }, [families]);
+
+  const catOptions = useMemo(() => {
+    const set = new Set<string>();
+    let hasNone = false;
+    catOf.forEach(c => { if (c) set.add(c); else hasNone = true; });
+    return { list: Array.from(set).sort((a, b) => a.localeCompare(b, 'de')), hasNone };
+  }, [catOf]);
+
+  const allCatValues = useMemo(
+    () => [...catOptions.list, ...(catOptions.hasNone ? [NONE] : [])],
+    [catOptions]
+  );
+  // فیلتر دسته فقط وقتی فعال است که حداقل یکی تیک خورده و همهٔ دسته‌ها تیک نخورده باشند
+  const catActive = catSel.length > 0 && catSel.length < allCatValues.length;
+  const toggleCat = (v: string) =>
+    setCatSel(prev => (prev.includes(v) ? prev.filter(x => x !== v) : [...prev, v]));
+
+  const sortFamilies = useCallback((list: WordFamily[]): WordFamily[] => {
+    if (sortKey === 'count') return list; // ترتیب پیش‌فرض buildWordFamilies: بیشترین عضو، بعد الفبا
+    const arr = [...list];
+    const byHead = (a: WordFamily, b: WordFamily) => a.head.localeCompare(b.head, 'de');
+    const lvlKey = (f: WordFamily, dir: 'asc' | 'desc') => {
+      const r = levelRank(f.level);
+      return r === 99 ? 99 : dir === 'asc' ? r : 5 - r;
+    };
+    if (sortKey === 'lvl-asc' || sortKey === 'lvl-desc') {
+      const dir = sortKey === 'lvl-asc' ? 'asc' : 'desc';
+      arr.sort((a, b) => lvlKey(a, dir) - lvlKey(b, dir) || b.count - a.count || byHead(a, b));
+    } else if (sortKey === 'alpha') {
+      arr.sort(byHead);
+    } else if (sortKey === 'cat') {
+      arr.sort((a, b) => {
+        const ca = catOf.get(a.id) || '';
+        const cb = catOf.get(b.id) || '';
+        if (!ca !== !cb) return ca ? -1 : 1; // بدون دسته آخر
+        return ca.localeCompare(cb, 'de') || levelRank(a.level) - levelRank(b.level) || byHead(a, b);
+      });
+    }
+    return arr;
+  }, [sortKey, catOf]);
+
+  const queryFiltered = useMemo(() => {
     if (!query.trim()) return families;
     const q = query.trim().toLowerCase();
     return families.filter(f =>
@@ -47,6 +136,37 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
       (f.headFa || '').includes(query.trim())
     );
   }, [families, query]);
+
+  const filtered = useMemo(() => {
+    const list = queryFiltered.filter(f => {
+      if (levelFilter) {
+        if (levelFilter === NONE) { if (f.level) return false; }
+        else if ((f.level || '').toUpperCase() !== levelFilter) return false;
+      }
+      if (catActive) {
+        const c = catOf.get(f.id) || '';
+        if (!catSel.includes(c || NONE)) return false;
+      }
+      return true;
+    });
+    return sortFamilies(list);
+  }, [queryFiltered, levelFilter, catActive, catSel, catOf, sortFamilies]);
+
+  const allSorted = useMemo(() => sortFamilies(families), [families, sortFamilies]);
+
+  const hasFilter = !!(levelFilter || catActive || query.trim());
+  const resetFilters = () => { setLevelFilter(''); setCatSel([]); setQuery(''); };
+
+  const printList = printMode === 'all' ? allSorted : printMode === 'filtered' ? filtered : null;
+  const printSubtitle = (() => {
+    if (printMode !== 'filtered') return '';
+    const parts: string[] = [];
+    if (levelFilter) parts.push(levelFilter === NONE ? 'بدون سطح' : levelFilter);
+    if (catActive) parts.push(catSel.map(c => (c === NONE ? 'بدون دسته' : c)).join('، '));
+    if (query.trim()) parts.push(`«${query.trim()}»`);
+    return parts.join(' · ');
+  })();
+  const closePrint = useCallback(() => setPrintMode(null), []);
 
   return (
     <div className="space-y-4 text-right">
@@ -58,6 +178,129 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
         placeholder="جست‌وجو در خانواده‌ها (سر یا اعضا)…"
         className="w-full px-3.5 py-2.5 rounded-xl border border-line bg-card dark:bg-sunken text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary"
       />
+
+      {/* فیلتر سطح/دسته + مرتب‌سازی + چاپ (فقط در نمای لیست) */}
+      {!selectedFamily && (
+        <div className="space-y-2">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <select
+              value={levelFilter}
+              onChange={e => setLevelFilter(e.target.value)}
+              className={SELECT_CLS}
+              style={{ fontSize: 16 }}
+              aria-label="فیلتر سطح"
+            >
+              <option value="">همهٔ سطح‌ها</option>
+              {LEVEL_ORDER.map(l => <option key={l} value={l}>{l}</option>)}
+              <option value={NONE}>بدون سطح</option>
+            </select>
+            <button
+              type="button"
+              onClick={() => setCatOpen(o => !o)}
+              className={`${SELECT_CLS} flex items-center justify-between gap-2 text-right`}
+              style={{ fontSize: 16 }}
+              aria-expanded={catOpen}
+              aria-label="فیلتر دسته"
+            >
+              <span className="truncate">
+                {catActive ? `دسته‌ها (${catSel.length} انتخاب)` : 'همهٔ دسته‌ها'}
+              </span>
+              <span className="text-slate-400 text-sm">{catOpen ? '▲' : '▼'}</span>
+            </button>
+            <select
+              value={sortKey}
+              onChange={e => setSortKey(e.target.value as SortKey)}
+              className={`${SELECT_CLS} col-span-2 sm:col-span-1`}
+              style={{ fontSize: 16 }}
+              aria-label="مرتب‌سازی"
+            >
+              <option value="count">مرتب‌سازی: تعداد اعضا</option>
+              <option value="lvl-asc">سطح: A1 ← C2</option>
+              <option value="lvl-desc">سطح: C2 ← A1</option>
+              <option value="alpha">الفبایی (A–Z)</option>
+              <option value="cat">بر اساس دسته</option>
+            </select>
+          </div>
+
+          {catOpen && (
+            <div className="rounded-xl border border-line bg-card dark:bg-sunken p-2 space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCatSel(allCatValues)}
+                  className="h-9 px-3 rounded-lg bg-primary/10 text-primary text-sm font-bold"
+                >
+                  ☑ انتخاب همه
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCatSel([])}
+                  className="h-9 px-3 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-sm font-bold"
+                >
+                  ☐ عدم انتخاب همه
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCatOpen(false)}
+                  className="h-9 px-3 rounded-lg text-muted text-sm font-bold ms-auto"
+                >
+                  بستن
+                </button>
+              </div>
+              <div className="max-h-60 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+                {allCatValues.map(c => (
+                  <label key={c} className="flex items-center gap-3 px-2 py-2.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={catSel.includes(c)}
+                      onChange={() => toggleCat(c)}
+                      className="w-5 h-5 accent-primary"
+                    />
+                    <span className="flex-1 min-w-0 truncate text-sm text-slate-800 dark:text-slate-100">
+                      {c === NONE ? 'بدون دسته' : c}
+                    </span>
+                  </label>
+                ))}
+              </div>
+              <div className="text-2xs text-muted">
+                اگر هیچ دسته‌ای تیک نخورده باشد یا همه تیک خورده باشند، فیلتر دسته اعمال نمی‌شود.
+              </div>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPrintMode('filtered')}
+              disabled={filtered.length === 0}
+              className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl bg-primary-solid text-white text-sm font-bold shadow-sm active:scale-[.99] transition disabled:opacity-40"
+            >
+              <PrinterIcon />
+              <span>{hasFilter ? `چاپ فیلترشده (${filtered.length})` : `چاپ همه (${filtered.length})`}</span>
+            </button>
+            {hasFilter && (
+              <button
+                type="button"
+                onClick={() => setPrintMode('all')}
+                disabled={families.length === 0}
+                className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl border border-line bg-card dark:bg-sunken text-slate-700 dark:text-slate-200 text-sm font-bold disabled:opacity-40"
+              >
+                <PrinterIcon />
+                <span>چاپ همه ({families.length})</span>
+              </button>
+            )}
+            {hasFilter && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="h-10 px-3 rounded-xl text-red-500 text-sm font-bold hover:bg-red-50 dark:hover:bg-red-950/30 transition"
+              >
+                ✕ پاک‌کردن فیلتر
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* شمارش */}
       <div className="text-sm text-muted flex items-center gap-1.5">
@@ -81,7 +324,7 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
           <div className="p-6 rounded-xl bg-slate-50 dark:bg-sunken text-center text-base text-muted">
             {families.length === 0
               ? 'هنوز خانواده‌ای ثبت نشده. در پروفایل هر واژه، در فیلد «یادداشت» خطی به شکل «خانواده واژگانی: اسم: ... | فعل مرتبط: ... | صفت: ...» اضافه کن تا اینجا نمایش داده شود.'
-              : 'خانواده‌ای با این جست‌وجو پیدا نشد.'}
+              : 'خانواده‌ای با این جست‌وجو/فیلتر پیدا نشد.'}
           </div>
         ) : (
           <div className="bg-card border border-line rounded-2xl overflow-hidden divide-y divide-slate-100 dark:divide-slate-800">
@@ -101,6 +344,9 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
                   {!f.headExists && (
                     <span className="text-2xs font-bold px-1.5 py-0.5 rounded-lg bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300" title="سرشاخه در واژگان نیست">⚠️</span>
                   )}
+                  {catOf.get(f.id) && (
+                    <span className="text-2xs font-bold px-1.5 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 max-w-[90px] truncate">{catOf.get(f.id)}</span>
+                  )}
                   {f.level && <span className="text-2xs font-bold px-1.5 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">{f.level}</span>}
                   <span className="text-2xs font-bold px-1.5 py-0.5 rounded-lg bg-primary/10 text-primary">{f.count} عضو</span>
                   <span className="text-slate-400 text-sm">‹</span>
@@ -109,6 +355,11 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
             ))}
           </div>
         )
+      )}
+
+      {/* پیش‌نمایش چاپ */}
+      {printList && (
+        <FamilyPrintOverlay families={printList} subtitle={printSubtitle} onClose={closePrint} />
       )}
     </div>
   );
