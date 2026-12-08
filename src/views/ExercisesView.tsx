@@ -1995,7 +1995,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
       <div ref={topRef} className="relative z-0 space-y-4 text-right max-w-2xl mx-auto pb-10">
         {renderTabHeader()}
         {/* هر تمرین Hören در صفحهٔ جدا باز می‌شود (از مسیر activeMode) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="space-y-3">
           {HOEREN_MODES.map(mode => {
             const info = EXERCISE_NAMES[mode];
             return (
@@ -2005,10 +2005,11 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                 className="p-3 rounded-xl bg-card border border-line hover:border-primary text-right transition flex items-center gap-2.5 shadow-sm"
               >
                 <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">{info.icon}</span>
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <div className="text-sm font-bold leading-snug">{info.title}</div>
                   <div className="text-2xs leading-5 text-muted mt-0.5">{info.desc}</div>
                 </div>
+                <span className="text-slate-400 text-base flex-shrink-0">›</span>
               </button>
             );
           })}
