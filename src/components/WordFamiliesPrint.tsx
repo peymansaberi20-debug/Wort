@@ -7,6 +7,7 @@
  * - جدول افقی (A4 landscape) با ۴ ستون: سرشاخه | فعل | اسم | صفت
  * - ترجمهٔ هر واژه زیر خودش نوشته می‌شود.
  * - اگر یک خانواده چند فعل دارد، اسم‌ها و صفت‌های هر فعل در سطرِ همان فعل می‌آیند.
+ * - ستون فعل هیچ‌وقت خالی نمی‌ماند: اگر سطر فعلِ مشخصی ندارد، فعل سرشاخه در آن تکرار می‌شود.
  * - روی iOS Safari هم کار می‌کند: پیش‌نمایش با Portal به <body> می‌رود و هنگام چاپ
  *   بقیهٔ برنامه با CSS پنهان و پیش‌نمایش از حالت fixed به حالت عادی (چندصفحه‌ای) برمی‌گردد.
  *
@@ -61,7 +62,7 @@ const stemOf = (k: string): string => k.replace(/(?:eln|ern|en|n)$/, '');
 /* ───────────── ساخت سطرها: هر فعل یک سطر، اسم/صفتِ همان فعل کنارش ───────────── */
 
 interface PrintRow {
-  verb: FamilyMember | null; // null = سطرِ اسم/صفت‌هایی که مستقیم به سرشاخه برمی‌گردند
+  verb: FamilyMember | null; // null = سطرِ اسم/صفت‌هایی که مستقیم به سرشاخه برمی‌گردند (ستون فعل = خودِ فعل سرشاخه)
   nouns: FamilyMember[];
   adjs: FamilyMember[];
 }
@@ -295,7 +296,13 @@ export const FamilyPrintOverlay: React.FC<Props> = ({ families, subtitle, onClos
                         {f.level && <span className="wf-meta">{f.level}</span>}
                       </td>
                     )}
-                    <td>{r.verb ? <Entry m={r.verb} /> : <span className="wf-dash">—</span>}</td>
+                    <td>
+                      {r.verb
+                        ? <Entry m={r.verb} />
+                        : head
+                          ? <Entry m={head} />
+                          : <div className="wf-it"><b dir="ltr">{f.head}</b>{f.headFa && <span className="wf-fa" dir="rtl">{f.headFa}</span>}</div>}
+                    </td>
                     <td>{r.nouns.map((m, j) => <Entry key={`n${j}`} m={m} />)}</td>
                     <td>{r.adjs.map((m, j) => <Entry key={`a${j}`} m={m} />)}</td>
                   </tr>
