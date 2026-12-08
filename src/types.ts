@@ -108,6 +108,8 @@ export interface AppSettings {
   examOrg?: 'Goethe' | 'ÖSD' | 'telc' | 'EPD';
   examLevel?: 'B2' | 'C1';
   examWordTarget?: number;
+  /** اندازهٔ کلی فونت برنامه به درصد (۸۵ تا ۱۴۰، پیش‌فرض ۱۰۰) — فقط فونت‌ها، نه فاصله‌ها */
+  fontScale?: number;
 }
 
 export interface DailyGoal {

@@ -1,0 +1,165 @@
+diff --git a/src/App.tsx b/src/App.tsx
+index d935a55..c41ae83 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -347,6 +347,12 @@ const [toastIsError, setToastIsError] = useState(false);
+     }
+   }, [state]);
+ 
++  // مقیاس کلی فونت (تنظیمات ← اندازهٔ فونت) — فقط متغیر --fs-scale را عوض می‌کند
++  useEffect(() => {
++    const pct = Math.min(140, Math.max(85, Number(state.set.fontScale) || 100));
++    document.documentElement.style.setProperty('--fs-scale', String(pct / 100));
++  }, [state.set.fontScale]);
++
+   // Sync and directly enforce theme independent of mobile OS
+   useEffect(() => {
+     const t0 = state.set.theme || 'light';
+diff --git a/src/components/Navigation.tsx b/src/components/Navigation.tsx
+index a2362e8..c42343c 100644
+--- a/src/components/Navigation.tsx
++++ b/src/components/Navigation.tsx
+@@ -72,7 +72,7 @@ export const Navigation: React.FC<NavigationProps> = ({ currentTab, onSelectTab
+               <span className={`flex h-7 w-8 items-center justify-center rounded-xl transition-transform duration-200 ${isActive ? 'scale-105' : ''}`}>
+                 <Icon size={22} strokeWidth={isActive ? 2.6 : 2} />
+               </span>
+-              <span className={`text-2xs leading-tight whitespace-nowrap ${isActive ? 'font-extrabold' : 'font-medium'}`}>
++              <span className={`text-[length:min(var(--text-2xs),0.9rem)] leading-tight whitespace-nowrap ${isActive ? 'font-extrabold' : 'font-medium'}`}>
+                 {label}
+               </span>
+               {isActive && <span className="absolute -top-0.5 h-1 w-1 rounded-full bg-cyan-500" />}
+diff --git a/src/components/ThemeSettingsSection.tsx b/src/components/ThemeSettingsSection.tsx
+index 76fd0a8..23a8e63 100644
+--- a/src/components/ThemeSettingsSection.tsx
++++ b/src/components/ThemeSettingsSection.tsx
+@@ -14,6 +14,10 @@ const Swatch: React.FC<{ id: PaletteId }> = ({ id }) => (
+   </span>
+ );
+ 
++const FS_MIN = 85;
++const FS_MAX = 140;
++const FS_STEP = 5;
++
+ interface Props {
+   settings: AppSettings;
+   onUpdateSettings: (patch: Partial<AppSettings>) => void;
+@@ -24,6 +28,8 @@ export const ThemeSettingsSection: React.FC<Props> = ({ settings, onUpdateSettin
+   const [open, setOpen] = useState(false);
+   const currentId: PaletteId = (settings.palette || DEFAULT_PALETTE) as PaletteId;
+   const current = PALETTES.find(p => p.id === currentId) || PALETTES[0];
++  const fs = Math.min(FS_MAX, Math.max(FS_MIN, Number(settings.fontScale) || 100));
++  const setFs = (v: number) => onUpdateSettings({ fontScale: Math.min(FS_MAX, Math.max(FS_MIN, v)) });
+ 
+   return (
+     <div className="bg-card border border-slate-200/90 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-5 transition-all">
+@@ -107,6 +113,39 @@ export const ThemeSettingsSection: React.FC<Props> = ({ settings, onUpdateSettin
+           )}
+         </div>
+       </div>
++
++      {/* اندازهٔ کلی فونت — فقط فونت‌ها عوض می‌شوند، نه پنجره‌ها و فاصله‌ها */}
++      <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-sunken/70 border border-slate-100 dark:border-slate-800 space-y-3">
++        <div className="flex items-center justify-between gap-3">
++          <label className="text-xs font-bold text-slate-700 dark:text-slate-300">🔠 اندازهٔ فونت کل برنامه</label>
++          <span dir="ltr" className="text-sm font-extrabold text-primary tabular-nums">{fs}%</span>
++        </div>
++        <div className="flex items-center gap-3" dir="ltr">
++          <button
++            type="button"
++            aria-label="کوچک‌تر"
++            disabled={fs <= FS_MIN}
++            onClick={() => setFs(fs - FS_STEP)}
++            className="w-12 h-12 shrink-0 rounded-xl border border-line bg-card text-2xl font-extrabold text-ink flex items-center justify-center transition active:scale-95 disabled:opacity-35"
++          >−</button>
++          <div className="flex-1 h-2 rounded-full bg-line overflow-hidden" aria-hidden="true">
++            <div className="h-full rounded-full bg-primary-solid transition-all" style={{ width: `${((fs - FS_MIN) / (FS_MAX - FS_MIN)) * 100}%` }} />
++          </div>
++          <button
++            type="button"
++            aria-label="بزرگ‌تر"
++            disabled={fs >= FS_MAX}
++            onClick={() => setFs(fs + FS_STEP)}
++            className="w-12 h-12 shrink-0 rounded-xl border border-line bg-card text-2xl font-extrabold text-ink flex items-center justify-center transition active:scale-95 disabled:opacity-35"
++          >+</button>
++        </div>
++        <p className="text-xs text-muted leading-6">
++          حداقل {FS_MIN}٪ و حداکثر {FS_MAX}٪ (پیش‌فرض ۱۰۰٪). فقط اندازهٔ نوشته‌ها تغییر می‌کند.
++        </p>
++        {fs !== 100 && (
++          <button type="button" onClick={() => setFs(100)} className="text-xs font-bold text-primary underline">بازگشت به پیش‌فرض (۱۰۰٪)</button>
++        )}
++      </div>
+     </div>
+   );
+ };
+diff --git a/src/index.css b/src/index.css
+index 84e9f6d..cc9bdde 100644
+--- a/src/index.css
++++ b/src/index.css
+@@ -56,19 +56,20 @@
+     input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]),
+     textarea,
+     select {
+-      font-size: 16px !important;
++      /* ≥16px (iOS zoom guard) but grows with the user's font scale */
++      font-size: max(16px, var(--text-sm)) !important;
+     }
+   }
+ 
+   @media screen and (min-width: 1025px) {
+     input.text-xs, select.text-xs, textarea.text-xs {
+-      font-size: 0.75rem !important;
++      font-size: var(--text-xs) !important;
+     }
+     input.text-sm, select.text-sm, textarea.text-sm {
+-      font-size: 0.875rem !important;
++      font-size: var(--text-sm) !important;
+     }
+     input.text-base, select.text-base, textarea.text-base {
+-      font-size: 1rem !important;
++      font-size: var(--text-base) !important;
+     }
+   }
+ }
+diff --git a/src/styles/tokens.css b/src/styles/tokens.css
+index 9aedc93..ae7b7ae 100644
+--- a/src/styles/tokens.css
++++ b/src/styles/tokens.css
+@@ -318,10 +318,21 @@ html.dark [data-palette="sunny"] {
+   --radius-2xl: 1rem;
+   --radius-3xl: 1rem;
+ 
+-  /* Type scale (rem, 16px root). 11px is reserved for dense badges only;
+-     body copy never goes below 12px. */
+-  --text-2xs: 0.6875rem;
++  /* Type scale — single source of truth for ALL font sizes in the app.
++     Every size is multiplied by --fs-scale (set on <html> from Settings →
++     «اندازهٔ فونت», default 1). Only fonts scale; spacing/radius/layout stay put.
++     Base (scale 1): 2xs 13px · xs 14px · sm 15.5px · base 17px · lg 19px · xl 21px. */
++  --text-2xs: calc(0.8125rem * var(--fs-scale, 1));
+   --text-2xs--line-height: 1.45;
++  --text-xs: calc(0.875rem * var(--fs-scale, 1));
++  --text-sm: calc(0.96875rem * var(--fs-scale, 1));
++  --text-base: calc(1.0625rem * var(--fs-scale, 1));
++  --text-lg: calc(1.1875rem * var(--fs-scale, 1));
++  --text-xl: calc(1.3125rem * var(--fs-scale, 1));
++  --text-2xl: calc(1.5rem * var(--fs-scale, 1));
++  --text-3xl: calc(1.875rem * var(--fs-scale, 1));
++  --text-4xl: calc(2.25rem * var(--fs-scale, 1));
++  --text-5xl: calc(3rem * var(--fs-scale, 1));
+ }
+ 
+ @theme inline {
+diff --git a/src/types.ts b/src/types.ts
+index 449c116..940ac34 100644
+--- a/src/types.ts
++++ b/src/types.ts
+@@ -108,6 +108,8 @@ export interface AppSettings {
+   examOrg?: 'Goethe' | 'ÖSD' | 'telc' | 'EPD';
+   examLevel?: 'B2' | 'C1';
+   examWordTarget?: number;
++  /** اندازهٔ کلی فونت برنامه به درصد (۸۵ تا ۱۴۰، پیش‌فرض ۱۰۰) — فقط فونت‌ها، نه فاصله‌ها */
++  fontScale?: number;
+ }
+ 
+ export interface DailyGoal {

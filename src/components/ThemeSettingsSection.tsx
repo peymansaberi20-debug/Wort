@@ -14,6 +14,10 @@ const Swatch: React.FC<{ id: PaletteId }> = ({ id }) => (
   </span>
 );
 
+const FS_MIN = 85;
+const FS_MAX = 140;
+const FS_STEP = 5;
+
 interface Props {
   settings: AppSettings;
   onUpdateSettings: (patch: Partial<AppSettings>) => void;
@@ -24,6 +28,8 @@ export const ThemeSettingsSection: React.FC<Props> = ({ settings, onUpdateSettin
   const [open, setOpen] = useState(false);
   const currentId: PaletteId = (settings.palette || DEFAULT_PALETTE) as PaletteId;
   const current = PALETTES.find(p => p.id === currentId) || PALETTES[0];
+  const fs = Math.min(FS_MAX, Math.max(FS_MIN, Number(settings.fontScale) || 100));
+  const setFs = (v: number) => onUpdateSettings({ fontScale: Math.min(FS_MAX, Math.max(FS_MIN, v)) });
 
   return (
     <div className="bg-card border border-slate-200/90 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-5 transition-all">
@@ -106,6 +112,39 @@ export const ThemeSettingsSection: React.FC<Props> = ({ settings, onUpdateSettin
             </div>
           )}
         </div>
+      </div>
+
+      {/* اندازهٔ کلی فونت — فقط فونت‌ها عوض می‌شوند، نه پنجره‌ها و فاصله‌ها */}
+      <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-sunken/70 border border-slate-100 dark:border-slate-800 space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <label className="text-xs font-bold text-slate-700 dark:text-slate-300">🔠 اندازهٔ فونت کل برنامه</label>
+          <span dir="ltr" className="text-sm font-extrabold text-primary tabular-nums">{fs}%</span>
+        </div>
+        <div className="flex items-center gap-3" dir="ltr">
+          <button
+            type="button"
+            aria-label="کوچک‌تر"
+            disabled={fs <= FS_MIN}
+            onClick={() => setFs(fs - FS_STEP)}
+            className="w-12 h-12 shrink-0 rounded-xl border border-line bg-card text-2xl font-extrabold text-ink flex items-center justify-center transition active:scale-95 disabled:opacity-35"
+          >−</button>
+          <div className="flex-1 h-2 rounded-full bg-line overflow-hidden" aria-hidden="true">
+            <div className="h-full rounded-full bg-primary-solid transition-all" style={{ width: `${((fs - FS_MIN) / (FS_MAX - FS_MIN)) * 100}%` }} />
+          </div>
+          <button
+            type="button"
+            aria-label="بزرگ‌تر"
+            disabled={fs >= FS_MAX}
+            onClick={() => setFs(fs + FS_STEP)}
+            className="w-12 h-12 shrink-0 rounded-xl border border-line bg-card text-2xl font-extrabold text-ink flex items-center justify-center transition active:scale-95 disabled:opacity-35"
+          >+</button>
+        </div>
+        <p className="text-xs text-muted leading-6">
+          حداقل {FS_MIN}٪ و حداکثر {FS_MAX}٪ (پیش‌فرض ۱۰۰٪). فقط اندازهٔ نوشته‌ها تغییر می‌کند.
+        </p>
+        {fs !== 100 && (
+          <button type="button" onClick={() => setFs(100)} className="text-xs font-bold text-primary underline">بازگشت به پیش‌فرض (۱۰۰٪)</button>
+        )}
       </div>
     </div>
   );

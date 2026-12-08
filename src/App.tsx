@@ -347,6 +347,12 @@ const [toastIsError, setToastIsError] = useState(false);
     }
   }, [state]);
 
+  // مقیاس کلی فونت (تنظیمات ← اندازهٔ فونت) — فقط متغیر --fs-scale را عوض می‌کند
+  useEffect(() => {
+    const pct = Math.min(140, Math.max(85, Number(state.set.fontScale) || 100));
+    document.documentElement.style.setProperty('--fs-scale', String(pct / 100));
+  }, [state.set.fontScale]);
+
   // Sync and directly enforce theme independent of mobile OS
   useEffect(() => {
     const t0 = state.set.theme || 'light';

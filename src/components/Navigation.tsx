@@ -72,7 +72,7 @@ export const Navigation: React.FC<NavigationProps> = ({ currentTab, onSelectTab 
               <span className={`flex h-7 w-8 items-center justify-center rounded-xl transition-transform duration-200 ${isActive ? 'scale-105' : ''}`}>
                 <Icon size={22} strokeWidth={isActive ? 2.6 : 2} />
               </span>
-              <span className={`text-2xs leading-tight whitespace-nowrap ${isActive ? 'font-extrabold' : 'font-medium'}`}>
+              <span className={`text-[length:min(var(--text-2xs),0.9rem)] leading-tight whitespace-nowrap ${isActive ? 'font-extrabold' : 'font-medium'}`}>
                 {label}
               </span>
               {isActive && <span className="absolute -top-0.5 h-1 w-1 rounded-full bg-cyan-500" />}
