@@ -6,9 +6,9 @@ import { isVerbPos } from '../utils/storage';
 /** رنگ حالت دستوری (کلاس‌ها در index.css): اکوزاتیو نارنجی، داتیو سبز پررنگ، گنتیو آبی بین فیروزه‌ای و آسمانی */
 const CASE_CLASS: Record<string, string> = { A: 'vp-case-a', D: 'vp-case-d', G: 'vp-case-g' };
 
-/** پسوند حالت دستوری: +A / +D / +A/D / +G — کوچکتر از فعل، حروف رنگی با زیرخط هم‌رنگ */
+/** پسوند حالت دستوری: +A / +D / +A/D / +G — ۸۰٪ اندازهٔ خود واژه (۲۰٪ کوچکتر)، حروف رنگی با زیرخط هم‌رنگ */
 const CaseSuffix: React.FC<{ kase: string }> = ({ kase }) => (
-  <span className="font-bold" style={{ fontSize: '0.55em' }}>
+  <span className="font-bold" style={{ fontSize: '0.8em' }}>
     +{String(kase)
       .split('')
       .map((ch, i) => {
