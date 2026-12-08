@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { MainTabBar } from '../components/MainTabBar';
 import React, { useState, useMemo, useEffect, useRef, lazy, Suspense } from 'react';
 import { AppSettings, CaseQuestion, ExerciseTimerCfg, Word } from '../types';
 import { CASEQ, P6 } from '../data/seed';
@@ -1869,18 +1870,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   /** نوار چسبان: تب‌های اصلی + (اختیاری) نوار زیرتب‌های گرامر — همیشه هنگام اسکرول ثابت می‌ماند */
   const renderTabHeader = (extras?: React.ReactNode) => (
     <div className="sticky top-16 md:top-[4.5rem] z-20 bg-page -mx-2 px-2 py-2 space-y-1.5">
-      <div className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden p-1.5 bg-slate-100 dark:bg-sunken rounded-2xl border border-line text-xs sm:text-sm font-bold shadow-sm">
-        {MAIN_TABS.map(t => (
-          <button
-            key={t.id}
-            onClick={() => handleMainTab(t.id)}
-            className={`flex-[1_0_5.5em] py-2.5 px-1.5 rounded-xl transition flex flex-col items-center justify-start gap-1 ${mainTab === t.id ? 'bg-primary-solid text-white shadow-md' : 'text-slate-700 dark:text-slate-300'}`}
-          >
-            <span className="text-base leading-none">{t.icon}</span>
-            <span className="text-2xs leading-snug text-center whitespace-normal">{t.label}</span>
-          </button>
-        ))}
-      </div>
+      <MainTabBar tabs={MAIN_TABS} active={mainTab} onSelect={handleMainTab} />
       {extras}
     </div>
   );

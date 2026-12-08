@@ -1,3 +1,4 @@
+import { MainTabBar } from '../components/MainTabBar';
 import React, { useState, useMemo, useRef, useLayoutEffect } from 'react';
 import { packColumns, pagesFromColumns } from '../utils/printLayout';
 import { Word, WordStatus } from '../types';
@@ -1301,9 +1302,9 @@ FILE SIZE
   return (
     <div className="space-y-4 text-right">
       {/* Tab bar (same look as the exercises tabs) */}
-      <div className={addOnly ? 'hidden' : 'sticky top-16 md:top-[4.5rem] z-10 -mx-1 px-1 py-2 bg-page'}>
-        <div className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden p-1.5 bg-slate-100 dark:bg-sunken rounded-2xl border border-line text-xs sm:text-sm font-bold shadow-sm">
-          {([
+      <div className={addOnly ? 'hidden' : 'sticky top-16 md:top-[4.5rem] z-20 -mx-2 px-2 py-2 bg-page'}>
+        <MainTabBar
+          tabs={[
             { id: 'list', icon: '📚', label: 'لیست واژگان' },
             { id: 'families', icon: '🌐', label: 'خانواده واژگان' },
             { id: 'add', icon: isEditing ? '✏️' : '➕', label: isEditing ? 'ویرایش واژه' : 'افزودن تکی' },
@@ -1314,18 +1315,10 @@ FILE SIZE
             { id: 'quality', icon: '✅', label: 'کنترل کیفیت' },
             { id: 'dups', icon: '🔍', label: 'تکراری‌ها و مشابه' },
             { id: 'cover', icon: '🎯', label: 'پوشش واژگان' }
-          ] as const).map(t => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => { familyEditReturnRef.current = null; familyAddFormRef.current = false; setTab(t.id); }}
-              className={`flex-[1_0_5.5em] py-2.5 px-1.5 rounded-xl transition flex flex-col items-center justify-start gap-1 ${tab === t.id ? 'bg-primary-solid text-white shadow-md' : 'text-slate-700 dark:text-slate-300'}`}
-            >
-              <span className="text-base leading-none" aria-hidden="true">{t.icon}</span>
-              <span className="text-2xs leading-snug text-center whitespace-normal">{t.label}</span>
-            </button>
-          ))}
-        </div>
+          ] as const}
+          active={tab}
+          onSelect={id => { familyEditReturnRef.current = null; familyAddFormRef.current = false; setTab(id); }}
+        />
       </div>
       {/* Phase 3: empty-search suggestion — opens the existing creation workflow */}
 {tab === 'list' && noResults && (
