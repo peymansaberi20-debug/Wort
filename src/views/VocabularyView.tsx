@@ -43,13 +43,58 @@ const parseGermanEntry = (input: string, selectedArt = ''): { de: string; art: s
   };
 };
 
+// ───────── اسم ↔ فعل هم‌ریشه (essen / das Essen) ─────────
+type WordKind = 'noun' | 'verb';
+
+/** true = هر واژهٔ شبیه مصدر که هیچ‌کدام از دو شکلش در کتابخانه نیست، «اسم یا فعل؟» می‌پرسد.
+ *  false = فقط واژه‌های داخل ambiguityMap (essen، lachen، lesen، …) می‌پرسند. */
+const ASK_NOUN_OR_VERB_FOR_ALL_INFINITIVES = false;
+
+const INF_RE = /^[\p{L}]{2,}(?:en|ln|rn)$/iu;
+
+const isVerbWord = (w: Word) => isVerbPos(w.pos);
+const isNounWord = (w: Word) => !isVerbPos(w.pos) && (!!w.art || /(اسم|nomen|noun)/i.test(w.pos || ''));
+
+/** لمّای تک‌واژه‌ای بدون آرتیکل، sich و «+A»؛ عبارت چندکلمه‌ای (غیر از فعل با حرف اضافه) → '' */
+const pairLemma = (input: string): string => {
+  const raw = duplicateKey(input);
+  const annotated = /^sich\s/.test(raw) || raw.includes('+');
+  let s = raw.replace(/^(der|die|das)\s+/, '').replace(/^sich\s+/, '').replace(/\s*\+.*$/, '').trim();
+  if (annotated && s.includes(' ')) s = s.split(' ')[0];
+  return s.includes(' ') ? '' : s;
+};
+
+/** نوع واژهٔ تایپ‌شده: آرتیکل/حرف بزرگ → اسم؛ sich یا +A یا حرف کوچکِ شبیه مصدر → فعل؛ نامشخص → null */
+const typedKind = (input: string, selectedArt = ''): WordKind | null => {
+  const raw = (input || '').normalize('NFC').trim();
+  if (/^(der|die|das)\s+/i.test(raw) || ['der', 'die', 'das'].includes(duplicateKey(selectedArt))) return 'noun';
+  if (/^sich\s/i.test(raw) || raw.includes('+')) return 'verb';
+  if (!INF_RE.test(pairLemma(raw))) return null;
+  return /^[A-ZÄÖÜ]/.test(raw) ? 'noun' : 'verb';
+};
+
+const findNounVerbPair = (input: string, selectedArt: string, words: Word[], excludeId?: string | null) => {
+  const lemma = pairLemma(input);
+  if (!lemma) return null;
+  const pool = words.filter(w => w.id !== excludeId);
+  const noun = pool.find(w => isNounWord(w) && pairLemma(w.de) === lemma) || null;
+  const verb = pool.find(w => isVerbWord(w) && pairLemma(w.de) === lemma) || null;
+  return { lemma, kind: typedKind(input, selectedArt), noun, verb };
+};
+
 const findExistingDuplicate = (input: string, selectedArt: string, words: Word[], excludeId?: string | null): Word | null => {
   const target = parseGermanEntry(input, selectedArt);
   if (!target.de) return null;
+  const tKind = typedKind(input, selectedArt);
   return words.find(word => {
     if (excludeId && word.id === excludeId) return false;
     const existing = parseGermanEntry(word.de, word.art);
     if (existing.de !== target.de) return false;
+    // essen (فعل) و das Essen (اسم) دو واژهٔ جدا هستند، نه تکراری
+    if (tKind) {
+      const eKind: WordKind | null = isVerbWord(word) ? 'verb' : isNounWord(word) ? 'noun' : null;
+      if (eKind && eKind !== tKind) return false;
+    }
     return !target.art || !existing.art || existing.art === target.art;
   }) || null;
 };
@@ -657,9 +702,63 @@ return words
     if (choice?.instruction.startsWith('SPELLING-CORRECT:')) {
       setFormDe(choice.target);
     }
+    const kindHint = choice?.instruction.match(/^KIND-(NOUN|VERB):/)?.[1];
+    const dupArt = kindHint === 'VERB' ? '' : formArt;
+    if (kindHint === 'VERB') setFormArt('');
     if (!choice) {
             const raw = formDe.trim();
       const lower = raw.toLocaleLowerCase('de').replace(/[.!?]+$/, '');
+      // اسم ↔ فعل هم‌ریشه (essen / das Essen) — قبل از کنترل املا
+      const pair = findNounVerbPair(raw, formArt, wordsRef.current, editingWordId);
+      if (pair) {
+        const { lemma, kind, noun, verb } = pair;
+        const N = lemma.charAt(0).toLocaleUpperCase('de') + lemma.slice(1);
+        const V = lemma;
+        const full = (w: Word) => (w.art ? `${w.art} ${w.de}` : w.de);
+        const viewOpt = (w: Word, what: string) => ({ label: `مشاهدهٔ پروفایل ${what} «${full(w)}»`, target: full(w), instruction: 'SPELLING-PICK:' });
+        const doNoun = { label: `«${N}» را به‌عنوان اسم کامل کن`, target: N, instruction: `KIND-NOUN:منظور اسم (Nomen) «${N}» با آرتیکل و جمع است، نه فعل «${V}».` };
+        const doVerb = { label: `«${V}» را به‌عنوان فعل کامل کن`, target: V, instruction: `KIND-VERB:منظور مصدر فعل «${V}» است، نه اسم «${N}».` };
+
+        // هر دو هستند → هر دو را نشان بده و بگو واژه موجود است
+        if (noun && verb) {
+          setAiChoicePrompt({
+            title: 'این واژه از قبل موجود است',
+            message: `هر دو شکل در کتابخانه‌ات هست: فعل «${full(verb)}» و اسم «${full(noun)}». چیزی برای تکمیل نیست؛ هر کدام را خواستی ببین.`,
+            options: [viewOpt(verb, 'فعل'), viewOpt(noun, 'اسم')]
+          });
+          return;
+        }
+        // اسم تایپ شده، ولی فقط فعلش هست
+        if (verb && !noun && kind === 'noun') {
+          setAiChoicePrompt({
+            title: 'فعلش از قبل هست',
+            message: `فعل «${full(verb)}» در کتابخانه‌ات هست. می‌خواهی اسمش («${N}») را هم تکمیل کنی؟`,
+            options: [doNoun, viewOpt(verb, 'فعل')]
+          });
+          return;
+        }
+        // فعل تایپ شده، ولی فقط اسمش هست
+        if (noun && !verb && kind === 'verb') {
+          setAiChoicePrompt({
+            title: 'اسمش از قبل هست',
+            message: `اسم «${full(noun)}» در کتابخانه‌ات هست. می‌خواهی فعلش («${V}») را هم تکمیل کنی؟`,
+            options: [doVerb, viewOpt(noun, 'اسم')]
+          });
+          return;
+        }
+        // هیچ‌کدام نیست → دو گزینهٔ اسم/فعل (فقط وقتی کاربر نوع را مشخص نکرده)
+        if (!noun && !verb && ASK_NOUN_OR_VERB_FOR_ALL_INFINITIVES && INF_RE.test(lemma)) {
+          const explicit = /^(der|die|das)\s/i.test(raw) || !!formArt || /^sich\s/i.test(raw) || raw.includes('+');
+          if (!explicit) {
+            setAiChoicePrompt({
+              title: 'اسم یا فعل؟',
+              message: `«${raw}» هم می‌تواند اسم («${N}») باشد و هم فعل («${V}») و هیچ‌کدام در کتابخانه‌ات نیست. کدام را تکمیل کنم؟`,
+              options: [doNoun, doVerb]
+            });
+            return;
+          }
+        }
+      }
       // Phase 3: spelling control BEFORE AI — offer close library matches first
       const bareTyped = lower.replace(/^(der|die|das)\s+/i, '');
       if (bareTyped.length >= 3) {
@@ -752,7 +851,7 @@ return words
       onShowToast('ابتدا کلمهٔ آلمانی را بنویسید.', true);
       return;
     }
-    if (checkForDuplicate(choice?.target || formDe.trim())) {
+    if (checkForDuplicate(choice?.target || formDe.trim(), dupArt)) {
       onShowToast('این واژه از قبل در کتابخانه وجود دارد؛ هوش مصنوعی اجرا نشد.', true);
       return;
     }
@@ -764,9 +863,9 @@ return words
       const basePrompt = aiDepthRef.current === 'full'
         ? AIP(targetWord, wordsRef.current, catOverride)
         : buildSinglePromptDepth(targetWord, wordsRef.current, aiDepthRef.current, catOverride);
-      const prompt = basePrompt + (choice?.instruction ? `\n\nIMPORTANT USER-SELECTED MEANING/FORM:\n${choice.instruction}\nUse the selected target exactly and do not revert to another meaning.` : '');
+      const prompt = basePrompt + (choice?.instruction ? `\n\nIMPORTANT USER-SELECTED MEANING/FORM:\n${choice.instruction.replace(/^KIND-(?:NOUN|VERB):/, '')}\nUse the selected target exactly and do not revert to another meaning.` : '');
       const resText = await generateWithGemini(prompt, { timeoutMs: 25000 });
-      const duplicateAfterAi = checkForDuplicate(choice?.target || formDe.trim());
+      const duplicateAfterAi = checkForDuplicate(choice?.target || formDe.trim(), dupArt);
       if (duplicateAfterAi) {
         onShowToast('این واژه در حین پردازش به کتابخانه اضافه شده است؛ اطلاعات تولیدشده اعمال نشد.', true);
         return;
