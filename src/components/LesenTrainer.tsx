@@ -356,56 +356,36 @@ Return ONLY a valid JSON object (no markdown, no extra text):
   const card = 'bg-card border border-line';
 
   return (
-    <div className="space-y-4 text-right max-w-3xl mx-auto pb-10" dir="rtl">
+    <div className="space-y-4 text-right max-w-2xl mx-auto pb-10" dir="rtl">
       {view === 'menu' && (
         <div className="space-y-3">
-          <div className={`${card} rounded-2xl p-4 flex items-center justify-between shadow-sm`}>
-            <div className="flex items-center gap-3">
-              <span className="text-3xl">✨</span>
-              <div>
-                <h3 className="font-extrabold text-base text-slate-900 dark:text-slate-100">ساخت تمرین جدید (Lesen)</h3>
-                <p className="text-sm text-muted">تولید آزمون‌های استاندارد درک مطلب با معلم و قابلیت Hör-Lesen</p>
-              </div>
-            </div>
-            <button onClick={() => setView('creator')} className="bg-primary-solid text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-sm">شروع ساخت ▶</button>
-          </div>
-          <div className={`${card} rounded-2xl p-4 flex items-center justify-between shadow-sm`}>
-            <div className="flex items-center gap-3">
-              <span className="text-3xl">🗂</span>
-              <div>
-                <h3 className="font-extrabold text-base text-slate-900 dark:text-slate-100">تمرین‌های ذخیره‌شده</h3>
-                <p className="text-sm text-muted">دسترسی به تمام آزمون‌های ساخته‌شده و سوابق مقایسه‌ای</p>
-              </div>
-            </div>
-            <button onClick={() => setView('archive_levels')} className="bg-emerald-600 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-sm">مشاهده ▶</button>
-          </div>
+          <button onClick={() => setView('creator')} className="w-full p-3 rounded-xl bg-card border border-line hover:border-primary text-right transition flex items-center gap-2.5 shadow-sm">
+  <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">✨</span>
+  <div className="min-w-0 flex-1"><div className="text-sm font-bold leading-snug">ساخت تمرین جدید (Lesen)</div><div className="text-2xs leading-5 text-muted mt-0.5">تولید آزمون‌های استاندارد درک مطلب با معلم و قابلیت Hör-Lesen</div></div>
+  <span className="text-slate-400 text-base flex-shrink-0">›</span>
+</button>
+          <button onClick={() => setView('archive_levels')} className="w-full p-3 rounded-xl bg-card border border-line hover:border-primary text-right transition flex items-center gap-2.5 shadow-sm">
+  <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">🗂</span>
+  <div className="min-w-0 flex-1"><div className="text-sm font-bold leading-snug">تمرین‌های ذخیره‌شده</div><div className="text-2xs leading-5 text-muted mt-0.5">دسترسی به تمام آزمون‌های ساخته‌شده و سوابق مقایسه‌ای</div></div>
+  <span className="text-slate-400 text-base flex-shrink-0">›</span>
+</button>
         </div>
       )}
 
       {view === 'menu' && (
-        <div className={`${card} rounded-2xl p-4 flex items-center justify-between shadow-sm`}>
-          <div className="flex items-center gap-3">
-            <span className="text-3xl">📚</span>
-            <div>
-              <h3 className="font-extrabold text-base text-slate-900 dark:text-slate-100">Lesen با متن واقعی (ویکی‌پدیا)</h3>
-              <p className="text-sm text-muted">مقالهٔ واقعی را جست‌وجو کن؛ معلم به سطحت می‌رساند و سؤال می‌سازد</p>
-            </div>
-          </div>
-          <button onClick={() => setView('wiki')} className="bg-sky-600 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-sm">شروع ▶</button>
-        </div>
+        <button onClick={() => setView('wiki')} className="w-full p-3 rounded-xl bg-card border border-line hover:border-primary text-right transition flex items-center gap-2.5 shadow-sm">
+  <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">📚</span>
+  <div className="min-w-0 flex-1"><div className="text-sm font-bold leading-snug">Lesen با متن واقعی (ویکی‌پدیا)</div><div className="text-2xs leading-5 text-muted mt-0.5">مقالهٔ واقعی را جست‌وجو کن؛ معلم به سطحت می‌رساند و سؤال می‌سازد</div></div>
+  <span className="text-slate-400 text-base flex-shrink-0">›</span>
+</button>
       )}
 
       {view === 'menu' && (
-        <div className={`${card} rounded-2xl p-4 flex items-center justify-between shadow-sm`}>
-          <div className="flex items-center gap-3">
-            <span className="text-3xl">🕳️</span>
-            <div>
-              <h3 className="font-extrabold text-base text-slate-900 dark:text-slate-100">جای خالی با جمله‌های واقعی</h3>
-              <p className="text-sm text-muted">جمله‌های واقعی Tatoeba؛ کلمهٔ حذف‌شده از واژه‌های خودت</p>
-            </div>
-          </div>
-          <button onClick={() => setView('luecke')} className="bg-primary-600 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-sm">شروع ▶</button>
-        </div>
+        <button onClick={() => setView('luecke')} className="w-full p-3 rounded-xl bg-card border border-line hover:border-primary text-right transition flex items-center gap-2.5 shadow-sm">
+  <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">🕳️</span>
+  <div className="min-w-0 flex-1"><div className="text-sm font-bold leading-snug">جای خالی با جمله‌های واقعی</div><div className="text-2xs leading-5 text-muted mt-0.5">جمله‌های واقعی Tatoeba؛ کلمهٔ حذف‌شده از واژه‌های خودت</div></div>
+  <span className="text-slate-400 text-base flex-shrink-0">›</span>
+</button>
       )}
 
       {view === 'luecke' && (
@@ -417,7 +397,7 @@ Return ONLY a valid JSON object (no markdown, no extra text):
       )}
 
       {view === 'creator' && (
-        <div className={`${card} rounded-2xl p-6 shadow-sm space-y-5 text-right`}>
+        <div className={`${card} rounded-2xl p-4 shadow-sm space-y-4 text-right`}>
           <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
             <h2 className="font-extrabold text-base text-slate-900 dark:text-slate-100">تنظیمات آزمون Lesen</h2>
             <button onClick={() => setView('menu')} className="px-3 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">بازگشت</button>
@@ -455,12 +435,12 @@ Return ONLY a valid JSON object (no markdown, no extra text):
             <button onClick={() => setNoHelp(!noHelp)} className={`px-3 py-1.5 rounded-full text-xs font-bold border ${noHelp ? 'bg-rose-600 text-white border-rose-600' : 'bg-card dark:bg-card border-line dark:border-line'}`}>🚫 حالت بدون کمک {noHelp ? '(روشن)' : ''}</button>
             <span className="text-2xs text-muted">بدون راهنما، صدا و ترجمهٔ واژه؛ تایمر هرگز متوقف نمی‌شود</span>
           </div>
-          <button onClick={() => void generateNewExam()} className="w-full bg-primary-solid text-white py-3.5 rounded-xl font-bold text-sm shadow-md">تولید و شروع آزمون استاندارد 🚀</button>
+          <button onClick={() => void generateNewExam()} className="w-full bg-primary-solid text-white py-3 rounded-xl font-bold text-sm shadow-sm">تولید و شروع آزمون استاندارد 🚀</button>
         </div>
       )}
 
       {view === 'archive_levels' && (
-        <div className={`${card} rounded-2xl p-6 shadow-sm space-y-4 text-right`}>
+        <div className={`${card} rounded-2xl p-4 shadow-sm space-y-4 text-right`}>
           <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
             <h2 className="font-extrabold text-base">🗂 تمرین‌های ذخیره‌شده — انتخاب سطح</h2>
             <button onClick={() => setView('menu')} className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">بازگشت</button>
@@ -482,7 +462,7 @@ Return ONLY a valid JSON object (no markdown, no extra text):
       )}
 
       {view === 'archive_exams' && (
-        <div className={`${card} rounded-2xl p-6 shadow-sm space-y-4 text-right`}>
+        <div className={`${card} rounded-2xl p-4 shadow-sm space-y-4 text-right`}>
           <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
             <h2 className="font-extrabold text-base">آزمون‌های سطح {selectedArchiveLevel}</h2>
             <button onClick={() => setView('archive_levels')} className="px-3 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">بازگشت</button>
@@ -514,7 +494,7 @@ Return ONLY a valid JSON object (no markdown, no extra text):
       )}
 
       {view === 'exam_active' && (
-        <div className={`${card} rounded-2xl p-5 md:p-6 shadow-sm space-y-5`}>
+        <div className={`${card} rounded-2xl p-4 shadow-sm space-y-4`}>
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
             <span className="font-extrabold text-sm md:text-base text-primary block">{currentExam?.title}</span>
             <div className="flex items-center gap-2">
@@ -643,7 +623,7 @@ Return ONLY a valid JSON object (no markdown, no extra text):
       )}
 
       {view === 'result' && currentExam && (
-        <div className={`${card} rounded-2xl p-6 shadow-sm space-y-6 text-right print:bg-white print:text-black`}>
+        <div className={`${card} rounded-2xl p-4 shadow-sm space-y-4 text-right print:bg-white print:text-black`}>
           <div className="flex items-center justify-between print:hidden">
             <button onClick={() => setView('menu')} className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">بازگشت به منو</button>
             <button

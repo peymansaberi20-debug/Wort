@@ -676,23 +676,26 @@ Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"v
   );
 
   return (
-    <div className="space-y-4 text-right max-w-3xl mx-auto pb-10" dir="rtl">
+    <div className="space-y-4 text-right max-w-2xl mx-auto pb-10" dir="rtl">
       {screen === 'hub' && (
         <div className="space-y-3">
           {PrefsUI}
-          <div className={card + ' flex items-center justify-between gap-3'}>
-            <div className="flex items-center gap-3"><span className="text-3xl">💬</span><div><h3 className="font-extrabold text-base">Freies Sprechen (مکالمه آزاد)</h3><p className="text-sm text-muted">گفتگو با میکروفون، تصحیح لحظه‌ای و شخصیت ثابت</p></div></div>
-            <button onClick={() => setScreen('free_setup')} className="bg-primary-solid text-white px-4 py-2.5 rounded-xl font-bold text-sm">شروع ▶</button>
-          </div>
-          <div className={card + ' flex items-center justify-between gap-3'}>
-            <div className="flex items-center gap-3"><span className="text-3xl">🎓</span><div><h3 className="font-extrabold text-base">Prüfungsmodus (شبیه‌ساز آزمون Goethe / telc)</h3><p className="text-sm text-muted">۳ بخش آزمون واقعی، تایمر و ارزیابی استاندارد</p></div></div>
-            <button onClick={() => setScreen('exam_setup')} className="bg-emerald-600 text-white px-4 py-2.5 rounded-xl font-bold text-sm">تنظیم ▶</button>
-          </div>
+          <button onClick={() => setScreen('free_setup')} className="w-full p-3 rounded-xl bg-card border border-line hover:border-primary text-right transition flex items-center gap-2.5 shadow-sm">
+  <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">💬</span>
+  <div className="min-w-0 flex-1"><div className="text-sm font-bold leading-snug">Freies Sprechen (مکالمه آزاد)</div><div className="text-2xs leading-5 text-muted mt-0.5">گفتگو با میکروفون، تصحیح لحظه‌ای و شخصیت ثابت</div></div>
+  <span className="text-slate-400 text-base flex-shrink-0">›</span>
+</button>
+          <button onClick={() => setScreen('exam_setup')} className="w-full p-3 rounded-xl bg-card border border-line hover:border-primary text-right transition flex items-center gap-2.5 shadow-sm">
+  <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">🎓</span>
+  <div className="min-w-0 flex-1"><div className="text-sm font-bold leading-snug">Prüfungsmodus (شبیه‌ساز آزمون Goethe / telc)</div><div className="text-2xs leading-5 text-muted mt-0.5">۳ بخش آزمون واقعی، تایمر و ارزیابی استاندارد</div></div>
+  <span className="text-slate-400 text-base flex-shrink-0">›</span>
+</button>
           {/* درخواست کاربر ۵: ادغام DialogTrainer در SprechenTrainer — مکالمهٔ مبتنی بر سناریو */}
-          <div className={card + ' flex items-center justify-between gap-3'}>
-            <div className="flex items-center gap-3"><span className="text-3xl">🎭</span><div><h3 className="font-extrabold text-base">Dialog-Simulation (مکالمهٔ سناریویی)</h3><p className="text-sm text-muted">سناریوهای واقعی B2 — رستوران، پزشک، مصاحبه شغلی، ... — نقش A از پیش، نقش B را تو تایپ می‌کنی، تصحیح با معلم</p></div></div>
-            <button onClick={() => setScreen('dialog_setup')} className="bg-amber-600 text-white px-4 py-2.5 rounded-xl font-bold text-sm">شروع ▶</button>
-          </div>
+          <button onClick={() => setScreen('dialog_setup')} className="w-full p-3 rounded-xl bg-card border border-line hover:border-primary text-right transition flex items-center gap-2.5 shadow-sm">
+  <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">🎭</span>
+  <div className="min-w-0 flex-1"><div className="text-sm font-bold leading-snug">Dialog-Simulation (مکالمهٔ سناریویی)</div><div className="text-2xs leading-5 text-muted mt-0.5">سناریوهای واقعی B2 — رستوران، پزشک، مصاحبه شغلی، ... — نقش A از پیش، نقش B را تو تایپ می‌کنی، تصحیح با معلم</div></div>
+  <span className="text-slate-400 text-base flex-shrink-0">›</span>
+</button>
           <button onClick={() => { goHub(); onClose(); }} className="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">↩ بازگشت</button>
         </div>
       )}
