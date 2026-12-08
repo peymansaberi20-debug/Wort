@@ -1,0 +1,209 @@
+/* ==========================================================================
+   Wort — تم‌های اضافه (بعد از tokens.css import می‌شود)
+   --------------------------------------------------------------------------
+     indigo    F  «ایندیگو»      سفید تمیز + بنفش‌آبی (روشن و تیره)
+     oled      G  «تاریک OLED»   مشکی واقعی (فقط تیره)
+     contrast  H  «کنتراست بالا» روشن: سفید/مشکی — تیره: مشکی/سفید/زرد
+
+   هیچ‌کدام از پنج پالت قبلی تغییر نکرده‌اند: همهٔ مقدارهای جدید با fallback
+   برابر مقدار قبلی تعریف شده‌اند.
+   رنگ‌های der / die / das و .vp-case-a / d / g دست‌نخورده‌اند (بیرون از پالت).
+   ========================================================================== */
+
+/* ---------- F — Indigo (light) ---------- */
+[data-palette="indigo"] {
+  --c-page: #F7F8FA;
+  --c-card: #FFFFFF;
+  --c-sunken: #F1F3F6;
+  --c-ink: #14161C;
+  --c-muted: #5B6170;
+  --c-subtle: #8A90A0;
+  --c-line: #E3E6EC;
+  --c-primary: #4F46E5;
+  --c-primary-solid: #4F46E5;
+  --c-primary-strong: #4338CA;
+  --c-primary-soft: #EEF0FF;
+  --c-accent: #0F8F8B;
+  --c-accent-solid: #0F766E;
+  --c-accent-soft: #E0F5F3;
+  --c-on-accent: #FFFFFF;
+  --c-danger: #C62828;
+  --c-danger-soft: #FDEAEA;
+  --c-shadow: 30 35 60;
+  --c-shadow-a: .06;
+  --c-meta: #4F46E5;
+  --c-tint: #FFFFFF;
+  /* خاکستری سرد به‌جای خاکستری گرم */
+  --c-s50: #F8F9FB;
+  --c-s100: #F1F3F7;
+  --c-s200: #E3E6EC;
+  --c-s300: #CBD0DA;
+  --c-s400: #9AA1B1;
+  --c-s500: #6B7385;
+  --c-s600: #4F5668;
+  --c-s700: #3A4050;
+  --c-s800: #262B38;
+  --c-s900: #171B26;
+  --c-s950: #0E111A;
+}
+html.dark[data-palette="indigo"],
+html.dark [data-palette="indigo"] {
+  --c-page: #0E1015;
+  --c-card: #161922;
+  --c-sunken: #12141B;
+  --c-ink: #ECEDF2;
+  --c-muted: #A9ADBA;
+  --c-subtle: #7D8292;
+  --c-line: #2A2E3B;
+  --c-primary: #8B8FF5;
+  --c-primary-solid: #5457E0;
+  --c-primary-strong: #4547C4;
+  --c-primary-soft: #1E2140;
+  --c-accent: #3CC9C0;
+  --c-accent-solid: #0E7C78;
+  --c-accent-soft: #123432;
+  --c-on-accent: #FFFFFF;
+  --c-danger: #F2877F;
+  --c-danger-soft: #3A1F1D;
+  --c-shadow: 0 0 0;
+  --c-shadow-a: .45;
+  --c-meta: #0E1015;
+}
+
+/* ---------- G — OLED (true black, dark only) ---------- */
+[data-palette="oled"],
+html.dark[data-palette="oled"],
+html.dark [data-palette="oled"] {
+  --c-page: #000000;
+  --c-card: #0B0B0C;
+  --c-sunken: #050505;
+  --c-ink: #EDEDED;
+  --c-muted: #A8A8A8;
+  --c-subtle: #7A7A7A;
+  --c-line: #232325;
+  --c-primary: #6CB6FF;
+  --c-primary-solid: #1F6FD1;
+  --c-primary-strong: #195AAA;
+  --c-primary-soft: #0B1A2B;
+  --c-accent: #FFB454;
+  --c-accent-solid: #E08A00;
+  --c-accent-soft: #2A1C06;
+  --c-on-accent: #1A1000;
+  --c-danger: #FF8A80;
+  --c-danger-soft: #2A0F0E;
+  --c-shadow: 0 0 0;
+  --c-shadow-a: .6;
+  --c-meta: #000000;
+  /* خاکستری خنثی (بدون رگهٔ قهوه‌ای) */
+  --c-s50: #FAFAFA;
+  --c-s100: #F0F0F0;
+  --c-s200: #E0E0E0;
+  --c-s300: #C8C8C8;
+  --c-s400: #A0A0A0;
+  --c-s500: #7C7C7C;
+  --c-s600: #5A5A5A;
+  --c-s700: #3A3A3A;
+  --c-s800: #262626;
+  --c-s900: #141414;
+  --c-s950: #0A0A0A;
+}
+
+/* ---------- H — High contrast (light) ---------- */
+[data-palette="contrast"] {
+  --c-page: #FFFFFF;
+  --c-card: #FFFFFF;
+  --c-sunken: #F0F0F0;
+  --c-ink: #000000;
+  --c-muted: #1A1A1A;
+  --c-subtle: #3A3A3A;
+  --c-line: #000000;
+  --c-primary: #0000B8;
+  --c-primary-solid: #0000B8;
+  --c-primary-strong: #00008A;
+  --c-primary-soft: #E4E8FF;
+  --c-accent: #8F4700;
+  --c-accent-solid: #8F4700;
+  --c-accent-soft: #FFEAD1;
+  --c-on-accent: #FFFFFF;
+  --c-danger: #B00020;
+  --c-danger-soft: #FFE0E4;
+  --c-shadow: 0 0 0;
+  --c-shadow-a: .18;
+  --c-meta: #0000B8;
+  --c-tint: #FFFFFF;
+  --c-s50: #FFFFFF;
+  --c-s100: #EDEDED;
+  --c-s200: #9E9E9E;
+  --c-s300: #707070;
+  --c-s400: #4D4D4D;
+  --c-s500: #333333;
+  --c-s600: #262626;
+  --c-s700: #1A1A1A;
+  --c-s800: #0D0D0D;
+  --c-s900: #000000;
+  --c-s950: #000000;
+}
+/* ---------- H — High contrast (dark) ---------- */
+html.dark[data-palette="contrast"],
+html.dark [data-palette="contrast"] {
+  --c-page: #000000;
+  --c-card: #0A0A0A;
+  --c-sunken: #050505;
+  --c-ink: #FFFFFF;
+  --c-muted: #EDEDED;
+  --c-subtle: #D0D0D0;
+  --c-line: #D9D9D9;
+  --c-primary: #FFD60A;
+  --c-primary-solid: #1E3FD0;
+  --c-primary-strong: #1730A8;
+  --c-primary-soft: #0A1440;
+  --c-accent: #40E0FF;
+  --c-accent-solid: #00B8D9;
+  --c-accent-soft: #00262E;
+  --c-on-accent: #000000;
+  --c-danger: #FF8A8A;
+  --c-danger-soft: #3D0000;
+  --c-shadow: 0 0 0;
+  --c-shadow-a: .6;
+  --c-meta: #000000;
+  --c-s50: #FFFFFF;
+  --c-s100: #F2F2F2;
+  --c-s200: #E6E6E6;
+  --c-s300: #D4D4D4;
+  --c-s400: #C2C2C2;
+  --c-s500: #ADADAD;
+  --c-s600: #8F8F8F;
+  --c-s700: #6E6E6E;
+  --c-s800: #5A5A5A;
+  --c-s900: #1F1F1F;
+  --c-s950: #0A0A0A;
+}
+
+/* ---------- Tailwind theme: ramps now follow the palette ----------
+   fallback = مقدار قبلی tokens.css → پنج پالت قبلی دقیقاً مثل قبل می‌مانند */
+@theme inline {
+  --color-slate-50: var(--c-s50, #FBF9F4);
+  --color-slate-100: var(--c-s100, #F3EEE4);
+  --color-slate-200: var(--c-s200, #E4DCCB);
+  --color-slate-300: var(--c-s300, #CFC6B4);
+  --color-slate-400: var(--c-s400, #A59E8F);
+  --color-slate-500: var(--c-s500, #7B766B);
+  --color-slate-600: var(--c-s600, #5F5B53);
+  --color-slate-700: var(--c-s700, #46443F);
+  --color-slate-800: var(--c-s800, #2E2F30);
+  --color-slate-900: var(--c-s900, #1F2123);
+  --color-slate-950: var(--c-s950, #141517);
+
+  --color-primary-50: color-mix(in srgb, var(--c-primary) 7%, var(--c-tint, #FFFDF8));
+  --color-primary-100: color-mix(in srgb, var(--c-primary) 14%, var(--c-tint, #FFFDF8));
+  --color-primary-200: color-mix(in srgb, var(--c-primary) 28%, var(--c-tint, #FFFDF8));
+  --color-primary-300: color-mix(in srgb, var(--c-primary) 50%, var(--c-tint, #FFFDF8));
+  --color-primary-400: color-mix(in srgb, var(--c-primary) 75%, var(--c-tint, #FFFDF8));
+}
+
+/* ---------- کنتراست بالا: فوکوس و لینک واضح‌تر ---------- */
+[data-palette="contrast"] :where(button, a, input, select, textarea):focus-visible {
+  outline-width: 3px;
+  outline-offset: 3px;
+}
+[data-palette="contrast"] a { text-decoration: underline; }
