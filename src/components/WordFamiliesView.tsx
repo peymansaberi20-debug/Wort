@@ -11,6 +11,8 @@
  * مرتب‌سازی، و چاپ جدولی افقی با پیش‌نمایش (کامپوننت WordFamiliesPrint). بقیهٔ قابلیت‌ها دست‌نخورده‌اند.
  *
  * افزوده (دور ۷): دکمهٔ چاپِ تک‌خانواده در هدر کارت درخت؛ اصلاح اسکرول (درخت زیر تب‌های بالا می‌رود).
+ *
+ * افزوده (دور ۸): انتخاب حالت تکمیل با هوش مصنوعی — «نیمه» (mid) یا «کامل» (full).
  */
 import React, { useState, useMemo, useCallback } from 'react';
 import { Word } from '../types';
@@ -387,6 +389,7 @@ const FamilyTreeFixedPanel: React.FC<{
   const [aiOpen, setAiOpen] = useState(false);
   const [aiSel, setAiSel] = useState<Record<string, boolean>>({});
   const [aiUseHeadCat, setAiUseHeadCat] = useState(true);
+  const [aiDepth, setAiDepth] = useState<'mid' | 'full'>('full'); // نیمه | کامل
   const [aiRunning, setAiRunning] = useState(false);
   const [aiProgress, setAiProgress] = useState('');
   const [aiResult, setAiResult] = useState<{ added: string[]; skipped: string[]; failed: string[]; errs: string[] } | null>(null);
@@ -480,7 +483,7 @@ const FamilyTreeFixedPanel: React.FC<{
         allWords,
         catOverride,
         (_done, _total, msg) => setAiProgress(msg),
-        'full'
+        aiDepth
       );
       // فقط واژه‌های واقعاً تازه؛ تکراری‌ها (با قانون واحد برنامه) و تکرارِ داخل همین دسته رد می‌شوند
       const fresh: Word[] = [];
@@ -682,8 +685,41 @@ const FamilyTreeFixedPanel: React.FC<{
             {!aiResult && (
               <>
                 <p className="text-sm text-slate-700 dark:text-slate-200 leading-7">
-                  این واژه‌های خانوادهٔ <b dir="ltr">{family.head}</b> در واژگانت نیستند. هوش مصنوعی هر کدام را با پروفایل کامل (ترجمه، مثال، صرف، یادداشت و …) می‌سازد و اضافه می‌کند.
+                  این واژه‌های خانوادهٔ <b dir="ltr">{family.head}</b> در واژگانت نیستند. هوش مصنوعی هر کدام را به اندازهٔ حالتی که انتخاب می‌کنی می‌سازد و اضافه می‌کند.
                 </p>
+
+                {/* انتخاب عمق تکمیل: نیمه / کامل */}
+                <div role="radiogroup" aria-label="حالت تکمیل" className="grid grid-cols-2 gap-2">
+                  {([
+                    { id: 'mid' as const, title: 'نیمه', desc: 'سریع‌تر: ترجمه، آرتیکل، جمع، نوع و سطح، مترادف/متضاد، انگلیسی' },
+                    { id: 'full' as const, title: 'کامل', desc: 'همهٔ پروفایل: تعریف، مثال، صرف، یادداشت، تریک و …' }
+                  ]).map(opt => {
+                    const active = aiDepth === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        disabled={aiRunning}
+                        onClick={() => setAiDepth(opt.id)}
+                        className={`text-right rounded-xl border-2 px-3 py-2.5 transition disabled:opacity-60 ${
+                          active
+                            ? 'border-primary bg-primary-50 dark:bg-primary-950/30'
+                            : 'border-line bg-slate-50 dark:bg-sunken'
+                        }`}
+                      >
+                        <div className="flex items-center gap-1.5">
+                          <span className={`w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${active ? 'border-primary' : 'border-slate-400'}`}>
+                            {active && <span className="w-2 h-2 rounded-full bg-primary" />}
+                          </span>
+                          <b className="text-sm text-slate-900 dark:text-slate-100">{opt.title}</b>
+                        </div>
+                        <div className="text-2xs text-muted leading-5 mt-1">{opt.desc}</div>
+                      </button>
+                    );
+                  })}
+                </div>
 
                 <div className="space-y-1.5">
                   {ghosts.map(g => (
