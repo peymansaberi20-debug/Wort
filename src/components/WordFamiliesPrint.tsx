@@ -8,6 +8,7 @@
  * - ترجمهٔ هر واژه زیر خودش نوشته می‌شود.
  * - اگر یک خانواده چند فعل دارد، اسم‌ها و صفت‌های هر فعل در سطرِ همان فعل می‌آیند.
  * - صفحهٔ چاپ همیشه سفید و بی‌رنگ است (مستقل از تم برنامه) و پیش‌نمایش دقیقاً همان چیدمان کاغذ A4 افقی را نشان می‌دهد.
+ * - چیدمان روان است (واحد cqw): با هر عرض کاغذ (A4 افقی، عمودی، آیفون) همه‌چیز متناسب می‌شود و چیزی بریده نمی‌شود.
  * - واژهٔ بلند هرگز دو خطی نمی‌شود؛ اندازهٔ حرف‌ها خودکار کوچک می‌شود تا در یک خط جا شود.
  * - ستون فعل هیچ‌وقت خالی نمی‌ماند: اگر سطر فعلِ مشخصی ندارد، فعل سرشاخه در آن تکرار می‌شود.
  * - روی iOS Safari هم کار می‌کند: پیش‌نمایش با Portal به <body> می‌رود و هنگام چاپ
@@ -207,20 +208,21 @@ const CSS = `
 .wf-btn:disabled{opacity:.4}
 .wf-stage{padding:12px 8px 24px;background:#fff}
 .wf-scaler{margin:0 auto;overflow:visible}
-.wf-paper{width:${PAPER_W + 2 * PAPER_PAD}px;transform-origin:top left;margin:0;padding:${PAPER_PAD}px;background:#fff;color:#111;border:1px solid #d9d9d9}
-.wf-title{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px;font-size:15px;font-weight:800;color:#111}
-.wf-title small{font-weight:400;font-size:11px;color:#666}
-.wf-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:11px;direction:ltr;background:#fff}
-.wf-table th{background:#f0f0f0;border:1px solid #8c8c8c;padding:6px ${CELL_PAD}px;font-size:12px;font-weight:800;text-align:center;color:#111}
-.wf-table th small{display:block;font-weight:400;color:#666;font-size:10px;margin-top:1px}
-.wf-table td{border:1px solid #8c8c8c;padding:6px ${CELL_PAD}px;vertical-align:top;text-align:left;color:#111;background:#fff;overflow:hidden}
+.wf-paper{--u:1px;container-type:inline-size;width:${PAPER_W + 2 * PAPER_PAD}px;transform-origin:top left;margin:0;padding:${PAPER_PAD}px;background:#fff;color:#111;border:1px solid #d9d9d9}
+@supports (width:1cqw){.wf-paper{--u:calc(100cqw / ${PAPER_W})}}
+.wf-title{display:flex;justify-content:space-between;align-items:baseline;gap:calc(8 * var(--u));margin-bottom:calc(10 * var(--u));font-size:calc(15 * var(--u));font-weight:800;color:#111}
+.wf-title small{font-weight:400;font-size:calc(11 * var(--u));color:#666}
+.wf-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:calc(11 * var(--u));direction:ltr;background:#fff}
+.wf-table th{background:#f0f0f0;border:1px solid #8c8c8c;padding:calc(6 * var(--u)) calc(${CELL_PAD} * var(--u));font-size:calc(12 * var(--u));font-weight:800;text-align:center;color:#111}
+.wf-table th small{display:block;font-weight:400;color:#666;font-size:calc(10 * var(--u));margin-top:1px}
+.wf-table td{border:1px solid #8c8c8c;padding:calc(6 * var(--u)) calc(${CELL_PAD} * var(--u));vertical-align:top;text-align:left;color:#111;background:#fff;overflow:hidden}
 .wf-fam>tr:first-child>td{border-top:2px solid #333}
 .wf-table td.wf-head{text-align:center;vertical-align:middle}
-.wf-it{margin-bottom:6px;break-inside:avoid;page-break-inside:avoid}
+.wf-it{margin-bottom:calc(6 * var(--u));break-inside:avoid;page-break-inside:avoid}
 .wf-it:last-child{margin-bottom:0}
-.wf-w{display:block;font-weight:700;line-height:1.3;white-space:nowrap;overflow:hidden;color:#111}
-.wf-fa{display:block;margin-top:1px;font-size:11px;color:#555;line-height:1.4;text-align:left;overflow-wrap:anywhere}
-.wf-meta{display:inline-block;margin-top:5px;border:1px solid #8c8c8c;border-radius:4px;padding:0 5px;font-size:10px;color:#333}
+.wf-w{display:block;font-weight:700;line-height:1.3;white-space:nowrap;overflow:hidden;color:#111;font-size:calc(var(--s, 13) * var(--u))}
+.wf-fa{display:block;margin-top:1px;font-size:calc(11 * var(--u));color:#555;line-height:1.4;text-align:left;overflow-wrap:anywhere}
+.wf-meta{display:inline-block;margin-top:calc(5 * var(--u));border:1px solid #8c8c8c;border-radius:4px;padding:0 calc(5 * var(--u));font-size:calc(10 * var(--u));color:#333}
 .wf-empty{padding:24px;text-align:center;color:#666;font-size:14px}
 
 @media print{
@@ -246,7 +248,7 @@ const Entry: React.FC<{ m: FamilyMember; w: number; isHead?: boolean }> = ({ m, 
   const fa = mainFa(m);
   return (
     <div className="wf-it">
-      <b className="wf-w" dir="ltr" style={{ fontSize: size }}>{text}</b>
+      <b className="wf-w" dir="ltr" style={{ ['--s' as any]: size } as React.CSSProperties}>{text}</b>
       {fa && <span className="wf-fa" dir="rtl">{fa}</span>}
     </div>
   );
@@ -257,7 +259,7 @@ const PlainHead: React.FC<{ f: WordFamily; w: number; isHead?: boolean }> = ({ f
   const size = fitSize(f.head, isHead ? 14 : 13, w, family);
   return (
     <div className="wf-it">
-      <b className="wf-w" dir="ltr" style={{ fontSize: size }}>{f.head}</b>
+      <b className="wf-w" dir="ltr" style={{ ['--s' as any]: size } as React.CSSProperties}>{f.head}</b>
       {f.headFa && <span className="wf-fa" dir="rtl">{f.headFa}</span>}
     </div>
   );
