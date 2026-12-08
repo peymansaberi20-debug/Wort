@@ -937,7 +937,7 @@ Field rules:
 - syn: ONE suitable, commonly used German synonym matching the target's meaning and part of speech. If it is a noun, include its definite article and keep it capitalized (e.g. "der Kummer"); otherwise lowercase. Use "" only if no reliable synonym exists.
 - synFa: accurate Persian translation of syn; "" if syn is empty.
 - ant: ONE genuine German antonym matching the relevant sense (noun → with article, capitalized, e.g. "der Vorteil"; otherwise lowercase). Use "" if there is no real antonym — never invent one.
-- antFa: accurate Persian translation of ant; "" if ant is empty.
+- antFa: accurate Persian translation of ant; "" if ant is empty.`
 };
 
 export function buildSinglePromptDepth(
