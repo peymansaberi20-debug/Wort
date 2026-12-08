@@ -1,5 +1,5 @@
 /** Colour palettes (themes). The actual colour values live in src/styles/tokens.css. */
-export type PaletteId = 'paper' | 'forest' | 'anthracite' | 'nordsee';
+export type PaletteId = 'paper' | 'forest' | 'anthracite' | 'nordsee' | 'sunny';
 
 export interface PaletteInfo {
   id: PaletteId;
@@ -19,6 +19,7 @@ export const PALETTES: PaletteInfo[] = [
   { id: 'forest', fa: 'جنگل سیاه', de: 'Schwarzwald', desc: 'سبز جنگلی و کهربایی — آرام و طبیعی', meta: { light: '#2F5D3A', dark: '#131714' } },
   { id: 'anthracite', fa: 'آنتراسیت و طلا', de: 'Anthrazit & Gold', desc: 'خاکستری ذغالی و طلایی — رسمی و مینیمال', meta: { light: '#2B2F36', dark: '#121316' } },
   { id: 'nordsee', fa: 'دریای شمال', de: 'Nordsee', desc: 'آبی نفتی ملایم و مرجانی روی زمینهٔ گرم — خنک ولی نه سرد', meta: { light: '#2C5A73', dark: '#14171A' } },
+  { id: 'sunny', fa: 'آفتاب شاد', de: 'Sonnenschein', desc: 'زمینهٔ روشن و گرم با آبی آسمانی و زرد آفتابی — شاد و پرنشاط', meta: { light: '#0B7FBF', dark: '#121C26' } },
 ];
 
 export function isPaletteId(v: unknown): v is PaletteId {
