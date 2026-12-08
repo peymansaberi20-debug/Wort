@@ -9,6 +9,8 @@
  *
  * افزوده (دور ۶): فیلتر سطح (A1–C2)، فیلتر چندتایی دسته (با انتخاب همه / عدم انتخاب همه)،
  * مرتب‌سازی، و چاپ جدولی افقی با پیش‌نمایش (کامپوننت WordFamiliesPrint). بقیهٔ قابلیت‌ها دست‌نخورده‌اند.
+ *
+ * افزوده (دور ۷): دکمهٔ چاپِ تک‌خانواده در هدر کارت درخت؛ اصلاح اسکرول (درخت زیر تب‌های بالا می‌رود).
  */
 import React, { useState, useMemo, useCallback } from 'react';
 import { Word } from '../types';
@@ -376,6 +378,11 @@ const FamilyTreeFixedPanel: React.FC<{
 }> = ({ family, allWords, onClose, onSelectWord, onAddWord, selectedFamilyId }) => {
   const [addPrompt, setAddPrompt] = useState<{ de: string; art: string; fa: string; pos: string } | null>(null);
 
+  /* ── چاپ همین یک خانواده ── */
+  const [printOpen, setPrintOpen] = useState(false);
+  const oneFamily = useMemo(() => [family], [family]);
+  const closeFamilyPrint = useCallback(() => setPrintOpen(false), []);
+
   /* ── افزودن دسته‌ایِ اعضای نبوده با هوش مصنوعی ── */
   const [aiOpen, setAiOpen] = useState(false);
   const [aiSel, setAiSel] = useState<Record<string, boolean>>({});
@@ -525,6 +532,16 @@ const FamilyTreeFixedPanel: React.FC<{
         <h3 className="flex-1 text-right font-bold text-base md:text-lg text-slate-900 dark:text-slate-100">
           🌳 درخت خانوادهٔ واژگانی
         </h3>
+        <button
+          type="button"
+          onClick={() => setPrintOpen(true)}
+          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border border-line bg-card dark:bg-sunken text-slate-700 dark:text-slate-200 text-sm font-bold active:scale-[.98] transition"
+          aria-label="چاپ این خانواده"
+          title="چاپ این خانواده"
+        >
+          <PrinterIcon />
+          <span>چاپ</span>
+        </button>
       </div>
 
       {/* دکمهٔ افزودن دسته‌ایِ اعضای نبوده با هوش مصنوعی — فقط وقتی عضو نارنجی (ghost) هست */}
@@ -540,8 +557,8 @@ const FamilyTreeFixedPanel: React.FC<{
         </div>
       )}
 
-      {/* بدنهٔ درخت */}
-      <div className="p-4 md:p-6">
+      {/* بدنهٔ درخت — isolate: z-indexهای داخلی درخت هرگز بالاتر از تب‌های بالای برنامه نمی‌آیند */}
+      <div className="p-4 md:p-6 relative isolate">
         <div className="flex flex-col items-center mb-3">
           <b className="text-xs text-muted block mb-1">سرِ خانواده (Stamm) — فعل مصدر ساده</b>
           <button
@@ -765,6 +782,11 @@ const FamilyTreeFixedPanel: React.FC<{
             )}
           </div>
         </div>
+      )}
+
+      {/* پیش‌نمایش چاپ همین یک خانواده */}
+      {printOpen && (
+        <FamilyPrintOverlay families={oneFamily} subtitle={family.head} onClose={closeFamilyPrint} />
       )}
     </div>
   );
