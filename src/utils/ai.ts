@@ -927,13 +927,17 @@ Field rules:
 - en: closest English equivalent translated FROM THE GERMAN, lowercase; "" if none.
 - lvl: CEFR estimate of the word's typical use.`,
   mid: `Return ONLY a valid JSON array with exactly one object, no Markdown, no extra text:
-[{"de":"...","art":"der|die|das|","fa":"...","en":"...","lvl":"...","pl":"...","pos":"...","cat":"..."}]
+[{"de":"...","art":"der|die|das|","fa":"...","en":"...","lvl":"A1|A2|B1|B2|C1|C2","pl":"...","pos":"...","syn":"...","synFa":"...","ant":"...","antFa":"...","cat":"..."}]
+Every one of these 12 keys MUST be present in the object (use "" only when a field truly does not apply).
 Field rules:
-- de/art/fa/en/lvl: same rules as light depth.
+- de/art/fa/lvl: same rules as light depth.
+- en: REQUIRED — the closest English equivalent translated FROM THE GERMAN (not via Persian), one natural word or short expression, lowercase. Use "" only if no meaningful equivalent exists.
 - pl: full plural WITHOUT article for nouns (e.g. Möglichkeiten), otherwise "".
 - pos: exactly one of: Nomen (اسم) | Verb (فعل) | Adjektiv (صفت) | Adverb (قید) | Präposition (حرف اضافه) | Redewendung (اصطلاح).
-- syn / ant: one suitable German synonym / antonym (include article & capitalization if noun), or "".
-- synFa / antFa: Persian translations of the synonym / antonym, or "".`
+- syn: ONE suitable, commonly used German synonym matching the target's meaning and part of speech. If it is a noun, include its definite article and keep it capitalized (e.g. "der Kummer"); otherwise lowercase. Use "" only if no reliable synonym exists.
+- synFa: accurate Persian translation of syn; "" if syn is empty.
+- ant: ONE genuine German antonym matching the relevant sense (noun → with article, capitalized, e.g. "der Vorteil"; otherwise lowercase). Use "" if there is no real antonym — never invent one.
+- antFa: accurate Persian translation of ant; "" if ant is empty.
 };
 
 export function buildSinglePromptDepth(
