@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { applyPalette } from './utils/palettes';
+import { applyPalette, isDarkOnlyPalette } from './utils/palettes';
 import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
 import { onCloudUserChanged, uploadStateToCloud, downloadCloudBundle, fetchCloudMeta, deviceId, getTombstones, addTombstones, mergeTombstones } from './utils/cloud';
 import { mergeStates } from './utils/cloudSync';
@@ -348,7 +348,9 @@ const [toastIsError, setToastIsError] = useState(false);
 
   // Sync and directly enforce theme independent of mobile OS
   useEffect(() => {
-    const t = state.set.theme || 'light';
+    const t0 = state.set.theme || 'light';
+    // تم‌های فقط‌تیره (مثل OLED) حتی در حالت «روشن» تیره نمایش داده می‌شوند؛ مقدار ذخیره‌شدهٔ حالت تغییر نمی‌کند
+    const t = (t0 === 'light' && isDarkOnlyPalette(state.set.palette)) ? 'dark' : t0;
     document.documentElement.dataset.theme = t;
     document.documentElement.setAttribute('data-theme', t);
     document.body.setAttribute('data-theme', t);
