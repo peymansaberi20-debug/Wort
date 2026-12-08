@@ -1319,10 +1319,10 @@ FILE SIZE
               key={t.id}
               type="button"
               onClick={() => { familyEditReturnRef.current = null; familyAddFormRef.current = false; setTab(t.id); }}
-              className={`flex-1 min-w-[68px] shrink-0 py-2.5 px-1 rounded-xl transition flex flex-col items-center gap-1 ${tab === t.id ? 'bg-primary-solid text-white shadow-md' : 'text-slate-700 dark:text-slate-300'}`}
+              className={`flex-[1_0_5.5em] py-2.5 px-1.5 rounded-xl transition flex flex-col items-center justify-start gap-1 ${tab === t.id ? 'bg-primary-solid text-white shadow-md' : 'text-slate-700 dark:text-slate-300'}`}
             >
               <span className="text-base leading-none" aria-hidden="true">{t.icon}</span>
-              <span className="text-2xs leading-tight whitespace-nowrap">{t.label}</span>
+              <span className="text-2xs leading-snug text-center whitespace-normal">{t.label}</span>
             </button>
           ))}
         </div>
