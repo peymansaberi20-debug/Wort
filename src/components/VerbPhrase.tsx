@@ -1,5 +1,7 @@
 import React from 'react';
-import { VP, verbPrepOf, bareCaseVerb } from '../data/verbPrep';
+import { VP, verbPrepOf, bareCaseVerb, hasHeadAnnotation } from '../data/verbPrep';
+import { prepVPFor } from '../data/prepCases';
+import { isVerbPos } from '../utils/storage';
 
 /** رنگ حالت دستوری (کلاس‌ها در index.css): اکوزاتیو نارنجی، داتیو سبز پررنگ، گنتیو آبی بین فیروزه‌ای و آسمانی */
 const CASE_CLASS: Record<string, string> = { A: 'vp-case-a', D: 'vp-case-d', G: 'vp-case-g' };
@@ -60,6 +62,19 @@ export const verbPrepFor = (de: string): VP | null => {
   const k = bareCaseVerb(base);
   if (!k) return null;
   return { id: `${base}|`, verb: t, prep: '', kase: k, fa: '', ex: '' };
+};
+
+/**
+ * مرجع واحد نمایش سرِ واژه با علامت حالت: همهٔ جاهایی که فعل‌ها نمایش می‌گیرند از همین تابع استفاده می‌کنند.
+ *  - فعل (یا سرِ پسونددار «warten auf +A») → فعل + حرف اضافه + حالت (verbPrepFor)
+ *  - حرف اضافه (mit، für، während، an …) → خودِ واژه + حالت از جدول داخلی حروف اضافه (data/prepCases.ts)
+ * علامت هنگام نمایش ساخته می‌شود؛ واژه‌های قدیمی کتابخانه هم بدون ویرایش دستی علامت می‌گیرند.
+ * واژهٔ بی‌علامت = null (نمایش معمولی).
+ */
+export const headVPFor = (w: { de: string; pos?: string }): VP | null => {
+  const pv = prepVPFor(w);
+  if (pv) return pv;
+  return isVerbPos(w.pos) || hasHeadAnnotation(w.de) ? verbPrepFor(w.de) : null;
 };
 
 export default VerbPhrase;

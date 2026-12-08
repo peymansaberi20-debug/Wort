@@ -58,7 +58,7 @@ import { PratText } from '../components/PratText';
 import { PerfektText } from '../components/PerfektText';
 import { trickOf } from '../utils/german';
 import { stripHeadAnnotation, hasHeadAnnotation } from '../data/verbPrep';
-import { VerbPhrase, verbPrepFor } from '../components/VerbPhrase';
+import { VerbPhrase, headVPFor } from '../components/VerbPhrase';
 import { ClickableWords, WordLookupModal } from '../components/WordLookup';
 
 export type ExerciseMode =
@@ -92,6 +92,7 @@ export type ExerciseMode =
   | 'dikt'
   | 'errnb'
   | 'vprep'
+  | 'prepcase'
   | 'konnektoren'
   | 'tstory'
   | 'kpro'
@@ -138,6 +139,7 @@ export const EXERCISE_NAMES: Record<ExerciseMode, { title: string; icon: string;
   dikt: { title: 'دیکته جمله', icon: '🎧', desc: 'جمله را بشنو و دقیق بنویس؛ تصحیح کلمه‌به‌کلمه' },
   errnb: { title: 'دفتر خطاها', icon: '📓', desc: 'جمله‌های غلطِ خودت (از تصحیح نوشتار) با مرور فاصله‌دار؛ خطاها تکرار نشوند' },
   vprep: { title: 'فعل + حرف اضافه (Verben mit Präpositionen)', icon: '🔗', desc: '۱۰۰+ فعل مهم با حرف اضافه و حالت دستوری؛ سه تمرین جدا: یادگیری با فیلتر و مثال لمس‌پذیر، تمرین فاصله‌دار و افزودن فعل جدید' },
+  prepcase: { title: 'جدول حروف اضافه و حالت‌ها', icon: '📐', desc: 'همهٔ حروف اضافهٔ مهم آلمانی با حالت دستوری (A نارنجی، D سبز، G آبی، دوحالته A/D)، مثال، سطح، جستجو و حالت خودآزمایی؛ همین علامت‌ها در واژگان کنار حروف اضافه هم دیده می‌شود' },
   konnektoren: { title: 'متن جای‌خالی (Konnektoren)', icon: '📝', desc: 'متن جای‌خالی با حروف ربط؛ سطح و تعداد جای خالی را انتخاب کن تا معلم هر بار متن تازه بسازد؛ کشیدن/کلیک کلمه‌ها، تصحیح فوری، چت با معلم، برگهٔ A4 دوسطحی و تمرین‌های ذخیره‌شده' },
   tstory: { title: 'داستان همهٔ زمان‌ها', icon: '📖', desc: 'مثل تمرین کتاب: داستان کوتاه با جاهای خالی فعل؛ سطح A1 تا C2 و همهٔ زمان‌ها + ذخیره و برگهٔ A4' },
   kpro: { title: 'تکمیل جمله', icon: '🧾', desc: 'طرف اول جمله + حرف ربطِ هدف را می‌بینی و ادامه را خودت می‌نویسی؛ حروف ربط را می‌توانی خودت انتخاب کنی (یکی یا چندتا از همهٔ سطوح) یا به سطح وابسته باشی؛ تصحیح سه‌لایه + برداشت یک آلمانی + «چیزهایی که درست نوشتی» + ایرادهای آیتم‌به‌آیتم، ترجمهٔ فارسی، پاسخ نمونه با ترجمه، گفتگو با معلم، آزمون دوباره و برگهٔ A4 — سطح A1 تا C2' },
@@ -176,10 +178,12 @@ const GRAMMATIK_CATS: GramCat[] = [
     ],
   },
   {
-    icon: '🔗', label: 'حروف اضافه', desc: 'فعل + حرف اضافه: یادگیری، تمرین فاصله‌دار و افزودن فعل؛ جای‌خالی فعل+حرف اضافه با معلم',
+    icon: '🔗', label: 'حروف اضافه', desc: 'فعل + حرف اضافه: یادگیری، تمرین فاصله‌دار و افزودن فعل؛ جدول حروف اضافه و حالت‌ها؛ جای‌خالی فعل+حرف اضافه با معلم',
     tabs: [
       { id: 'vprepl', label: 'یادگیری فعل‌ها', mode: 'vprep', vTab: 'learn' },
       { id: 'vprepp', label: 'تمرین فعل‌ها', mode: 'vprep', vTab: 'practice' },
+      // تب آموزشی جدید: جدول داخلی حروف اضافه و حالت‌هایشان (همان جدولی که علامت A/D/G را در واژگان می‌گذارد)
+      { id: 'prepcase', label: 'جدول حروف اضافه و حالت‌ها', mode: 'prepcase' },
       // «افزودن فعل» از ردیف بالا حذف شد — دکمهٔ آن پایین فهرست یادگیری است و پاپ‌آپ باز می‌کند (درخواست کاربر)
       { id: 'wsh', label: 'جای‌خالی فعل+حرف اضافه', mode: 'wsh' },
       // «تکمیل جمله» (wsh2) از این دسته حذف شد — با تمرین «حرف ربط انتخابی» (kpro) در دستهٔ حروف ربط
@@ -227,11 +231,11 @@ const MAIN_TABS: { id: MainTab; icon: string; label: string }[] = [
 ];
 
 const isSelfContainedMode = (m: ExerciseMode | null): boolean =>
-  m === 'freesent' || m === 'schreiben' || m === 'schreiben_exam' || m === 'puzzle' || m === 'dikt' || m === 'errnb' || m === 'vprep' || m === 'hoeren' || m === 'konnektoren' || m === 'tstory' || m === 'kpro' || m === 'wsh' || m === 'irrverb' || m === 'idioms' || m === 'idioms_p' || m === 'konjunktiv' || m === 'passiv' || m === 'trennbar' || m === 'dialog' || m === 'fullexam' || m === 'synant';
+  m === 'freesent' || m === 'schreiben' || m === 'schreiben_exam' || m === 'puzzle' || m === 'dikt' || m === 'errnb' || m === 'vprep' || m === 'prepcase' || m === 'hoeren' || m === 'konnektoren' || m === 'tstory' || m === 'kpro' || m === 'wsh' || m === 'irrverb' || m === 'idioms' || m === 'idioms_p' || m === 'konjunktiv' || m === 'passiv' || m === 'trennbar' || m === 'dialog' || m === 'fullexam' || m === 'synant';
 
 /** تمرین‌های خودگردان گرامر — بدنهٔ آن‌ها در لایهٔ keep-alive در App.tsx رندر می‌شود
  *  تا با جابجایی تب‌ها باز بمانند (تا وقتی کاربر ضربدر را نزده). */
-const GRAM_SELF_MODES: ExerciseMode[] = ['vprep', 'wsh', 'konnektoren', 'kpro', 'tstory', 'puzzle', 'irrverb', 'idioms', 'idioms_p', 'konjunktiv', 'passiv', 'trennbar', 'dialog', 'fullexam', 'synant'];
+const GRAM_SELF_MODES: ExerciseMode[] = ['vprep', 'prepcase', 'wsh', 'konnektoren', 'kpro', 'tstory', 'puzzle', 'irrverb', 'idioms', 'idioms_p', 'konjunktiv', 'passiv', 'trennbar', 'dialog', 'fullexam', 'synant'];
 const isGramSelfMode = (m: ExerciseMode | null): boolean => !!m && GRAM_SELF_MODES.includes(m);
 
 /**
@@ -2228,7 +2232,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                           <span dir="ltr" className="flex items-center gap-2">
                             {w.art && <span className={`text-xs font-bold px-1.5 py-0.5 rounded-lg ${artCls(w.art)}`}>{w.art}</span>}
                             {(() => {
-                              const vp = isVerbPos(w.pos) || hasHeadAnnotation(w.de) ? verbPrepFor(w.de) : null;
+                              const vp = headVPFor(w);
                               return vp ? (
                                 <VerbPhrase vp={vp} className="text-lg" />
                               ) : (
@@ -2573,7 +2577,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                             {w.art && <span className={`px-3 py-1 rounded-xl font-bold text-xl ${artCls}`}>{w.art}</span>}
                             {(() => {
                               // درخواست کاربر: فعل با حرف اضافه/حالت دستوری (+A/+D رنگی) روی فلش‌کارت هم دیده شود
-                              const vp = isVerbPos(w.pos) || hasHeadAnnotation(w.de) ? verbPrepFor(w.de) : null;
+                              const vp = headVPFor(w);
                               return vp ? (
                                 // درخواست کاربر: اندازهٔ واژهٔ آلمانی با/بدون حرف اضافه یکسان — همین اندازه روی پشت کارت هم هست
                                 <VerbPhrase vp={vp} className="text-4xl md:text-5xl text-slate-900 dark:text-slate-100 flex-wrap" />
@@ -2608,7 +2612,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                       <div className="flex items-center justify-center gap-2 flex-wrap mb-3" dir="ltr">
                         {w.art && <span className={`font-bold text-xl ${artCls}`}>{w.art}</span>}
                         {(() => {
-                          const vp = isVerbPos(w.pos) || hasHeadAnnotation(w.de) ? verbPrepFor(w.de) : null;
+                          const vp = headVPFor(w);
                           return vp ? (
                             // اندازهٔ واژه روی پشت کارت = اندازهٔ روی کارت
                             <VerbPhrase vp={vp} className="text-4xl md:text-5xl text-slate-900 dark:text-slate-100 flex-wrap" />
@@ -2933,7 +2937,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                   <div className="text-sm text-muted flex flex-wrap items-center justify-center gap-2">
                     <span>
                       مصدر: {(() => {
-                        const vp = isVerbPos(w.pos) || hasHeadAnnotation(w.de) ? verbPrepFor(w.de) : null;
+                        const vp = headVPFor(w);
                         return vp ? (
                           <VerbPhrase vp={vp} className="font-bold" />
                         ) : (

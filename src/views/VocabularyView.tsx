@@ -4,7 +4,7 @@ import { Word, WordStatus } from '../types';
 import { addExtraCat, removeExtraCat, renameExtraCat, getCategories, resolveCat, isLeech, isVerbPos } from '../utils/storage';
 import { statusOf, statusCounts, STATUS_SHORT, STATUS_BADGE, WORD_STATUSES } from '../utils/wordStatus';
 import { AIP, generateWithGemini, parseAI, aiToIMP, quickTranslateWithGemini, buildSinglePromptDepth } from "../utils/ai";
-import { VerbPhrase, verbPrepFor } from '../components/VerbPhrase';
+import { VerbPhrase, headVPFor } from '../components/VerbPhrase';
 import { bareHead, hasHeadAnnotation } from '../data/verbPrep';
 import { copyText } from '../utils/clipboard';
 import { IconBtn } from '../components/IconBtn';
@@ -297,7 +297,7 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
   };
   /** سر واژه برای چاپ: آرتیکل + واژه، یا فعل با حرف اضافه/حالت */
   const printHead = (w: Word) => {
-    const vp = isVerbPos(w.pos) || hasHeadAnnotation(w.de) ? verbPrepFor(w.de) : null;
+    const vp = headVPFor(w);
     return (
       <>
         {w.art ? <span className="text-slate-700">{w.art} </span> : null}
@@ -2296,7 +2296,7 @@ onShowToast={onShowToast}
                                   </span>
                                 )}
                                 {(() => {
-                                  const vp = isVerbPos(w.pos) || hasHeadAnnotation(w.de) ? verbPrepFor(w.de) : null;
+                                  const vp = headVPFor(w);
                                   return vp ? (
                                     <VerbPhrase vp={vp} className="text-lg md:text-xl text-slate-900 dark:text-slate-100" />
                                   ) : (

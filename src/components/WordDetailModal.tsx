@@ -12,7 +12,7 @@ import { ShadowingModal } from './ShadowingModal';
 import { ImageCropper } from './ImageCropper';
 import { PratText } from './PratText';
 import { PerfektText } from './PerfektText';
-import { VerbPhrase, verbPrepFor } from './VerbPhrase';
+import { VerbPhrase, headVPFor } from './VerbPhrase';
 import { hasHeadAnnotation, stripHeadAnnotation } from '../data/verbPrep';
 import { splitList } from '../utils/synAnt';
 import { X, Pencil, Trash2, Mic, Sparkles, Volume2, Eye, EyeOff, Camera, Network, ExternalLink, Gem, Zap } from 'lucide-react';
@@ -101,7 +101,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
   }, [word?.de, word?.art]);
 
   /* درخواست فاز ۴ #۱: حرف اضافهٔ خودکار فعل — warten auf (A) / sich entscheiden für (A) */
-  const heroVP = word && (isVerbPos(word.pos) || hasHeadAnnotation(word.de)) ? verbPrepFor(word.de) : null;
+  const heroVP = word ? headVPFor(word) : null;
   // پاپ‌اپ تنظیمات واژه (سطح تسلط، رجیستر، خوشهٔ مترادف) — با ستارهٔ نوار آیکون باز می‌شود؛
   // بستنش فقط همین پاپ‌اپ را می‌بندد و پروفایل واژه زیر آن باز می‌ماند
   const [settingsOpen, setSettingsOpen] = useState(false);

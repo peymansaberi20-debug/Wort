@@ -58,6 +58,7 @@ const DuplicateDetectorModal = lazy(() => import('./components/DuplicateDetector
 const QuickReview60 = lazy(() => import('./components/QuickReview60').then(m => ({ default: m.QuickReview60 })));
 const WeeklyReportModal = lazy(() => import('./components/WeeklyReportModal').then(m => ({ default: m.WeeklyReportModal })));
 import { VerbPrep } from './components/VerbPrep';
+import { PrepCaseTable } from './components/PrepCaseTable';
 import { IdiomTrainer } from './components/IdiomTrainer';
 import { B2GrammarHub } from './components/B2GrammarHub';
 import { DialogTrainer } from './components/DialogTrainer';
@@ -80,7 +81,7 @@ const AppLazyFallback: React.FC = () => (
 
 /** تمرین‌های خودگردان گرامر — بدنه‌شان در لایهٔ keep-alive زیر رندر می‌شود تا با
  *  جابجایی تب‌ها (اصلی یا زیرتب‌های گرامر) باز بمانند؛ بستن فقط با ضربدرِ خود تمرین. */
-const GRAM_SELF_MODES: string[] = ['vprep', 'wsh', 'konnektoren', 'kpro', 'tstory', 'puzzle', 'irrverb', 'idioms', 'idioms_p', 'konjunktiv', 'passiv', 'trennbar', 'dialog', 'fullexam', 'synant'];
+const GRAM_SELF_MODES: string[] = ['vprep', 'prepcase', 'wsh', 'konnektoren', 'kpro', 'tstory', 'puzzle', 'irrverb', 'idioms', 'idioms_p', 'konjunktiv', 'passiv', 'trennbar', 'dialog', 'fullexam', 'synant'];
 /** آزمون کامل ۴ مهارت — سنگین است؛ lazy و فقط بعد از اولین باز شدن mount می‌شود (و تا بستنش زنده می‌ماند) */
 const FullExam = lazy(() => import('./components/FullExam').then(m => ({ default: m.FullExam })));
 
@@ -310,7 +311,7 @@ const [toastIsError, setToastIsError] = useState(false);
     // تمرین‌های معمول ExercisesView
     const exMode = action as ExerciseMode;
     const validModes: ExerciseMode[] = ['flash', 'cloze', 'art', 'conj', 'tense', 'plural', 'synant', 'prod', 'case', 'adjdecl',
-      'vprep', 'konnektoren', 'schreiben', 'schreiben_exam', 'freesent', 'dikt', 'hoeren', 'hoeren_new', 'hoeren_archive',
+      'vprep', 'prepcase', 'konnektoren', 'schreiben', 'schreiben_exam', 'freesent', 'dikt', 'hoeren', 'hoeren_new', 'hoeren_archive',
       'idioms', 'idioms_p', 'konjunktiv', 'passiv', 'trennbar', 'dialog', 'puzzle', 'kpro', 'tstory', 'irrverb', 'wsh'];
     if (validModes.includes(exMode)) {
       // درخواست کاربر ۹: ترتیب مهم است — اول به تب prac برو، سپس تمرین را باز کن
@@ -1362,6 +1363,9 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
             <div className="max-w-2xl mx-auto">
               <div className={activeExercise === 'vprep' ? '' : 'hidden'}>
                 <VerbPrep key={`vprep-${gramResets.vprep || 0}`} initialTab={vprepTab} showTabBar={false} onShowToast={showToast} onQuickAddWord={handleQuickAddWord} words={state.words} onViewWord={setSelectedWord} />
+              </div>
+              <div className={activeExercise === 'prepcase' ? '' : 'hidden'}>
+                <PrepCaseTable key={`prepcase-${gramResets.prepcase || 0}`} />
               </div>
               <div className={activeExercise === 'wsh' ? '' : 'hidden'}>
                 <WorksheetTrainer key={`wsh-${gramResets.wsh || 0}`} kind="prep" onShowToast={showToast} words={state.words} onQuickAddWord={handleQuickAddWord} onViewWord={setSelectedWord} />
