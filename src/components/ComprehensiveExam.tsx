@@ -67,7 +67,7 @@ const ARCH_MAX = 60;
 const shuffle = <T,>(a: T[]): T[] => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 const pick = <T,>(a: T[]): T => a[Math.floor(Math.random() * a.length)];
 
-const card = 'bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4';
+const card = 'bg-card border border-line rounded-2xl p-4';
 
 const faDate = (ts: number): string => {
   try { return new Date(ts).toLocaleDateString('fa-IR', { year: 'numeric', month: 'long', day: 'numeric' }); }
@@ -394,10 +394,10 @@ export const ComprehensiveExam: React.FC<Props> = ({ words, onShowToast, onExit 
                   {s.items.map((it, ii) => (
                     <li key={ii} className="leading-7">
                       <div style={prG()} className="font-sans">
-                        <b>پاسخ: </b><span className="font-bold text-[#1f5fbf]">{it.a}</span>
-                        {it.user && <span className="ml-2 text-[11px] text-slate-500">— پاسخ شما: {it.user} {it.ok ? '✓' : '✗'}</span>}
+                        <b>پاسخ: </b><span className="font-bold text-primary">{it.a}</span>
+                        {it.user && <span className="ml-2 text-2xs text-slate-500">— پاسخ شما: {it.user} {it.ok ? '✓' : '✗'}</span>}
                       </div>
-                      {it.ex && <div style={prFa()} className="text-[11px] text-slate-600 whitespace-pre-wrap mt-0.5">{it.ex}</div>}
+                      {it.ex && <div style={prFa()} className="text-2xs text-slate-600 whitespace-pre-wrap mt-0.5">{it.ex}</div>}
                     </li>
                   ))}
                 </ol>
@@ -419,23 +419,23 @@ export const ComprehensiveExam: React.FC<Props> = ({ words, onShowToast, onExit 
             <h3 className="font-extrabold text-base">🧪 آزمون واژگان و گرامر</h3>
             <button onClick={onExit} className="px-3 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">↩ بازگشت</button>
           </div>
-          <p className="text-xs text-[#5d6676] dark:text-[#a3adbd] leading-7">
+          <p className="text-xs text-muted leading-7">
             این آزمون از ۵ بخش ساخته می‌شود: جای‌خالی واژه • حالت و حرف اضافه • فعل+حرف اضافه • صرف صفت • آرتیکل.
             هر بخش تایمر جدا دارد و در پایان نمرهٔ کل محاسبه می‌شود. نتیجهٔ هر دفعه زیر همان سطح ذخیره می‌شود و می‌توانی با دفعه‌های قبل مقایسه کنی.
           </p>
           <div className="space-y-3">
             <div>
-              <label className="block text-[13px] font-bold mb-1">سطح</label>
+              <label className="block text-sm font-bold mb-1">سطح</label>
               <LevelChips value={level} onChange={l => setLevel(l)} levels={levels} />
             </div>
             {/* بدون کمک */}
-            <label className="flex items-center gap-2 cursor-pointer select-none p-3 rounded-xl border border-[#dde1ea] dark:border-[#333b4a] bg-slate-50 dark:bg-[#141923]">
-              <input type="checkbox" checked={strict} onChange={e => setStrict(e.target.checked)} className="w-4 h-4 accent-[#1f5fbf]" />
+            <label className="flex items-center gap-2 cursor-pointer select-none p-3 rounded-xl border border-line bg-slate-50 dark:bg-sunken">
+              <input type="checkbox" checked={strict} onChange={e => setStrict(e.target.checked)} className="w-4 h-4 accent-primary" />
               <span className="text-sm font-bold">🚫 بدون کمک (حالت آزمون واقعی)</span>
-              <span className="text-[11px] text-[#5d6676] mr-auto">بدون ترجمهٔ فارسی، بدون پاپ‌آپ واژه، تایمر متوقف‌نشدنی</span>
+              <span className="text-2xs text-muted mr-auto">بدون ترجمهٔ فارسی، بدون پاپ‌آپ واژه، تایمر متوقف‌نشدنی</span>
             </label>
           </div>
-          <button onClick={start} className="w-full bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white py-3.5 rounded-xl font-bold text-sm shadow-md">شروع آزمون 🚀</button>
+          <button onClick={start} className="w-full bg-primary-solid text-white py-3.5 rounded-xl font-bold text-sm shadow-md">شروع آزمون 🚀</button>
         </div>
 
         <ExamArchive
@@ -459,8 +459,8 @@ export const ComprehensiveExam: React.FC<Props> = ({ words, onShowToast, onExit 
         <div className={card + ' text-center'}>
           <div className="text-4xl mb-2">✅</div>
           <div className="font-extrabold text-base">بخش «{cur.label}» تمام شد</div>
-          <div className="mt-2 text-sm">امتیاز این بخش: <b dir="ltr" className="text-[#1f5fbf]">{toFa(cur.score)} / {toFa(cur.max)}</b></div>
-          <button onClick={nextSection} className="mt-4 w-full h-12 rounded-xl bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white font-bold text-sm">
+          <div className="mt-2 text-sm">امتیاز این بخش: <b dir="ltr" className="text-primary">{toFa(cur.score)} / {toFa(cur.max)}</b></div>
+          <button onClick={nextSection} className="mt-4 w-full h-12 rounded-xl bg-primary-solid text-white font-bold text-sm">
             بخش بعد: {sections[secIdx + 1]?.icon} {sections[secIdx + 1]?.label} →
           </button>
         </div>
@@ -484,18 +484,18 @@ export const ComprehensiveExam: React.FC<Props> = ({ words, onShowToast, onExit 
             {last.sections.map(s => (
               <div key={s.id} className="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-2">
                 <div className="text-base">{s.icon}</div>
-                <div className="text-[10px] font-bold mt-0.5" dir="ltr">{toFa(s.score)}/{toFa(s.max)}</div>
+                <div className="text-2xs font-bold mt-0.5" dir="ltr">{toFa(s.score)}/{toFa(s.max)}</div>
               </div>
             ))}
           </div>
           <div className="mt-4 flex gap-2">
-            <button onClick={() => setPrintOpen(last)} className="flex-1 h-12 rounded-xl bg-[#1f5fbf] text-white font-bold text-sm flex items-center justify-center gap-2"><Printer size={16} /> چاپ با پاسخنامه</button>
-            <button onClick={() => setPhase('setup')} className="flex-1 h-12 rounded-xl bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white font-bold text-sm">آزمون دوباره</button>
+            <button onClick={() => setPrintOpen(last)} className="flex-1 h-12 rounded-xl bg-primary-solid text-white font-bold text-sm flex items-center justify-center gap-2"><Printer size={16} /> چاپ با پاسخنامه</button>
+            <button onClick={() => setPhase('setup')} className="flex-1 h-12 rounded-xl bg-primary-solid text-white font-bold text-sm">آزمون دوباره</button>
           </div>
         </div>
         {prevEntry
           ? <ComparePanel older={prevEntry} newer={lastEntry} title="مقایسه با آزمون قبلی همین سطح" />
-          : <p className="text-[11px] text-[#5d6676] dark:text-[#a3adbd] leading-6 px-1">این اولین آزمون سطح {last.level} است؛ از دفعهٔ بعد مقایسه با این نتیجه اینجا نمایش داده می‌شود. نتیجه در «آزمون‌های قبلی» ذخیره شد.</p>}
+          : <p className="text-2xs text-muted leading-6 px-1">این اولین آزمون سطح {last.level} است؛ از دفعهٔ بعد مقایسه با این نتیجه اینجا نمایش داده می‌شود. نتیجه در «آزمون‌های قبلی» ذخیره شد.</p>}
         {renderPrint()}
       </div>
     );
@@ -507,23 +507,23 @@ export const ComprehensiveExam: React.FC<Props> = ({ words, onShowToast, onExit 
     <div className="space-y-3 text-right max-w-2xl mx-auto" dir="rtl">
       {/* نوار بالا: بخش + تایمر + خروج */}
       <div className="flex items-center justify-between gap-2 text-xs font-bold">
-        <span className="px-3 py-1.5 rounded-xl bg-[#1f5fbf] text-white flex items-center gap-1.5">
+        <span className="px-3 py-1.5 rounded-xl bg-primary-solid text-white flex items-center gap-1.5">
           <span className="text-base">{cur.icon}</span> {cur.label}
         </span>
-        <span className={`px-3 py-1.5 rounded-xl flex items-center gap-1.5 ${timer <= 30 ? 'bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-300' : 'bg-slate-100 dark:bg-slate-800 text-[#5d6676]'}`} dir="ltr">
+        <span className={`px-3 py-1.5 rounded-xl flex items-center gap-1.5 ${timer <= 30 ? 'bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-300' : 'bg-slate-100 dark:bg-slate-800 text-muted'}`} dir="ltr">
           <TimerIcon size={14} /> {fmtTime(timer)}
         </span>
         <button onClick={abort} className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">خروج</button>
       </div>
       {/* پیشرفت */}
-      <div className="flex justify-between text-xs font-bold text-[#5d6676] dark:text-[#a3adbd]">
+      <div className="flex justify-between text-xs font-bold text-muted">
         <span>سؤال {toFa(itemIdx + 1)} از {toFa(cur.items.length)}</span>
         <span>امتیاز: {toFa(cur.score)}</span>
       </div>
       <div className={card + ' space-y-3'}>
-        <div className="text-xs font-bold text-[#1f5fbf] dark:text-[#7fb0ff]">{cur.label} — بخش {toFa(secIdx + 1)} از {toFa(sections.length)}</div>
+        <div className="text-xs font-bold text-primary">{cur.label} — بخش {toFa(secIdx + 1)} از {toFa(sections.length)}</div>
         {/* سؤال */}
-        <div dir="ltr" className="font-sans text-base md:text-lg font-bold leading-8 bg-slate-50 dark:bg-[#141923] p-3 rounded-xl border border-[#dde1ea] dark:border-[#333b4a]">
+        <div dir="ltr" className="font-sans text-base md:text-lg font-bold leading-8 bg-slate-50 dark:bg-sunken p-3 rounded-xl border border-line">
           {curItem.q}
         </div>
         {/* پاسخ کاربر */}
@@ -536,7 +536,7 @@ export const ComprehensiveExam: React.FC<Props> = ({ words, onShowToast, onExit 
             onChange={e => setTyped(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') checkAnswer(); }}
             placeholder="…"
-            className="w-full bg-white dark:bg-[#141923] border-2 border-[#1f5fbf] dark:border-[#7fb0ff] rounded-xl px-3 py-2.5 font-sans text-base outline-none"
+            className="w-full bg-card dark:bg-sunken border-2 border-primary rounded-xl px-3 py-2.5 font-sans text-base outline-none"
           />
         </div>
         <div className="flex gap-2">
@@ -548,7 +548,7 @@ export const ComprehensiveExam: React.FC<Props> = ({ words, onShowToast, onExit 
             <button
               onClick={() => setRevealedAns(s => ({ ...s, [itemIdx]: !s[itemIdx] }))}
               title="نمایش پاسخ (تنها در حالت عادی)"
-              className="w-12 h-12 rounded-xl border border-[#dde1ea] dark:border-[#333b4a] bg-slate-50 dark:bg-slate-800 flex items-center justify-center"
+              className="w-12 h-12 rounded-xl border border-line bg-slate-50 dark:bg-slate-800 flex items-center justify-center"
             >
               {revealedAns[itemIdx] ? <EyeOff size={16} /> : <Eye size={16} />}
             </button>
@@ -562,7 +562,7 @@ export const ComprehensiveExam: React.FC<Props> = ({ words, onShowToast, onExit 
               if (itemIdx + 1 >= cur.items.length) finishSection();
               else { setItemIdx(itemIdx + 1); setTyped(''); setRevealedAns({}); }
             }}
-            className="w-12 h-12 rounded-xl border border-[#dde1ea] dark:border-[#333b4a] bg-slate-50 dark:bg-slate-800 text-xs font-bold"
+            className="w-12 h-12 rounded-xl border border-line bg-slate-50 dark:bg-slate-800 text-xs font-bold"
             title="رد شدن"
           >
             ⏭
@@ -572,13 +572,13 @@ export const ComprehensiveExam: React.FC<Props> = ({ words, onShowToast, onExit 
         {!strict && revealedAns[itemIdx] && (
           <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 text-sm">
             <b>پاسخ درست: </b><span dir="ltr" className="font-sans font-bold">{curItem.a}</span>
-            {curItem.ex && <div className="mt-1 text-xs text-[#5d6676] dark:text-[#a3adbd] whitespace-pre-wrap">{curItem.ex}</div>}
+            {curItem.ex && <div className="mt-1 text-xs text-muted whitespace-pre-wrap">{curItem.ex}</div>}
           </div>
         )}
         {/* نوار پیشرفت سؤال‌ها */}
         <div className="flex flex-wrap gap-1 pt-1">
           {cur.items.map((it, i) => (
-            <span key={i} className={`w-6 h-1.5 rounded-full ${i === itemIdx ? 'bg-[#1f5fbf]' : it.ok === true ? 'bg-emerald-500' : it.ok === false ? 'bg-red-400' : 'bg-slate-200 dark:bg-slate-700'}`} />
+            <span key={i} className={`w-6 h-1.5 rounded-full ${i === itemIdx ? 'bg-primary-solid' : it.ok === true ? 'bg-emerald-500' : it.ok === false ? 'bg-red-400' : 'bg-slate-200 dark:bg-slate-700'}`} />
           ))}
         </div>
       </div>

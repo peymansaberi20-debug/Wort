@@ -117,15 +117,15 @@ const rel = (t: number) => {
   const d = Math.floor((Date.now() - t) / 86400000);
   return d <= 0 ? 'امروز' : d === 1 ? 'دیروز' : `${d} روز پیش`;
 };
-const card = 'bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4 shadow-xs';
+const card = 'bg-card border border-line rounded-2xl p-4 shadow-sm';
 const histCount = (s: any) => Array.isArray(s?.hist) ? s.hist.length : Object.keys(s?.hist || {}).length;
 const catCount = (ws: any[]) => new Set((ws || []).map(w => w?.cat).filter(Boolean)).size;
 
 const Stat: React.FC<{ icon: string; value: React.ReactNode; label: string }> = ({ icon, value, label }) => (
-  <div className="flex-1 min-w-0 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-[#e6e9f0] dark:border-[#2a3140] py-2.5 text-center">
+  <div className="flex-1 min-w-0 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-line py-2.5 text-center">
     <div className="text-xl leading-none">{icon}</div>
     <div className="font-extrabold text-base mt-1" dir="ltr">{value}</div>
-    <div className="text-[10px] text-[#5d6676] dark:text-[#a3adbd]">{label}</div>
+    <div className="text-2xs text-muted">{label}</div>
   </div>
 );
 
@@ -157,7 +157,7 @@ export const BackupPanel: React.FC<{ state: AppState; words: Word[]; onShowToast
           <span className="text-3xl">{overdue ? '⏰' : '✅'}</span>
           <div className="min-w-0">
             <div className="font-extrabold text-sm">آخرین پشتیبان: {rel(last)}</div>
-            <div className="text-[11px] text-[#5d6676] dark:text-[#a3adbd]">{overdue ? 'پیشنهاد می‌شود همین حالا یک نسخهٔ پشتیبان بگیری.' : 'داده‌های تو امن است.'}</div>
+            <div className="text-2xs text-muted">{overdue ? 'پیشنهاد می‌شود همین حالا یک نسخهٔ پشتیبان بگیری.' : 'داده‌های تو امن است.'}</div>
           </div>
         </div>
         <div className="flex gap-2 mt-3">
@@ -169,18 +169,18 @@ export const BackupPanel: React.FC<{ state: AppState; words: Word[]; onShowToast
 
       <div className={card + ' space-y-2.5'}>
         <div className="font-bold text-sm">💾 پشتیبان کامل</div>
-        <p className="text-[11px] leading-6 text-[#5d6676] dark:text-[#a3adbd]">شامل همهٔ واژگان، تاریخچهٔ مرور و تنظیمات. این فایل را در Drive، ایمیل یا حافظهٔ گوشی نگه دار.</p>
-        <button onClick={doJson} className="w-full h-12 rounded-xl bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white font-bold text-sm shadow-md active:scale-[.99] transition">⬇️ دانلود پشتیبان کامل (JSON)</button>
-        {canShare && <button onClick={doShare} className="w-full h-11 rounded-xl border border-[#1f5fbf] text-[#1f5fbf] dark:text-blue-300 font-bold text-sm">📤 ارسال / ذخیره در برنامهٔ دیگر</button>}
+        <p className="text-2xs leading-6 text-muted">شامل همهٔ واژگان، تاریخچهٔ مرور و تنظیمات. این فایل را در Drive، ایمیل یا حافظهٔ گوشی نگه دار.</p>
+        <button onClick={doJson} className="w-full h-12 rounded-xl bg-primary-solid text-white font-bold text-sm shadow-md active:scale-[.99] transition">⬇️ دانلود پشتیبان کامل (JSON)</button>
+        {canShare && <button onClick={doShare} className="w-full h-11 rounded-xl border border-primary text-primary dark:text-primary-300 font-bold text-sm">📤 ارسال / ذخیره در برنامهٔ دیگر</button>}
       </div>
 
       <div className={card + ' !p-0 overflow-hidden'}>
-        <div className="px-4 pt-3 pb-1 text-[11px] font-bold text-[#5d6676] dark:text-[#a3adbd]">خروجی‌های دیگر</div>
+        <div className="px-4 pt-3 pb-1 text-2xs font-bold text-muted">خروجی‌های دیگر</div>
         {rows.map(r => (
-          <button key={r.title} onClick={r.run} className="w-full flex items-center gap-3 px-4 py-3 border-t border-[#eef0f5] dark:border-[#2a3140] text-right hover:bg-slate-50 dark:hover:bg-slate-800/60 transition">
+          <button key={r.title} onClick={r.run} className="w-full flex items-center gap-3 px-4 py-3 border-t border-line text-right hover:bg-slate-50 dark:hover:bg-slate-800/60 transition">
             <span className="text-2xl w-8 text-center">{r.icon}</span>
-            <span className="flex-1 min-w-0"><span className="block font-bold text-sm">{r.title}</span><span className="block text-[11px] text-[#5d6676] dark:text-[#a3adbd] truncate">{r.desc}</span></span>
-            <span className="text-[#1f5fbf] text-sm font-bold">دانلود</span>
+            <span className="flex-1 min-w-0"><span className="block font-bold text-sm">{r.title}</span><span className="block text-2xs text-muted truncate">{r.desc}</span></span>
+            <span className="text-primary text-sm font-bold">دانلود</span>
           </button>
         ))}
       </div>
@@ -234,27 +234,27 @@ const SnapshotsSection: React.FC<{ state: AppState; onRestore: (msg: string, isE
       <div className="flex items-center justify-between">
         <div>
           <div className="font-bold text-sm">📸 پشتیبان‌های خودکار هفتگی</div>
-          <div className="text-[11px] text-[#5d6676] dark:text-[#a3adbd]">هر ۷ روز یک snapshot کامل از state در IndexedDB ذخیره می‌شود (۴ عدد اخیر نگه داشته می‌شود)</div>
+          <div className="text-2xs text-muted">هر ۷ روز یک snapshot کامل از state در IndexedDB ذخیره می‌شود (۴ عدد اخیر نگه داشته می‌شود)</div>
         </div>
-        <button onClick={() => void handleCreate()} disabled={busy} className="px-3 py-1.5 rounded-xl bg-[#1f5fbf] text-white text-xs font-bold disabled:opacity-40">➕ ساخت دستی</button>
+        <button onClick={() => void handleCreate()} disabled={busy} className="px-3 py-1.5 rounded-xl bg-primary-solid text-white text-xs font-bold disabled:opacity-40">➕ ساخت دستی</button>
       </div>
       {snaps.length === 0 ? (
-        <p className="text-xs text-[#5d6676] py-2 text-center">هنوز snapshot خودکاری ساخته نشده — بعد از ۷ روز اولین ساخته می‌شود، یا دکمهٔ «ساخت دستی» را بزن.</p>
+        <p className="text-xs text-muted py-2 text-center">هنوز snapshot خودکاری ساخته نشده — بعد از ۷ روز اولین ساخته می‌شود، یا دکمهٔ «ساخت دستی» را بزن.</p>
       ) : (
         <div className="space-y-1.5">
           {snaps.map(s => (
-            <div key={s.id} className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 dark:bg-[#141923] p-2.5 text-xs">
+            <div key={s.id} className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 dark:bg-sunken p-2.5 text-xs">
               <div className="min-w-0">
                 <div className="font-bold text-slate-900 dark:text-slate-100 truncate">{s.label}</div>
-                <div className="text-[10px] text-[#5d6676] dark:text-[#a3adbd]" dir="ltr">{s.wordsCount} واژه • {Math.round(s.sizeBytes / 1024)} KB</div>
+                <div className="text-2xs text-muted" dir="ltr">{s.wordsCount} واژه • {Math.round(s.sizeBytes / 1024)} KB</div>
               </div>
               <div className="flex items-center gap-1 flex-shrink-0">
-                <button onClick={() => void handleRestore(s.id, s.label)} className="px-2 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-bold">↺ بازیابی</button>
-                <button onClick={() => void handleDelete(s.id)} className="w-7 h-7 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-600 flex items-center justify-center text-[10px]">🗑</button>
+                <button onClick={() => void handleRestore(s.id, s.label)} className="px-2 py-1 rounded-lg bg-emerald-600 text-white text-2xs font-bold">↺ بازیابی</button>
+                <button onClick={() => void handleDelete(s.id)} className="w-7 h-7 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-600 flex items-center justify-center text-2xs">🗑</button>
               </div>
             </div>
           ))}
-          <div className="text-[10px] text-[#5d6676] dark:text-[#a3adbd] pt-1">
+          <div className="text-2xs text-muted pt-1">
             کل: {summary.count} snapshot • {Math.round(summary.totalSize / 1024)} KB
           </div>
         </div>
@@ -305,29 +305,29 @@ const ShareCategorySection: React.FC<{ words: Word[]; onShowToast: (m: string, e
     <div className={card + ' space-y-3'}>
       <div>
         <div className="font-bold text-sm">📤 اشتراک‌گذاری دستهٔ واژگان</div>
-        <div className="text-[11px] text-[#5d6676] dark:text-[#a3adbd]">یک دسته را به کد تبدیل کن و برای دوستت بفرست — او کد را در برنامه‌اش paste می‌کند و دسته وارد می‌شود</div>
+        <div className="text-2xs text-muted">یک دسته را به کد تبدیل کن و برای دوستت بفرست — او کد را در برنامه‌اش paste می‌کند و دسته وارد می‌شود</div>
       </div>
       {/* ساخت کد */}
       <div className="space-y-1.5">
-        <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300">دسته برای اشتراک:</label>
+        <label className="text-2xs font-bold text-slate-700 dark:text-slate-300">دسته برای اشتراک:</label>
         <select value={selectedCat} onChange={e => { setSelectedCat(e.target.value); setShareCode(''); }}
-          className="w-full bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold">
+          className="w-full bg-card border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold">
           {cats.map(c => <option key={c} value={c}>{c} ({words.filter(w => w.cat === c).length} واژه)</option>)}
         </select>
-        <button onClick={handleGenerate} disabled={!selectedCat} className="w-full h-10 rounded-xl bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white text-xs font-bold disabled:opacity-40">🔗 ساخت کد اشتراک</button>
+        <button onClick={handleGenerate} disabled={!selectedCat} className="w-full h-10 rounded-xl bg-primary-solid text-white text-xs font-bold disabled:opacity-40">🔗 ساخت کد اشتراک</button>
         {shareCode && (
           <div className="space-y-1">
             <textarea readOnly value={shareCode} rows={3} dir="ltr"
-              className="w-full bg-slate-50 dark:bg-[#141923] border border-slate-200 dark:border-slate-700 rounded-xl px-2 py-1.5 text-[10px] font-mono outline-none break-all" />
-            <button onClick={() => void handleCopy()} className="w-full h-9 rounded-xl border border-[#1f5fbf] text-[#1f5fbf] dark:text-blue-300 text-xs font-bold">📋 کپی کد</button>
+              className="w-full bg-slate-50 dark:bg-sunken border border-slate-200 dark:border-slate-700 rounded-xl px-2 py-1.5 text-2xs font-mono outline-none break-all" />
+            <button onClick={() => void handleCopy()} className="w-full h-9 rounded-xl border border-primary text-primary dark:text-primary-300 text-xs font-bold">📋 کپی کد</button>
           </div>
         )}
       </div>
       {/* وارد کردن کد */}
       <div className="space-y-1.5 border-t border-slate-100 dark:border-slate-800 pt-2">
-        <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300">یا کد دوستت را paste کن:</label>
+        <label className="text-2xs font-bold text-slate-700 dark:text-slate-300">یا کد دوستت را paste کن:</label>
         <textarea value={importCode} onChange={e => { setImportCode(e.target.value); setPreview(null); }} rows={2} dir="ltr" placeholder="WORT:..."
-          className="w-full bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-700 rounded-xl px-2 py-1.5 text-[10px] font-mono outline-none break-all" />
+          className="w-full bg-card border border-slate-200 dark:border-slate-700 rounded-xl px-2 py-1.5 text-2xs font-mono outline-none break-all" />
         <div className="flex gap-1.5">
           <button onClick={handlePreview} disabled={!importCode.trim()} className="flex-1 h-9 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold disabled:opacity-40">👁 پیش‌نمایش</button>
           <button onClick={handleImport} disabled={!importCode.trim()} className="flex-1 h-9 rounded-xl bg-emerald-600 text-white text-xs font-bold disabled:opacity-40">📥 وارد کردن</button>
@@ -362,8 +362,8 @@ export const RestorePanel: React.FC<{ state: AppState; onRestore: (s: AppState) 
     <div className="space-y-4 text-right">
       <div className={card + ' space-y-3'}>
         <div className="font-bold text-sm">♻️ بازیابی از فایل پشتیبان</div>
-        <p className="text-[11px] leading-6 text-[#5d6676] dark:text-[#a3adbd]">فایل JSON پشتیبان کامل را انتخاب کن. قبل از جایگزینی، خلاصهٔ آن را می‌بینی.</p>
-        <label className="flex flex-col items-center justify-center gap-1 h-28 rounded-2xl border-2 border-dashed border-[#1f5fbf] text-[#1f5fbf] dark:text-blue-300 font-bold text-sm cursor-pointer active:scale-[.99] transition">
+        <p className="text-2xs leading-6 text-muted">فایل JSON پشتیبان کامل را انتخاب کن. قبل از جایگزینی، خلاصهٔ آن را می‌بینی.</p>
+        <label className="flex flex-col items-center justify-center gap-1 h-28 rounded-2xl border-2 border-dashed border-primary text-primary dark:text-primary-300 font-bold text-sm cursor-pointer active:scale-[.99] transition">
           <span className="text-3xl">📂</span>
           <span>{name || 'انتخاب فایل پشتیبان (.json)'}</span>
           <input type="file" accept=".json,application/json" className="hidden" onChange={onFile} />
@@ -373,20 +373,20 @@ export const RestorePanel: React.FC<{ state: AppState; onRestore: (s: AppState) 
       {pending && (
         <div className={card + ' space-y-3 border-amber-300 dark:border-amber-700'}>
           <div className="font-bold text-sm">خلاصهٔ فایل انتخاب‌شده</div>
-          <div className="grid grid-cols-3 gap-2 text-center text-[11px]">
+          <div className="grid grid-cols-3 gap-2 text-center text-2xs">
             <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 py-2"><div className="font-extrabold text-base" dir="ltr">{pending.words.length}</div>واژه در پشتیبان</div>
             <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 py-2"><div className="font-extrabold text-base" dir="ltr">{catCount(pending.words)}</div>دسته</div>
             <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 py-2"><div className="font-extrabold text-base" dir="ltr">{cur.words.length}</div>واژهٔ فعلی</div>
           </div>
-          <div className="rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 p-3 text-[12px] leading-6 text-amber-900 dark:text-amber-200">
+          <div className="rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 p-3 text-xs leading-6 text-amber-900 dark:text-amber-200">
             ⚠️ با بازیابی، همهٔ واژگان، تاریخچه و تنظیمات فعلی با محتوای این فایل جایگزین می‌شود.
           </div>
-          <button onClick={saveCurrent} className="w-full h-10 rounded-xl border border-[#dde1ea] dark:border-[#333b4a] text-sm font-bold">💾 اول از داده‌های فعلی پشتیبان بگیر</button>
+          <button onClick={saveCurrent} className="w-full h-10 rounded-xl border border-line text-sm font-bold">💾 اول از داده‌های فعلی پشتیبان بگیر</button>
           <label className="flex items-center gap-2.5 text-sm font-bold cursor-pointer">
-            <input type="checkbox" checked={ack} onChange={e => setAck(e.target.checked)} className="w-5 h-5 accent-[#6b4fd8]" />
+            <input type="checkbox" checked={ack} onChange={e => setAck(e.target.checked)} className="w-5 h-5 accent-primary" />
             <span>می‌دانم که داده‌های فعلی جایگزین می‌شود</span>
           </label>
-          <button disabled={!ack} onClick={() => onRestore(pending)} className="w-full h-12 rounded-xl bg-gradient-to-r from-[#6b4fd8] to-[#1f5fbf] text-white font-bold text-sm disabled:opacity-40">♻️ بازیابی کامل</button>
+          <button disabled={!ack} onClick={() => onRestore(pending)} className="w-full h-12 rounded-xl bg-primary-solid text-white font-bold text-sm disabled:opacity-40">♻️ بازیابی کامل</button>
         </div>
       )}
     </div>

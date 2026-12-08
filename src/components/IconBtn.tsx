@@ -22,10 +22,10 @@ export const IconBtn: React.FC<{
     aria-label={ariaLabel || title}
     className={`w-9 h-9 rounded-xl border flex items-center justify-center flex-shrink-0 transition disabled:opacity-40 ${
       danger
-        ? 'bg-red-50 hover:bg-red-100 text-[#b3261e] border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900 dark:hover:bg-red-900/60'
+        ? 'bg-red-50 hover:bg-red-100 text-danger border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900 dark:hover:bg-red-900/60'
         : active
-          ? 'bg-blue-50 text-[#1f5fbf] border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900'
-          : 'bg-white hover:bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 dark:border-slate-700'
+          ? 'bg-primary-50 text-primary border-primary-200 dark:bg-primary-950/40 dark:text-primary-300 dark:border-primary-900'
+          : 'bg-card hover:bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 dark:border-slate-700'
     }`}
   >
     {children}

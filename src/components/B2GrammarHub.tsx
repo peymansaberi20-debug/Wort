@@ -111,7 +111,7 @@ export const B2GrammarHub: React.FC<Props> = ({ mode, onShowToast }) => {
   const [printOpen, setPrintOpen] = useState(false);
   const { ask: askDel, dialog: delDialog } = useConfirm();
   const meta = MODE_META[mode];
-  const card = 'bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4 space-y-3';
+  const card = 'bg-card border border-line rounded-2xl p-4 space-y-3';
 
   // همگام‌سازی آرشیو با بانک مشترک
   useEffect(() => {
@@ -224,14 +224,14 @@ export const B2GrammarHub: React.FC<Props> = ({ mode, onShowToast }) => {
           <div className="flex items-center justify-between">
             <h3 className="font-extrabold text-base flex items-center gap-2"><span>{meta.icon}</span> {meta.label}</h3>
           </div>
-          <p className="text-xs text-[#5d6676] dark:text-[#a3adbd] leading-7">{meta.desc}</p>
+          <p className="text-xs text-muted leading-7">{meta.desc}</p>
           {done && (
             <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 p-3 text-center">
               <div className="text-3xl">{score / items.length >= 0.8 ? '🏆' : score / items.length >= 0.5 ? '👍' : '💪'}</div>
               <div className="font-extrabold text-sm mt-1">{toFa(score)} / {toFa(items.length)} درست</div>
               <div className="flex gap-2 mt-3">
-                <button onClick={() => setPrintOpen(true)} className="flex-1 h-10 rounded-xl bg-[#1f5fbf] text-white text-xs font-bold flex items-center justify-center gap-1"><Printer size={14} /> چاپ با پاسخنامه</button>
-                <button onClick={restart} className="flex-1 h-10 rounded-xl bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white text-xs font-bold">آزمون دوباره</button>
+                <button onClick={() => setPrintOpen(true)} className="flex-1 h-10 rounded-xl bg-primary-solid text-white text-xs font-bold flex items-center justify-center gap-1"><Printer size={14} /> چاپ با پاسخنامه</button>
+                <button onClick={restart} className="flex-1 h-10 rounded-xl bg-primary-solid text-white text-xs font-bold">آزمون دوباره</button>
               </div>
             </div>
           )}
@@ -276,7 +276,7 @@ export const B2GrammarHub: React.FC<Props> = ({ mode, onShowToast }) => {
                 {items.map((it, i) => (
                   <li key={it.id}>
                     <div style={prG()} className="font-bold font-sans">{i + 1}. {it.prompt}</div>
-                    <div style={prG()} className="text-sm"><b>پاسخ: </b><span className="text-[#1f5fbf]">{it.answer}</span></div>
+                    <div style={prG()} className="text-sm"><b>پاسخ: </b><span className="text-primary">{it.answer}</span></div>
                     {it.fa && <div style={prFa()} className="text-xs">{it.fa}</div>}
                     {it.rule && <div style={prFa()} className="text-xs text-slate-500">قاعده: {it.rule}</div>}
                   </li>
@@ -292,24 +292,24 @@ export const B2GrammarHub: React.FC<Props> = ({ mode, onShowToast }) => {
   /* ─────────── RUN ─────────── */
   return (
     <div className="space-y-3 text-right max-w-2xl mx-auto">
-      <div className="flex justify-between text-xs font-bold text-[#5d6676] dark:text-[#a3adbd]">
+      <div className="flex justify-between text-xs font-bold text-muted">
         <span>سؤال {toFa(idx + 1)} از {toFa(items.length)}</span>
         <span>امتیاز: {toFa(score)}</span>
       </div>
       <div className={card}>
-        <div className="text-xs font-bold text-[#1f5fbf] dark:text-[#7fb0ff]">{meta.icon} {meta.label}</div>
+        <div className="text-xs font-bold text-primary">{meta.icon} {meta.label}</div>
         {/* prompt */}
-        <div dir="ltr" className="font-sans text-base md:text-lg font-bold leading-8 bg-slate-50 dark:bg-[#141923] p-3 rounded-xl border border-[#dde1ea] dark:border-[#333b4a]">
+        <div dir="ltr" className="font-sans text-base md:text-lg font-bold leading-8 bg-slate-50 dark:bg-sunken p-3 rounded-xl border border-line">
           {cur.prompt}
         </div>
         {cur.hint && <div className="text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 p-2 rounded-lg">💡 {cur.hint}</div>}
         {/* پاسخ کاربر */}
         <input dir="ltr" value={typed} onChange={e => setTyped(e.target.value)} disabled={res !== null} onKeyDown={e => { if (e.key === 'Enter') check(); }}
-          placeholder="پاسخت را اینجا بنویس…" className="w-full bg-white dark:bg-[#141923] border-2 border-[#1f5fbf] dark:border-[#7fb0ff] rounded-xl px-3 py-2.5 font-sans text-base outline-none" />
+          placeholder="پاسخت را اینجا بنویس…" className="w-full bg-card dark:bg-sunken border-2 border-primary rounded-xl px-3 py-2.5 font-sans text-base outline-none" />
         {res === null ? (
           <div className="flex gap-2">
             <button onClick={check} disabled={!typed.trim()} className="flex-1 h-12 rounded-xl bg-emerald-600 text-white font-bold text-sm disabled:opacity-40">✅ بررسی</button>
-            <button onClick={next} className="px-4 h-12 rounded-xl border border-[#dde1ea] dark:border-[#333b4a] bg-slate-50 dark:bg-slate-800 text-xs font-bold">⏭ بعدی (بدون بررسی)</button>
+            <button onClick={next} className="px-4 h-12 rounded-xl border border-line bg-slate-50 dark:bg-slate-800 text-xs font-bold">⏭ بعدی (بدون بررسی)</button>
           </div>
         ) : (
           <div className="space-y-2">
@@ -317,11 +317,11 @@ export const B2GrammarHub: React.FC<Props> = ({ mode, onShowToast }) => {
               {res ? '✅ درست!' : '❌ پاسخ درست:'}
               {!res && <div dir="ltr" className="font-sans mt-1">{cur.answer}</div>}
             </div>
-            {cur.rule && <div className="text-xs leading-6 text-[#5d6676] dark:text-[#a3adbd] bg-slate-50 dark:bg-slate-800/60 p-2 rounded-lg">📋 {cur.rule}</div>}
-            {cur.fa && <div className="text-xs text-[#5d6676] dark:text-[#a3adbd]">ترجمه: {cur.fa}</div>}
+            {cur.rule && <div className="text-xs leading-6 text-muted bg-slate-50 dark:bg-slate-800/60 p-2 rounded-lg">📋 {cur.rule}</div>}
+            {cur.fa && <div className="text-xs text-muted">ترجمه: {cur.fa}</div>}
             <div className="flex gap-2">
-              <button onClick={() => setChatOpen(true)} className="px-4 h-11 rounded-xl border border-[#dde1ea] dark:border-[#333b4a] bg-slate-50 dark:bg-slate-800 text-xs font-bold flex items-center gap-1">💬 چت با معلم</button>
-              <button onClick={next} className="flex-1 h-11 rounded-xl bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white font-bold text-sm">{idx + 1 >= items.length ? 'پایان' : 'بعدی ←'}</button>
+              <button onClick={() => setChatOpen(true)} className="px-4 h-11 rounded-xl border border-line bg-slate-50 dark:bg-slate-800 text-xs font-bold flex items-center gap-1">💬 چت با معلم</button>
+              <button onClick={next} className="flex-1 h-11 rounded-xl bg-primary-solid text-white font-bold text-sm">{idx + 1 >= items.length ? 'پایان' : 'بعدی ←'}</button>
             </div>
           </div>
         )}
@@ -330,19 +330,19 @@ export const B2GrammarHub: React.FC<Props> = ({ mode, onShowToast }) => {
       {/* چت با معلم */}
       {chatOpen && (
         <div className="fixed inset-0 z-[1000] bg-black/50 flex items-center justify-center p-3" onClick={e => { if (e.target === e.currentTarget) setChatOpen(false); }}>
-          <div className="bg-white dark:bg-[#1b2029] rounded-2xl border border-[#dde1ea] dark:border-[#333b4a] w-full max-w-md max-h-[80vh] flex flex-col">
-            <div className="flex items-center justify-between p-3 border-b border-[#dde1ea] dark:border-[#333b4a]">
+          <div className="bg-card rounded-2xl border border-line w-full max-w-md max-h-[80vh] flex flex-col">
+            <div className="flex items-center justify-between p-3 border-b border-line">
               <b className="text-sm">💬 گفتگو با معلم — {meta.label}</b>
               <button onClick={() => setChatOpen(false)} className="text-red-500"><X size={18} /></button>
             </div>
             <div className="flex-1 overflow-y-auto p-3 space-y-2 text-sm">
-              {chatMsgs.length === 0 && <p className="text-xs text-[#5d6676]">پرسشت را بنویس — مثلاً «چرا این‌جا würde استفاده شد؟»</p>}
-              {chatMsgs.map((m, i) => <div key={i} className={`p-2 rounded-xl text-xs leading-6 ${m.role === 'user' ? 'bg-[#1f5fbf] text-white' : 'bg-slate-100 dark:bg-slate-800'}`}>{m.text}</div>)}
-              {chatBusy && <div className="text-xs text-[#5d6676]">🤖 در حال پاسخ…</div>}
+              {chatMsgs.length === 0 && <p className="text-xs text-muted">پرسشت را بنویس — مثلاً «چرا این‌جا würde استفاده شد؟»</p>}
+              {chatMsgs.map((m, i) => <div key={i} className={`p-2 rounded-xl text-xs leading-6 ${m.role === 'user' ? 'bg-primary-solid text-white' : 'bg-slate-100 dark:bg-slate-800'}`}>{m.text}</div>)}
+              {chatBusy && <div className="text-xs text-muted">🤖 در حال پاسخ…</div>}
             </div>
-            <div className="p-3 border-t border-[#dde1ea] dark:border-[#333b4a] flex gap-2">
-              <input dir="rtl" value={chatDraft} onChange={e => setChatDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void sendChat(); }} placeholder="پرسش…" className="flex-1 bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 text-sm outline-none" />
-              <button onClick={() => void sendChat()} disabled={chatBusy || !chatDraft.trim()} className="px-4 rounded-xl bg-[#1f5fbf] text-white text-sm font-bold disabled:opacity-40">ارسال</button>
+            <div className="p-3 border-t border-line flex gap-2">
+              <input dir="rtl" value={chatDraft} onChange={e => setChatDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void sendChat(); }} placeholder="پرسش…" className="flex-1 bg-slate-50 dark:bg-sunken border border-line rounded-xl px-3 py-2 text-sm outline-none" />
+              <button onClick={() => void sendChat()} disabled={chatBusy || !chatDraft.trim()} className="px-4 rounded-xl bg-primary-solid text-white text-sm font-bold disabled:opacity-40">ارسال</button>
             </div>
           </div>
         </div>

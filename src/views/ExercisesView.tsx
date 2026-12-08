@@ -47,7 +47,7 @@ import { DialogTrainer } from '../components/DialogTrainer';
 
 /** fallback یکدست برای همهٔ Suspenseها — نشانگر بارگذاری ساده */
 const LazyFallback: React.FC<{ label?: string }> = ({ label }) => (
-  <div className="flex items-center justify-center p-12 text-[#5d6676] dark:text-[#a3adbd] text-sm">
+  <div className="flex items-center justify-center p-12 text-muted text-sm">
     <span className="inline-block animate-pulse mr-2">⏳</span>
     <span>{label || 'در حال بارگذاری…'}</span>
   </div>
@@ -273,13 +273,13 @@ export const MistakeComparison: React.FC<MistakeComparisonProps> = ({ user, expe
   if (!report.expected) return null;
 
   return (
-    <div className="p-3.5 rounded-xl bg-white dark:bg-[#141923] border border-red-200 dark:border-red-900/60 text-right space-y-2 text-sm md:text-base">
+    <div className="p-3.5 rounded-xl bg-card dark:bg-sunken border border-red-200 dark:border-red-900/60 text-right space-y-2 text-sm md:text-base">
       <div className="font-bold text-slate-700 dark:text-slate-200">
         🔍 مقایسهٔ پاسخ شما با شکل درست{label ? ` — ${label}` : ''}
       </div>
 
       <div className="flex flex-wrap items-baseline gap-2">
-        <span className="text-[#5d6676] dark:text-[#a3adbd] font-semibold flex-shrink-0">نوشتهٔ شما:</span>
+        <span className="text-muted font-semibold flex-shrink-0">نوشتهٔ شما:</span>
         <span dir="ltr" className="font-sans font-bold text-base tracking-wide break-all">
           {report.user === '' ? (
             <span className="text-red-600 dark:text-red-400">—</span>
@@ -290,7 +290,7 @@ export const MistakeComparison: React.FC<MistakeComparisonProps> = ({ user, expe
               ) : seg.usr ? (
                 <span
                   key={i}
-                  className="text-red-600 dark:text-red-400 bg-red-100 dark:bg-red-950/60 rounded-sm underline decoration-wavy"
+                  className="text-red-600 dark:text-red-400 bg-red-100 dark:bg-red-950/60 rounded-lg underline decoration-wavy"
                 >
                   {seg.usr.replace(/ /g, '\u00a0')}
                 </span>
@@ -305,7 +305,7 @@ export const MistakeComparison: React.FC<MistakeComparisonProps> = ({ user, expe
       </div>
 
       <div className="flex flex-wrap items-baseline gap-2">
-        <span className="text-[#5d6676] dark:text-[#a3adbd] font-semibold flex-shrink-0">شکل درست:</span>
+        <span className="text-muted font-semibold flex-shrink-0">شکل درست:</span>
         <span dir="ltr" className="font-sans font-bold text-base tracking-wide break-all">
           {report.segments.map((seg, i) =>
             seg.kind === 'eq' ? (
@@ -313,7 +313,7 @@ export const MistakeComparison: React.FC<MistakeComparisonProps> = ({ user, expe
             ) : seg.exp ? (
               <span
                 key={i}
-                className="text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-950/60 rounded-sm underline"
+                className="text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-950/60 rounded-lg underline"
               >
                 {seg.exp.replace(/ /g, '\u00a0')}
               </span>
@@ -529,9 +529,9 @@ Return ONLY valid JSON: [{"correct": true|false, "corrected": "corrected sentenc
 
   return (
     <div className="space-y-3 text-right">
-      <p className="text-sm font-semibold text-[#5d6676] dark:text-[#a3adbd] text-center">با این واژه یک جملهٔ آلمانی بنویسید:</p>
+      <p className="text-sm font-semibold text-muted text-center">با این واژه یک جملهٔ آلمانی بنویسید:</p>
       <div className="text-2xl md:text-3xl font-extrabold text-center font-sans" dir="ltr">{onWord ? <ClickableWords text={fullWord(w)} onWord={onWord} /> : fullWord(w)}</div>
-      <div className="text-center text-base font-semibold text-[#1f5fbf] dark:text-[#7fb0ff]">{faVisible || result ? w.fa : faButton}</div>
+      <div className="text-center text-base font-semibold text-primary">{faVisible || result ? w.fa : faButton}</div>
 
       {!result ? (
         <>
@@ -541,13 +541,13 @@ Return ONLY valid JSON: [{"correct": true|false, "corrected": "corrected sentenc
             value={text}
             onChange={e => setText(e.target.value)}
             placeholder="Schreiben Sie hier Ihren Satz …"
-            className="w-full bg-slate-50 dark:bg-[#141923] border-2 border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 font-sans text-base outline-none"
+            className="w-full bg-slate-50 dark:bg-sunken border-2 border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 font-sans text-base outline-none"
           />
           <div className="flex gap-2">
             <button
               onClick={() => runCheck(false)}
               disabled={!text.trim()}
-              className="flex-1 bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] disabled:opacity-40 text-white px-6 py-2.5 rounded-xl text-sm font-bold"
+              className="flex-1 bg-primary-solid disabled:opacity-40 text-white px-6 py-2.5 rounded-xl text-sm font-bold"
             >
               بررسی جمله
             </button>
@@ -555,7 +555,7 @@ Return ONLY valid JSON: [{"correct": true|false, "corrected": "corrected sentenc
         </>
       ) : (
         <div className="space-y-3">
-          <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] font-sans text-base" dir="ltr">{onWord && text.trim() ? <ClickableWords text={text.trim()} onWord={onWord} /> : (text.trim() || '—')}</div>
+          <div className="p-3 rounded-xl bg-slate-50 dark:bg-sunken border border-line font-sans text-base" dir="ltr">{onWord && text.trim() ? <ClickableWords text={text.trim()} onWord={onWord} /> : (text.trim() || '—')}</div>
           <ul className="space-y-1.5 text-sm leading-7">
             {result.items.map((it, i) => (
               <li key={i} className={it.ok ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-600 dark:text-red-400 font-semibold'}>
@@ -563,15 +563,15 @@ Return ONLY valid JSON: [{"correct": true|false, "corrected": "corrected sentenc
               </li>
             ))}
           </ul>
-          <div className="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-900 space-y-1.5 text-sm">
+          <div className="p-3 rounded-xl bg-primary-50 dark:bg-primary-950/30 border border-primary-200 dark:border-primary-900 space-y-1.5 text-sm">
             <div className="font-bold">📚 جمله‌های نمونه برای مقایسه</div>
             {w.ex || w.ex2 ? (
               <>
-                {w.ex && (<div><div dir="ltr" className="font-sans font-semibold text-left">{onWord ? <ClickableWords text={w.ex} onWord={onWord} /> : w.ex}</div><div className="text-[#5d6676] dark:text-[#a3adbd]">{w.exFa}</div></div>)}
-                {w.ex2 && (<div><div dir="ltr" className="font-sans font-semibold text-left">{onWord ? <ClickableWords text={w.ex2} onWord={onWord} /> : w.ex2}</div><div className="text-[#5d6676] dark:text-[#a3adbd]">{w.ex2Fa}</div></div>)}
+                {w.ex && (<div><div dir="ltr" className="font-sans font-semibold text-left">{onWord ? <ClickableWords text={w.ex} onWord={onWord} /> : w.ex}</div><div className="text-muted">{w.exFa}</div></div>)}
+                {w.ex2 && (<div><div dir="ltr" className="font-sans font-semibold text-left">{onWord ? <ClickableWords text={w.ex2} onWord={onWord} /> : w.ex2}</div><div className="text-muted">{w.ex2Fa}</div></div>)}
               </>
             ) : (
-              <div className="text-[#5d6676] dark:text-[#a3adbd]">برای این واژه هنوز جملهٔ نمونه ثبت نشده است.</div>
+              <div className="text-muted">برای این واژه هنوز جملهٔ نمونه ثبت نشده است.</div>
             )}
           </div>
           {aiMsg && <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 text-sm whitespace-pre-wrap leading-7">{aiMsg}</div>}
@@ -583,7 +583,7 @@ Return ONLY valid JSON: [{"correct": true|false, "corrected": "corrected sentenc
             >
               {aiBusy ? 'در حال بررسی…' : '🎓 بررسی دستوری با معلم'}
             </button>
-            <button onClick={onNext} className="flex-1 bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white px-6 py-2.5 rounded-xl text-sm font-bold">
+            <button onClick={onNext} className="flex-1 bg-primary-solid text-white px-6 py-2.5 rounded-xl text-sm font-bold">
               ادامه ◀
             </button>
           </div>
@@ -637,10 +637,10 @@ const VmcQuestion: React.FC<{
   return (
     <div className="space-y-4 text-center">
       <div className="flex items-center justify-center gap-2 flex-wrap">
-        <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${STATUS_BADGE[st]}`}>
+        <span className={`text-2xs px-2 py-0.5 rounded-full font-bold ${STATUS_BADGE[st]}`}>
           {st === 'passiv' ? 'دریافتی' : st === 'aktiv' ? 'فعال' : 'کاندید'}
         </span>
-        <span className="text-xs text-[#5d6676]">معنی درست را انتخاب کن:</span>
+        <span className="text-xs text-muted">معنی درست را انتخاب کن:</span>
       </div>
       <div className="flex items-center justify-center gap-3">
         <div className="text-2xl md:text-3xl font-extrabold text-slate-900 dark:text-slate-100 font-sans" dir="ltr">
@@ -648,7 +648,7 @@ const VmcQuestion: React.FC<{
         </div>
         <button
           onClick={() => speak(fullWord(w), { rate: speakCfg?.rate, vreg: speakCfg?.vreg, voiceName: speakCfg?.voice })}
-          className="w-10 h-10 rounded-full bg-[#1f5fbf] text-white text-lg flex items-center justify-center shadow-md hover:opacity-95"
+          className="w-10 h-10 rounded-full bg-primary-solid text-white text-lg flex items-center justify-center shadow-md hover:opacity-95"
         >🔊</button>
       </div>
 
@@ -658,7 +658,7 @@ const VmcQuestion: React.FC<{
             <button
               key={op}
               onClick={() => { setChosen(op); onRecord(w, 'vmc', op === w.fa ? 2 : 0); }}
-              className="p-3 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1b2029] hover:border-[#1f5fbf] text-sm font-bold text-slate-800 dark:text-slate-200 transition"
+              className="p-3 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-card hover:border-primary text-sm font-bold text-slate-800 dark:text-slate-200 transition"
             >{op}</button>
           ))}
         </div>
@@ -668,14 +668,14 @@ const VmcQuestion: React.FC<{
             {ok ? '✔ درست است! آفرین.' : `✘ پاسخ درست: ${w.fa}`}
           </div>
           {w.ex && (
-            <div className="p-2.5 bg-slate-50 dark:bg-[#141923] rounded-xl text-sm space-y-1">
+            <div className="p-2.5 bg-slate-50 dark:bg-sunken rounded-xl text-sm space-y-1">
               <p dir="ltr" className="font-sans font-semibold text-slate-800 dark:text-slate-200">{onWord ? <ClickableWords text={w.ex} onWord={onWord} /> : w.ex}</p>
-              {w.exFa && <p className="text-[#5d6676]">{w.exFa}</p>}
+              {w.exFa && <p className="text-muted">{w.exFa}</p>}
             </div>
           )}
           <button
             onClick={advance}
-            className="bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white px-6 py-2.5 rounded-xl text-sm font-bold shadow-xs"
+            className="bg-primary-solid text-white px-6 py-2.5 rounded-xl text-sm font-bold shadow-sm"
           >سؤال بعدی ⬅</button>
         </div>
       )}
@@ -1653,18 +1653,18 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
 
   const renderUnifiedWordCard = (w: Word, opts?: { hideConj?: boolean }) => {
     return (
-      <div className="bg-white dark:bg-[#141923] border border-slate-200 dark:border-slate-800 rounded-3xl p-4 md:p-5 space-y-4 text-right shadow-sm">
+      <div className="bg-card dark:bg-sunken border border-slate-200 dark:border-slate-800 rounded-2xl p-4 md:p-5 space-y-4 text-right shadow-sm">
         {/* هدر مشابه پروفایل واژه */}
-        <div className="flex flex-wrap items-center justify-between gap-2 bg-gradient-to-l from-slate-100 to-indigo-50/50 dark:from-slate-800 dark:to-indigo-950/30 p-3 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-100 dark:bg-slate-800 p-3 rounded-2xl border border-slate-200/80 dark:border-slate-800">
           <div className="flex items-center gap-1.5 flex-wrap">
-            {w.lvl && <span className="px-2.5 py-0.5 rounded-lg font-bold text-xs bg-amber-400 text-amber-950 shadow-xs">{w.lvl}</span>}
-            {w.pos && <span className="px-2.5 py-0.5 rounded-lg font-bold text-xs bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 shadow-xs">{w.pos}</span>}
-            {w.cat && <span className="px-2.5 py-0.5 rounded-lg font-bold text-xs bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 shadow-xs">{w.cat}</span>}
+            {w.lvl && <span className="px-2.5 py-0.5 rounded-lg font-bold text-xs bg-amber-400 text-amber-950 shadow-sm">{w.lvl}</span>}
+            {w.pos && <span className="px-2.5 py-0.5 rounded-lg font-bold text-xs bg-primary-100 text-primary-800 dark:bg-primary-950 dark:text-primary-300 shadow-sm">{w.pos}</span>}
+            {w.cat && <span className="px-2.5 py-0.5 rounded-lg font-bold text-xs bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 shadow-sm">{w.cat}</span>}
           </div>
         </div>
 
         {/* واژه آلمانی و فارسی */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 dark:bg-[#1b2029] p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 dark:bg-card p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-2" dir="ltr">
             {w.art && (
               <span className={`px-2.5 py-1 rounded-xl font-bold text-base ${
@@ -1675,26 +1675,26 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                 {w.art}
               </span>
             )}
-            <span className="text-2xl md:text-3xl font-extrabold text-slate-900 dark:text-slate-100 font-sans cursor-pointer rounded px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" onClick={() => openWordLookup(w.de, w.lvl, w.cat)}>
+            <span className="text-2xl md:text-3xl font-extrabold text-slate-900 dark:text-slate-100 font-sans cursor-pointer rounded-lg px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" onClick={() => openWordLookup(w.de, w.lvl, w.cat)}>
               {w.de}
             </span>
             <button
               onClick={() => speak(fullWord(w), { rate: settings?.rate, vreg: settings?.vreg, voiceName: settings?.voice })}
-              className="w-9 h-9 rounded-full bg-white dark:bg-slate-800 text-sm flex items-center justify-center shadow-xs hover:scale-105 transition"
+              className="w-9 h-9 rounded-full bg-card dark:bg-slate-800 text-sm flex items-center justify-center shadow-sm hover:scale-105 transition"
               title="تلفظ"
             >
               🔊
             </button>
           </div>
 
-          <div className="text-xl md:text-2xl font-extrabold text-[#1f5fbf] dark:text-[#7fb0ff]">
+          <div className="text-xl md:text-2xl font-extrabold text-primary">
             {w.fa}
           </div>
         </div>
 
         {/* معادل انگلیسی */}
         {w.en && (
-          <div className="flex items-baseline gap-2 py-2.5 px-3.5 rounded-2xl border bg-blue-50/50 dark:bg-blue-950/20 border-blue-200/80 dark:border-blue-900 text-blue-900 dark:text-blue-200">
+          <div className="flex items-baseline gap-2 py-2.5 px-3.5 rounded-2xl border bg-primary-50/50 dark:bg-primary-950/20 border-primary-200/80 dark:border-primary-900 text-primary-900 dark:text-primary-200">
             <span className="text-sm font-extrabold w-28 flex-shrink-0">معادل انگلیسی 🇬🇧</span>
             <span className="flex-1 min-w-0 text-base font-sans font-bold" dir="ltr">{w.en}</span>
           </div>
@@ -1722,7 +1722,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
 
         {/* جمع اسم (Plural) */}
         {w.pl && (
-          <div className="flex items-baseline gap-2 py-2.5 px-3.5 rounded-2xl border bg-purple-50/50 dark:bg-purple-950/20 border-purple-200/80 dark:border-purple-900 text-purple-900 dark:text-purple-200">
+          <div className="flex items-baseline gap-2 py-2.5 px-3.5 rounded-2xl border bg-primary-50/50 dark:bg-primary-950/20 border-primary-200/80 dark:border-primary-900 text-primary-900 dark:text-primary-200">
             <span className="text-sm font-extrabold w-28 flex-shrink-0">شکل جمع (Plural)</span>
             <span className="flex-1 min-w-0 text-base font-sans font-bold" dir="ltr">{w.pl}</span>
           </div>
@@ -1741,7 +1741,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
           <div className="space-y-2.5">
             <div className="text-sm font-extrabold text-slate-700 dark:text-slate-300 px-1">📝 مثال‌های کاربردی (Praxisbeispiele)</div>
             {w.ex && (
-              <div className="bg-slate-50 dark:bg-[#1b2029] p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1.5">
+              <div className="bg-slate-50 dark:bg-card p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1.5">
                 <div className="flex items-center justify-between gap-2" dir="ltr">
                   <p className="text-base font-semibold text-slate-900 dark:text-slate-100 text-left">
                     <ClickableWords text={w.ex} onWord={t => openWordLookup(t, w.lvl, w.cat)} />
@@ -1756,7 +1756,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
               </div>
             )}
             {w.ex2 && (
-              <div className="bg-slate-50 dark:bg-[#1b2029] p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1.5">
+              <div className="bg-slate-50 dark:bg-card p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1.5">
                 <div className="flex items-center justify-between gap-2" dir="ltr">
                   <p className="text-base font-semibold text-slate-900 dark:text-slate-100 text-left">
                     <ClickableWords text={w.ex2} onWord={t => openWordLookup(t, w.lvl, w.cat)} />
@@ -1793,7 +1793,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
             return (
               <div className="space-y-2">
                 <div className="text-sm font-extrabold text-slate-700 dark:text-slate-300 px-1">🔄 جدول صرف فعل (Konjugation)</div>
-                <div className="text-base bg-slate-50 dark:bg-[#1b2029] p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800">
+                <div className="text-base bg-slate-50 dark:bg-card p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800">
                   <div className="flex flex-col sm:flex-row gap-4" dir="ltr">
                     {renderCol(colL, 0)}
                     <div className="hidden sm:block w-px bg-slate-200 dark:bg-slate-800 self-stretch" />
@@ -1826,7 +1826,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
         
         {w.img && (
           <div className="text-center pt-2">
-            <img src={w.img} alt={w.de} className="max-h-48 mx-auto rounded-2xl object-contain shadow-xs border border-slate-200 dark:border-slate-800" />
+            <img src={w.img} alt={w.de} className="max-h-48 mx-auto rounded-2xl object-contain shadow-sm border border-slate-200 dark:border-slate-800" />
           </div>
         )}
       </div>
@@ -1864,16 +1864,16 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   // ⚠️ همهٔ hookها باید بالاتر از این خط باشند؛ از اینجا به بعد return زودهنگام داریم.
   /** نوار چسبان: تب‌های اصلی + (اختیاری) نوار زیرتب‌های گرامر — همیشه هنگام اسکرول ثابت می‌ماند */
   const renderTabHeader = (extras?: React.ReactNode) => (
-    <div className="sticky top-16 md:top-[4.5rem] z-20 bg-[#f6f7fb] dark:bg-[#12151c] -mx-2 px-2 py-2 space-y-1.5">
-      <div className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden p-1.5 bg-slate-100 dark:bg-[#141923] rounded-2xl border border-[#dde1ea] dark:border-[#333b4a] text-xs sm:text-sm font-bold shadow-xs">
+    <div className="sticky top-16 md:top-[4.5rem] z-20 bg-page -mx-2 px-2 py-2 space-y-1.5">
+      <div className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden p-1.5 bg-slate-100 dark:bg-sunken rounded-2xl border border-line text-xs sm:text-sm font-bold shadow-sm">
         {MAIN_TABS.map(t => (
           <button
             key={t.id}
             onClick={() => handleMainTab(t.id)}
-            className={`flex-1 min-w-[68px] shrink-0 py-2.5 px-1 rounded-xl transition flex flex-col items-center gap-1 ${mainTab === t.id ? 'bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white shadow-md' : 'text-slate-700 dark:text-slate-300'}`}
+            className={`flex-1 min-w-[68px] shrink-0 py-2.5 px-1 rounded-xl transition flex flex-col items-center gap-1 ${mainTab === t.id ? 'bg-primary-solid text-white shadow-md' : 'text-slate-700 dark:text-slate-300'}`}
           >
             <span className="text-base leading-none">{t.icon}</span>
-            <span className="text-[11px] leading-tight whitespace-nowrap">{t.label}</span>
+            <span className="text-2xs leading-tight whitespace-nowrap">{t.label}</span>
           </button>
         ))}
       </div>
@@ -1887,23 +1887,23 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     const shown = GRAMMATIK_CATS[exCat !== null ? exCat : curIdx] || gramSec || GRAMMATIK_CATS[0];
     return (
       <div className="space-y-1.5">
-        <div className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden p-1 bg-slate-100 dark:bg-[#141923] rounded-xl border border-[#dde1ea] dark:border-[#333b4a]">
+        <div className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden p-1 bg-slate-100 dark:bg-sunken rounded-xl border border-line">
           {GRAMMATIK_CATS.map((c, i) => (
             <button
               key={c.label}
               onClick={() => setExCat(i)}
-              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition flex-shrink-0 ${(exCat !== null ? exCat : curIdx) === i ? 'bg-[#6b4fd8] text-white shadow-xs' : 'text-[#5d6676] dark:text-[#a3adbd]'}`}
+              className={`px-2.5 py-1.5 rounded-lg text-2xs font-bold whitespace-nowrap transition flex-shrink-0 ${(exCat !== null ? exCat : curIdx) === i ? 'bg-primary-solid text-white shadow-sm' : 'text-muted dark:text-muted'}`}
             >
               {c.icon} {c.label}
             </button>
           ))}
         </div>
-        <div className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden p-1 bg-white dark:bg-[#1b2029] rounded-xl border border-[#dde1ea] dark:border-[#333b4a]">
+        <div className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden p-1 bg-card rounded-xl border border-line">
           {shown.tabs.map(t => (
             <button
               key={t.id}
               onClick={() => openGramTab(t)}
-              className={`px-3 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition flex-shrink-0 ${t.id === activeGramTabId ? 'bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white shadow-xs' : 'bg-slate-100 dark:bg-slate-800 text-[#5d6676] dark:text-[#a3adbd]'}`}
+              className={`px-3 py-1.5 rounded-lg text-2xs font-bold whitespace-nowrap transition flex-shrink-0 ${t.id === activeGramTabId ? 'bg-primary-solid text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-muted dark:text-muted'}`}
             >{t.label}</button>
           ))}
         </div>
@@ -1998,12 +1998,12 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
               <button
                 key={mode}
                 onClick={() => onSelectMode(mode)}
-                className="p-3 rounded-xl bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] hover:border-[#1f5fbf] text-right transition flex items-center gap-2.5 shadow-xs"
+                className="p-3 rounded-xl bg-card border border-line hover:border-primary text-right transition flex items-center gap-2.5 shadow-sm"
               >
                 <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">{info.icon}</span>
                 <div className="min-w-0">
-                  <div className="text-[13px] font-bold leading-snug">{info.title}</div>
-                  <div className="text-[11px] leading-5 text-[#5d6676] dark:text-[#a3adbd] mt-0.5">{info.desc}</div>
+                  <div className="text-sm font-bold leading-snug">{info.title}</div>
+                  <div className="text-2xs leading-5 text-muted mt-0.5">{info.desc}</div>
                 </div>
               </button>
             );
@@ -2025,14 +2025,14 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
           <div className="space-y-3">
             <button
               onClick={() => onSelectMode('flash')}
-              className="w-full text-right rounded-2xl p-4 bg-gradient-to-br from-[#1f5fbf] via-[#4a5ac9] to-[#6b4fd8] text-white shadow-xl active:scale-[.99] transition relative overflow-hidden"
+              className="w-full text-right rounded-2xl p-4 bg-primary-solid text-white shadow-lg active:scale-[.99] transition relative overflow-hidden"
             >
               <div className="relative flex items-center gap-3 w-full">
                 <span className="w-14 h-14 rounded-2xl bg-white/15 flex items-center justify-center text-3xl flex-shrink-0">🃏</span>
                 <div className="min-w-0 flex-1">
                   <div className="text-lg font-extrabold">جعبه لایتنر و فلش‌کارت</div>
                   <div className="text-xs text-white/85 mt-1">مرور هوشمند واژگان با تکرار فاصله‌دار استاندارد</div>
-                  <div className="text-[11px] text-white/85 mt-2.5 flex flex-wrap gap-1.5">
+                  <div className="text-2xs text-white/85 mt-2.5 flex flex-wrap gap-1.5">
                     <span className="bg-white/15 rounded-full px-2.5 py-0.5">📚 {words.length} واژه آماده مرور</span>
                     {activeCatCount > 0 && <span className="bg-white/15 rounded-full px-2.5 py-0.5">🗂 {activeCatCount} دستهٔ فعال</span>}
                   </div>
@@ -2044,22 +2044,22 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
                 onClick={() => onSelectMode('review')}
-                className="p-3 rounded-xl bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] hover:border-[#1f5fbf] text-right transition flex items-center gap-2.5 shadow-xs"
+                className="p-3 rounded-xl bg-card border border-line hover:border-primary text-right transition flex items-center gap-2.5 shadow-sm"
               >
                 <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">🔁</span>
                 <div>
-                  <div className="text-[13px] font-bold leading-snug">مرور سررسیدها</div>
-                  <div className="text-[11px] leading-5 text-[#5d6676] dark:text-[#a3adbd] mt-0.5">فقط واژه‌های نیازمند مرور امروز</div>
+                  <div className="text-sm font-bold leading-snug">مرور سررسیدها</div>
+                  <div className="text-2xs leading-5 text-muted mt-0.5">فقط واژه‌های نیازمند مرور امروز</div>
                 </div>
               </button>
               <button
                 onClick={() => onSelectMode('daily')}
-                className="p-3 rounded-xl bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] hover:border-[#1f5fbf] text-right transition flex items-center gap-2.5 shadow-xs"
+                className="p-3 rounded-xl bg-card border border-line hover:border-primary text-right transition flex items-center gap-2.5 shadow-sm"
               >
                 <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">🌟</span>
                 <div>
-                  <div className="text-[13px] font-bold leading-snug">جلسه روزانه</div>
-                  <div className="text-[11px] leading-5 text-[#5d6676] dark:text-[#a3adbd] mt-0.5">ترکیب سررسیدها + لغات جدید</div>
+                  <div className="text-sm font-bold leading-snug">جلسه روزانه</div>
+                  <div className="text-2xs leading-5 text-muted mt-0.5">ترکیب سررسیدها + لغات جدید</div>
                 </div>
               </button>
             </div>
@@ -2067,22 +2067,22 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
               <button
                 onClick={() => onSelectMode('free')}
-                className="p-3 rounded-xl bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] hover:border-[#1f5fbf] text-right transition flex items-center gap-2.5 shadow-xs"
+                className="p-3 rounded-xl bg-card border border-line hover:border-primary text-right transition flex items-center gap-2.5 shadow-sm"
               >
                 <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">📚</span>
                 <div>
-                  <div className="text-[13px] font-bold leading-snug">مرور آزاد دسته</div>
-                  <div className="text-[11px] leading-5 text-[#5d6676] dark:text-[#a3adbd] mt-0.5">مرور کل یک دسته بدون اثر بر لایتنر</div>
+                  <div className="text-sm font-bold leading-snug">مرور آزاد دسته</div>
+                  <div className="text-2xs leading-5 text-muted mt-0.5">مرور کل یک دسته بدون اثر بر لایتنر</div>
                 </div>
               </button>
               <button
                 onClick={() => setShowHard(true)}
-                className="p-3 rounded-xl bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] hover:border-[#1f5fbf] text-right transition flex items-center gap-2.5 shadow-xs"
+                className="p-3 rounded-xl bg-card border border-line hover:border-primary text-right transition flex items-center gap-2.5 shadow-sm"
               >
                 <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">🩸</span>
                 <div>
-                  <div className="text-[13px] font-bold leading-snug">واژه‌های پر اشتباه ({hardWordsCount})</div>
-                  <div className="text-[11px] leading-5 text-[#5d6676] dark:text-[#a3adbd] mt-0.5">تمرین اختصاصی واژه‌های سخت</div>
+                  <div className="text-sm font-bold leading-snug">واژه‌های پر اشتباه ({hardWordsCount})</div>
+                  <div className="text-2xs leading-5 text-muted mt-0.5">تمرین اختصاصی واژه‌های سخت</div>
                 </div>
               </button>
             </div>
@@ -2106,12 +2106,12 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                 <div
                   key={mode}
                   onClick={() => onSelectMode(mode)}
-                  className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl p-3 hover:border-[#1f5fbf] transition flex items-center gap-2.5 cursor-pointer shadow-xs"
+                  className="bg-card border border-line rounded-xl p-3 hover:border-primary transition flex items-center gap-2.5 cursor-pointer shadow-sm"
                 >
                   <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">{info.icon}</span>
                   <div className="min-w-0 flex-1">
-                    <b className="text-[13px] font-bold text-slate-900 dark:text-slate-100 block leading-snug">{info.title}</b>
-                    <span className="text-[11px] leading-5 text-[#5d6676] dark:text-[#a3adbd] block mt-0.5">{info.desc}</span>
+                    <b className="text-sm font-bold text-slate-900 dark:text-slate-100 block leading-snug">{info.title}</b>
+                    <span className="text-2xs leading-5 text-muted block mt-0.5">{info.desc}</span>
                   </div>
                   {/* درخواست کاربر ۶: حذف «شروع ▶» از همهٔ کارت‌ها برای یکنواختی */}
                   <span className="text-slate-400 text-base flex-shrink-0">›</span>
@@ -2126,7 +2126,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
           <div className="space-y-4">
             {gramSec === null ? (
               <>
-                <p className="text-sm text-[#5d6676] dark:text-[#a3adbd] leading-7">
+                <p className="text-sm text-muted leading-7">
                   گرامر در ۴ دستهٔ اصلی چیده شده — یک دسته را باز کن؛ تمرین‌هایش را به شکل تب بالا می‌بینی.
                 </p>
                 {/* درخواست کاربر ۶: کارت‌های دستهٔ گرامر هم‌اندازه و حرفه‌ای‌تر */}
@@ -2135,21 +2135,21 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                     <button
                       key={sec.label}
                       onClick={() => setGramCat(si)}
-                      className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-3.5 hover:border-[#1f5fbf] transition cursor-pointer shadow-xs space-y-2 text-right h-full flex flex-col"
+                      className="bg-card border border-line rounded-2xl p-3.5 hover:border-primary transition cursor-pointer shadow-sm space-y-2 text-right h-full flex flex-col"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0">
-                          <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#1f5fbf] to-[#6b4fd8] text-white flex items-center justify-center text-xl flex-shrink-0">{sec.icon}</span>
+                          <span className="w-10 h-10 rounded-xl bg-primary-solid text-white flex items-center justify-center text-xl flex-shrink-0">{sec.icon}</span>
                           <div className="min-w-0">
                             <b className="text-sm font-bold text-slate-900 dark:text-slate-100 block leading-snug">{sec.label}</b>
-                            <span className="text-[11px] leading-5 text-[#5d6676] dark:text-[#a3adbd] block mt-0.5">{sec.desc}</span>
+                            <span className="text-2xs leading-5 text-muted block mt-0.5">{sec.desc}</span>
                           </div>
                         </div>
                         <span className="text-slate-400 text-base flex-shrink-0">›</span>
                       </div>
                       <div className="flex flex-wrap gap-1 mt-auto">
                         {sec.tabs.map(t => (
-                          <span key={t.id} className="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-bold text-[#5d6676] dark:text-[#a3adbd]">{t.label}</span>
+                          <span key={t.id} className="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-2xs font-bold text-muted">{t.label}</span>
                         ))}
                       </div>
                     </button>
@@ -2160,10 +2160,10 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
               <>
                 <div className="flex items-center justify-between gap-2">
                   <button onClick={() => setGramCat(null)} className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">→ همهٔ دسته‌ها</button>
-                  <b className="text-sm text-[#5d6676] dark:text-[#a3adbd]">{gramSec.icon} {gramSec.label}</b>
+                  <b className="text-sm text-muted">{gramSec.icon} {gramSec.label}</b>
                 </div>
                 {/* درخواست کاربر ۶: نوار تب‌های گرامر هم‌اندازه و یکدست */}
-                <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-1.5 grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                <div className="bg-card border border-line rounded-2xl p-1.5 grid grid-cols-2 sm:grid-cols-3 gap-1.5">
                   {gramSec.tabs.map(t => {
                     const isActive = activeGramTabId === t.id;
                     return (
@@ -2171,8 +2171,8 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                         key={t.id}
                         onClick={() => openGramTab(t)}
                         className={`px-3 py-2.5 rounded-xl text-xs font-bold transition text-center ${isActive
-                          ? 'bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white shadow-md'
-                          : 'bg-slate-100 dark:bg-slate-800 text-[#5d6676] dark:text-[#a3adbd] hover:bg-slate-200 dark:hover:bg-slate-700'}`}
+                          ? 'bg-primary-solid text-white shadow-md'
+                          : 'bg-slate-100 dark:bg-slate-800 text-muted hover:bg-slate-200 dark:hover:bg-slate-700'}`}
                       >{t.label}</button>
                     );
                   })}
@@ -2190,12 +2190,12 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                 <div
                   key={mode}
                   onClick={() => onSelectMode(mode)}
-                  className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl p-3 hover:border-[#1f5fbf] transition flex items-center gap-2.5 cursor-pointer shadow-xs"
+                  className="bg-card border border-line rounded-xl p-3 hover:border-primary transition flex items-center gap-2.5 cursor-pointer shadow-sm"
                 >
                   <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">{info.icon}</span>
                   <div className="min-w-0 flex-1">
-                    <b className="text-[13px] font-bold text-slate-900 dark:text-slate-100 block leading-snug">{info.title}</b>
-                    <span className="text-[11px] leading-5 text-[#5d6676] dark:text-[#a3adbd] block mt-0.5">{info.desc}</span>
+                    <b className="text-sm font-bold text-slate-900 dark:text-slate-100 block leading-snug">{info.title}</b>
+                    <span className="text-2xs leading-5 text-muted block mt-0.5">{info.desc}</span>
                   </div>
                   {/* درخواست کاربر ۶: حذف «شروع ▶» برای یکنواختی با سایر تمرین‌ها */}
                   <span className="text-slate-400 text-base flex-shrink-0">›</span>
@@ -2212,31 +2212,31 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
           return (
             <PageOverlay icon="🩸" title={`واژه‌های پر اشتباه و سخت (${hardWords.length})`} onClose={() => setShowHard(false)}>
               {hardWords.length === 0 ? (
-                <div className="p-4 rounded-xl bg-white dark:bg-[#1b2029] text-center text-sm text-[#5d6676]">هنوز واژه‌ای بیش از ۳ بار اشتباه نشده است.</div>
+                <div className="p-4 rounded-xl bg-card text-center text-sm text-muted">هنوز واژه‌ای بیش از ۳ بار اشتباه نشده است.</div>
               ) : (
                 <div className="space-y-3 text-right">
                   <button
                     onClick={() => { setShowHard(false); if (onStartHard) onStartHard(hardWords.map(w => w.id)); else onShowToast('تمرین اختصاصی ممکن نشد.', true); }}
-                    className="w-full h-12 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 text-white font-bold text-sm shadow-md"
+                    className="w-full h-12 rounded-xl bg-red-600 text-white font-bold text-sm shadow-md"
                   >
                     🎯 تمرین اختصاصی واژه‌های سخت ({hardWords.length})
                   </button>
-                  <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl overflow-hidden">
+                  <div className="bg-card border border-line rounded-2xl overflow-hidden">
                     {hardWords.map(w => (
                       <div key={w.id} className="px-3 py-2.5 border-b border-slate-100 dark:border-slate-800 last:border-0 flex items-center justify-between gap-2">
                         <div className="min-w-0">
                           <span dir="ltr" className="flex items-center gap-2">
-                            {w.art && <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${artCls(w.art)}`}>{w.art}</span>}
+                            {w.art && <span className={`text-xs font-bold px-1.5 py-0.5 rounded-lg ${artCls(w.art)}`}>{w.art}</span>}
                             {(() => {
                               const vp = isVerbPos(w.pos) || hasHeadAnnotation(w.de) ? verbPrepFor(w.de) : null;
                               return vp ? (
                                 <VerbPhrase vp={vp} className="text-lg" />
                               ) : (
-                                <b className="text-lg font-sans truncate cursor-pointer rounded px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" onClick={e => { e.stopPropagation(); openWordLookup(w.de, w.lvl, w.cat); }}>{w.de}</b>
+                                <b className="text-lg font-sans truncate cursor-pointer rounded-lg px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" onClick={e => { e.stopPropagation(); openWordLookup(w.de, w.lvl, w.cat); }}>{w.de}</b>
                               );
                             })()}
                           </span>
-                          <div className="text-sm text-[#5d6676] dark:text-[#a3adbd] truncate">{w.fa}</div>
+                          <div className="text-sm text-muted truncate">{w.fa}</div>
                         </div>
                         <div className="text-xs text-left flex-shrink-0 space-y-0.5"><div className="text-red-500 font-bold">❌ {w.bad}</div><div className="text-emerald-600">✅ {w.ok}</div></div>
                       </div>
@@ -2254,7 +2254,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
 
   if (activeMode === 'flash' && !isFlashConfigured) {
     return (
-      <div ref={topRef} className="relative z-0 bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl p-5 md:p-6 shadow-sm space-y-4 text-right max-w-xl mx-auto">
+      <div ref={topRef} className="relative z-0 bg-card border border-line rounded-2xl p-5 md:p-6 shadow-sm space-y-4 text-right max-w-xl mx-auto">
         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
           <h2 className="text-base md:text-lg font-bold flex items-center gap-2">
             <span>🃏</span>
@@ -2273,7 +2273,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
           <select
             value={flashCat}
             onChange={e => setFlashCat(e.target.value)}
-            className="w-full bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3.5 py-2.5 text-sm outline-none"
+            className="w-full bg-slate-50 dark:bg-sunken border border-line rounded-xl px-3.5 py-2.5 text-sm outline-none"
           >
             <option value="">همهٔ دسته‌ها (کلیت واژگان)</option>
             {categories.map(([c, n]) => (
@@ -2292,7 +2292,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                 setFlashDir('de');
                 setIsFlashConfigured(true);
               }}
-              className="py-3 px-3 bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white rounded-xl font-bold text-sm shadow-xs transition"
+              className="py-3 px-3 bg-primary-solid text-white rounded-xl font-bold text-sm shadow-sm transition"
             >
               🇩🇪 آلمانی ← فارسی
             </button>
@@ -2301,7 +2301,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                 setFlashDir('fa');
                 setIsFlashConfigured(true);
               }}
-              className="py-3 px-3 bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white rounded-xl font-bold text-sm shadow-xs transition"
+              className="py-3 px-3 bg-primary-solid text-white rounded-xl font-bold text-sm shadow-sm transition"
             >
               🇮🇷 فارسی ← آلمانی
             </button>
@@ -2310,7 +2310,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                 setFlashDir('rand');
                 setIsFlashConfigured(true);
               }}
-              className="py-3 px-3 bg-slate-800 hover:bg-slate-900 text-white rounded-xl font-bold text-sm shadow-xs transition"
+              className="py-3 px-3 bg-slate-800 hover:bg-slate-900 text-white rounded-xl font-bold text-sm shadow-sm transition"
             >
               🔀 تصادفی مستقل هر کارت
             </button>
@@ -2324,25 +2324,25 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     const selectedCount = words.filter(w => !freeCat || w.cat === freeCat).length;
 
     return (
-      <div ref={topRef} className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl p-5 md:p-6 shadow-sm space-y-5 text-right max-w-xl mx-auto">
+      <div ref={topRef} className="bg-card border border-line rounded-2xl p-5 md:p-6 shadow-sm space-y-5 text-right max-w-xl mx-auto">
         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
           <h2 className="text-base md:text-lg font-bold flex items-center gap-2"><span>📚</span> مرور آزاد دسته</h2>
           <button onClick={() => onSelectMode(null)} className="text-sm bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 px-3 py-1 rounded-xl font-semibold">↩ بازگشت</button>
         </div>
         <div>
           <label className="block text-sm font-bold mb-1.5">دستهٔ واژگان</label>
-          <select value={freeCat} onChange={e => { setFreeCat(e.target.value); }} className="w-full bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3.5 py-2.5 text-sm">
+          <select value={freeCat} onChange={e => { setFreeCat(e.target.value); }} className="w-full bg-slate-50 dark:bg-sunken border border-line rounded-xl px-3.5 py-2.5 text-sm">
             <option value="">همهٔ دسته‌ها ({words.length} واژه)</option>
             {categories.map(([cat, count]) => <option key={cat} value={cat}>{cat} ({count} واژه)</option>)}
           </select>
-          <p className="text-sm text-[#5d6676] dark:text-[#a3adbd] mt-1.5">{selectedCount} واژه در این انتخاب؛ مستقل از سررسید و جعبه‌های لایتنر.</p>
+          <p className="text-sm text-muted mt-1.5">{selectedCount} واژه در این انتخاب؛ مستقل از سررسید و جعبه‌های لایتنر.</p>
         </div>
         <div>
           <label className="block text-sm font-bold mb-1.5">جهت تمرین</label>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <button onClick={() => { setFreeDir('de'); setFreeRnd(false); }} className={`py-3 px-3 rounded-xl font-bold text-sm transition ${!freeRnd && freeDir === 'de' ? 'bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white' : 'bg-slate-100 dark:bg-slate-800'}`}>🇩🇪 آلمانی ← فارسی</button>
-            <button onClick={() => { setFreeDir('fa'); setFreeRnd(false); }} className={`py-3 px-3 rounded-xl font-bold text-sm transition ${!freeRnd && freeDir === 'fa' ? 'bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white' : 'bg-slate-100 dark:bg-slate-800'}`}>🇮🇷 فارسی ← آلمانی</button>
-            <button onClick={() => { setFreeRnd(true); }} className={`py-3 px-3 rounded-xl font-bold text-sm transition ${freeRnd ? 'bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white' : 'bg-slate-100 dark:bg-slate-800'}`}>🔀 تصادفی برای هر کارت</button>
+            <button onClick={() => { setFreeDir('de'); setFreeRnd(false); }} className={`py-3 px-3 rounded-xl font-bold text-sm transition ${!freeRnd && freeDir === 'de' ? 'bg-primary-solid text-white' : 'bg-slate-100 dark:bg-slate-800'}`}>🇩🇪 آلمانی ← فارسی</button>
+            <button onClick={() => { setFreeDir('fa'); setFreeRnd(false); }} className={`py-3 px-3 rounded-xl font-bold text-sm transition ${!freeRnd && freeDir === 'fa' ? 'bg-primary-solid text-white' : 'bg-slate-100 dark:bg-slate-800'}`}>🇮🇷 فارسی ← آلمانی</button>
+            <button onClick={() => { setFreeRnd(true); }} className={`py-3 px-3 rounded-xl font-bold text-sm transition ${freeRnd ? 'bg-primary-solid text-white' : 'bg-slate-100 dark:bg-slate-800'}`}>🔀 تصادفی برای هر کارت</button>
           </div>
         </div>
         <button disabled={selectedCount === 0} onClick={() => {
@@ -2352,7 +2352,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
           setKnownMap({});
           setRevealedCardId(null);
           setIsFreeStarted(true);
-        }} className="w-full bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] disabled:opacity-40 text-white px-6 py-3 rounded-xl font-bold text-sm shadow-md">
+        }} className="w-full bg-primary-solid disabled:opacity-40 text-white px-6 py-3 rounded-xl font-bold text-sm shadow-md">
           {selectedCount ? `مرور (${selectedCount} واژه) ▶` : 'این دسته واژه‌ای ندارد'}
         </button>
         {selectedCount === 0 && <p className="text-sm text-amber-700 dark:text-amber-300">این دسته واژه‌ای ندارد. دستهٔ دیگری انتخاب کنید.</p>}
@@ -2425,12 +2425,12 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   if (!isSelfContainedMode(activeMode) && (queue.length === 0 || currentIndex >= queue.length || !currentItem)) {
     const isDailyLike = activeMode === 'daily' || ((activeMode === 'flash' || activeMode === 'review') && !flashCat);
     return (
-      <div ref={topRef} className="relative z-0 bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl p-7 text-center space-y-4 max-w-xl mx-auto shadow-sm">
+      <div ref={topRef} className="relative z-0 bg-card border border-line rounded-2xl p-7 text-center space-y-4 max-w-xl mx-auto shadow-sm">
         <span className="text-4xl block">{isDailyLike ? '✅' : '🎉'}</span>
         <h3 className="font-bold text-lg text-slate-900 dark:text-slate-100">
           {isDailyLike ? 'مرور امروز تمام شد' : 'تبریک! تمرین به پایان رسید.'}
         </h3>
-        <p className="text-sm text-[#5d6676] dark:text-[#a3adbd]">
+        <p className="text-sm text-muted">
           {queue.length === 0 && activeMode === 'act'
             ? 'فعلاً واژهٔ «کاندید فعال‌سازی» نداری. واژه‌های دریافتی را با تمرین دوگانه بالا بیاور تا اینجا بیایند — یا در واژه‌نامه وضعیت چند واژه را دستی به «کاندید» تغییر بده.'
             : queue.length === 0 && (activeMode === 'synant' || activeMode === 'n2v' || activeMode === 'v2n')
@@ -2445,7 +2445,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
         </p>
         <button
           onClick={() => onSelectMode(null)}
-          className="bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white px-6 py-2.5 rounded-xl font-bold text-sm shadow-md"
+          className="bg-primary-solid text-white px-6 py-2.5 rounded-xl font-bold text-sm shadow-md"
         >
           بازگشت به مرکز تمرین‌ها
         </button>
@@ -2459,7 +2459,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
       {!showMenu
         ? gramStickyBars
         : renderTabHeader(mainTab === 'grammatik' ? gramStickyBars : undefined)}
-      <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2 shadow-xs">
+      <div className="bg-card border border-line rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2 shadow-sm">
         <div className="flex items-center gap-2 min-w-0">
           <span className="text-lg flex-shrink-0" title={EXERCISE_NAMES[activeMode]?.title} aria-label={EXERCISE_NAMES[activeMode]?.title}>{EXERCISE_NAMES[activeMode]?.icon}</span>
         </div>
@@ -2467,7 +2467,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
         <div className="flex items-center gap-2" dir="ltr">
           <IconBtn onClick={() => onSelectMode(null)} title="خروج از تمرین"><X size={18} className="text-red-500" /></IconBtn>
           {!isSelfContainedMode(qMode) && (
-            <IconBtn onClick={handleOpenWordProfile} title="شناسنامه واژه"><BookOpen size={18} className="text-violet-500" /></IconBtn>
+            <IconBtn onClick={handleOpenWordProfile} title="شناسنامه واژه"><BookOpen size={18} className="text-primary-500" /></IconBtn>
           )}
           {activeMode !== 'case' && qMode !== 'sent' && !isSelfContainedMode(qMode) && currentItem && (
             <>
@@ -2478,7 +2478,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
               <IconBtn onClick={() => onEditWord?.(currentItem as Word)} title="ویرایش واژه"><PencilLine size={18} className="text-amber-500" /></IconBtn>
             </>
           )}
-          <IconBtn onClick={() => onOpenHelp(activeMode)} title="راهنمای این تمرین"><HelpCircle size={18} className="text-[#1f5fbf]" /></IconBtn>
+          <IconBtn onClick={() => onOpenHelp(activeMode)} title="راهنمای این تمرین"><HelpCircle size={18} className="text-primary" /></IconBtn>
           {activeMode === 'wsh' && (
             <IconBtn onClick={() => setFreeOpen(true)} title="تولید جملهٔ آزاد"><Sparkles size={18} className="text-emerald-600" /></IconBtn>
           )}
@@ -2514,11 +2514,11 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
       <div className="space-y-1.5">
         <div className="w-full bg-slate-200 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
           <div
-            className="bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] h-full transition-all duration-300"
+            className="bg-primary-solid h-full transition-all duration-300"
             style={{ width: `${progressPercent}%` }}
           />
         </div>
-        <div className="flex items-center justify-between text-xs sm:text-sm text-[#5d6676] dark:text-[#a3adbd]">
+        <div className="flex items-center justify-between text-xs sm:text-sm text-muted">
           <span className="font-medium">
             سؤال {currentIndex + 1} از {queue.length}
             {timerCfg.on && timeLeft !== null && !timerAnswered && (
@@ -2534,10 +2534,10 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
 
       {/* بدنهٔ تمرین‌های خودگردان گرامر در لایهٔ keep-alive در App رندر می‌شود */}
       {!isGramSelfMode(activeMode) && (
-      <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl p-5 md:p-7 shadow-sm space-y-4">
+      <div className="bg-card border border-line rounded-2xl p-5 md:p-7 shadow-sm space-y-4">
         {activeMode === 'hard' && qMode && (
           <div className="flex justify-center">
-            <span className="px-3 py-1 rounded-full bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 text-xs font-bold">
+            <span className="px-3 py-1 rounded-full bg-primary-50 dark:bg-primary-950/40 text-primary-700 dark:text-primary-300 text-xs font-bold">
               {currentSub === 'flashFa'
                 ? '🎴 فلش‌کارت فارسی ← آلمانی'
                 : currentSub === 'flashDe'
@@ -2554,7 +2554,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
           const speakWord = (e: React.MouseEvent) => { e.stopPropagation(); speak(fullWord(w), { rate: settings?.rate, vreg: settings?.vreg, voiceName: settings?.voice }); };
           
           const gradeBtn = (g: 0 | 1 | 2 | 3, label: string, cls: string) => (
-            <button onClick={() => handleFlashGrade(g)} className={`${cls} border rounded-xl py-2.5 px-1 flex flex-col items-center leading-tight active:scale-95 transition shadow-xs`}>
+            <button onClick={() => handleFlashGrade(g)} className={`${cls} border rounded-xl py-2.5 px-1 flex flex-col items-center leading-tight active:scale-95 transition shadow-sm`}>
               <span className="text-sm font-bold">{label}</span>
               <span className="text-xs font-medium opacity-75 mt-0.5">{intervalPreview(w, g, settings?.ivlMod || 1.0)}</span>
             </button>
@@ -2564,7 +2564,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
             <div className="space-y-2">
               <div key={currentKey} className="fc-scene transition-all duration-300" style={{ height: 'min(42dvh, 380px)', minHeight: 260 }}>
                 <div className={'fc-card h-full transition-transform duration-500 ' + (isCardRevealed ? 'flipped' : '')}>
-                  <div className="fc-face rounded-3xl border border-[#dde1ea] dark:border-[#333b4a] shadow-md bg-white dark:bg-[#1b2029] flex flex-col items-center justify-center gap-3 p-6 text-center cursor-pointer select-none" onClick={() => { if (!isCardRevealed) handleRevealCard(); }}>
+                  <div className="fc-face rounded-2xl border border-line shadow-md bg-card flex flex-col items-center justify-center gap-3 p-6 text-center cursor-pointer select-none" onClick={() => { if (!isCardRevealed) handleRevealCard(); }}>
                     {!isFaDir ? (
                       <>
                         {/* درخواست کاربر: واژهٔ آلمانی با autoshrink در یک خط جا می‌شود؛ بلندگو و میکروفون زیر واژه */}
@@ -2589,19 +2589,19 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                             <button onClick={(e) => { e.stopPropagation(); setShadowWord(w); }} title="تمرین تلفظ" className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center transition active:scale-90"><Mic size={18} className="text-rose-600" /></button>
                           </div>
                         </div>
-                        {w.pos && <span className="text-sm text-[#5d6676] bg-slate-100 dark:bg-slate-800 px-3 py-1 rounded-full">{w.pos}</span>}
+                        {w.pos && <span className="text-sm text-muted bg-slate-100 dark:bg-slate-800 px-3 py-1 rounded-full">{w.pos}</span>}
                       </>
                     ) : (
                       <>
                         {/* فونت نمایشی فارسی (B Titr/Lalezar) — اندازهٔ ترجمه با اندازهٔ پشت کارت یکسان */}
                         <div className="font-fa-display text-3xl md:text-4xl text-slate-900 dark:text-slate-100" dir="rtl">{w.fa}</div>
-                        {w.pos && <span className="text-sm text-[#5d6676] bg-slate-100 dark:bg-slate-800 px-3 py-1 rounded-full">{w.pos}</span>}
+                        {w.pos && <span className="text-sm text-muted bg-slate-100 dark:bg-slate-800 px-3 py-1 rounded-full">{w.pos}</span>}
                       </>
                     )}
-                    <span className="absolute bottom-4 text-xs sm:text-sm font-semibold text-[#1f5fbf] dark:text-[#7fb0ff]">برای دیدن پشت کارت بزن ↻</span>
+                    <span className="absolute bottom-4 text-xs sm:text-sm font-semibold text-primary">برای دیدن پشت کارت بزن ↻</span>
                   </div>
 
-                  <div className="fc-face fc-back rounded-3xl border border-[#dde1ea] dark:border-[#333b4a] shadow-md bg-gradient-to-b from-[#f3f7ff] to-white dark:from-[#182233] dark:to-[#1b2029] p-5 flex flex-col justify-center items-center text-center select-none" onClick={() => { if (isCardRevealed) setRevealedCardId(null); }}>
+                  <div className="fc-face fc-back rounded-2xl border border-line shadow-md bg-primary-soft p-5 flex flex-col justify-center items-center text-center select-none" onClick={() => { if (isCardRevealed) setRevealedCardId(null); }}>
                     {!isFaDir ? (
                       <div className="font-fa-display text-3xl md:text-4xl text-slate-900 dark:text-slate-100 mb-3" dir="rtl">{w.fa}</div>
                     ) : (
@@ -2626,7 +2626,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                       <button
                         type="button"
                         onClick={(e) => { e.stopPropagation(); setFlashImgZoom(true); }}
-                        className="absolute top-3 left-3 z-10 w-14 h-14 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-600 shadow-sm bg-white dark:bg-[#1b2029] active:scale-95 transition"
+                        className="absolute top-3 left-3 z-10 w-14 h-14 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-600 shadow-sm bg-card active:scale-95 transition"
                         title="نمایش تصویر"
                         aria-label="نمایش تصویر واژه"
                       >
@@ -2635,7 +2635,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                     )}
                     {/* روی پشت کارت فقط مثال دوم با ترجمه می‌آید؛ تعریف و مثال اول در «توضیحات بیشتر» هستند (درخواست #۳) */}
                     {w.ex2 && (
-                      <div className="w-full max-w-md bg-white dark:bg-[#1b2029] p-3 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1">
+                      <div className="w-full max-w-md bg-card p-3 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1">
                         <div className="flex items-center justify-between gap-2" dir="ltr">
                           <p className="text-sm font-semibold text-slate-800 dark:text-slate-200 text-left"><ClickableWords text={w.ex2} onWord={t => openWordLookup(t, w.lvl, w.cat)} /></p>
                           <button onClick={(e) => { e.stopPropagation(); speak(w.ex2, { rate: settings?.rate, vreg: settings?.vreg, voiceName: settings?.voice }); }} className="text-sm">🔊</button>
@@ -2658,12 +2658,12 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
               {flashImgZoom && isCardRevealed && w.img && (
                 <div className="fixed inset-0 z-[1200] bg-black/80 flex items-center justify-center p-4" onClick={() => setFlashImgZoom(false)}>
                   <div className="relative inline-block max-w-full" onClick={e => e.stopPropagation()}>
-                    <img src={w.img} alt={w.de} className="block max-w-full max-h-[80vh] rounded-2xl shadow-2xl bg-white object-contain" />
+                    <img src={w.img} alt={w.de} className="block max-w-full max-h-[80vh] rounded-2xl shadow-lg bg-white object-contain" />
                     <button
                       type="button"
                       onClick={() => setFlashImgZoom(false)}
                       aria-label="بستن تصویر"
-                      className="absolute -top-3 -left-3 w-9 h-9 rounded-full bg-white text-red-600 dark:bg-[#1b2029] dark:text-red-400 border border-slate-200 dark:border-slate-600 shadow-lg flex items-center justify-center text-lg font-bold active:scale-90"
+                      className="absolute -top-3 -left-3 w-9 h-9 rounded-full bg-card text-red-600 dark:text-red-400 border border-slate-200 dark:border-slate-600 shadow-lg flex items-center justify-center text-lg font-bold active:scale-90"
                     >✕</button>
                   </div>
                 </div>
@@ -2673,7 +2673,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                 <div className="space-y-2 pt-1">
                   <button
                     onClick={() => setMoreOpen(o => !o)}
-                    className="w-full flex items-center justify-center gap-1.5 text-sm font-bold text-[#1f5fbf] dark:text-[#7fb0ff] bg-blue-50 dark:bg-slate-800 hover:bg-blue-100 py-2.5 rounded-xl transition shadow-xs"
+                    className="w-full flex items-center justify-center gap-1.5 text-sm font-bold text-primary bg-primary-50 dark:bg-slate-800 hover:bg-primary-100 py-2.5 rounded-xl transition shadow-sm"
                   >
                     {moreOpen ? '▲ بستن توضیحات کامل' : '▼ مثال و توضیحات بیشتر (سایر اطلاعات)'}
                   </button>
@@ -2689,7 +2689,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                                 type="button"
                                 onClick={() => void completeWord(w, 'mid')}
                                 disabled={!!completing}
-                                className="py-2.5 rounded-xl text-sm font-bold bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white disabled:opacity-50 active:scale-95 transition"
+                                className="py-2.5 rounded-xl text-sm font-bold bg-primary-solid text-white disabled:opacity-50 active:scale-95 transition"
                               >
                                 {completing === 'mid' ? '⏳ در حال تکمیل…' : '⚙️ تکمیل نیمه'}
                               </button>
@@ -2697,7 +2697,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                                 type="button"
                                 onClick={() => void completeWord(w, 'full')}
                                 disabled={!!completing}
-                                className="py-2.5 rounded-xl text-sm font-bold bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white disabled:opacity-50 active:scale-95 transition"
+                                className="py-2.5 rounded-xl text-sm font-bold bg-primary-solid text-white disabled:opacity-50 active:scale-95 transition"
                               >
                                 {completing === 'full' ? '⏳ در حال تکمیل…' : '💎 تکمیل کامل'}
                               </button>
@@ -2711,15 +2711,15 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
 
                   {qMode === 'free' ? (
                     <div className="grid grid-cols-2 gap-2 pt-1">
-                      <button onClick={() => handleFreeKnow(0)} className="bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-300 border border-red-200 dark:border-red-800 py-3 rounded-xl font-bold text-sm shadow-xs active:scale-95 transition">❌ هنوز نه</button>
-                      <button onClick={() => handleFreeKnow(1)} className="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 py-3 rounded-xl font-bold text-sm shadow-xs active:scale-95 transition">✅ بلدم</button>
+                      <button onClick={() => handleFreeKnow(0)} className="bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-300 border border-red-200 dark:border-red-800 py-3 rounded-xl font-bold text-sm shadow-sm active:scale-95 transition">❌ هنوز نه</button>
+                      <button onClick={() => handleFreeKnow(1)} className="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 py-3 rounded-xl font-bold text-sm shadow-sm active:scale-95 transition">✅ بلدم</button>
                     </div>
                   ) : (
                     <div className="grid grid-cols-4 gap-1.5 pt-1">
                       {gradeBtn(0, 'دوباره', 'bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-300 border-red-200 dark:border-red-900')}
                       {gradeBtn(1, 'سخت', 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border-amber-200 dark:border-amber-900')}
                       {gradeBtn(2, 'خوب', 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900')}
-                      {gradeBtn(3, 'آسان', 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border-blue-200 dark:border-blue-900')}
+                      {gradeBtn(3, 'آسان', 'bg-primary-50 text-primary-700 dark:bg-primary-950/60 dark:text-primary-300 border-primary-200 dark:border-primary-900')}
                     </div>
                   )}
                 </div>
@@ -2732,11 +2732,11 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
           const w = currentItem as Word;
           return (
             <div className="space-y-4 text-center">
-              <p className="text-sm text-[#5d6676]">آرتیکل درست برای این اسم کدام است؟</p>
+              <p className="text-sm text-muted">آرتیکل درست برای این اسم کدام است؟</p>
               <div className="text-3xl font-extrabold font-sans py-2" dir="ltr">
                 {answerResult ? <ClickableWords text={w.de} onWord={t => openWordLookup(t, w.lvl, w.cat)} /> : w.de}
               </div>
-              <div className="text-base font-semibold text-[#1f5fbf]">{faVisible ? w.fa : faButton}</div>
+              <div className="text-base font-semibold text-primary">{faVisible ? w.fa : faButton}</div>
 
               {!answerResult ? (
                 <div className="grid grid-cols-3 gap-3 pt-2 max-w-sm mx-auto">
@@ -2764,7 +2764,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                   {renderUnifiedWordCard(w)}
                   <button
                     onClick={advanceQuestion}
-                    className="bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white px-6 py-2.5 rounded-xl text-sm font-bold shadow-xs"
+                    className="bg-primary-solid text-white px-6 py-2.5 rounded-xl text-sm font-bold shadow-sm"
                   >
                     سؤال بعدی ⬅
                   </button>
@@ -2781,9 +2781,9 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
 
           return (
             <div className="space-y-4 text-center">
-              <p className="text-sm font-semibold text-[#5d6676]">
+              <p className="text-sm font-semibold text-muted">
                 دو جای خالی زیر را کامل کنید (حرف اضافه و آرتیکل):
-                <span className="mr-2 px-2.5 py-0.5 rounded-full bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 text-xs font-bold">
+                <span className="mr-2 px-2.5 py-0.5 rounded-full bg-primary-50 dark:bg-primary-950/40 text-primary-700 dark:text-primary-300 text-xs font-bold">
                   سطح {(currentItem as CaseQuestion).cs || 1}
                 </span>
               </p>
@@ -2792,8 +2792,8 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                 <ClickableWords text={q.s} onWord={t => openWordLookup(t, '', 'حالت و حرف اضافه')} />
               </div>
 
-              <div className="text-sm text-[#5d6676]">
-                کلمه مرجع: <span className="font-bold font-sans cursor-pointer rounded px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" dir="ltr" onClick={() => openWordLookup(bareNoun, '', 'حالت و حرف اضافه')}>({bareNoun})</span>
+              <div className="text-sm text-muted">
+                کلمه مرجع: <span className="font-bold font-sans cursor-pointer rounded-lg px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" dir="ltr" onClick={() => openWordLookup(bareNoun, '', 'حالت و حرف اضافه')}>({bareNoun})</span>
                 {' — '}
                 {faVisible ? q.fa : faButton}
               </div>
@@ -2814,7 +2814,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                         onKeyDown={e => {
                           if (e.key === 'Enter') handleCheckCaseAnswer();
                         }}
-                        className="w-full bg-slate-50 dark:bg-[#141923] border-2 border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-center font-bold text-base outline-none font-sans focus:border-[#1f5fbf]"
+                        className="w-full bg-slate-50 dark:bg-sunken border-2 border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-center font-bold text-base outline-none font-sans focus:border-primary"
                       />
                     </div>
 
@@ -2831,7 +2831,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                         onKeyDown={e => {
                           if (e.key === 'Enter') handleCheckCaseAnswer();
                         }}
-                        className="w-full bg-slate-50 dark:bg-[#141923] border-2 border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-center font-bold text-base outline-none font-sans focus:border-[#1f5fbf]"
+                        className="w-full bg-slate-50 dark:bg-sunken border-2 border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-center font-bold text-base outline-none font-sans focus:border-primary"
                       />
                     </div>
                   </div>
@@ -2839,7 +2839,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                   <div className="flex items-center justify-center gap-2 pt-1">
                     <button
                       onClick={handleCheckCaseAnswer}
-                      className="bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white px-6 py-2.5 rounded-xl text-sm font-bold shadow-xs flex-1"
+                      className="bg-primary-solid text-white px-6 py-2.5 rounded-xl text-sm font-bold shadow-sm flex-1"
                     >
                       بررسی دو پاسخ
                     </button>
@@ -2889,14 +2889,14 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                   {caseResult && !caseResult.artOk && (
                     <MistakeComparison label="آرتیکل" user={caseArtInput} expected={q.artAns} />
                   )}
-                  <div className="p-3 bg-slate-50 dark:bg-[#141923] rounded-xl text-sm text-right space-y-1">
+                  <div className="p-3 bg-slate-50 dark:bg-sunken rounded-xl text-sm text-right space-y-1">
                     <p><b>قاعده:</b> {q.r}</p>
                     <p dir="ltr" className="font-semibold text-slate-800 dark:text-slate-200"><ClickableWords text={q.ex} onWord={t => openWordLookup(t, '', 'حالت و حرف اضافه')} /></p>
-                    <p className="text-[#5d6676]">{q.exFa}</p>
+                    <p className="text-muted">{q.exFa}</p>
                   </div>
                   <button
                     onClick={advanceQuestion}
-                    className="bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white px-6 py-2.5 rounded-xl text-sm font-bold shadow-xs"
+                    className="bg-primary-solid text-white px-6 py-2.5 rounded-xl text-sm font-bold shadow-sm"
                   >
                     سؤال بعدی ⬅
                   </button>
@@ -2926,18 +2926,18 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
             <div className="space-y-4 text-center">
               {qMode === 'conj' && (
                 <div className="space-y-2">
-                  <p className="text-sm font-semibold text-[#5d6676]">صرف فعل برای ضمیر داده‌شده:</p>
+                  <p className="text-sm font-semibold text-muted">صرف فعل برای ضمیر داده‌شده:</p>
                   <div className="text-2xl font-bold font-sans py-1 text-slate-900 dark:text-slate-100" dir="ltr">
                     {P6[conjPron]} _____
                   </div>
-                  <div className="text-sm text-[#5d6676] flex flex-wrap items-center justify-center gap-2">
+                  <div className="text-sm text-muted flex flex-wrap items-center justify-center gap-2">
                     <span>
                       مصدر: {(() => {
                         const vp = isVerbPos(w.pos) || hasHeadAnnotation(w.de) ? verbPrepFor(w.de) : null;
                         return vp ? (
                           <VerbPhrase vp={vp} className="font-bold" />
                         ) : (
-                          <span className="font-bold font-sans cursor-pointer rounded px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" dir="ltr" onClick={() => openWordLookup(w.de, w.lvl, w.cat)}>{w.de}</span>
+                          <span className="font-bold font-sans cursor-pointer rounded-lg px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" dir="ltr" onClick={() => openWordLookup(w.de, w.lvl, w.cat)}>{w.de}</span>
                         );
                       })()}
                     </span>
@@ -2948,11 +2948,11 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
 
               {qMode === 'tense' && (
                 <div className="space-y-2">
-                  <p className="text-sm font-semibold text-[#5d6676]">فعل را به Präteritum یا Perfekt ببرید:</p>
+                  <p className="text-sm font-semibold text-muted">فعل را به Präteritum یا Perfekt ببرید:</p>
                   <div className="text-2xl font-bold font-sans py-1 text-slate-900 dark:text-slate-100" dir="ltr">
                     {answerResult ? <ClickableWords text={w.de} onWord={t => openWordLookup(t, w.lvl, w.cat)} /> : w.de}
                   </div>
-                  <div className="text-sm text-[#5d6676]">
+                  <div className="text-sm text-muted">
                     {faVisible ? <>ترجمه: <span className="font-bold">{w.fa}</span></> : faButton}
                   </div>
                 </div>
@@ -2960,34 +2960,34 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
 
               {qMode === 'cloze' && (
                 <div className="space-y-2">
-                  <p className="text-sm font-semibold text-[#5d6676]">جای خالی را با کلمه مناسب تکمیل کنید:</p>
+                  <p className="text-sm font-semibold text-muted">جای خالی را با کلمه مناسب تکمیل کنید:</p>
                   <div className="text-xl md:text-2xl font-bold font-sans py-2 text-slate-900 dark:text-slate-100 leading-relaxed" dir="ltr">
                     <ClickableWords text={w.cloze || `${w.de} _____`} onWord={t => openWordLookup(t, w.lvl, w.cat)} />
                   </div>
-                  <div className="text-sm text-[#5d6676]">{faVisible ? `(${w.fa})` : faButton}</div>
+                  <div className="text-sm text-muted">{faVisible ? `(${w.fa})` : faButton}</div>
                 </div>
               )}
 
               {qMode === 'plural' && (
                 <div className="space-y-2">
-                  <p className="text-sm font-semibold text-[#5d6676]">شکل جمع این اسم را بنویسید:</p>
+                  <p className="text-sm font-semibold text-muted">شکل جمع این اسم را بنویسید:</p>
                   <div className="text-2xl font-bold font-sans py-1" dir="ltr">
                     <ClickableWords text={fullWord(w)} onWord={t => openWordLookup(t, w.lvl, w.cat)} />
                   </div>
-                  <div className="text-sm text-[#5d6676]">{faVisible ? `(${w.fa})` : faButton}</div>
+                  <div className="text-sm text-muted">{faVisible ? `(${w.fa})` : faButton}</div>
                 </div>
               )}
 
               {qMode === 'dict' && (
                 <div className="space-y-2">
-                  <p className="text-sm font-semibold text-[#5d6676]">واژه را بشنوید و بنویسید:</p>
+                  <p className="text-sm font-semibold text-muted">واژه را بشنوید و بنویسید:</p>
                   <button
                     onClick={() => speak(fullWord(w), { rate: settings?.rate, vreg: settings?.vreg, voiceName: settings?.voice })}
-                    className="w-12 h-12 mx-auto rounded-full bg-[#1f5fbf] text-white text-xl flex items-center justify-center shadow-md hover:opacity-95"
+                    className="w-12 h-12 mx-auto rounded-full bg-primary-solid text-white text-xl flex items-center justify-center shadow-md hover:opacity-95"
                   >
                     🔊
                   </button>
-                  <div className="text-sm text-[#5d6676]">{faVisible ? `معنی: ${w.fa}` : faButton}</div>
+                  <div className="text-sm text-muted">{faVisible ? `معنی: ${w.fa}` : faButton}</div>
                 </div>
               )}
 
@@ -2995,19 +2995,19 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                 const isAnt = currentKind === 'ant';
                 return (
                   <div className="space-y-2">
-                    <p className="text-sm font-semibold text-[#5d6676]">
+                    <p className="text-sm font-semibold text-muted">
                       {isAnt ? 'متضاد (واژهٔ مخالف)' : 'مترادف (واژهٔ هم‌معنی)'} این واژه را بنویسید:
                     </p>
                     <div className="flex items-center justify-center gap-2">
                       <span className="text-2xl md:text-3xl font-extrabold font-sans" dir="ltr"><ClickableWords text={fullWord(w)} onWord={t => openWordLookup(t, w.lvl, w.cat)} /></span>
                       <button
                         onClick={() => speak(fullWord(w), { rate: settings?.rate, vreg: settings?.vreg, voiceName: settings?.voice })}
-                        className="w-9 h-9 rounded-full bg-[#1f5fbf] text-white text-sm flex items-center justify-center"
+                        className="w-9 h-9 rounded-full bg-primary-solid text-white text-sm flex items-center justify-center"
                       >
                         🔊
                       </button>
                     </div>
-                    <div className="text-base font-semibold text-[#1f5fbf] dark:text-[#7fb0ff]">{faVisible ? w.fa : faButton}</div>
+                    <div className="text-base font-semibold text-primary">{faVisible ? w.fa : faButton}</div>
                     <span className={`inline-block px-3 py-0.5 rounded-full text-xs font-bold ${
                       isAnt ? 'bg-rose-100 text-rose-800' : 'bg-sky-100 text-sky-800'
                     }`}>
@@ -3022,13 +3022,13 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                   {!adjInfo ? (
                     <div className="space-y-2">
                       <p className="text-sm text-red-700">این سؤال دیگر معتبر نیست (واژه تغییر کرده است).</p>
-                      <button onClick={advanceQuestion} className="px-4 py-2 rounded-xl bg-[#1f5fbf] text-white text-sm font-bold">بعدی ←</button>
+                      <button onClick={advanceQuestion} className="px-4 py-2 rounded-xl bg-primary-solid text-white text-sm font-bold">بعدی ←</button>
                     </div>
                   ) : (
                     <>
-                      <p className="text-sm font-semibold text-[#5d6676]">
+                      <p className="text-sm font-semibold text-muted">
                         شکل درست صفتِ داخل پرانتز را در جای خالی بنویسید (فقط صفت، با پایانهٔ مناسب):
-                        <span className="mr-2 px-2.5 py-0.5 rounded-full bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 text-xs font-bold">
+                        <span className="mr-2 px-2.5 py-0.5 rounded-full bg-primary-50 dark:bg-primary-950/40 text-primary-700 dark:text-primary-300 text-xs font-bold">
                           سطح {adjInfo.item.level}
                         </span>
                       </p>
@@ -3038,7 +3038,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                           onWord={t => openWordLookup(t, String(adjInfo.item.level || '') || w.lvl, w.cat)}
                         />
                       </div>
-                      <div className="text-base font-semibold text-[#1f5fbf] dark:text-[#7fb0ff]">
+                      <div className="text-base font-semibold text-primary">
                         {faVisible ? (adjInfo.src.fa || w.fa) : faButton}
                       </div>
                     </>
@@ -3048,7 +3048,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
 
               {(qMode === 'n2v' || qMode === 'v2n') && (
                 <div className="space-y-2">
-                  <p className="text-sm font-semibold text-[#5d6676]">
+                  <p className="text-sm font-semibold text-muted">
                     {qMode === 'n2v'
                       ? 'فعلِ هم‌خانوادهٔ این اسم را بنویسید (مصدر):'
                       : 'اسمِ هم‌خانوادهٔ این فعل را با آرتیکل بنویسید:'}
@@ -3059,13 +3059,13 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                     </span>
                     <button
                       onClick={() => speak(qMode === 'n2v' ? fullWord(w) : w.de, { rate: settings?.rate, vreg: settings?.vreg, voiceName: settings?.voice })}
-                      className="w-9 h-9 rounded-full bg-[#1f5fbf] text-white text-sm flex items-center justify-center"
+                      className="w-9 h-9 rounded-full bg-primary-solid text-white text-sm flex items-center justify-center"
                     >
                       🔊
                     </button>
                   </div>
-                  <div className="text-base font-semibold text-[#1f5fbf] dark:text-[#7fb0ff]">{faVisible ? w.fa : faButton}</div>
-                  <span className="inline-block px-3 py-0.5 rounded-full text-xs font-bold bg-violet-100 text-violet-800">
+                  <div className="text-base font-semibold text-primary">{faVisible ? w.fa : faButton}</div>
+                  <span className="inline-block px-3 py-0.5 rounded-full text-xs font-bold bg-primary-100 text-primary-800">
                     {qMode === 'n2v' ? '🔁 اسم ← فعل' : '🔂 فعل ← اسم'}
                   </span>
                 </div>
@@ -3124,11 +3124,11 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
               {qMode === 'errnb' && <ErrorNotebook key={currentKey} onShowToast={onShowToast} />}
               {qMode === 'prod' && (
                 <div className="space-y-2">
-                  <p className="text-sm font-semibold text-[#5d6676]">معادل آلمانی را تایپ کنید (با آرتیکل در صورت اسم بودن):</p>
-                  <div className="text-2xl md:text-3xl font-extrabold text-[#1f5fbf] dark:text-[#7fb0ff] py-1">
+                  <p className="text-sm font-semibold text-muted">معادل آلمانی را تایپ کنید (با آرتیکل در صورت اسم بودن):</p>
+                  <div className="text-2xl md:text-3xl font-extrabold text-primary py-1">
                     {w.fa}
                   </div>
-                  <p className="text-sm text-[#5d6676]">نوع کلمه: {w.pos}</p>
+                  <p className="text-sm text-muted">نوع کلمه: {w.pos}</p>
                 </div>
               )}
 
@@ -3144,13 +3144,13 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                     onKeyDown={e => {
                       if (e.key === 'Enter') handleCheckAnswer();
                     }}
-                    className="w-full bg-slate-50 dark:bg-[#141923] border-2 border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-center font-bold text-base md:text-lg outline-none font-sans"
+                    className="w-full bg-slate-50 dark:bg-sunken border-2 border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-center font-bold text-base md:text-lg outline-none font-sans"
                   />
 
                   <div className="flex items-center justify-center gap-2">
                     <button
                       onClick={handleCheckAnswer}
-                      className="bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white px-6 py-2.5 rounded-xl text-sm font-bold shadow-xs flex-1"
+                      className="bg-primary-solid text-white px-6 py-2.5 rounded-xl text-sm font-bold shadow-sm flex-1"
                     >
                       بررسی پاسخ
                     </button>
@@ -3199,7 +3199,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                   </div>
 
                   {qMode === 'adjdecl' && adjInfo && (
-                    <div className="p-3 md:p-4 rounded-xl bg-violet-50 dark:bg-violet-950/30 border border-violet-200 dark:border-violet-900 text-sm md:text-base text-violet-900 dark:text-violet-200 text-right leading-relaxed">
+                    <div className="p-3 md:p-4 rounded-xl bg-primary-50 dark:bg-primary-950/30 border border-primary-200 dark:border-primary-900 text-sm md:text-base text-primary-900 dark:text-primary-200 text-right leading-relaxed">
                       <div dir="ltr" className="font-bold font-sans mb-1">{adjInfo.item.full}</div>
                       {adjInfo.item.explanation}
                     </div>
@@ -3216,7 +3216,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
 
                   <button
                     onClick={advanceQuestion}
-                    className="bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white px-6 py-2.5 rounded-xl text-sm font-bold shadow-xs"
+                    className="bg-primary-solid text-white px-6 py-2.5 rounded-xl text-sm font-bold shadow-sm"
                   >
                     سؤال بعدی ⬅
                   </button>
@@ -3234,7 +3234,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
           onClick={() => setTimerPopupOpen(false)}
         >
           <div
-            className="w-full max-w-sm bg-white dark:bg-[#1b2029] rounded-2xl border border-[#dde1ea] dark:border-[#333b4a] p-5 space-y-4 text-right shadow-xl"
+            className="w-full max-w-sm bg-card rounded-2xl border border-line p-5 space-y-4 text-right shadow-lg"
             onClick={e => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
@@ -3246,7 +3246,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                 type="checkbox"
                 checked={timerCfg.on}
                 onChange={e => { const d = parseInt(timerSecDraft ?? '', 10); const sec = Number.isNaN(d) ? timerCfg.sec : Math.max(3, Math.min(600, d)); setTimerSecDraft(null); onUpdateSettings?.({ timers: { ...(settings?.timers || {}), [qMode]: { on: e.target.checked, sec } } }); }}
-                className="w-4 h-4 accent-[#1f5fbf]"
+                className="w-4 h-4 accent-primary"
               />
               <span>تایمر شمارش معکوس فعال باشد</span>
             </label>
@@ -3259,7 +3259,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                 value={timerSecDraft ?? String(timerCfg.sec)}
                 onChange={e => setTimerSecDraft(e.target.value.replace(/\D/g, ''))}               
                 onBlur={() => { const n = parseInt(timerSecDraft ?? '', 10); if (Number.isNaN(n)) setTimerSecDraft(null); else onUpdateSettings?.({ timers: { ...(settings?.timers || {}), [qMode]: { on: timerCfg.on, sec: Math.max(3, Math.min(600, n)) } } }); }}
-                className="w-full bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 text-center font-bold text-base outline-none"
+                className="w-full bg-slate-50 dark:bg-sunken border border-line rounded-xl px-3 py-2 text-center font-bold text-base outline-none"
               />
               <div className="flex gap-2 mt-2">
                 {[10, 20, 30, 60].map(v => (
@@ -3273,7 +3273,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                 ))}
               </div>
             </div>
-            <p className="text-sm leading-6 text-[#5d6676] dark:text-[#a3adbd]">
+            <p className="text-sm leading-6 text-muted">
               وقتی زمان تمام شود: در فلش‌کارت پاسخ نشان داده می‌شود و در تمرین‌های نوشتاری یا انتخابی، پاسخ فعلی شما بررسی می‌شود (اگر خالی باشد، اشتباه حساب می‌شود). این تنظیم فقط برای همین تمرین است و ذخیره می‌ماند.
             </p>
           </div>

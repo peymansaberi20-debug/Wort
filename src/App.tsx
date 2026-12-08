@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { applyPalette } from './utils/palettes';
 import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
 import { onCloudUserChanged, uploadStateToCloud, downloadCloudBundle, fetchCloudMeta, deviceId, getTombstones, addTombstones, mergeTombstones } from './utils/cloud';
 import { mergeStates } from './utils/cloudSync';
@@ -70,7 +71,7 @@ import { IrregularVerbsTrainer } from './views/IrregularVerbsTrainer';
 /** fallback یکدست برای همهٔ Suspenseها در App */
 const AppLazyFallback: React.FC = () => (
   <div className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/40">
-    <div className="bg-white dark:bg-[#1b2029] rounded-2xl px-6 py-4 text-sm text-[#5d6676] dark:text-[#a3adbd] flex items-center gap-2">
+    <div className="bg-card rounded-2xl px-6 py-4 text-sm text-muted flex items-center gap-2">
       <span className="inline-block animate-pulse">⏳</span>
       <span>در حال بارگذاری…</span>
     </div>
@@ -370,7 +371,8 @@ const [toastIsError, setToastIsError] = useState(false);
       document.body.classList.remove('dark');
     }
     document.body.classList.toggle('green-tint', t === 'green');
-  }, [state.set.theme]);
+    applyPalette(state.set.palette, t === 'dark' || t === 'green');
+  }, [state.set.theme, state.set.palette]);
 
   // Handle Tab Navigation with bugfix for Request #5
   const navigateToTab = (tab: NavTab) => {
@@ -1048,7 +1050,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
   })();
 
   return (
-    <div className="min-h-screen bg-[#f6f7fb] dark:bg-[#12151c] text-[#1d2330] dark:text-[#eef1f6] flex flex-col font-sans transition-colors duration-200">
+    <div className="min-h-screen bg-page text-ink flex flex-col font-sans transition-colors duration-200">
       {/* Top Application Header */}
       <Header
         onBack={handleBack}
@@ -1447,15 +1449,15 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
       })()}
 
       {/* Footer */}
-      <footer className="border-t border-[#dde1ea] dark:border-[#333b4a] pt-5 pb-[calc(6.25rem+env(safe-area-inset-bottom))] md:pb-6 px-4 text-center text-xs text-[#475569] dark:text-[#c0c8d5] space-y-1.5 mt-auto">
-        <p dir="ltr" className="font-sans font-extrabold text-sm text-[#1f5fbf] dark:text-[#7fb0ff] tracking-wide">WörterBuch</p>
+      <footer className="border-t border-line pt-5 pb-[calc(6.25rem+env(safe-area-inset-bottom))] md:pb-6 px-4 text-center text-xs text-muted space-y-1.5 mt-auto">
+        <p dir="ltr" className="font-sans font-extrabold text-sm text-primary tracking-wide">WörterBuch</p>
         <p>پلتفرم هوشمند یادگیری، تثبیت و مرور واژگان زبان آلمانی</p>
         <p className="flex items-center justify-center gap-3 flex-wrap">
           <span>طراحی و توسعه: <b>پیمان صابری</b></span>
           <span aria-hidden="true">•</span>
-          <a href="mailto:peymansaberi20@gmail.com" dir="ltr" className="text-[#1f5fbf] dark:text-[#7fb0ff] font-sans hover:underline">peymansaberi20@gmail.com</a>
+          <a href="mailto:peymansaberi20@gmail.com" dir="ltr" className="text-primary font-sans hover:underline">peymansaberi20@gmail.com</a>
         </p>
-        <p className="text-[11px] opacity-80">© 2025 Peyman Saberi — تمام حقوق این برنامه محفوظ است. استفادهٔ تجاری بدون اجازهٔ کتبی مجاز نیست.</p>
+        <p className="text-2xs opacity-80">© 2025 Peyman Saberi — تمام حقوق این برنامه محفوظ است. استفادهٔ تجاری بدون اجازهٔ کتبی مجاز نیست.</p>
       </footer>
 
       {/* Modals */}
@@ -1558,7 +1560,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="delete-confirm-title"
-            className="w-full max-w-md rounded-2xl border border-red-200 dark:border-red-900 bg-white dark:bg-[#1b2029] p-5 shadow-2xl text-right"
+            className="w-full max-w-md rounded-2xl border border-red-200 dark:border-red-900 bg-card p-5 shadow-lg text-right"
             dir="rtl"
           >
             <h2 id="delete-confirm-title" className="text-lg font-extrabold text-red-700 dark:text-red-300 mb-2">تأیید حذف واژه</h2>
@@ -1584,7 +1586,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
         <button
           type="button"
           onClick={() => navigateToTab('prac')}
-          className="fixed left-4 bottom-24 md:bottom-6 z-[900] bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white px-4 py-2.5 rounded-2xl text-xs md:text-sm font-bold shadow-lg active:scale-[.97] transition"
+          className="fixed left-4 bottom-24 md:bottom-6 z-[900] bg-primary-solid text-white px-4 py-2.5 rounded-2xl text-xs md:text-sm font-bold shadow-lg active:scale-[.97] transition"
         >
           ↩ بازگشت به تمرین
         </button>

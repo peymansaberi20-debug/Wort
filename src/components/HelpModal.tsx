@@ -397,8 +397,8 @@ export const HelpModal: React.FC<HelpModalProps> = ({ topicKey, onClose }) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl flex flex-col text-right">
-        <div dir="ltr" className="px-5 py-4 border-b border-[#dde1ea] dark:border-[#333b4a] flex items-center justify-between gap-2 bg-slate-50 dark:bg-[#141923]">
+      <div className="bg-card border border-line rounded-2xl w-full max-w-lg overflow-hidden shadow-lg flex flex-col text-right">
+        <div dir="ltr" className="px-5 py-4 border-b border-line flex items-center justify-between gap-2 bg-slate-50 dark:bg-sunken">
           <IconBtn onClick={onClose} title="بستن"><X size={18} className="text-red-500" /></IconBtn>
           <h3 className="font-bold text-base md:text-lg text-slate-900 dark:text-slate-100">
             {content.title}
@@ -408,16 +408,16 @@ export const HelpModal: React.FC<HelpModalProps> = ({ topicKey, onClose }) => {
         <div className="p-5 overflow-y-auto space-y-3 text-xs md:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
           {content.points.map((point, idx) => (
             <div key={idx} className="flex items-start gap-2">
-              <span className="text-[#1f5fbf] dark:text-[#7fb0ff] font-bold mt-0.5">•</span>
+              <span className="text-primary font-bold mt-0.5">•</span>
               <p className="flex-1">{point}</p>
             </div>
           ))}
         </div>
 
-        <div className="p-3.5 border-t border-[#dde1ea] dark:border-[#333b4a] bg-slate-50/50 dark:bg-slate-900/30 flex justify-end">
+        <div className="p-3.5 border-t border-line bg-slate-50/50 dark:bg-slate-900/30 flex justify-end">
           <button
             onClick={onClose}
-            className="bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white px-5 py-1.5 rounded-xl font-bold text-xs md:text-sm shadow-xs transition"
+            className="bg-primary-solid text-white px-5 py-1.5 rounded-xl font-bold text-xs md:text-sm shadow-sm transition"
           >
             متوجه شدم
           </button>

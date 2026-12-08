@@ -42,7 +42,7 @@ export const WeaknessHeatmap: React.FC<Props> = ({ state, onStartExercise, onNav
   const b2Offset = C * (1 - report.b2.score / 100);
 
   return (
-    <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4 md:p-5 shadow-xs space-y-4 text-right">
+    <div className="bg-card border border-line rounded-2xl p-4 md:p-5 shadow-sm space-y-4 text-right">
       {/* ─────────── عنوان + آمادگی B2 ─────────── */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
@@ -64,13 +64,13 @@ export const WeaknessHeatmap: React.FC<Props> = ({ state, onStartExercise, onNav
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
               <span className="text-base font-extrabold text-slate-900 dark:text-slate-100">{toFa(report.b2.score)}٪</span>
-              <span className="text-[9px] text-[#5d6676] dark:text-[#a3adbd]">آمادگی B2</span>
+              <span className="text-2xs text-muted">آمادگی B2</span>
             </div>
           </div>
           <div className="text-xs space-y-0.5 min-w-[140px]">
-            <div className="flex justify-between gap-2"><span className="text-[#5d6676] dark:text-[#a3adbd]">واژگان B2:</span><b className="text-slate-900 dark:text-slate-100" dir="ltr">{toFa(report.b2.vocabB2Mastered)}/{toFa(report.b2.vocabB2)}</b></div>
-            <div className="flex justify-between gap-2"><span className="text-[#5d6676] dark:text-[#a3adbd]">فعل+حرف اضافهٔ دانش‌آموخته:</span><b className="text-slate-900 dark:text-slate-100" dir="ltr">{toFa(report.b2.verbPrepGraduated)}</b></div>
-            <div className="flex justify-between gap-2"><span className="text-[#5d6676] dark:text-[#a3adbd]">دقت ۷ روز اخیر:</span><b className="text-slate-900 dark:text-slate-100" dir="ltr">{toFa(report.b2.recentAccuracy)}٪</b></div>
+            <div className="flex justify-between gap-2"><span className="text-muted">واژگان B2:</span><b className="text-slate-900 dark:text-slate-100" dir="ltr">{toFa(report.b2.vocabB2Mastered)}/{toFa(report.b2.vocabB2)}</b></div>
+            <div className="flex justify-between gap-2"><span className="text-muted">فعل+حرف اضافهٔ دانش‌آموخته:</span><b className="text-slate-900 dark:text-slate-100" dir="ltr">{toFa(report.b2.verbPrepGraduated)}</b></div>
+            <div className="flex justify-between gap-2"><span className="text-muted">دقت ۷ روز اخیر:</span><b className="text-slate-900 dark:text-slate-100" dir="ltr">{toFa(report.b2.recentAccuracy)}٪</b></div>
           </div>
         </div>
       </div>
@@ -90,8 +90,8 @@ export const WeaknessHeatmap: React.FC<Props> = ({ state, onStartExercise, onNav
                     <span className={`text-xs font-bold ${col.text}`}>{w.icon} {w.label}</span>
                     <span className={`text-sm font-extrabold ${col.text}`} dir="ltr">{toFa(w.mastery)}٪</span>
                   </div>
-                  <div className="text-[10px] text-[#5d6676] dark:text-[#a3adbd] leading-5">{w.recommendation}</div>
-                  <div className="text-[10px] text-[#5d6676] dark:text-[#a3adbd]" dir="ltr">{toFa(w.correct)}/{toFa(w.total)} پاسخ درست</div>
+                  <div className="text-2xs text-muted leading-5">{w.recommendation}</div>
+                  <div className="text-2xs text-muted" dir="ltr">{toFa(w.correct)}/{toFa(w.total)} پاسخ درست</div>
                 </div>
               );
             })}
@@ -104,29 +104,29 @@ export const WeaknessHeatmap: React.FC<Props> = ({ state, onStartExercise, onNav
       )}
 
       {/* ─────────── برنامهٔ روزانهٔ تطبیقی ─────────── */}
-      <div className="rounded-xl border border-[#1f5fbf]/30 dark:border-[#7fb0ff]/30 bg-[#1f5fbf]/5 dark:bg-[#7fb0ff]/5 p-3 space-y-2">
+      <div className="rounded-xl border border-primary/30 bg-primary/5 p-3 space-y-2">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-[#1f5fbf] dark:text-[#7fb0ff]">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-primary">
             <span>🧭</span><span>برنامهٔ پیشنهادی امروز — تمرکز: {report.plan.focus}</span>
           </div>
-          <span className="text-[10px] text-[#5d6676] dark:text-[#a3adbd]">~{toFa(report.plan.totalMinutes)} دقیقه</span>
+          <span className="text-2xs text-muted">~{toFa(report.plan.totalMinutes)} دقیقه</span>
         </div>
         <div className="space-y-1.5">
           {report.plan.items.map((it, i) => (
-            <div key={i} className="flex items-center justify-between gap-2 rounded-lg bg-white dark:bg-[#141923] px-2.5 py-2 border border-[#dde1ea] dark:border-[#333b4a]">
+            <div key={i} className="flex items-center justify-between gap-2 rounded-lg bg-card dark:bg-sunken px-2.5 py-2 border border-line">
               <div className="flex items-center gap-2 min-w-0 flex-1">
                 <span className="text-base flex-shrink-0">{it.icon}</span>
                 <div className="min-w-0 flex-1">
                   <div className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">{it.label}</div>
-                  <div className="text-[10px] text-[#5d6676] dark:text-[#a3adbd] truncate">{it.reason}</div>
+                  <div className="text-2xs text-muted truncate">{it.reason}</div>
                 </div>
               </div>
               <div className="flex items-center gap-1.5 flex-shrink-0">
-                <span className="text-[11px] font-bold text-[#1f5fbf] dark:text-[#7fb0ff]" dir="ltr">{toFa(it.count)} تمرین</span>
+                <span className="text-2xs font-bold text-primary" dir="ltr">{toFa(it.count)} تمرین</span>
                 {onStartExercise && it.mode && (
                   <button
                     onClick={() => onStartExercise(it.mode, it.count)}
-                    className="px-2.5 py-1 rounded-lg bg-[#1f5fbf] text-white text-[11px] font-bold active:scale-95 transition"
+                    className="px-2.5 py-1 rounded-lg bg-primary-solid text-white text-2xs font-bold active:scale-95 transition"
                   >
                     ▶ شروع
                   </button>
@@ -143,12 +143,12 @@ export const WeaknessHeatmap: React.FC<Props> = ({ state, onStartExercise, onNav
           <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-slate-100">
             <span>🔥</span><span>نقشهٔ حرارتی تسلط (همهٔ دسته‌ها)</span>
           </div>
-          <div className="flex items-center gap-1 text-[10px] text-[#5d6676] dark:text-[#a3adbd]">
+          <div className="flex items-center gap-1 text-2xs text-muted">
             <span>ضعیف</span>
-            <span className="w-3 h-3 rounded bg-rose-300" />
-            <span className="w-3 h-3 rounded bg-amber-300" />
-            <span className="w-3 h-3 rounded bg-lime-300" />
-            <span className="w-3 h-3 rounded bg-emerald-400" />
+            <span className="w-3 h-3 rounded-lg bg-rose-300" />
+            <span className="w-3 h-3 rounded-lg bg-amber-300" />
+            <span className="w-3 h-3 rounded-lg bg-lime-300" />
+            <span className="w-3 h-3 rounded-lg bg-emerald-400" />
             <span>قوی</span>
           </div>
         </div>
@@ -162,16 +162,16 @@ export const WeaknessHeatmap: React.FC<Props> = ({ state, onStartExercise, onNav
                 title={`${c.label}: ${c.mastery}٪ دقت (${c.correct}/${c.total} پاسخ درست)`}
               >
                 <div className="flex items-center justify-between gap-1">
-                  <span className="text-[10px] font-bold text-slate-700 dark:text-slate-200 truncate">{c.icon} {c.label}</span>
-                  <span className={`text-[11px] font-extrabold ${col.text}`} dir="ltr">{toFa(c.mastery)}٪</span>
+                  <span className="text-2xs font-bold text-slate-700 dark:text-slate-200 truncate">{c.icon} {c.label}</span>
+                  <span className={`text-2xs font-extrabold ${col.text}`} dir="ltr">{toFa(c.mastery)}٪</span>
                 </div>
-                <div className="text-[9px] text-[#5d6676] dark:text-[#a3adbd]" dir="ltr">{toFa(c.correct)}/{toFa(c.total)}</div>
+                <div className="text-2xs text-muted" dir="ltr">{toFa(c.correct)}/{toFa(c.total)}</div>
               </div>
             );
           })}
         </div>
         {report.categories.length === 0 && (
-          <div className="text-center text-xs text-[#5d6676] dark:text-[#a3adbd] py-4">
+          <div className="text-center text-xs text-muted py-4">
             هنوز دادهٔ کافی برای تحلیل نیست — چند تمرین انجام بده تا نقشهٔ حرارتی پر شود.
           </div>
         )}
@@ -183,7 +183,7 @@ export const WeaknessHeatmap: React.FC<Props> = ({ state, onStartExercise, onNav
           <div className="text-xs font-bold text-amber-800 dark:text-amber-200 flex items-center gap-1.5">
             <span>📋</span><span>برای رسیدن به B2:</span>
           </div>
-          <ul className="text-[11px] text-amber-700 dark:text-amber-300 space-y-0.5 list-disc pr-5">
+          <ul className="text-2xs text-amber-700 dark:text-amber-300 space-y-0.5 list-disc pr-5">
             {report.b2.weakAreas.map((w, i) => <li key={i}>{w}</li>)}
           </ul>
         </div>

@@ -293,8 +293,8 @@ export const ShadowingModal: React.FC<ShadowingModalProps> = ({ word, onClose, f
       className="fixed inset-0 z-[120] bg-black/60 backdrop-blur-xs flex items-start sm:items-center justify-center p-3 md:p-6 overflow-y-auto"
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl w-full max-w-xl max-h-[92vh] overflow-y-auto shadow-2xl flex flex-col" dir="rtl">
-        <div dir="ltr" className="sticky top-0 z-10 bg-white/95 dark:bg-[#1b2029]/95 backdrop-blur-md px-4 py-3 border-b border-[#dde1ea] dark:border-[#333b4a] flex items-center gap-2">
+      <div className="bg-card border border-line rounded-2xl w-full max-w-xl max-h-[92vh] overflow-y-auto shadow-lg flex flex-col" dir="rtl">
+        <div dir="ltr" className="sticky top-0 z-10 bg-card/95 backdrop-blur-md px-4 py-3 border-b border-line flex items-center gap-2">
           <IconBtn onClick={onClose} title="بستن"><X size={18} className="text-red-500" /></IconBtn>
           <h3 className="flex-1 text-right font-bold text-base text-slate-900 dark:text-slate-100">🎙 تمرین تلفظ (Shadowing)</h3>
         </div>
@@ -305,20 +305,20 @@ export const ShadowingModal: React.FC<ShadowingModalProps> = ({ word, onClose, f
             <div className="flex flex-wrap gap-1.5">
               {parts.map(p => (
                 <button key={p.key} onClick={() => setPart(p.key)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${part === p.key ? 'bg-[#1f5fbf] text-white border-[#1f5fbf]' : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200'}`}>
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${part === p.key ? 'bg-primary-solid text-white border-primary' : 'bg-card dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200'}`}>
                   {p.label}
                 </button>
               ))}
             </div>
           )}
-          <div dir="ltr" className="bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-2xl p-4 font-sans font-bold text-lg text-slate-900 dark:text-slate-100 text-center whitespace-pre-wrap max-h-48 overflow-y-auto">
+          <div dir="ltr" className="bg-primary-50/70 dark:bg-primary-950/30 border border-primary-200 dark:border-primary-800 rounded-2xl p-4 font-sans font-bold text-lg text-slate-900 dark:text-slate-100 text-center whitespace-pre-wrap max-h-48 overflow-y-auto">
             {text || '—'}
           </div>
 
           {/* controls */}
           <div className="grid grid-cols-2 gap-2">
             <button onClick={playSample} disabled={!text}
-              className="h-12 rounded-xl bg-[#1f5fbf] hover:bg-[#194ea0] disabled:opacity-50 text-white text-sm font-bold transition flex items-center justify-center gap-2">
+              className="h-12 rounded-xl bg-primary-solid hover:bg-primary-strong disabled:opacity-50 text-white text-sm font-bold transition flex items-center justify-center gap-2">
               <Volume2 size={17} /> بشنو (نمونه)
             </button>
             {recBusy ? (
@@ -337,7 +337,7 @@ export const ShadowingModal: React.FC<ShadowingModalProps> = ({ word, onClose, f
           {recUrl && (
             <div className="grid grid-cols-2 gap-2">
               <button onClick={playRec}
-                className="h-11 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-bold transition flex items-center justify-center gap-2">
+                className="h-11 rounded-xl border border-slate-300 dark:border-slate-700 bg-card dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-bold transition flex items-center justify-center gap-2">
                 <Play size={15} /> پخش ضبط من
               </button>
               <button onClick={() => { if (recUrl) URL.revokeObjectURL(recUrl); setRecUrl(null); setRecDur(null); }}
@@ -349,25 +349,25 @@ export const ShadowingModal: React.FC<ShadowingModalProps> = ({ word, onClose, f
 
           {/* compare row */}
           {(sampleDur || recDur) && (
-            <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] text-sm space-y-1">
+            <div className="p-3 rounded-xl bg-slate-50 dark:bg-sunken border border-line text-sm space-y-1">
               <div className="flex justify-between"><span>⏱ نمونه:</span><b dir="ltr">{fmtDur(sampleDur)}</b></div>
               <div className="flex justify-between"><span>🎙 ضبط من:</span><b dir="ltr">{fmtDur(recDur)}</b></div>
-              {rhythmHint && <div className="text-xs text-[#5d6676] dark:text-[#a3adbd]">{rhythmHint}</div>}
+              {rhythmHint && <div className="text-xs text-muted">{rhythmHint}</div>}
             </div>
           )}
 
           {err && <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-sm text-red-700 dark:text-red-300">{err}</div>}
 
           {analysis && (
-            <div className="rounded-xl border border-[#dde1ea] dark:border-[#333b4a] bg-slate-50 dark:bg-[#141923] p-3 space-y-2">
-              <div className="text-xs font-bold text-[#1f5fbf] dark:text-[#7fb0ff]">📊 تحلیل صوتی (انرژی در طول زمان)</div>
-              <canvas ref={canvasRef} width={520} height={110} className="w-full rounded-lg bg-white dark:bg-[#0f131c]" dir="ltr" />
-              <div className="flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-[#5d6676] dark:text-[#a3adbd]">
+            <div className="rounded-xl border border-line bg-slate-50 dark:bg-sunken p-3 space-y-2">
+              <div className="text-xs font-bold text-primary">📊 تحلیل صوتی (انرژی در طول زمان)</div>
+              <canvas ref={canvasRef} width={520} height={110} className="w-full rounded-lg bg-card dark:bg-page" dir="ltr" />
+              <div className="flex flex-wrap gap-x-4 gap-y-1 text-2xs text-muted">
                 <span>🟩 نمونهٔ اصلی</span><span>🟦 ضبط من</span><span>🟥 نوار قرمز = ناهماهنگی انرژی</span>
               </div>
               {analysis.hints.length > 0 && (
                 <ul className="space-y-1 text-xs leading-6 text-slate-700 dark:text-slate-200">
-                  {analysis.hints.map((h, i) => <li key={i} className="flex gap-2"><span className="text-[#1f5fbf]">•</span><span>{h}</span></li>)}
+                  {analysis.hints.map((h, i) => <li key={i} className="flex gap-2"><span className="text-primary">•</span><span>{h}</span></li>)}
                 </ul>
               )}
             </div>
@@ -375,37 +375,37 @@ export const ShadowingModal: React.FC<ShadowingModalProps> = ({ word, onClose, f
 
           {/* درخواست کاربر ۷: امتیازدهی تلفظ با تشخیص گفتار */}
           <button onClick={() => void runScore()} disabled={scoreBusy || !text || !speechSupported}
-            className="w-full h-12 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-sm font-bold transition flex items-center justify-center gap-2 disabled:opacity-50">
+            className="w-full h-12 rounded-xl bg-emerald-600 text-white text-sm font-bold transition flex items-center justify-center gap-2 disabled:opacity-50">
             {scoreBusy ? <><span className="inline-block animate-pulse">🎙</span><span>در حال شنیدن… متن را بخوان</span></>
               : <><Gauge size={17} /><span>🎯 امتیاز تلفظ (بخوان تا بشنوم)</span></>}
           </button>
           {!speechSupported && (
-            <div className="text-[11px] text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 p-2 rounded-lg">⚠️ مرورگر شما از تشخیص گفتار پشتیبانی نمی‌کند (مثل Firefox). از Chrome یا Edge استفاده کن.</div>
+            <div className="text-2xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 p-2 rounded-lg">⚠️ مرورگر شما از تشخیص گفتار پشتیبانی نمی‌کند (مثل Firefox). از Chrome یا Edge استفاده کن.</div>
           )}
           {scoreErr && <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-sm text-red-700 dark:text-red-300">{scoreErr}</div>}
           {scoreResult && (
-            <div className="rounded-xl border border-[#dde1ea] dark:border-[#333b4a] bg-slate-50 dark:bg-[#141923] p-3 space-y-2">
+            <div className="rounded-xl border border-line bg-slate-50 dark:bg-sunken p-3 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-[#1f5fbf] dark:text-[#7fb0ff]">🎯 امتیاز تلفظ</span>
+                <span className="text-xs font-bold text-primary">🎯 امتیاز تلفظ</span>
                 <span className={`text-2xl font-extrabold ${scoreResult.score >= 80 ? 'text-emerald-600' : scoreResult.score >= 60 ? 'text-amber-600' : 'text-rose-600'}`} dir="ltr">{scoreResult.score}/100</span>
               </div>
               <div className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
                 <div className={`h-full transition-all ${scoreResult.score >= 80 ? 'bg-emerald-500' : scoreResult.score >= 60 ? 'bg-amber-500' : 'bg-rose-500'}`} style={{ width: `${scoreResult.score}%` }} />
               </div>
               {scoreResult.recognizedText && (
-                <div dir="ltr" className="text-xs italic text-slate-600 dark:text-slate-300 bg-white dark:bg-[#0f131c] p-2 rounded-lg font-sans">
+                <div dir="ltr" className="text-xs italic text-slate-600 dark:text-slate-300 bg-card dark:bg-page p-2 rounded-lg font-sans">
                   <b className="not-italic">شنیده‌شده: </b>{scoreResult.recognizedText}
                 </div>
               )}
-              <ul className="space-y-1 text-[11px] leading-5 text-slate-700 dark:text-slate-200">
-                {scoreResult.notes.map((n, i) => <li key={i} className="flex gap-1.5"><span className="text-[#1f5fbf]">•</span><span>{n}</span></li>)}
+              <ul className="space-y-1 text-2xs leading-5 text-slate-700 dark:text-slate-200">
+                {scoreResult.notes.map((n, i) => <li key={i} className="flex gap-1.5"><span className="text-primary">•</span><span>{n}</span></li>)}
               </ul>
             </div>
           )}
 
           {/* AI coach */}
           <button onClick={() => void askAi()} disabled={aiBusy || !text}
-            className="w-full h-12 rounded-xl bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white text-sm font-bold transition flex items-center justify-center gap-2 disabled:opacity-50">
+            className="w-full h-12 rounded-xl bg-primary-solid text-white text-sm font-bold transition flex items-center justify-center gap-2 disabled:opacity-50">
             {aiBusy ? <><span className="inline-block animate-spin">⏳</span><span>در حال آماده‌سازی راهنما…</span></> : <><Wand2 size={17} /><span>🤖 راهنمای تلفظ این متن</span></>}
           </button>
 
@@ -414,15 +414,15 @@ export const ShadowingModal: React.FC<ShadowingModalProps> = ({ word, onClose, f
           {report && (
             <div className="space-y-2.5">
               {report.ipa && (
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a]">
-                  <div className="text-[11px] font-bold text-[#5d6676] mb-1">آوانگاری (IPA):</div>
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-sunken border border-line">
+                  <div className="text-2xs font-bold text-muted mb-1">آوانگاری (IPA):</div>
                   <div dir="ltr" className="font-sans font-bold text-lg text-slate-900 dark:text-slate-100 text-center">{report.ipa}</div>
                 </div>
               )}
               {report.syllables.length > 0 && (
                 <div className="flex flex-wrap justify-center gap-1.5" dir="ltr">
                   {report.syllables.map((s, i) => (
-                    <span key={i} className={`px-2.5 py-1 rounded-lg font-sans font-bold text-sm border ${s.stress ? 'bg-rose-100 text-rose-800 border-rose-300 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800' : 'bg-white text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'}`}>
+                    <span key={i} className={`px-2.5 py-1 rounded-lg font-sans font-bold text-sm border ${s.stress ? 'bg-rose-100 text-rose-800 border-rose-300 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800' : 'bg-card text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'}`}>
                       {s.syl}{s.stress ? ' ˈ' : ''}
                     </span>
                   ))}
@@ -430,7 +430,7 @@ export const ShadowingModal: React.FC<ShadowingModalProps> = ({ word, onClose, f
               )}
               {report.tips_fa.length > 0 && (
                 <ul className="space-y-1.5 text-sm leading-7 text-slate-800 dark:text-slate-100">
-                  {report.tips_fa.map((t, i) => <li key={i} className="flex gap-2"><span className="text-[#1f5fbf]">•</span><span>{t}</span></li>)}
+                  {report.tips_fa.map((t, i) => <li key={i} className="flex gap-2"><span className="text-primary">•</span><span>{t}</span></li>)}
                 </ul>
               )}
               {report.trap_fa && (

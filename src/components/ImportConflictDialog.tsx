@@ -30,12 +30,12 @@ export const ImportConflictDialog: React.FC<ImportConflictDialogProps> = ({ conf
 
   return (
     <div className="fixed inset-0 z-[120] bg-black/55 flex items-center justify-center p-3" dir="rtl" role="dialog" aria-modal="true">
-      <div className="bg-white dark:bg-[#1b2030] rounded-3xl shadow-xl w-full max-w-lg max-h-[88vh] flex flex-col">
+      <div className="bg-card rounded-2xl shadow-lg w-full max-w-lg max-h-[88vh] flex flex-col">
         <div className="p-4 border-b border-slate-200 dark:border-slate-700">
           <h3 className="font-extrabold text-base">
             {mode === 'single' ? 'این واژه از قبل در کتابخانه وجود دارد' : `${conflicts.length} واژه از قبل در کتابخانه وجود دارند`}
           </h3>
-          <p className="text-xs text-[#5d6676] dark:text-[#a3adbd] mt-1 leading-6">
+          <p className="text-xs text-muted mt-1 leading-6">
             تا وقتی تصمیم نگیرید هیچ چیزی تغییر نمی‌کند. در به‌روزرسانی، شناسه، دسته و پیشرفت یادگیری واژه حفظ می‌شود و
             مقدارهای خالی داده‌های موجود را پاک نمی‌کنند.
           </p>
@@ -57,9 +57,9 @@ export const ImportConflictDialog: React.FC<ImportConflictDialogProps> = ({ conf
                         className={`px-2.5 py-1 rounded-lg font-bold border ${
                           choice[r.existing.id] === a
                             ? a === 'update'
-                              ? 'bg-blue-600 text-white border-blue-600'
+                              ? 'bg-primary-600 text-white border-primary-600'
                               : 'bg-slate-700 text-white border-slate-700'
-                            : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600'
+                            : 'bg-card dark:bg-slate-800 border-slate-300 dark:border-slate-600'
                         }`}
                       >
                         {a === 'update' ? 'به‌روزرسانی' : 'حفظ موجود'}
@@ -91,7 +91,7 @@ export const ImportConflictDialog: React.FC<ImportConflictDialogProps> = ({ conf
             <>
               <button
                 onClick={() => onResolve(decide(() => 'update'))}
-                className="flex-1 min-w-[9rem] bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-3 py-2.5 text-sm font-bold"
+                className="flex-1 min-w-[9rem] bg-primary-600 hover:bg-primary-700 text-white rounded-xl px-3 py-2.5 text-sm font-bold"
               >
                 به‌روزرسانی واژه موجود
               </button>
@@ -106,13 +106,13 @@ export const ImportConflictDialog: React.FC<ImportConflictDialogProps> = ({ conf
             <>
               <button
                 onClick={() => onResolve(decide(id => choice[id] || 'keep'))}
-                className="flex-1 min-w-[9rem] bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-3 py-2.5 text-sm font-bold"
+                className="flex-1 min-w-[9rem] bg-primary-600 hover:bg-primary-700 text-white rounded-xl px-3 py-2.5 text-sm font-bold"
               >
                 اعمال انتخاب‌ها
               </button>
               <button
                 onClick={() => setChoice(Object.fromEntries(conflicts.map(c => [c.existing.id, 'update' as const])))}
-                className="bg-blue-50 text-blue-800 rounded-xl px-3 py-2.5 text-xs font-bold"
+                className="bg-primary-50 text-primary-800 rounded-xl px-3 py-2.5 text-xs font-bold"
               >
                 همه: به‌روزرسانی
               </button>
@@ -126,7 +126,7 @@ export const ImportConflictDialog: React.FC<ImportConflictDialogProps> = ({ conf
           )}
           <button
             onClick={onCancel}
-            className="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl px-3 py-2 text-sm font-bold"
+            className="w-full bg-card dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl px-3 py-2 text-sm font-bold"
           >
             لغو عملیات
           </button>

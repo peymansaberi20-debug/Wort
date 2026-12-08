@@ -501,9 +501,9 @@ Return ONLY a JSON array, no Markdown:
   };
 
   return (
-    <div className={embedded ? 'text-[#1d2330] dark:text-[#eef1f6] flex flex-col font-sans' : 'fixed inset-0 z-[60] overflow-y-auto bg-[#f6f7fb] dark:bg-[#12151c] text-[#1d2330] dark:text-[#eef1f6] flex flex-col font-sans'}>
+    <div className={embedded ? 'text-ink flex flex-col font-sans' : 'fixed inset-0 z-[60] overflow-y-auto bg-page text-ink flex flex-col font-sans'}>
       {!embedded && (
-      <header className="sticky top-0 z-20 bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white px-3 md:px-5 h-14 md:h-16 flex items-center gap-2 shadow-lg">
+      <header className="sticky top-0 z-20 bg-primary-solid text-white px-3 md:px-5 h-14 md:h-16 flex items-center gap-2 shadow-lg">
         <h1 className="flex-1 text-right font-bold text-base md:text-lg">📦 افزودن واژگان گروهی</h1>
         <IconBtn onClick={onClose} title="بازگشت به واژگان"><X size={18} className="text-red-500" /></IconBtn>
       </header>
@@ -511,16 +511,16 @@ Return ONLY a JSON array, no Markdown:
 
       <main className={embedded ? 'w-full space-y-4 p-3' : 'flex-1 max-w-3xl w-full mx-auto p-3.5 md:p-6 space-y-4 pb-16'}>
         {/* Step 1 — source */}
-        <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4 space-y-3">
-          <button onClick={() => setInputOpen(o => !o)} className="w-full flex items-center justify-between text-sm md:text-base font-bold"><span>۱. ورودی را انتخاب کن</span><span className="text-xs text-[#5d6676]">{inputOpen ? '▲ بستن' : '▼ باز کردن'}</span></button>
+        <div className="bg-card border border-line rounded-2xl p-4 space-y-3">
+          <button onClick={() => setInputOpen(o => !o)} className="w-full flex items-center justify-between text-sm md:text-base font-bold"><span>۱. ورودی را انتخاب کن</span><span className="text-xs text-muted">{inputOpen ? '▲ بستن' : '▼ باز کردن'}</span></button>
           {inputOpen && (<div className="space-y-3">
           <div className="grid grid-cols-2 gap-2">
             <button onClick={() => setSource('file')}
-              className={`h-16 rounded-2xl border-2 font-bold text-sm transition flex items-center justify-center gap-2 ${source === 'file' ? 'border-[#1f5fbf] bg-blue-50 dark:bg-blue-950/40 text-[#1f5fbf] dark:text-blue-300' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200'}`}>
+              className={`h-16 rounded-2xl border-2 font-bold text-sm transition flex items-center justify-center gap-2 ${source === 'file' ? 'border-primary bg-primary-50 dark:bg-primary-950/40 text-primary dark:text-primary-300' : 'border-slate-200 dark:border-slate-700 bg-card dark:bg-slate-800 text-slate-700 dark:text-slate-200'}`}>
               📷 / 🖼 / 📄 فایل (تصویر، PDF، اکسل، CSV)
             </button>
             <button onClick={() => setSource('text')}
-              className={`h-16 rounded-2xl border-2 font-bold text-sm transition flex items-center justify-center gap-2 ${source === 'text' ? 'border-[#1f5fbf] bg-blue-50 dark:bg-blue-950/40 text-[#1f5fbf] dark:text-blue-300' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200'}`}>
+              className={`h-16 rounded-2xl border-2 font-bold text-sm transition flex items-center justify-center gap-2 ${source === 'text' ? 'border-primary bg-primary-50 dark:bg-primary-950/40 text-primary dark:text-primary-300' : 'border-slate-200 dark:border-slate-700 bg-card dark:bg-slate-800 text-slate-700 dark:text-slate-200'}`}>
               ⌨️ متن دستی
             </button>
           </div>
@@ -528,23 +528,23 @@ Return ONLY a JSON array, no Markdown:
           {source === 'file' && (
             <div className="space-y-2">
               <div className="grid grid-cols-2 gap-2">
-                <label className="h-12 rounded-2xl border-2 border-dashed border-[#1f5fbf] text-[#1f5fbf] dark:text-blue-300 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer">
+                <label className="h-12 rounded-2xl border-2 border-dashed border-primary text-primary dark:text-primary-300 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer">
                   <Camera size={16} /> 📷 دوربین
                   <input type="file" accept="image/*" capture="environment" className="hidden"
                     onChange={e => { void onFilesChosen(e.target.files); e.target.value = ''; }} />
                 </label>
-                <label className="h-12 rounded-2xl border-2 border-dashed border-[#1f5fbf] text-[#1f5fbf] dark:text-blue-300 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer">
+                <label className="h-12 rounded-2xl border-2 border-dashed border-primary text-primary dark:text-primary-300 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer">
                   <FileText size={16} /> 🖼 عکس / PDF / اکسل
                   <input type="file" multiple accept="image/*,application/pdf,.pdf,.xlsx,.xls,.csv,.json,.txt" className="hidden"
                     onChange={e => { void onFilesChosen(e.target.files); e.target.value = ''; }} />
                 </label>
               </div>
               <label className="flex items-center gap-2.5 cursor-pointer text-xs font-semibold">
-                <input type="checkbox" checked={method === 'noai'} onChange={e => setMethod(e.target.checked ? 'noai' : 'ai')} className="w-4 h-4 accent-[#1f5fbf]" />
+                <input type="checkbox" checked={method === 'noai'} onChange={e => setMethod(e.target.checked ? 'noai' : 'ai')} className="w-4 h-4 accent-primary" />
                 <span>بدون هوش مصنوعی (OCR محلی)</span>
               </label>
               {files.length > 0 && (
-                <div className="flex items-center justify-between text-[11px] text-[#5d6676]">
+                <div className="flex items-center justify-between text-2xs text-muted">
                   <span>{files.length} تصویر آماده استخراج</span>
                   <button onClick={() => setFiles([])} className="text-red-600 font-bold">پاک کردن تصاویر</button>
                 </div>
@@ -558,10 +558,10 @@ Return ONLY a JSON array, no Markdown:
                 dir="ltr" rows={6} value={manualText}
                 onChange={e => setManualText(e.target.value)}
                 placeholder="متن آلمانی یا فهرست واژه‌ها را اینجا بچسبان/تایپ کن…"
-                className="w-full bg-white dark:bg-[#141923] border-2 border-[#1f5fbf] dark:border-[#7fb0ff] rounded-xl px-3.5 py-2.5 font-sans text-sm outline-none"
+                className="w-full bg-card dark:bg-sunken border-2 border-primary rounded-xl px-3.5 py-2.5 font-sans text-sm outline-none"
               />
               <label className="flex items-center gap-2.5 cursor-pointer text-xs font-semibold">
-                <input type="checkbox" checked={method === 'noai'} onChange={e => setMethod(e.target.checked ? 'noai' : 'ai')} className="w-4 h-4 accent-[#1f5fbf]" />
+                <input type="checkbox" checked={method === 'noai'} onChange={e => setMethod(e.target.checked ? 'noai' : 'ai')} className="w-4 h-4 accent-primary" />
                 <span>بدون هوش مصنوعی</span>
               </label>
             </div>
@@ -571,35 +571,35 @@ Return ONLY a JSON array, no Markdown:
             <button
               onClick={() => void runExtract()}
               disabled={loading || enriching || !source || (source === 'file' && files.length === 0) || (source === 'text' && !manualText.trim())}
-              className="bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white px-4 py-2 rounded-xl text-sm font-bold disabled:opacity-40 transition flex items-center gap-2"
+              className="bg-primary-solid text-white px-4 py-2 rounded-xl text-sm font-bold disabled:opacity-40 transition flex items-center gap-2"
             >
               {loading ? <Clock size={16} className="animate-pulse" /> : <Sparkles size={16} />}
               <span>{loading ? 'در حال استخراج…' : method === 'noai' ? 'استخراج بدون هوش مصنوعی' : '⚡ استخراج با هوش مصنوعی'}</span>
             </button>
-            <span className="text-xs text-[#5d6676] dark:text-[#a3adbd] truncate">{ocrMsg || statusMsg}</span>
+            <span className="text-xs text-muted truncate">{ocrMsg || statusMsg}</span>
           </div>
           </div>)}
         </div>
 
         {/* Step 3 — preview + settings */}
         {cands.length > 0 && (
-          <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4 space-y-3">
+          <div className="bg-card border border-line rounded-2xl p-4 space-y-3">
             <b className="text-sm md:text-base flex items-center gap-2"><span>۳.</span> تنظیم و ثبت ({cands.filter(c => c.on).length} انتخاب‌شده از {cands.length})</b>
 
             <div className="grid grid-cols-2 gap-2">
               <select value={depth} onChange={e => setDepth(e.target.value as any)} disabled={enriching}
-                className="col-span-2 w-full bg-white dark:bg-slate-800 border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-2.5 py-2 text-xs font-bold outline-none">
+                className="col-span-2 w-full bg-card dark:bg-slate-800 border border-line rounded-xl px-2.5 py-2 text-xs font-bold outline-none">
                 <option value="light">⚡ سبک (سریع — fa+en+lvl)</option>
                 <option value="mid">⚙️ نیمه (+pl+pos)</option>
                 <option value="full">💎 کامل (۲۸ فیلد)</option>
               </select>
               <select value={bulkCat} onChange={e => setBulkCat(e.target.value)} disabled={enriching}
-                className="col-span-2 w-full bg-white dark:bg-slate-800 border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-2.5 py-1.5 text-xs font-bold outline-none">
+                className="col-span-2 w-full bg-card dark:bg-slate-800 border border-line rounded-xl px-2.5 py-1.5 text-xs font-bold outline-none">
                 <option value="">📁 دستهٔ بی‌دسته‌ها: خودکار AI</option>
                 {existingCategories.map(([c]) => <option key={c} value={c}>📁 {c}</option>)}
               </select>
               <select value={minLevelFilter} onChange={e => applyLevelFilter(e.target.value)} disabled={enriching}
-                className="col-span-2 w-full bg-white dark:bg-slate-800 border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-2.5 py-2 text-xs font-bold outline-none">
+                className="col-span-2 w-full bg-card dark:bg-slate-800 border border-line rounded-xl px-2.5 py-2 text-xs font-bold outline-none">
                 <option value="">فیلتر سطح: هیچ</option>
                 <option value="A1">حذف A1 و پایین‌تر</option>
                 <option value="A2">حذف A2 و پایین‌تر</option>
@@ -609,7 +609,7 @@ Return ONLY a JSON array, no Markdown:
               <button
                 onClick={() => { const all = cands.every(c => c.on); setCands(prev => prev.map(c => ({ ...c, on: !all }))); }}
                 disabled={enriching}
-                className="w-full bg-blue-50 text-[#1f5fbf] hover:bg-blue-100 dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200 dark:border-blue-900 px-3 py-1.5 rounded-xl text-xs font-bold transition disabled:opacity-40">
+                className="w-full bg-primary-50 text-primary hover:bg-primary-100 dark:bg-primary-950/40 dark:text-primary-300 border border-primary-200 dark:border-primary-900 px-3 py-1.5 rounded-xl text-xs font-bold transition disabled:opacity-40">
                 {cands.every(c => c.on) ? '☐ عدم انتخاب همه' : '☑ انتخاب همه'}
               </button>
               <button
@@ -621,21 +621,21 @@ Return ONLY a JSON array, no Markdown:
               </button>
             </div>
 
-            <div className="max-h-[55vh] overflow-y-auto overflow-x-hidden overscroll-contain border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl divide-y divide-[#e6e9f0] dark:divide-[#2a3140]" style={{ touchAction: 'pan-y' }}>
+            <div className="max-h-[55vh] overflow-y-auto overflow-x-hidden overscroll-contain border border-line rounded-2xl divide-y divide-line" style={{ touchAction: 'pan-y' }}>
               {cands.map((c, i) => (
                 <div key={i} className={`p-2 space-y-1.5 ${c.on ? '' : 'opacity-60'}`}>
                   <div className="flex items-center gap-2">
-                    <input type="checkbox" checked={c.on} disabled={enriching} onChange={() => updateCand(i, { on: !c.on })} className="w-5 h-5 flex-shrink-0 accent-[#1f5fbf]" />
+                    <input type="checkbox" checked={c.on} disabled={enriching} onChange={() => updateCand(i, { on: !c.on })} className="w-5 h-5 flex-shrink-0 accent-primary" />
                     <input dir="ltr" value={c.de} disabled={enriching} onChange={e => updateCand(i, { de: e.target.value })} placeholder="Wort…"
-                      className="flex-1 min-w-0 bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-lg px-2 py-1.5 text-sm font-bold outline-none focus:border-[#1f5fbf]" />
-                    {c.cefr && <span className="text-[10px] bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded-full font-bold flex-shrink-0">{c.cefr}</span>}
+                      className="flex-1 min-w-0 bg-card dark:bg-sunken border border-line rounded-lg px-2 py-1.5 text-sm font-bold outline-none focus:border-primary" />
+                    {c.cefr && <span className="text-2xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded-full font-bold flex-shrink-0">{c.cefr}</span>}
                   </div>
                   <div className="flex items-center gap-1.5 pr-7">
                     <input dir="ltr" value={c.fix || ''} disabled={enriching} onChange={e => updateCand(i, { fix: e.target.value })} placeholder="املای صحیح احتمالی…"
-                      className={`flex-1 min-w-0 bg-white dark:bg-[#141923] border rounded-lg px-2 py-1 text-xs font-bold outline-none focus:border-[#1f5fbf] ${c.fix?.trim() ? 'border-amber-400' : 'border-[#dde1ea] dark:border-[#333b4a]'}`} />
-                    {c.complete ? <span className="text-[10px] text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 px-1.5 rounded-full flex-shrink-0">کامل از فایل</span> : (
+                      className={`flex-1 min-w-0 bg-card dark:bg-sunken border rounded-lg px-2 py-1 text-xs font-bold outline-none focus:border-primary ${c.fix?.trim() ? 'border-amber-400' : 'border-line dark:border-line'}`} />
+                    {c.complete ? <span className="text-2xs text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 px-1.5 rounded-full flex-shrink-0">کامل از فایل</span> : (
                       <select value={c.cat} disabled={enriching} onChange={e => updateCand(i, { cat: e.target.value })}
-                        className="w-[34%] min-w-0 bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-lg px-1 py-1.5 text-[11px] outline-none">
+                        className="w-[34%] min-w-0 bg-card dark:bg-sunken border border-line rounded-lg px-1 py-1.5 text-2xs outline-none">
                         <option value="">دسته: خودکار</option>
                         {existingCategories.map(([cc]) => <option key={cc} value={cc}>{cc}</option>)}
                       </select>
@@ -643,7 +643,7 @@ Return ONLY a JSON array, no Markdown:
                     <button onClick={() => deleteCand(i)} disabled={enriching} title="حذف ردیف"
                       className="w-10 h-9 flex-shrink-0 text-2xl leading-none text-red-500 font-bold rounded-lg active:bg-red-50">✕</button>
                   </div>
-                  {c.have && <div className="pr-7"><span className="text-[10px] text-amber-700 bg-amber-50 dark:bg-amber-950/40 px-1.5 rounded-full">در کتابخانه هست</span></div>}
+                  {c.have && <div className="pr-7"><span className="text-2xs text-amber-700 bg-amber-50 dark:bg-amber-950/40 px-1.5 rounded-full">در کتابخانه هست</span></div>}
                 </div>
               ))}
             </div>
@@ -651,9 +651,9 @@ Return ONLY a JSON array, no Markdown:
             <div className="flex flex-wrap items-center gap-2">
               <input dir="ltr" value={quickAdd} onChange={e => setQuickAdd(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') addFromQuick(); }}
                 placeholder="چند واژه را تایپ/بچسبان…" disabled={enriching}
-                className="flex-1 min-w-[140px] bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-1.5 text-xs outline-none" />
+                className="flex-1 min-w-[140px] bg-card dark:bg-sunken border border-line rounded-xl px-3 py-1.5 text-xs outline-none" />
               <button onClick={addFromQuick} disabled={enriching || !quickAdd.trim()}
-                className="bg-blue-50 text-[#1f5fbf] dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200 dark:border-blue-900 px-3 py-1.5 rounded-xl text-xs font-bold disabled:opacity-40">افزودن به جدول</button>
+                className="bg-primary-50 text-primary dark:bg-primary-950/40 dark:text-primary-300 border border-primary-200 dark:border-primary-900 px-3 py-1.5 rounded-xl text-xs font-bold disabled:opacity-40">افزودن به جدول</button>
             </div>
 
             {enriching && (
@@ -670,7 +670,7 @@ Return ONLY a JSON array, no Markdown:
             <button
               onClick={() => void commit()}
               disabled={enriching || cands.filter(c => c.on).length === 0}
-              className="w-full bg-gradient-to-r from-emerald-600 to-teal-700 text-white py-3 rounded-xl text-sm font-bold shadow-md transition disabled:opacity-40 flex items-center justify-center gap-2"
+              className="w-full bg-emerald-600 text-white py-3 rounded-xl text-sm font-bold shadow-md transition disabled:opacity-40 flex items-center justify-center gap-2"
             >
               {enriching ? <><span className="inline-block animate-spin">⏳</span><span>در حال تکمیل و ثبت…</span></> : <span>✅ تکمیل و ثبت ({cands.filter(c => c.on).length} واژه)</span>}
             </button>

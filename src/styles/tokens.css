@@ -1,0 +1,288 @@
+/* ==========================================================================
+   Wort — Design System tokens
+   --------------------------------------------------------------------------
+   Single source of truth for colour, radius, shadow, type and spacing.
+   Components never use raw hex values; they use the Tailwind utilities that
+   these tokens generate (bg-card, text-ink, border-line, bg-primary-solid …).
+
+   Palettes ("themes") are selected with <html data-palette="…"> (the attribute also
+   works on any element, which the Settings picker uses for live previews):
+     paper      A  «کاغذ و جوهر»        (default)
+     forest     B  «جنگل سیاه»
+     anthracite C  «آنتراسیت و طلا»
+     nordsee    D  «دریای شمال»
+   Light / dark comes from the existing <html class="dark"> switch, so every
+   palette has both modes and `dark:` variants keep working.
+
+   NOT part of the palette (intentionally fixed, never themed):
+     der / die / das badges (blue / pink-rose / emerald utilities)
+     case colours  .vp-case-a (orange)  .vp-case-d (green)  .vp-case-g (sky)
+   ========================================================================== */
+
+/* ---------- 1. Palette variables ---------- */
+
+/* A — Paper & Ink (default) */
+:root,
+[data-palette="paper"] {
+  --c-page: #F6F2EA;
+  --c-card: #FFFDF8;
+  --c-sunken: #F0EBDF;
+  --c-ink: #1F2328;
+  --c-muted: #5E594F;
+  --c-subtle: #857E70;
+  --c-line: #E4DCCB;
+  --c-primary: #1F5F5B;
+  --c-primary-solid: #1F5F5B;
+  --c-primary-strong: #174744;
+  --c-primary-soft: #E3EEEA;
+  --c-accent: #C4572F;
+  --c-accent-solid: #C4572F;
+  --c-accent-soft: #F8E6DC;
+  --c-on-accent: #FFFFFF;
+  --c-danger: #B3261E;
+  --c-danger-soft: #FBE9E7;
+  --c-shadow: 60 45 20;
+  --c-shadow-a: .07;
+  --c-meta: #1F5F5B;
+}
+html.dark,
+html.dark [data-palette="paper"],
+html.dark[data-palette="paper"] {
+  --c-page: #15171A;
+  --c-card: #1E2124;
+  --c-sunken: #191C1F;
+  --c-ink: #ECE8E0;
+  --c-muted: #B2ADA2;
+  --c-subtle: #8A867D;
+  --c-line: #32363B;
+  --c-primary: #5FB3A8;
+  --c-primary-solid: #2D7A72;
+  --c-primary-strong: #256861;
+  --c-primary-soft: #1C3230;
+  --c-accent: #E07B55;
+  --c-accent-solid: #B8512C;
+  --c-accent-soft: #38241A;
+  --c-on-accent: #FFFFFF;
+  --c-danger: #F2877F;
+  --c-danger-soft: #3A1F1D;
+  --c-shadow: 0 0 0;
+  --c-shadow-a: .45;
+  --c-meta: #15171A;
+}
+
+/* B — Black Forest */
+[data-palette="forest"] {
+  --c-page: #F4F5F0;
+  --c-card: #FDFEFA;
+  --c-sunken: #ECEEE4;
+  --c-ink: #1E2620;
+  --c-muted: #55604F;
+  --c-subtle: #818A7B;
+  --c-line: #DDE1D3;
+  --c-primary: #2F5D3A;
+  --c-primary-solid: #2F5D3A;
+  --c-primary-strong: #234A2D;
+  --c-primary-soft: #E4EDE2;
+  --c-accent: #D99A2B;
+  --c-accent-solid: #D99A2B;
+  --c-accent-soft: #F8EDD3;
+  --c-on-accent: #2A1D05;
+  --c-danger: #B3261E;
+  --c-danger-soft: #FBE9E7;
+  --c-shadow: 40 55 30;
+  --c-meta: #2F5D3A;
+}
+html.dark[data-palette="forest"],
+html.dark [data-palette="forest"] {
+  --c-page: #131714;
+  --c-card: #1B211C;
+  --c-sunken: #171C18;
+  --c-ink: #E8EBE2;
+  --c-muted: #AEB6A8;
+  --c-subtle: #818A7B;
+  --c-line: #2F372F;
+  --c-primary: #7DBB88;
+  --c-primary-solid: #3A7348;
+  --c-primary-strong: #2F5E3B;
+  --c-primary-soft: #1E3022;
+  --c-accent: #E8B04E;
+  --c-accent-solid: #D99A2B;
+  --c-accent-soft: #3A2E14;
+  --c-on-accent: #2A1D05;
+  --c-danger: #F2877F;
+  --c-danger-soft: #3A1F1D;
+  --c-shadow: 0 0 0;
+  --c-meta: #131714;
+}
+
+/* C — Anthracite & Gold */
+[data-palette="anthracite"] {
+  --c-page: #F5F3EF;
+  --c-card: #FDFCFA;
+  --c-sunken: #EDEAE4;
+  --c-ink: #1E2126;
+  --c-muted: #5A5D63;
+  --c-subtle: #85888E;
+  --c-line: #E2DED6;
+  --c-primary: #2B2F36;
+  --c-primary-solid: #2B2F36;
+  --c-primary-strong: #1B1E23;
+  --c-primary-soft: #E9E8E5;
+  --c-accent: #C9962B;
+  --c-accent-solid: #C9962B;
+  --c-accent-soft: #F5EAD0;
+  --c-on-accent: #241A05;
+  --c-danger: #B3261E;
+  --c-danger-soft: #FBE9E7;
+  --c-shadow: 50 45 35;
+  --c-meta: #2B2F36;
+}
+html.dark[data-palette="anthracite"],
+html.dark [data-palette="anthracite"] {
+  --c-page: #121316;
+  --c-card: #1C1E22;
+  --c-sunken: #17181B;
+  --c-ink: #ECEAE5;
+  --c-muted: #B0B1B5;
+  --c-subtle: #85878D;
+  --c-line: #30333A;
+  --c-primary: #D3D6DD;
+  --c-primary-solid: #4A515C;
+  --c-primary-strong: #3C424C;
+  --c-primary-soft: #262930;
+  --c-accent: #DDAE45;
+  --c-accent-solid: #C9962B;
+  --c-accent-soft: #38301A;
+  --c-on-accent: #241A05;
+  --c-danger: #F2877F;
+  --c-danger-soft: #3A1F1D;
+  --c-shadow: 0 0 0;
+  --c-meta: #121316;
+}
+
+/* D — Nordsee (muted petrol + soft coral on warm paper) */
+[data-palette="nordsee"] {
+  --c-page: #F4F1EC;
+  --c-card: #FFFEFB;
+  --c-sunken: #ECE8E0;
+  --c-ink: #1D2429;
+  --c-muted: #596066;
+  --c-subtle: #868A8C;
+  --c-line: #E1DCD2;
+  --c-primary: #2C5A73;
+  --c-primary-solid: #2C5A73;
+  --c-primary-strong: #21465A;
+  --c-primary-soft: #E2ECF1;
+  --c-accent: #C9694A;
+  --c-accent-solid: #B8593A;
+  --c-accent-soft: #F8E5DD;
+  --c-on-accent: #FFFFFF;
+  --c-danger: #B3261E;
+  --c-danger-soft: #FBE9E7;
+  --c-shadow: 40 50 55;
+  --c-meta: #2C5A73;
+}
+html.dark[data-palette="nordsee"],
+html.dark [data-palette="nordsee"] {
+  --c-page: #14171A;
+  --c-card: #1D2125;
+  --c-sunken: #181B1E;
+  --c-ink: #E9E7E2;
+  --c-muted: #B0B3B2;
+  --c-subtle: #868A8C;
+  --c-line: #31363B;
+  --c-primary: #86B6CF;
+  --c-primary-solid: #2F6A88;
+  --c-primary-strong: #265772;
+  --c-primary-soft: #1B2D38;
+  --c-accent: #E8997A;
+  --c-accent-solid: #B8593A;
+  --c-accent-soft: #38241C;
+  --c-on-accent: #FFFFFF;
+  --c-danger: #F2877F;
+  --c-danger-soft: #3A1F1D;
+  --c-shadow: 0 0 0;
+  --c-meta: #14171A;
+}
+
+/* ---------- 2. Tailwind theme: colours ---------- */
+@theme inline {
+  --color-page: var(--c-page);
+  --color-card: var(--c-card);
+  --color-sunken: var(--c-sunken);
+  --color-ink: var(--c-ink);
+  --color-muted: var(--c-muted);
+  --color-subtle: var(--c-subtle);
+  --color-line: var(--c-line);
+  --color-primary: var(--c-primary);
+  --color-primary-solid: var(--c-primary-solid);
+  --color-primary-strong: var(--c-primary-strong);
+  --color-primary-soft: var(--c-primary-soft);
+  --color-accent: var(--c-accent);
+  --color-accent-solid: var(--c-accent-solid);
+  --color-accent-soft: var(--c-accent-soft);
+  --color-on-accent: var(--c-on-accent);
+  --color-danger: var(--c-danger);
+  --color-danger-soft: var(--c-danger-soft);
+
+  /* primary ramp (true light→dark in both modes, like Tailwind's) — replaces the old blue / indigo / violet / purple
+     utilities, so every “brand-coloured” surface follows the active palette */
+  --color-primary-50: color-mix(in srgb, var(--c-primary) 7%, #FFFDF8);
+  --color-primary-100: color-mix(in srgb, var(--c-primary) 14%, #FFFDF8);
+  --color-primary-200: color-mix(in srgb, var(--c-primary) 28%, #FFFDF8);
+  --color-primary-300: color-mix(in srgb, var(--c-primary) 50%, #FFFDF8);
+  --color-primary-400: color-mix(in srgb, var(--c-primary) 75%, #FFFDF8);
+  --color-primary-500: var(--c-primary);
+  --color-primary-600: var(--c-primary-solid);
+  --color-primary-700: var(--c-primary-strong);
+  --color-primary-800: color-mix(in srgb, var(--c-primary-strong) 75%, #0E1012);
+  --color-primary-900: color-mix(in srgb, var(--c-primary-strong) 50%, #0E1012);
+  --color-primary-950: color-mix(in srgb, var(--c-primary-strong) 30%, #0E1012);
+
+  /* Neutral ramp: warm “greige” instead of cool blue-grey slate.
+     50–300 follow the paper tone, 600–950 stay neutral so dark surfaces
+     don't turn brown. */
+  --color-slate-50: #FBF9F4;
+  --color-slate-100: #F3EEE4;
+  --color-slate-200: #E4DCCB;
+  --color-slate-300: #CFC6B4;
+  --color-slate-400: #A59E8F;
+  --color-slate-500: #7B766B;
+  --color-slate-600: #5F5B53;
+  --color-slate-700: #46443F;
+  --color-slate-800: #2E2F30;
+  --color-slate-900: #1F2123;
+  --color-slate-950: #141517;
+}
+
+/* ---------- 3. Tailwind theme: radius, shadow, type ---------- */
+@theme {
+  /* Radius — three steps + full.
+     8px  controls, chips, small badges      → rounded-lg
+     12px buttons, inputs, cards, rows        → rounded-xl
+     16px sheets, modals, big hero cards      → rounded-2xl
+     (md / sm / 3xl alias to the nearest step so nothing else can appear) */
+  --radius-xs: 0.5rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1rem;
+
+  /* Type scale (rem, 16px root). 11px is reserved for dense badges only;
+     body copy never goes below 12px. */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1.45;
+}
+
+@theme inline {
+  /* Shadows — three levels, tinted by the palette (invisible-ish in dark). */
+  --shadow-2xs: 0 1px 2px rgb(var(--c-shadow) / calc(var(--c-shadow-a) * .8));
+  --shadow-xs: 0 1px 2px rgb(var(--c-shadow) / calc(var(--c-shadow-a) * .8));
+  --shadow-sm: 0 1px 3px rgb(var(--c-shadow) / var(--c-shadow-a)), 0 1px 2px rgb(var(--c-shadow) / calc(var(--c-shadow-a) * .6));
+  --shadow-md: 0 4px 10px -2px rgb(var(--c-shadow) / calc(var(--c-shadow-a) * 1.4)), 0 2px 4px -2px rgb(var(--c-shadow) / var(--c-shadow-a));
+  --shadow-lg: 0 16px 36px -8px rgb(var(--c-shadow) / calc(var(--c-shadow-a) * 2.4)), 0 6px 12px -6px rgb(var(--c-shadow) / calc(var(--c-shadow-a) * 1.2));
+  --shadow-xl: 0 16px 36px -8px rgb(var(--c-shadow) / calc(var(--c-shadow-a) * 2.4)), 0 6px 12px -6px rgb(var(--c-shadow) / calc(var(--c-shadow-a) * 1.2));
+  --shadow-2xl: 0 16px 36px -8px rgb(var(--c-shadow) / calc(var(--c-shadow-a) * 2.4)), 0 6px 12px -6px rgb(var(--c-shadow) / calc(var(--c-shadow-a) * 1.2));
+}

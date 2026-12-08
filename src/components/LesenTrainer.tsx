@@ -353,58 +353,58 @@ Return ONLY a valid JSON object (no markdown, no extra text):
   };
 
   const availableLevels: ('A1' | 'A2' | 'B1' | 'B2' | 'C1')[] = examOrg === 'EPD' ? ['B2', 'C1'] : ['A1', 'A2', 'B1', 'B2', 'C1'];
-  const card = 'bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a]';
+  const card = 'bg-card border border-line';
 
   return (
     <div className="space-y-4 text-right max-w-3xl mx-auto pb-10" dir="rtl">
       {view === 'menu' && (
         <div className="space-y-3">
-          <div className={`${card} rounded-2xl p-4 flex items-center justify-between shadow-xs`}>
+          <div className={`${card} rounded-2xl p-4 flex items-center justify-between shadow-sm`}>
             <div className="flex items-center gap-3">
               <span className="text-3xl">✨</span>
               <div>
                 <h3 className="font-extrabold text-base text-slate-900 dark:text-slate-100">ساخت تمرین جدید (Lesen)</h3>
-                <p className="text-[13px] text-[#5d6676] dark:text-[#a3adbd]">تولید آزمون‌های استاندارد درک مطلب با معلم و قابلیت Hör-Lesen</p>
+                <p className="text-sm text-muted">تولید آزمون‌های استاندارد درک مطلب با معلم و قابلیت Hör-Lesen</p>
               </div>
             </div>
-            <button onClick={() => setView('creator')} className="bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-xs">شروع ساخت ▶</button>
+            <button onClick={() => setView('creator')} className="bg-primary-solid text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-sm">شروع ساخت ▶</button>
           </div>
-          <div className={`${card} rounded-2xl p-4 flex items-center justify-between shadow-xs`}>
+          <div className={`${card} rounded-2xl p-4 flex items-center justify-between shadow-sm`}>
             <div className="flex items-center gap-3">
               <span className="text-3xl">🗂</span>
               <div>
                 <h3 className="font-extrabold text-base text-slate-900 dark:text-slate-100">تمرین‌های ذخیره‌شده</h3>
-                <p className="text-[13px] text-[#5d6676] dark:text-[#a3adbd]">دسترسی به تمام آزمون‌های ساخته‌شده و سوابق مقایسه‌ای</p>
+                <p className="text-sm text-muted">دسترسی به تمام آزمون‌های ساخته‌شده و سوابق مقایسه‌ای</p>
               </div>
             </div>
-            <button onClick={() => setView('archive_levels')} className="bg-gradient-to-r from-emerald-600 to-teal-600 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-xs">مشاهده ▶</button>
+            <button onClick={() => setView('archive_levels')} className="bg-emerald-600 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-sm">مشاهده ▶</button>
           </div>
         </div>
       )}
 
       {view === 'menu' && (
-        <div className={`${card} rounded-2xl p-4 flex items-center justify-between shadow-xs`}>
+        <div className={`${card} rounded-2xl p-4 flex items-center justify-between shadow-sm`}>
           <div className="flex items-center gap-3">
             <span className="text-3xl">📚</span>
             <div>
               <h3 className="font-extrabold text-base text-slate-900 dark:text-slate-100">Lesen با متن واقعی (ویکی‌پدیا)</h3>
-              <p className="text-[13px] text-[#5d6676] dark:text-[#a3adbd]">مقالهٔ واقعی را جست‌وجو کن؛ معلم به سطحت می‌رساند و سؤال می‌سازد</p>
+              <p className="text-sm text-muted">مقالهٔ واقعی را جست‌وجو کن؛ معلم به سطحت می‌رساند و سؤال می‌سازد</p>
             </div>
           </div>
-          <button onClick={() => setView('wiki')} className="bg-gradient-to-r from-sky-600 to-cyan-600 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-xs">شروع ▶</button>
+          <button onClick={() => setView('wiki')} className="bg-sky-600 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-sm">شروع ▶</button>
         </div>
       )}
 
       {view === 'menu' && (
-        <div className={`${card} rounded-2xl p-4 flex items-center justify-between shadow-xs`}>
+        <div className={`${card} rounded-2xl p-4 flex items-center justify-between shadow-sm`}>
           <div className="flex items-center gap-3">
             <span className="text-3xl">🕳️</span>
             <div>
               <h3 className="font-extrabold text-base text-slate-900 dark:text-slate-100">جای خالی با جمله‌های واقعی</h3>
-              <p className="text-[13px] text-[#5d6676] dark:text-[#a3adbd]">جمله‌های واقعی Tatoeba؛ کلمهٔ حذف‌شده از واژه‌های خودت</p>
+              <p className="text-sm text-muted">جمله‌های واقعی Tatoeba؛ کلمهٔ حذف‌شده از واژه‌های خودت</p>
             </div>
           </div>
-          <button onClick={() => setView('luecke')} className="bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-xs">شروع ▶</button>
+          <button onClick={() => setView('luecke')} className="bg-primary-600 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-sm">شروع ▶</button>
         </div>
       )}
 
@@ -417,7 +417,7 @@ Return ONLY a valid JSON object (no markdown, no extra text):
       )}
 
       {view === 'creator' && (
-        <div className={`${card} rounded-3xl p-6 shadow-sm space-y-5 text-right`}>
+        <div className={`${card} rounded-2xl p-6 shadow-sm space-y-5 text-right`}>
           <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
             <h2 className="font-extrabold text-base text-slate-900 dark:text-slate-100">تنظیمات آزمون Lesen</h2>
             <button onClick={() => setView('menu')} className="px-3 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">بازگشت</button>
@@ -426,7 +426,7 @@ Return ONLY a valid JSON object (no markdown, no extra text):
             <div>
               <label className="block text-xs font-bold mb-1.5">سازمان برگزاری آزمون:</label>
               <select value={examOrg} onChange={e => { const org = e.target.value as any; setExamOrg(org); if (org === 'EPD' && examLevel !== 'B2' && examLevel !== 'C1') setExamLevel('B2'); }}
-                className="w-full bg-slate-50 dark:bg-[#141923] border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold outline-none">
+                className="w-full bg-slate-50 dark:bg-sunken border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold outline-none">
                 <option value="ÖSD">ÖSD (اتریش و بین‌المللی)</option>
                 <option value="Goethe">Goethe-Zertifikat (گته)</option>
                 <option value="telc">telc Deutsch (تلک)</option>
@@ -434,36 +434,36 @@ Return ONLY a valid JSON object (no markdown, no extra text):
               </select>
             </div>
             <div>
-              <label className="block text-[13px] font-bold mb-1.5">انتخاب سطح:</label>
+              <label className="block text-sm font-bold mb-1.5">انتخاب سطح:</label>
               <LevelChips value={examLevel} onChange={l => setExamLevel(l as any)} levels={availableLevels as unknown as string[]} />
             </div>
           </div>
           {/* درخواست کاربر ۴: انتخاب موضوع اصیل Lesen — موضوعات واقعی آزمون B2 */}
           <div>
-            <label className="block text-[13px] font-bold mb-1.5">موضوع متن (اختیاری — برای متون اصیل):</label>
+            <label className="block text-sm font-bold mb-1.5">موضوع متن (اختیاری — برای متون اصیل):</label>
             <div className="flex flex-wrap gap-1.5">
-              <button onClick={() => setLesenTopic('')} className={`text-[11px] rounded-full px-2.5 py-1 border transition ${!lesenTopic ? 'bg-[#1f5fbf] text-white border-transparent' : 'bg-slate-50 dark:bg-[#141923] border-[#dde1ea] dark:border-[#333b4a]'}`}>موضوع آزاد</button>
+              <button onClick={() => setLesenTopic('')} className={`text-2xs rounded-full px-2.5 py-1 border transition ${!lesenTopic ? 'bg-primary-solid text-white border-transparent' : 'bg-slate-50 dark:bg-sunken border-line dark:border-line'}`}>موضوع آزاد</button>
               {['Alltag & Familie', 'Beruf & Arbeit', 'Umwelt & Klima', 'Migration & Integration', 'Gesundheit & Ernährung', 'Bildung & Schule', 'Medien & Internet', 'Reise & Kultur', 'Konsum & Wirtschaft', 'Technik & Digitalisierung'].map(t => (
-                <button key={t} onClick={() => setLesenTopic(t)} dir="ltr" className={`text-[11px] rounded-full px-2.5 py-1 border transition ${lesenTopic === t ? 'bg-[#1f5fbf] text-white border-transparent' : 'bg-slate-50 dark:bg-[#141923] border-[#dde1ea] dark:border-[#333b4a]'}`}>{t}</button>
+                <button key={t} onClick={() => setLesenTopic(t)} dir="ltr" className={`text-2xs rounded-full px-2.5 py-1 border transition ${lesenTopic === t ? 'bg-primary-solid text-white border-transparent' : 'bg-slate-50 dark:bg-sunken border-line dark:border-line'}`}>{t}</button>
               ))}
             </div>
             {(examLevel === 'B2' || examLevel === 'C1') && (
-              <p className="text-[11px] text-[#5d6676] mt-1.5">📝 سبک اصیل: متن‌ها به سبک Deutsche Welle / Zeit Online / Spiegel ساخته می‌شوند — چندپاراگرافی، با نقل‌قول، آمار و زمینهٔ واقعی.</p>
+              <p className="text-2xs text-muted mt-1.5">📝 سبک اصیل: متن‌ها به سبک Deutsche Welle / Zeit Online / Spiegel ساخته می‌شوند — چندپاراگرافی، با نقل‌قول، آمار و زمینهٔ واقعی.</p>
             )}
           </div>
           <div className="flex items-center justify-between gap-2">
-            <button onClick={() => setNoHelp(!noHelp)} className={`px-3 py-1.5 rounded-full text-xs font-bold border ${noHelp ? 'bg-rose-600 text-white border-rose-600' : 'bg-white dark:bg-[#1b2029] border-[#dde1ea] dark:border-[#333b4a]'}`}>🚫 حالت بدون کمک {noHelp ? '(روشن)' : ''}</button>
-            <span className="text-[11px] text-[#5d6676]">بدون راهنما، صدا و ترجمهٔ واژه؛ تایمر هرگز متوقف نمی‌شود</span>
+            <button onClick={() => setNoHelp(!noHelp)} className={`px-3 py-1.5 rounded-full text-xs font-bold border ${noHelp ? 'bg-rose-600 text-white border-rose-600' : 'bg-card dark:bg-card border-line dark:border-line'}`}>🚫 حالت بدون کمک {noHelp ? '(روشن)' : ''}</button>
+            <span className="text-2xs text-muted">بدون راهنما، صدا و ترجمهٔ واژه؛ تایمر هرگز متوقف نمی‌شود</span>
           </div>
-          <button onClick={() => void generateNewExam()} className="w-full bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white py-3.5 rounded-xl font-bold text-sm shadow-md">تولید و شروع آزمون استاندارد 🚀</button>
+          <button onClick={() => void generateNewExam()} className="w-full bg-primary-solid text-white py-3.5 rounded-xl font-bold text-sm shadow-md">تولید و شروع آزمون استاندارد 🚀</button>
         </div>
       )}
 
       {view === 'archive_levels' && (
-        <div className={`${card} rounded-3xl p-6 shadow-sm space-y-4 text-right`}>
+        <div className={`${card} rounded-2xl p-6 shadow-sm space-y-4 text-right`}>
           <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
             <h2 className="font-extrabold text-base">🗂 تمرین‌های ذخیره‌شده — انتخاب سطح</h2>
-            <button onClick={() => setView('menu')} className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-[13px] font-bold">بازگشت</button>
+            <button onClick={() => setView('menu')} className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">بازگشت</button>
           </div>
           <div className="grid grid-cols-5 gap-1.5">
             {['A1', 'A2', 'B1', 'B2', 'C1'].map(lvl => {
@@ -471,9 +471,9 @@ Return ONLY a valid JSON object (no markdown, no extra text):
               return (
                 <button key={lvl} onClick={() => { setSelectedArchiveLevel(lvl); setView('archive_exams'); }}
                   title={`سطح ${lvl} — ${n} آزمون آماده`}
-                  className={`py-2.5 rounded-xl border transition ${n > 0 ? 'bg-slate-50 dark:bg-[#141923] border-slate-200 dark:border-slate-800 hover:border-[#1f5fbf]' : 'opacity-50 bg-slate-50 dark:bg-[#141923] border-slate-200 dark:border-slate-800'}`}>
-                  <span className="block font-extrabold text-[13px] text-slate-900 dark:text-slate-100">{lvl}</span>
-                  <span className="block text-[10px] text-[#5d6676] dark:text-[#a3adbd] font-bold mt-0.5">{n} آزمون</span>
+                  className={`py-2.5 rounded-xl border transition ${n > 0 ? 'bg-slate-50 dark:bg-sunken border-slate-200 dark:border-slate-800 hover:border-primary' : 'opacity-50 bg-slate-50 dark:bg-sunken border-slate-200 dark:border-slate-800'}`}>
+                  <span className="block font-extrabold text-sm text-slate-900 dark:text-slate-100">{lvl}</span>
+                  <span className="block text-2xs text-muted font-bold mt-0.5">{n} آزمون</span>
                 </button>
               );
             })}
@@ -482,26 +482,26 @@ Return ONLY a valid JSON object (no markdown, no extra text):
       )}
 
       {view === 'archive_exams' && (
-        <div className={`${card} rounded-3xl p-6 shadow-sm space-y-4 text-right`}>
+        <div className={`${card} rounded-2xl p-6 shadow-sm space-y-4 text-right`}>
           <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
             <h2 className="font-extrabold text-base">آزمون‌های سطح {selectedArchiveLevel}</h2>
             <button onClick={() => setView('archive_levels')} className="px-3 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">بازگشت</button>
           </div>
           <div className="space-y-3">
             {archiveExams.filter(e => e.level === selectedArchiveLevel).length === 0 ? (
-              <div className="py-12 text-center text-sm text-[#5d6676]">هیچ آزمونی در این سطح ذخیره نشده است.</div>
+              <div className="py-12 text-center text-sm text-muted">هیچ آزمونی در این سطح ذخیره نشده است.</div>
             ) : archiveExams.filter(e => e.level === selectedArchiveLevel).map(e => (
-              <div key={e.id} onClick={() => startArchivedExam(e)} title="آزمون جدید — بدون پاسخ، آمادهٔ آزمون دادن" className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#141923] flex items-center justify-between cursor-pointer hover:border-[#1f5fbf] transition">
+              <div key={e.id} onClick={() => startArchivedExam(e)} title="آزمون جدید — بدون پاسخ، آمادهٔ آزمون دادن" className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-sunken flex items-center justify-between cursor-pointer hover:border-primary transition">
                 <div>
-                  <h4 className="font-bold text-[15px] text-slate-900 dark:text-slate-100">{e.title}</h4>
-                  <span className="text-[13px] text-[#5d6676]">سازمان: {e.org} • تاریخ ساخت: {e.createdAt}</span>
+                  <h4 className="font-bold text-base text-slate-900 dark:text-slate-100">{e.title}</h4>
+                  <span className="text-sm text-muted">سازمان: {e.org} • تاریخ ساخت: {e.createdAt}</span>
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0">
                   <button
                     onClick={ev => { ev.stopPropagation(); setPrintExam(e); setPrintOpen(true); }}
                     title="برگهٔ A4 این آزمون ذخیره‌شده — سؤال‌ها و پاسخنامه"
                     aria-label="برگهٔ A4"
-                    className="w-9 h-9 rounded-lg bg-[#1f5fbf] text-white flex items-center justify-center hover:bg-[#194ea0] transition"
+                    className="w-9 h-9 rounded-lg bg-primary-solid text-white flex items-center justify-center hover:bg-primary-strong transition"
                   >
                     <Printer size={15} />
                   </button>
@@ -514,23 +514,23 @@ Return ONLY a valid JSON object (no markdown, no extra text):
       )}
 
       {view === 'exam_active' && (
-        <div className={`${card} rounded-3xl p-5 md:p-6 shadow-sm space-y-5`}>
+        <div className={`${card} rounded-2xl p-5 md:p-6 shadow-sm space-y-5`}>
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-            <span className="font-extrabold text-sm md:text-base text-[#1f5fbf] dark:text-[#7fb0ff] block">{currentExam?.title}</span>
+            <span className="font-extrabold text-sm md:text-base text-primary block">{currentExam?.title}</span>
             <div className="flex items-center gap-2">
               {currentExam && !run && (
                 <button
                   onClick={() => { setPrintExam(null); setPrintOpen(true); }}
                   title="برگهٔ A4 این آزمون — سؤال‌ها و پاسخنامه"
                   aria-label="برگهٔ A4"
-                  className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-[#1f5fbf] dark:text-[#7fb0ff] flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-700 transition flex-shrink-0"
+                  className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-primary flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-700 transition flex-shrink-0"
                 >
                   <Printer size={15} />
                 </button>
               )}
               {!isLoading && secondsLeft > 0 && (
                 <span className={`px-3 py-1.5 rounded-xl border text-xs font-mono font-bold flex items-center gap-1.5 ${isTimerPaused ? 'bg-rose-50 dark:bg-rose-950/50 border-rose-300 text-rose-700' : 'bg-amber-50 dark:bg-amber-950/50 border-amber-200 text-amber-800 dark:text-amber-200'}`}>
-                  {isTimerPaused ? <PauseCircle size={14} /> : <Clock size={14} />}{formatTime(secondsLeft)}{isTimerPaused && <span className="text-[10px] font-sans">(متوقف)</span>}
+                  {isTimerPaused ? <PauseCircle size={14} /> : <Clock size={14} />}{formatTime(secondsLeft)}{isTimerPaused && <span className="text-2xs font-sans">(متوقف)</span>}
                 </span>
               )}
               {!run && <button onClick={() => setView('menu')} className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">انصراف</button>}
@@ -538,8 +538,8 @@ Return ONLY a valid JSON object (no markdown, no extra text):
           </div>
 
           {currentExam?.source && (
-            <div className="text-[11px] leading-5 text-[#5d6676] dark:text-[#a3adbd] bg-slate-50 dark:bg-[#141923] border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2">
-              📖 منبع: <a href={currentExam.source.url} target="_blank" rel="noopener noreferrer" className="text-[#1f5fbf] dark:text-[#7fb0ff] underline" dir="ltr">Wikipedia — «{currentExam.source.title}»</a> · {currentExam.source.license} · {currentExam.source.mode}
+            <div className="text-2xs leading-5 text-muted bg-slate-50 dark:bg-sunken border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2">
+              📖 منبع: <a href={currentExam.source.url} target="_blank" rel="noopener noreferrer" className="text-primary underline" dir="ltr">Wikipedia — «{currentExam.source.title}»</a> · {currentExam.source.license} · {currentExam.source.mode}
             </div>
           )}
 
@@ -551,13 +551,13 @@ Return ONLY a valid JSON object (no markdown, no extra text):
           ) : loadErr ? (
             <div className="py-10 text-center space-y-3">
               <div className="text-sm text-red-700">{loadErr}</div>
-              <button onClick={() => void generateNewExam()} className="px-5 py-2.5 rounded-xl bg-[#1f5fbf] text-white text-sm font-bold">تلاش مجدد</button>
+              <button onClick={() => void generateNewExam()} className="px-5 py-2.5 rounded-xl bg-primary-solid text-white text-sm font-bold">تلاش مجدد</button>
             </div>
           ) : currentExam && currentExam.parts[activePartIdx] ? (
             <div className="space-y-5">
-              <div className="grid gap-2 p-1.5 bg-slate-100 dark:bg-[#141923] rounded-2xl" style={{ gridTemplateColumns: `repeat(${currentExam.parts.length}, minmax(0, 1fr))` }}>
+              <div className="grid gap-2 p-1.5 bg-slate-100 dark:bg-sunken rounded-2xl" style={{ gridTemplateColumns: `repeat(${currentExam.parts.length}, minmax(0, 1fr))` }}>
                 {currentExam.parts.map((part, idx) => (
-                  <button key={idx} onClick={() => setActivePartIdx(idx)} className={`py-2 px-2 rounded-xl text-xs font-bold transition ${activePartIdx === idx ? 'bg-[#1f5fbf] text-white shadow-xs' : 'text-slate-700 dark:text-slate-300'}`}>
+                  <button key={idx} onClick={() => setActivePartIdx(idx)} className={`py-2 px-2 rounded-xl text-xs font-bold transition ${activePartIdx === idx ? 'bg-primary-solid text-white shadow-sm' : 'text-slate-700 dark:text-slate-300'}`}>
                     Teil {part.partNumber || idx + 1}
                   </button>
                 ))}
@@ -575,25 +575,25 @@ Return ONLY a valid JSON object (no markdown, no extra text):
                       </div>
                     )}
 
-                    <div className="p-3.5 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-900 text-xs md:text-sm font-semibold text-indigo-950 dark:text-indigo-200" dir="ltr">
+                    <div className="p-3.5 rounded-2xl bg-primary-50/70 dark:bg-primary-950/30 border border-primary-200 dark:border-primary-900 text-xs md:text-sm font-semibold text-primary-950 dark:text-primary-200" dir="ltr">
                       <div className="font-extrabold mb-1">{part.partTitle}</div>
                       <div>{part.instruction}</div>
                     </div>
 
                     {!limited && (
-                      <div className="p-4 rounded-2xl bg-gradient-to-l from-blue-50 to-indigo-50/60 dark:from-[#161e2e] dark:to-[#1a2236] border border-blue-200 dark:border-blue-900/60 space-y-3">
+                      <div className="p-4 rounded-2xl bg-primary-50 dark:bg-primary-soft border border-primary-200 dark:border-primary-900/60 space-y-3">
                         <div className="flex items-start gap-2.5">
                           <span className="text-2xl">🎧</span>
                           <div className="flex-1">
                             <h4 className="font-extrabold text-xs md:text-sm text-slate-900 dark:text-slate-100">پیشنهاد تقویتی: ابتدا به فایل صوتی گوش دهید و مهارت Hören خود را بسنجید!</h4>
-                            <p className="text-[11px] text-[#5d6676] dark:text-[#a3adbd] mt-0.5">متن این بخش به صورت پیش‌فرض مخفی است. هر زمان نیاز داشتید می‌توانید متن را باز یا بسته کنید.</p>
+                            <p className="text-2xs text-muted mt-0.5">متن این بخش به صورت پیش‌فرض مخفی است. هر زمان نیاز داشتید می‌توانید متن را باز یا بسته کنید.</p>
                           </div>
                         </div>
                         <div className="flex flex-wrap items-center gap-2 pt-1">
-                          <button type="button" onClick={() => handleToggleAudio(part.text)} className={`px-4 py-2.5 rounded-xl text-xs font-bold text-white flex items-center gap-1.5 shadow-xs ${isPlayingAudio ? 'bg-rose-600 hover:bg-rose-700' : 'bg-[#1f5fbf] hover:bg-[#194ea0]'}`}>
+                          <button type="button" onClick={() => handleToggleAudio(part.text)} className={`px-4 py-2.5 rounded-xl text-xs font-bold text-white flex items-center gap-1.5 shadow-sm ${isPlayingAudio ? 'bg-rose-600 hover:bg-rose-700' : 'bg-primary-solid hover:bg-primary-strong'}`}>
                             {isPlayingAudio ? <><Square size={14} /> توقف پخش صدا</> : <><Volume2 size={15} /> پخش صوتی متن</>}
                           </button>
-                          <button type="button" onClick={() => setVisibleTexts(prev => ({ ...prev, [activePartIdx]: !prev[activePartIdx] }))} className="px-4 py-2.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 flex items-center gap-1.5 shadow-xs">
+                          <button type="button" onClick={() => setVisibleTexts(prev => ({ ...prev, [activePartIdx]: !prev[activePartIdx] }))} className="px-4 py-2.5 rounded-xl text-xs font-bold bg-card dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 flex items-center gap-1.5 shadow-sm">
                             {textShown ? <><EyeOff size={15} /> مخفی کردن متن</> : <><Eye size={15} /> نمایش متن</>}
                           </button>
                         </div>
@@ -601,8 +601,8 @@ Return ONLY a valid JSON object (no markdown, no extra text):
                     )}
 
                     {textShown && (
-                      <div className="p-4 md:p-5 rounded-2xl bg-slate-50 dark:bg-[#141923] border border-slate-200 dark:border-slate-800 space-y-2">
-                        {!limited && <div className="text-[11px] text-[#1f5fbf] dark:text-[#7fb0ff] font-bold border-b border-slate-200/70 dark:border-slate-800 pb-2 mb-2">💡 روی هر کلمه کلیک کنید تا معنی آن را ببینید و به واژه‌نامه اضافه کنید (تایمر متوقف می‌شود).</div>}
+                      <div className="p-4 md:p-5 rounded-2xl bg-slate-50 dark:bg-sunken border border-slate-200 dark:border-slate-800 space-y-2">
+                        {!limited && <div className="text-2xs text-primary font-bold border-b border-slate-200/70 dark:border-slate-800 pb-2 mb-2">💡 روی هر کلمه کلیک کنید تا معنی آن را ببینید و به واژه‌نامه اضافه کنید (تایمر متوقف می‌شود).</div>}
                         <div className="text-sm md:text-base font-sans text-slate-900 dark:text-slate-100 text-left select-text" dir="ltr">
                           <ClickableText text={part.text} disabled={limited} onWord={w => { setIsTimerPaused(true); setLookup(w); }} />
                         </div>
@@ -611,12 +611,12 @@ Return ONLY a valid JSON object (no markdown, no extra text):
 
                     <div className="space-y-4">
                       {part.questions.map(q => (
-                        <div key={q.id} className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3 bg-white dark:bg-[#1b2029]">
+                        <div key={q.id} className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3 bg-card">
                           <p className="text-sm md:text-base font-bold text-slate-900 dark:text-slate-100 text-left" dir="ltr">{q.id}. {q.question}</p>
                           <div className="space-y-2" dir="ltr">
                             {q.options.map((opt, oi) => (
                               <button key={oi} onClick={() => setUserAnswers(prev => ({ ...prev, [q.id]: opt }))}
-                                className={`w-full py-2.5 px-3.5 rounded-xl text-xs md:text-sm font-semibold border transition text-left ${userAnswers[q.id] === opt ? 'bg-[#1f5fbf] text-white border-[#1f5fbf]' : 'bg-slate-50 dark:bg-[#141923] border-slate-200 text-slate-800 dark:text-slate-200'}`}>{opt}</button>
+                                className={`w-full py-2.5 px-3.5 rounded-xl text-xs md:text-sm font-semibold border transition text-left ${userAnswers[q.id] === opt ? 'bg-primary-solid text-white border-primary' : 'bg-slate-50 dark:bg-sunken border-slate-200 text-slate-800 dark:text-slate-200'}`}>{opt}</button>
                             ))}
                           </div>
                         </div>
@@ -629,8 +629,8 @@ Return ONLY a valid JSON object (no markdown, no extra text):
               <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
                 {activePartIdx > 0 ? <button onClick={() => setActivePartIdx(p => p - 1)} className="px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">بخش قبلی</button> : <div />}
                 {activePartIdx < currentExam.parts.length - 1
-                  ? <button onClick={() => setActivePartIdx(p => p + 1)} className="bg-[#1f5fbf] text-white px-5 py-3 rounded-xl font-bold text-xs">بخش بعدی ◀</button>
-                  : <button onClick={finishExam} className="bg-gradient-to-r from-emerald-600 to-teal-600 text-white px-6 py-3 rounded-xl font-bold text-xs">{run ? 'پایان بخش Lesen ✓' : 'پایان آزمون و مشاهده کارنامه ✓'}</button>}
+                  ? <button onClick={() => setActivePartIdx(p => p + 1)} className="bg-primary-solid text-white px-5 py-3 rounded-xl font-bold text-xs">بخش بعدی ◀</button>
+                  : <button onClick={finishExam} className="bg-emerald-600 text-white px-6 py-3 rounded-xl font-bold text-xs">{run ? 'پایان بخش Lesen ✓' : 'پایان آزمون و مشاهده کارنامه ✓'}</button>}
               </div>
             </div>
           ) : null}
@@ -643,14 +643,14 @@ Return ONLY a valid JSON object (no markdown, no extra text):
       )}
 
       {view === 'result' && currentExam && (
-        <div className={`${card} rounded-3xl p-6 shadow-sm space-y-6 text-right print:bg-white print:text-black`}>
+        <div className={`${card} rounded-2xl p-6 shadow-sm space-y-6 text-right print:bg-white print:text-black`}>
           <div className="flex items-center justify-between print:hidden">
             <button onClick={() => setView('menu')} className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">بازگشت به منو</button>
             <button
               onClick={() => { setPrintExam(null); setPrintOpen(true); }}
               title="برگهٔ A4 — سؤال‌ها، پاسخنامه و کارنامهٔ تلاش‌ها"
               aria-label="برگهٔ A4"
-              className="w-10 h-10 rounded-xl bg-[#1f5fbf] text-white flex items-center justify-center hover:bg-[#194ea0] transition"
+              className="w-10 h-10 rounded-xl bg-primary-solid text-white flex items-center justify-center hover:bg-primary-strong transition"
             >
               <Printer size={16} />
             </button>
@@ -658,10 +658,10 @@ Return ONLY a valid JSON object (no markdown, no extra text):
           <div className="text-center space-y-2 border-b border-slate-100 dark:border-slate-800 pb-5">
             <span className="text-4xl block">🎓</span>
             <h3 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">کارنامه رسمی آزمون Lesen</h3>
-            <p className="text-xs text-[#5d6676]">{currentExam.title}</p>
+            <p className="text-xs text-muted">{currentExam.title}</p>
           </div>
           <div className="space-y-3 pt-2">
-            <h4 className="font-extrabold text-sm text-[#1f5fbf]">📊 مقایسه تلاش‌ها و سوابق این آزمون:</h4>
+            <h4 className="font-extrabold text-sm text-primary">📊 مقایسه تلاش‌ها و سوابق این آزمون:</h4>
             <div className="overflow-x-auto">
               <table className="w-full text-xs text-center border-collapse">
                 <thead><tr className="bg-slate-100 dark:bg-slate-800">
@@ -686,7 +686,7 @@ Return ONLY a valid JSON object (no markdown, no extra text):
                     <span>پاسخ شما: <strong className={ok ? 'text-emerald-700' : 'text-red-600'} dir="ltr">{ua || 'نداده'}</strong></span>
                     {!ok && <span>پاسخ صحیح: <strong className="text-emerald-700" dir="ltr">{q.correct}</strong></span>}
                   </div>
-                  {q.explanation && <div className="text-[11px] text-slate-600 dark:text-slate-400 pt-1">💡 {q.explanation}</div>}
+                  {q.explanation && <div className="text-2xs text-slate-600 dark:text-slate-400 pt-1">💡 {q.explanation}</div>}
                 </div>
               );
             })}

@@ -138,11 +138,11 @@ RULES
 
   const section = (title: string, render: (r: CompareRow, i: number) => React.ReactNode) => (
     <div className="space-y-1.5">
-      <div className="text-sm font-extrabold text-[#1f5fbf] dark:text-[#7fb0ff]">{title}</div>
+      <div className="text-sm font-extrabold text-primary">{title}</div>
       <div className={`grid grid-cols-1 gap-2 ${gridCls}`}>
         {(rows || []).map((r, i) => (
-          <div key={i} className="p-2.5 rounded-xl bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] space-y-1">
-            <div dir="ltr" className="text-[11px] font-bold text-slate-500 dark:text-slate-400 font-sans truncate">{r.word}</div>
+          <div key={i} className="p-2.5 rounded-xl bg-card border border-line space-y-1">
+            <div dir="ltr" className="text-2xs font-bold text-slate-500 dark:text-slate-400 font-sans truncate">{r.word}</div>
             <div className="text-sm leading-7 text-slate-800 dark:text-slate-100">{render(r, i)}</div>
           </div>
         ))}
@@ -155,10 +155,10 @@ RULES
       className={shown}
       onClick={e => { if (open && !embedded && e.target === e.currentTarget) onClose(); }}
     >
-      <div className={embedded ? 'bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl w-full flex flex-col' : 'bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl w-full max-w-4xl max-h-[92vh] overflow-y-auto shadow-2xl flex flex-col'} dir="rtl">
+      <div className={embedded ? 'bg-card border border-line rounded-2xl w-full flex flex-col' : 'bg-card border border-line rounded-2xl w-full max-w-4xl max-h-[92vh] overflow-y-auto shadow-lg flex flex-col'} dir="rtl">
         {/* Header — standardized icon strip, close leftmost (embedded: the sub-tab provides its own) */}
         {!embedded && (
-        <div dir="ltr" className="sticky top-0 z-10 bg-white/95 dark:bg-[#1b2029]/95 backdrop-blur-md px-4 py-3 border-b border-[#dde1ea] dark:border-[#333b4a] flex items-center gap-2">
+        <div dir="ltr" className="sticky top-0 z-10 bg-card/95 backdrop-blur-md px-4 py-3 border-b border-line flex items-center gap-2">
                     <IconBtn onClick={onClose} title="بستن مقایسه"><X size={18} className="text-red-500" /></IconBtn>
           <h3 className="flex-1 text-right font-bold text-base md:text-lg text-slate-900 dark:text-slate-100">⚖️ مقایسه واژه‌ها (۲ تا ۴ واژه)</h3>
         </div>
@@ -166,8 +166,8 @@ RULES
 
         <div className="p-4 md:p-5 space-y-4">
           {/* Input area */}
-          <div className="bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-2xl p-4 space-y-3">
-            <label className="block text-sm font-extrabold text-[#1f5fbf] dark:text-[#7fb0ff]">
+          <div className="bg-primary-50/70 dark:bg-primary-950/30 border border-primary-200 dark:border-primary-800 rounded-2xl p-4 space-y-3">
+            <label className="block text-sm font-extrabold text-primary">
               واژه‌های آلمانی برای مقایسه (دست‌کم ۲، حداکثر ۴):
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -180,7 +180,7 @@ RULES
                   list="wc-library-words"
                   onChange={e => setField(i, e.target.value)}
                   placeholder={`واژه ${i + 1}`}
-                  className="min-w-0 bg-white dark:bg-[#141923] border-2 border-[#1f5fbf] dark:border-[#7fb0ff] rounded-xl px-3 py-2.5 font-sans font-bold text-sm md:text-base outline-none"
+                  className="min-w-0 bg-card dark:bg-sunken border-2 border-primary rounded-xl px-3 py-2.5 font-sans font-bold text-sm md:text-base outline-none"
                 />
               ))}
               {/* فاز ۴: انتخاب سریع از کتابخانه با پیشنهاد حین تایپ */}
@@ -193,7 +193,7 @@ RULES
                 type="button"
                 onClick={() => void runCompare()}
                 disabled={loading || targets.length < 2}
-                className="bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-xs hover:opacity-95 disabled:opacity-40 transition flex items-center gap-2"
+                className="bg-primary-solid text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-sm hover:opacity-95 disabled:opacity-40 transition flex items-center gap-2"
               >
                 {loading ? (
                   <><span className="inline-block animate-spin">⏳</span><span>در حال مقایسه با هوش مصنوعی…</span></>
@@ -230,7 +230,7 @@ RULES
               {section('💬 مثال', r => (
                 <div className="space-y-1">
                   <div dir="ltr" className="font-sans font-bold text-slate-900 dark:text-slate-100">{r.example_de || '—'}</div>
-                  {r.example_fa && <div className="text-xs text-[#5d6676] dark:text-[#a3adbd]">{r.example_fa}</div>}
+                  {r.example_fa && <div className="text-xs text-muted">{r.example_fa}</div>}
                 </div>
               ))}
               {/* فاز ۴: جمع‌بندی یک‌خطی — قانون انتخاب بین واژه‌ها */}
@@ -238,13 +238,13 @@ RULES
 
               {/* Library status + actions */}
               <div className="space-y-1.5">
-                <div className="text-sm font-extrabold text-[#1f5fbf] dark:text-[#7fb0ff]">📚 وضعیت در کتابخانه</div>
+                <div className="text-sm font-extrabold text-primary">📚 وضعیت در کتابخانه</div>
                 <div className={`grid grid-cols-1 gap-2 ${gridCls}`}>
                   {rows.map((r, i) => {
                     const found = inLibrary(r.word);
                     return (
-                      <div key={i} className="p-2.5 rounded-xl bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] space-y-2">
-                        <div dir="ltr" className="text-[11px] font-bold text-slate-500 dark:text-slate-400 font-sans truncate">{r.word}</div>
+                      <div key={i} className="p-2.5 rounded-xl bg-card border border-line space-y-2">
+                        <div dir="ltr" className="text-2xs font-bold text-slate-500 dark:text-slate-400 font-sans truncate">{r.word}</div>
                         {found ? (
                           <button
                             type="button"

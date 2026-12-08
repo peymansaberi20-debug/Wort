@@ -57,8 +57,8 @@ export const QualityControlModal: React.FC<QualityControlModalProps> = ({
     ? ''
     : 'fixed inset-0 z-[60] bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 md:p-6 overflow-y-auto';
   const cardCls = embedded
-    ? 'bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl w-full flex flex-col text-right'
-    : 'bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl w-full max-w-2xl max-h-[92vh] overflow-hidden shadow-2xl flex flex-col text-right';
+    ? 'bg-card border border-line rounded-2xl w-full flex flex-col text-right'
+    : 'bg-card border border-line rounded-2xl w-full max-w-2xl max-h-[92vh] overflow-hidden shadow-lg flex flex-col text-right';
 
   return (
     <div
@@ -69,11 +69,11 @@ export const QualityControlModal: React.FC<QualityControlModalProps> = ({
     >
       <div className={cardCls}>
         {embedded ? (
-          <div className="px-4 py-2 border-b border-[#dde1ea] dark:border-[#333b4a] text-xs font-bold text-slate-700 dark:text-slate-300">
+          <div className="px-4 py-2 border-b border-line text-xs font-bold text-slate-700 dark:text-slate-300">
             {problematicWords.length} مورد نیازمند بررسی
           </div>
         ) : (
-          <div dir="ltr" className="px-4 py-3 border-b border-[#dde1ea] dark:border-[#333b4a] flex items-center gap-2 bg-slate-50 dark:bg-[#141923]">
+          <div dir="ltr" className="px-4 py-3 border-b border-line flex items-center gap-2 bg-slate-50 dark:bg-sunken">
             <IconBtn onClick={onClose} title="بستن"><X size={18} className="text-red-500" /></IconBtn>
             <h3 dir="rtl" className="flex-1 text-right font-bold text-base md:text-lg text-slate-900 dark:text-slate-100">
               🔍 کنترل کیفیت واژگان ({problematicWords.length} مورد)
@@ -95,7 +95,7 @@ export const QualityControlModal: React.FC<QualityControlModalProps> = ({
               return (
                 <div
                   key={cat}
-                  className="border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl overflow-hidden bg-white dark:bg-[#1b2029]"
+                  className="border border-line rounded-2xl overflow-hidden bg-card"
                 >
                   {/* Category Accordion Header */}
                   <button
@@ -108,12 +108,12 @@ export const QualityControlModal: React.FC<QualityControlModalProps> = ({
                         {items.length} واژه
                       </span>
                     </div>
-                    <span className="text-xs text-[#5d6676]">{isOpen ? '▲ بستن' : '▼ باز کردن'}</span>
+                    <span className="text-xs text-muted">{isOpen ? '▲ بستن' : '▼ باز کردن'}</span>
                   </button>
 
                   {/* Words List under Category */}
                   {isOpen && (
-                    <div className="divide-y divide-[#dde1ea] dark:divide-[#333b4a] p-2 space-y-2">
+                    <div className="divide-y divide-line p-2 space-y-2">
                       {items.map(({ word, issues }) => (
                         <div
                           key={word.id}
@@ -122,7 +122,7 @@ export const QualityControlModal: React.FC<QualityControlModalProps> = ({
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex items-center gap-2" dir="ltr">
                               {word.art && (
-                                <span className="font-bold text-[#1f5fbf] dark:text-[#7fb0ff]">
+                                <span className="font-bold text-primary">
                                   {word.art}
                                 </span>
                               )}
@@ -135,13 +135,13 @@ export const QualityControlModal: React.FC<QualityControlModalProps> = ({
                                 </span>
                               )}
                             </div>
-                            <span className="text-[11px] text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded-md font-medium">
+                            <span className="text-2xs text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded-lg font-medium">
                               {word.pos || 'بدون نوع'} • {word.lvl || 'بدون سطح'}
                             </span>
                           </div>
 
                           {/* Audit issues */}
-                          <div className="text-red-600 dark:text-red-400 text-[11px] space-y-0.5">
+                          <div className="text-red-600 dark:text-red-400 text-2xs space-y-0.5">
                             {issues.map((iss, idx) => (
                               <div key={idx} className="flex items-center gap-1">
                                 <span>⚠️</span>
@@ -154,7 +154,7 @@ export const QualityControlModal: React.FC<QualityControlModalProps> = ({
                           <div className="flex items-center justify-end gap-1.5 pt-1 border-t border-slate-200/60 dark:border-slate-800/60">
                             <button
                               onClick={() => onEditWord(word)}
-                              className="bg-blue-50 text-[#1f5fbf] hover:bg-blue-100 dark:bg-blue-950/50 dark:text-blue-300 px-2.5 py-1 rounded-lg text-xs font-medium transition flex items-center gap-1"
+                              className="bg-primary-50 text-primary hover:bg-primary-100 dark:bg-primary-950/50 dark:text-primary-300 px-2.5 py-1 rounded-lg text-xs font-medium transition flex items-center gap-1"
                             >
                               ✏️ ویرایش
                             </button>

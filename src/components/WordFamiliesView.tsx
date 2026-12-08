@@ -6,17 +6,13 @@
  * افزوده (دور ۵): دکمهٔ «🤖 افزودن اعضای نبوده با هوش مصنوعی» در کارت هر خانواده.
  * واژه‌های ghost (نارنجی) را دسته‌ای با همان پرامپت کامل برنامه تکمیل می‌کند و به واژگان می‌افزاید؛
  * بعد از افزودن، همین کارت خانواده باز می‌ماند و اعضا از نارنجی به واقعی تبدیل می‌شوند.
- *
- * افزوده (دور ۶): فیلتر بر اساس سطح (A1–C2) و دسته، مرتب‌سازی، و چاپ جدولی افقی با پیش‌نمایش
- * (کامپوننت WordFamiliesPrint). بقیهٔ قابلیت‌ها دست‌نخورده‌اند.
  */
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Word } from '../types';
 import { buildWordFamilies, WordFamily, FamilyMember } from '../utils/wordFamily';
 import { processBatchWordsWithGemini } from '../utils/ai';
 import { getActiveProvider, hasApiKey } from '../utils/aiProvider';
 import { isDuplicateEntry } from '../utils/duplicates';
-import { FamilyPrintOverlay } from './WordFamiliesPrint';
 
 interface Props {
   words: Word[];
@@ -26,48 +22,9 @@ interface Props {
   onOpenFamilyChange?: (id: string | null) => void;
 }
 
-/* ───────────── فیلتر / مرتب‌سازی ───────────── */
-const LEVEL_ORDER = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
-const NONE = '__none__';
-type SortKey = 'count' | 'lvl-asc' | 'lvl-desc' | 'alpha' | 'cat';
-
-const levelRank = (l: string): number => {
-  const i = LEVEL_ORDER.indexOf((l || '').toUpperCase());
-  return i < 0 ? 99 : i;
-};
-
-/** دستهٔ خانواده: دستهٔ سرِ واقعی، وگرنه اولین دستهٔ ناتهیِ یکی از اعضای واقعی */
-const familyCat = (f: WordFamily): string => {
-  const h = f.members.find(m => m.role === 'head' && !m.isGhost);
-  const c = (h?.word.cat || '').trim();
-  if (c) return c;
-  for (const m of f.members) {
-    if (m.isGhost) continue;
-    const x = (m.word.cat || '').trim();
-    if (x) return x;
-  }
-  return '';
-};
-
-const SELECT_CLS =
-  'w-full px-3 py-2.5 rounded-xl border border-[#dde1ea] dark:border-[#333b4a] bg-white dark:bg-[#141923] text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#4385e8]';
-
-const PrinterIcon: React.FC = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <polyline points="6 9 6 2 18 2 18 9" />
-    <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-    <rect x="6" y="14" width="12" height="8" />
-  </svg>
-);
-
 export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWord, openFamilyId, onOpenFamilyChange }) => {
   const [query, setQuery] = useState('');
   const [internalFamilyId, setInternalFamilyId] = useState<string | null>(null);
-  const [levelFilter, setLevelFilter] = useState('');
-  const [catSel, setCatSel] = useState<string[]>([]); // خالی = همه
-  const [catOpen, setCatOpen] = useState(false);
-  const [sortKey, setSortKey] = useState<SortKey>('count');
-  const [printMode, setPrintMode] = useState<null | 'filtered' | 'all'>(null);
   const families = useMemo(() => buildWordFamilies(words), [words]);
 
   const isControlled = typeof onOpenFamilyChange === 'function';
@@ -81,53 +38,7 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
     [families, selectedFamilyId]
   );
 
-  const catOf = useMemo(() => {
-    const m = new Map<string, string>();
-    families.forEach(f => m.set(f.id, familyCat(f)));
-    return m;
-  }, [families]);
-
-  const catOptions = useMemo(() => {
-    const set = new Set<string>();
-    let hasNone = false;
-    catOf.forEach(c => { if (c) set.add(c); else hasNone = true; });
-    return { list: Array.from(set).sort((a, b) => a.localeCompare(b, 'de')), hasNone };
-  }, [catOf]);
-
-  const allCatValues = useMemo(
-    () => [...catOptions.list, ...(catOptions.hasNone ? [NONE] : [])],
-    [catOptions]
-  );
-  // فیلتر فقط وقتی فعال است که حداقل یکی تیک خورده و همهٔ دسته‌ها تیک نخورده باشند
-  const catActive = catSel.length > 0 && catSel.length < allCatValues.length;
-  const toggleCat = (v: string) =>
-    setCatSel(prev => (prev.includes(v) ? prev.filter(x => x !== v) : [...prev, v]));
-
-  const sortFamilies = useCallback((list: WordFamily[]): WordFamily[] => {
-    if (sortKey === 'count') return list; // ترتیب پیش‌فرض buildWordFamilies: بیشترین عضو، بعد الفبا
-    const arr = [...list];
-    const byHead = (a: WordFamily, b: WordFamily) => a.head.localeCompare(b.head, 'de');
-    const lvlKey = (f: WordFamily, dir: 'asc' | 'desc') => {
-      const r = levelRank(f.level);
-      return r === 99 ? 99 : dir === 'asc' ? r : 5 - r;
-    };
-    if (sortKey === 'lvl-asc' || sortKey === 'lvl-desc') {
-      const dir = sortKey === 'lvl-asc' ? 'asc' : 'desc';
-      arr.sort((a, b) => lvlKey(a, dir) - lvlKey(b, dir) || b.count - a.count || byHead(a, b));
-    } else if (sortKey === 'alpha') {
-      arr.sort(byHead);
-    } else if (sortKey === 'cat') {
-      arr.sort((a, b) => {
-        const ca = catOf.get(a.id) || '';
-        const cb = catOf.get(b.id) || '';
-        if (!ca !== !cb) return ca ? -1 : 1; // بدون دسته آخر
-        return ca.localeCompare(cb, 'de') || levelRank(a.level) - levelRank(b.level) || byHead(a, b);
-      });
-    }
-    return arr;
-  }, [sortKey, catOf]);
-
-  const queryFiltered = useMemo(() => {
+  const filtered = useMemo(() => {
     if (!query.trim()) return families;
     const q = query.trim().toLowerCase();
     return families.filter(f =>
@@ -137,37 +48,6 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
     );
   }, [families, query]);
 
-  const filtered = useMemo(() => {
-    const list = queryFiltered.filter(f => {
-      if (levelFilter) {
-        if (levelFilter === NONE) { if (f.level) return false; }
-        else if ((f.level || '').toUpperCase() !== levelFilter) return false;
-      }
-      if (catActive) {
-        const c = catOf.get(f.id) || '';
-        if (!catSel.includes(c || NONE)) return false;
-      }
-      return true;
-    });
-    return sortFamilies(list);
-  }, [queryFiltered, levelFilter, catActive, catSel, catOf, sortFamilies]);
-
-  const allSorted = useMemo(() => sortFamilies(families), [families, sortFamilies]);
-
-  const hasFilter = !!(levelFilter || catActive || query.trim());
-  const resetFilters = () => { setLevelFilter(''); setCatSel([]); setQuery(''); };
-
-  const printList = printMode === 'all' ? allSorted : printMode === 'filtered' ? filtered : null;
-  const printSubtitle = (() => {
-    if (printMode !== 'filtered') return '';
-    const parts: string[] = [];
-    if (levelFilter) parts.push(levelFilter === NONE ? 'بدون سطح' : `${levelFilter}`);
-    if (catActive) parts.push(catSel.map(c => (c === NONE ? 'بدون دسته' : c)).join('، '));
-    if (query.trim()) parts.push(`«${query.trim()}»`);
-    return parts.join(' · ');
-  })();
-  const closePrint = useCallback(() => setPrintMode(null), []);
-
   return (
     <div className="space-y-4 text-right">
       {/* جست‌وجو */}
@@ -176,134 +56,11 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
         value={query}
         onChange={e => setQuery(e.target.value)}
         placeholder="جست‌وجو در خانواده‌ها (سر یا اعضا)…"
-        className="w-full px-3.5 py-2.5 rounded-xl border border-[#dde1ea] dark:border-[#333b4a] bg-white dark:bg-[#141923] text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#4385e8]"
+        className="w-full px-3.5 py-2.5 rounded-xl border border-line bg-card dark:bg-sunken text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary"
       />
 
-      {/* فیلتر سطح/دسته + مرتب‌سازی + چاپ (فقط در نمای لیست) */}
-      {!selectedFamily && (
-        <div className="space-y-2">
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            <select
-              value={levelFilter}
-              onChange={e => setLevelFilter(e.target.value)}
-              className={SELECT_CLS}
-              style={{ fontSize: 16 }}
-              aria-label="فیلتر سطح"
-            >
-              <option value="">همهٔ سطح‌ها</option>
-              {LEVEL_ORDER.map(l => <option key={l} value={l}>{l}</option>)}
-              <option value={NONE}>بدون سطح</option>
-            </select>
-            <button
-              type="button"
-              onClick={() => setCatOpen(o => !o)}
-              className={`${SELECT_CLS} flex items-center justify-between gap-2 text-right`}
-              style={{ fontSize: 16 }}
-              aria-expanded={catOpen}
-              aria-label="فیلتر دسته"
-            >
-              <span className="truncate">
-                {catActive ? `دسته‌ها (${catSel.length} انتخاب)` : 'همهٔ دسته‌ها'}
-              </span>
-              <span className="text-slate-400 text-sm">{catOpen ? '▲' : '▼'}</span>
-            </button>
-            <select
-              value={sortKey}
-              onChange={e => setSortKey(e.target.value as SortKey)}
-              className={`${SELECT_CLS} col-span-2 sm:col-span-1`}
-              style={{ fontSize: 16 }}
-              aria-label="مرتب‌سازی"
-            >
-              <option value="count">مرتب‌سازی: تعداد اعضا</option>
-              <option value="lvl-asc">سطح: A1 ← C2</option>
-              <option value="lvl-desc">سطح: C2 ← A1</option>
-              <option value="alpha">الفبایی (A–Z)</option>
-              <option value="cat">بر اساس دسته</option>
-            </select>
-          </div>
-
-          {catOpen && (
-            <div className="rounded-xl border border-[#dde1ea] dark:border-[#333b4a] bg-white dark:bg-[#141923] p-2 space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setCatSel(allCatValues)}
-                  className="h-9 px-3 rounded-lg bg-[#1f5fbf]/10 text-[#1f5fbf] dark:bg-[#7fb0ff]/10 dark:text-[#7fb0ff] text-sm font-bold"
-                >
-                  ☑ انتخاب همه
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCatSel([])}
-                  className="h-9 px-3 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-sm font-bold"
-                >
-                  ☐ عدم انتخاب همه
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCatOpen(false)}
-                  className="h-9 px-3 rounded-lg text-slate-500 text-sm font-bold ms-auto"
-                >
-                  بستن
-                </button>
-              </div>
-              <div className="max-h-60 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
-                {allCatValues.map(c => (
-                  <label key={c} className="flex items-center gap-3 px-2 py-2.5 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={catSel.includes(c)}
-                      onChange={() => toggleCat(c)}
-                      className="w-5 h-5 accent-[#1f5fbf]"
-                    />
-                    <span className="flex-1 min-w-0 truncate text-sm text-slate-800 dark:text-slate-100">
-                      {c === NONE ? 'بدون دسته' : c}
-                    </span>
-                  </label>
-                ))}
-              </div>
-              <div className="text-[11px] text-[#5d6676] dark:text-[#a3adbd]">
-                اگر هیچ دسته‌ای تیک نخورده باشد یا همه تیک خورده باشند، فیلتر دسته اعمال نمی‌شود.
-              </div>
-            </div>
-          )}
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setPrintMode('filtered')}
-              disabled={filtered.length === 0}
-              className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white text-sm font-bold shadow-xs active:scale-[.99] transition disabled:opacity-40"
-            >
-              <PrinterIcon />
-              <span>{hasFilter ? `چاپ فیلترشده (${filtered.length})` : `چاپ همه (${filtered.length})`}</span>
-            </button>
-            {hasFilter && (
-              <button
-                type="button"
-                onClick={() => setPrintMode('all')}
-                disabled={families.length === 0}
-                className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl border border-[#dde1ea] dark:border-[#333b4a] bg-white dark:bg-[#141923] text-slate-700 dark:text-slate-200 text-sm font-bold disabled:opacity-40"
-              >
-                <PrinterIcon />
-                <span>چاپ همه ({families.length})</span>
-              </button>
-            )}
-            {hasFilter && (
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="h-10 px-3 rounded-xl text-red-500 text-sm font-bold hover:bg-red-50 dark:hover:bg-red-950/30 transition"
-              >
-                ✕ پاک‌کردن فیلتر
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-
       {/* شمارش */}
-      <div className="text-sm text-[#5d6676] dark:text-[#a3adbd] flex items-center gap-1.5">
+      <div className="text-sm text-muted flex items-center gap-1.5">
         <span>🌐</span>
         <span>{filtered.length} خانواده واژگانی (از مجموع {families.length}) — روی هر سرشاخه بزن تا درختش را ببینی</span>
       </div>
@@ -321,45 +78,37 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
       ) : (
         /* لیست سرشاخه‌ها */
         filtered.length === 0 ? (
-          <div className="p-6 rounded-xl bg-slate-50 dark:bg-[#141923] text-center text-base text-[#5d6676] dark:text-[#a3adbd]">
+          <div className="p-6 rounded-xl bg-slate-50 dark:bg-sunken text-center text-base text-muted">
             {families.length === 0
               ? 'هنوز خانواده‌ای ثبت نشده. در پروفایل هر واژه، در فیلد «یادداشت» خطی به شکل «خانواده واژگانی: اسم: ... | فعل مرتبط: ... | صفت: ...» اضافه کن تا اینجا نمایش داده شود.'
-              : 'خانواده‌ای با این جست‌وجو/فیلتر پیدا نشد.'}
+              : 'خانواده‌ای با این جست‌وجو پیدا نشد.'}
           </div>
         ) : (
-          <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl overflow-hidden divide-y divide-slate-100 dark:divide-slate-800">
+          <div className="bg-card border border-line rounded-2xl overflow-hidden divide-y divide-slate-100 dark:divide-slate-800">
             {filtered.map(f => (
               <button
                 key={f.id}
                 onClick={() => setSelectedFamilyId(f.id)}
-                className="w-full px-3 py-3 flex items-center justify-between gap-2 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition text-right"
+                className="w-full px-3 py-3 flex items-center justify-between gap-2 hover:bg-primary-50 dark:hover:bg-primary-950/30 transition text-right"
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <div className="min-w-0">
                     <b className="text-base text-slate-900 dark:text-slate-100 block truncate" dir="ltr">{f.head}</b>
-                    {f.headFa && <span className="text-sm text-[#5d6676] dark:text-[#a3adbd] truncate block">{f.headFa}</span>}
+                    {f.headFa && <span className="text-sm text-muted truncate block">{f.headFa}</span>}
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5 flex-shrink-0">
                   {!f.headExists && (
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300" title="سرشاخه در واژگان نیست">⚠️</span>
+                    <span className="text-2xs font-bold px-1.5 py-0.5 rounded-lg bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300" title="سرشاخه در واژگان نیست">⚠️</span>
                   )}
-                  {catOf.get(f.id) && (
-                    <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 max-w-[90px] truncate">{catOf.get(f.id)}</span>
-                  )}
-                  {f.level && <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">{f.level}</span>}
-                  <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-[#1f5fbf]/10 text-[#1f5fbf] dark:bg-[#7fb0ff]/10 dark:text-[#7fb0ff]">{f.count} عضو</span>
+                  {f.level && <span className="text-2xs font-bold px-1.5 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">{f.level}</span>}
+                  <span className="text-2xs font-bold px-1.5 py-0.5 rounded-lg bg-primary/10 text-primary">{f.count} عضو</span>
                   <span className="text-slate-400 text-sm">‹</span>
                 </div>
               </button>
             ))}
           </div>
         )
-      )}
-
-      {/* پیش‌نمایش چاپ */}
-      {printList && (
-        <FamilyPrintOverlay families={printList} subtitle={printSubtitle} onClose={closePrint} />
       )}
     </div>
   );
@@ -392,7 +141,7 @@ const FamilyTreeFixedPanel: React.FC<{
   const headCat = head && !head.isGhost ? (head.word.cat || '') : '';
 
   const branches = [
-    { members: nouns, label: 'اسم (Nomen)', color: 'from-blue-500 to-indigo-500', dotColor: 'bg-blue-500' },
+    { members: nouns, label: 'اسم (Nomen)', color: 'from-primary-500 to-primary-500', dotColor: 'bg-primary-500' },
     { members: verbs, label: 'فعل (Verben)', color: 'from-emerald-500 to-teal-500', dotColor: 'bg-emerald-500' },
     { members: adjs, label: 'صفت (Adjektive)', color: 'from-amber-500 to-orange-500', dotColor: 'bg-amber-500' }
   ].filter(b => b.members.length > 0);
@@ -507,18 +256,18 @@ const FamilyTreeFixedPanel: React.FC<{
   const totalMembers = branches.reduce((s, b) => s + b.members.length, 0);
   if (totalMembers === 0 || !head) {
     return (
-      <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl p-6 text-center relative shadow-sm" dir="rtl">
+      <div className="bg-card border border-line rounded-2xl p-6 text-center relative shadow-sm" dir="rtl">
         <button onClick={onClose} className="text-red-500 text-sm font-bold px-3 py-1 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30 mb-4 inline-block">← بازگشت به لیست خانواده‌ها</button>
         <b className="text-lg block" dir="ltr">{family.head}</b>
-        <p className="text-sm text-[#5d6676] mt-2">این خانواده فقط شامل سر است.</p>
+        <p className="text-sm text-muted mt-2">این خانواده فقط شامل سر است.</p>
       </div>
     );
   }
 
   return (
-    <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl w-full shadow-sm overflow-hidden" dir="rtl">
+    <div className="bg-card border border-line rounded-2xl w-full shadow-sm overflow-hidden" dir="rtl">
       {/* هدر پنل ثابت */}
-      <div dir="ltr" className="bg-slate-50 dark:bg-[#141923] px-4 py-3 border-b border-[#dde1ea] dark:border-[#333b4a] flex items-center justify-between gap-2">
+      <div dir="ltr" className="bg-slate-50 dark:bg-sunken px-4 py-3 border-b border-line flex items-center justify-between gap-2">
         <button onClick={onClose} className="text-red-500 text-sm font-bold px-3 py-1.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30 transition">
           ← بازگشت به لیست
         </button>
@@ -532,7 +281,7 @@ const FamilyTreeFixedPanel: React.FC<{
         <div className="px-4 md:px-6 pt-4">
           <button
             onClick={openAiModal}
-            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white text-sm font-bold shadow-xs active:scale-[.99] transition"
+            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-primary-solid text-white text-sm font-bold shadow-sm active:scale-[.99] transition"
           >
             <span>🤖</span>
             <span>افزودن {ghosts.length} واژهٔ نبوده با هوش مصنوعی</span>
@@ -543,36 +292,36 @@ const FamilyTreeFixedPanel: React.FC<{
       {/* بدنهٔ درخت */}
       <div className="p-4 md:p-6">
         <div className="flex flex-col items-center mb-3">
-          <b className="text-xs text-[#5d6676] dark:text-[#a3adbd] block mb-1">سرِ خانواده (Stamm) — فعل مصدر ساده</b>
+          <b className="text-xs text-muted block mb-1">سرِ خانواده (Stamm) — فعل مصدر ساده</b>
           <button
             onClick={() => handleMemberClick(head)}
-            className="font-bold text-lg md:text-xl text-slate-900 dark:text-slate-100 hover:text-[#1f5fbf] dark:hover:text-[#7fb0ff] transition text-center"
+            className="font-bold text-lg md:text-xl text-slate-900 dark:text-slate-100 hover:text-primary transition text-center"
             dir="ltr"
             title={head.isGhost ? 'در واژگان نیست — کلیک کن تا اضافه شود' : (head.word.fa || '')}
           >
             {family.head}
           </button>
-          {mainFa(head) && <span className="text-sm text-[#5d6676] dark:text-[#a3adbd]">{mainFa(head)}</span>}
+          {mainFa(head) && <span className="text-sm text-muted">{mainFa(head)}</span>}
         </div>
 
         <div className="flex justify-center mb-0">
-          <div className="w-px h-6 bg-[#1f5fbf]/40 dark:bg-[#7fb0ff]/40" />
+          <div className="w-px h-6 bg-primary/40" />
         </div>
 
         <div className="space-y-4">
           {branches.map((branch, bi) => (
             <div key={`branch-${bi}`} className="flex flex-col items-center">
-              <div className={`text-xs font-bold px-2.5 py-1 rounded-full bg-gradient-to-r ${branch.color} text-white shadow-xs mb-2 z-10`}>
+              <div className={`text-xs font-bold px-2.5 py-1 rounded-full bg-gradient-to-r ${branch.color} text-white shadow-sm mb-2 z-10`}>
                 {branch.label} ({branch.members.length})
               </div>
 
               {branch.members.length > 1 && (
                 <div className="relative w-full h-4 mb-1">
-                  <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[80%] max-w-[600px] h-px bg-[#1f5fbf]/30 dark:bg-[#7fb0ff]/30" />
+                  <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[80%] max-w-[600px] h-px bg-primary/30" />
                   {branch.members.map((_, mi) => (
                     <div
                       key={`vline-${mi}`}
-                      className="absolute top-0 w-px h-3 bg-[#1f5fbf]/30 dark:bg-[#7fb0ff]/30"
+                      className="absolute top-0 w-px h-3 bg-primary/30"
                       style={{
                         left: `${(mi + 0.5) * (100 / branch.members.length)}%`
                       }}
@@ -581,7 +330,7 @@ const FamilyTreeFixedPanel: React.FC<{
                 </div>
               )}
               {branch.members.length === 1 && (
-                <div className="w-px h-3 bg-[#1f5fbf]/30 dark:bg-[#7fb0ff]/30 mb-1" />
+                <div className="w-px h-3 bg-primary/30 mb-1" />
               )}
 
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 w-full">
@@ -592,14 +341,14 @@ const FamilyTreeFixedPanel: React.FC<{
                     <button
                       key={`${member.word.id}-${mi}`}
                       onClick={() => handleMemberClick(member)}
-                      className={`relative z-10 flex flex-col items-center justify-center gap-0.5 px-2 py-2.5 rounded-xl bg-white dark:bg-[#1b2029] border-2 transition shadow-xs min-w-0 overflow-hidden ${
+                      className={`relative z-10 flex flex-col items-center justify-center gap-0.5 px-2 py-2.5 rounded-xl bg-card dark:bg-card border-2 transition shadow-sm min-w-0 overflow-hidden ${
                         member.isGhost
                           ? 'border-amber-200 dark:border-amber-800 hover:border-amber-400 dark:hover:border-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/30'
-                          : 'border-[#dde1ea] dark:border-[#333b4a] hover:border-[#1f5fbf] dark:hover:border-[#7fb0ff] hover:shadow-md'
+                          : 'border-line hover:border-primary hover:shadow-md'
                       }`}
                       title={member.isGhost ? 'در واژگان نیست — کلیک کن تا اضافه‌اش کنی' : (member.word.fa || '')}
                     >
-                      <span className={`absolute -top-1.5 left-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full ${branch.dotColor} ring-2 ring-white dark:ring-[#1b2029]`} />
+                      <span className={`absolute -top-1.5 left-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full ${branch.dotColor} ring-2 ring-white dark:ring-card`} />
                       <span
                         className={`${fontSize} font-bold text-slate-900 dark:text-slate-100 text-center break-words leading-tight w-full`}
                         dir="ltr"
@@ -607,9 +356,9 @@ const FamilyTreeFixedPanel: React.FC<{
                       >
                         {formatWord(member)}
                       </span>
-                      {fa && <span className="text-xs text-[#5d6676] dark:text-[#a3adbd] text-center leading-tight break-words w-full">{fa}</span>}
+                      {fa && <span className="text-xs text-muted text-center leading-tight break-words w-full">{fa}</span>}
                       {member.isGhost && (
-                        <span className="mt-0.5 text-[9px] font-bold px-1 py-0.5 rounded bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
+                        <span className="mt-0.5 text-2xs font-bold px-1 py-0.5 rounded-lg bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
                           + افزودن به واژگان
                         </span>
                       )}
@@ -621,7 +370,7 @@ const FamilyTreeFixedPanel: React.FC<{
           ))}
         </div>
 
-        <div className="text-center text-xs text-[#5d6676] dark:text-[#a3adbd] mt-6 pt-3 border-t border-slate-100 dark:border-slate-800">
+        <div className="text-center text-xs text-muted mt-6 pt-3 border-t border-slate-100 dark:border-slate-800">
           💡 روی هر واژهٔ موجود بزن تا پروفایلش باز شود. کلمه‌های نارنجی «+ افزودن» در واژگان نیستند.
         </div>
       </div>
@@ -629,7 +378,7 @@ const FamilyTreeFixedPanel: React.FC<{
       {/* پنجرهٔ تأیید افزودن واژه (Ghost) */}
       {addPrompt && (
         <div className="fixed inset-0 z-[120] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget) setAddPrompt(null); }}>
-          <div className="bg-white dark:bg-[#1b2029] rounded-3xl p-5 max-w-md w-full shadow-2xl space-y-4" dir="rtl">
+          <div className="bg-card rounded-2xl p-5 max-w-md w-full shadow-lg space-y-4" dir="rtl">
             <div className="flex items-center justify-between">
               <h3 className="font-extrabold text-base text-slate-900 dark:text-slate-100">⚠️ واژه در واژگان نیست</h3>
               <button onClick={() => setAddPrompt(null)} className="text-red-500 text-sm font-bold px-2 py-1 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30">✕</button>
@@ -638,14 +387,14 @@ const FamilyTreeFixedPanel: React.FC<{
               <b className="text-lg font-bold text-slate-900 dark:text-slate-100" dir="ltr">
                 {addPrompt.art ? `${addPrompt.art} ` : ''}{addPrompt.de}
               </b>
-              {addPrompt.fa && <p className="text-sm text-[#5d6676] dark:text-[#a3adbd] mt-1">{addPrompt.fa}</p>}
+              {addPrompt.fa && <p className="text-sm text-muted mt-1">{addPrompt.fa}</p>}
             </div>
             <p className="text-sm text-slate-700 dark:text-slate-200 leading-7">
               این واژه در واژگان شما وجود ندارد. می‌خواهی اضافه‌اش کنی؟
             </p>
             <div className="grid grid-cols-2 gap-2">
               <button onClick={() => setAddPrompt(null)} className="h-11 rounded-xl border border-slate-300 dark:border-slate-600 text-sm font-bold">بعداً</button>
-              <button onClick={confirmAddWord} className="h-11 rounded-xl bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white text-sm font-bold shadow-xs">
+              <button onClick={confirmAddWord} className="h-11 rounded-xl bg-primary-solid text-white text-sm font-bold shadow-sm">
                 ✚ افزودن به واژگان
               </button>
             </div>
@@ -656,7 +405,7 @@ const FamilyTreeFixedPanel: React.FC<{
       {/* پنجرهٔ افزودن دسته‌ایِ اعضای نبوده با هوش مصنوعی */}
       {aiOpen && (
         <div className="fixed inset-0 z-[120] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget) closeAiModal(); }}>
-          <div className="bg-white dark:bg-[#1b2029] rounded-3xl p-5 max-w-md w-full max-h-[88vh] overflow-y-auto shadow-2xl space-y-4" dir="rtl">
+          <div className="bg-card rounded-2xl p-5 max-w-md w-full max-h-[88vh] overflow-y-auto shadow-lg space-y-4" dir="rtl">
             <div className="flex items-center justify-between">
               <h3 className="font-extrabold text-base text-slate-900 dark:text-slate-100">🤖 افزودن با هوش مصنوعی</h3>
               <button onClick={closeAiModal} disabled={aiRunning} className="text-red-500 text-sm font-bold px-2 py-1 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30 disabled:opacity-40">✕</button>
@@ -672,20 +421,20 @@ const FamilyTreeFixedPanel: React.FC<{
                   {ghosts.map(g => (
                     <label
                       key={g.word.id}
-                      className="flex items-center gap-2.5 px-3 py-2 rounded-xl border border-[#dde1ea] dark:border-[#333b4a] bg-slate-50 dark:bg-[#141923] cursor-pointer"
+                      className="flex items-center gap-2.5 px-3 py-2 rounded-xl border border-line bg-slate-50 dark:bg-sunken cursor-pointer"
                     >
                       <input
                         type="checkbox"
                         checked={!!aiSel[g.word.id]}
                         disabled={aiRunning}
                         onChange={e => setAiSel(prev => ({ ...prev, [g.word.id]: e.target.checked }))}
-                        className="w-4 h-4 accent-[#1f5fbf]"
+                        className="w-4 h-4 accent-primary"
                       />
                       <span className="flex-1 min-w-0">
                         <b className="text-sm text-slate-900 dark:text-slate-100 block truncate" dir="ltr">{aiLineOf(g)}</b>
-                        {g.fa && <span className="text-xs text-[#5d6676] dark:text-[#a3adbd] block truncate">{mainFa(g)}</span>}
+                        {g.fa && <span className="text-xs text-muted block truncate">{mainFa(g)}</span>}
                       </span>
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 flex-shrink-0">
+                      <span className="text-2xs font-bold px-1.5 py-0.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 flex-shrink-0">
                         {g.role === 'noun' ? 'اسم' : g.role === 'verb' || g.role === 'head' ? 'فعل' : 'صفت'}
                       </span>
                     </label>
@@ -699,7 +448,7 @@ const FamilyTreeFixedPanel: React.FC<{
                       checked={aiUseHeadCat}
                       disabled={aiRunning}
                       onChange={e => setAiUseHeadCat(e.target.checked)}
-                      className="w-4 h-4 accent-[#1f5fbf]"
+                      className="w-4 h-4 accent-primary"
                     />
                     <span>دستهٔ سرِ خانواده («{headCat}») برای همه</span>
                   </label>
@@ -712,9 +461,9 @@ const FamilyTreeFixedPanel: React.FC<{
                 )}
 
                 {aiRunning && (
-                  <div className="text-sm text-[#1f5fbf] dark:text-[#7fb0ff] bg-blue-50 dark:bg-blue-950/30 rounded-xl px-3 py-2.5 leading-6">
+                  <div className="text-sm text-primary bg-primary-50 dark:bg-primary-950/30 rounded-xl px-3 py-2.5 leading-6">
                     <span className="inline-block animate-pulse">⏳</span> {aiProgress || 'در حال تکمیل…'}
-                    <div className="text-[11px] text-[#5d6676] dark:text-[#a3adbd] mt-1">چند ثانیه تا چند دقیقه طول می‌کشد؛ پنجره را نبند.</div>
+                    <div className="text-2xs text-muted mt-1">چند ثانیه تا چند دقیقه طول می‌کشد؛ پنجره را نبند.</div>
                   </div>
                 )}
 
@@ -723,7 +472,7 @@ const FamilyTreeFixedPanel: React.FC<{
                   <button
                     onClick={runAiAdd}
                     disabled={aiRunning || aiChosenCount === 0 || aiKeyMissing}
-                    className="h-11 rounded-xl bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white text-sm font-bold shadow-xs disabled:opacity-40"
+                    className="h-11 rounded-xl bg-primary-solid text-white text-sm font-bold shadow-sm disabled:opacity-40"
                   >
                     ✚ افزودن {aiChosenCount} واژه
                   </button>
@@ -740,7 +489,7 @@ const FamilyTreeFixedPanel: React.FC<{
                     </div>
                   )}
                   {aiResult.skipped.length > 0 && (
-                    <div className="bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 text-slate-700 dark:text-slate-200">
+                    <div className="bg-slate-50 dark:bg-sunken border border-line rounded-xl px-3 py-2 text-slate-700 dark:text-slate-200">
                       ↩ {aiResult.skipped.length} واژه از قبل در واژگان بود و رد شد: <b dir="ltr">{aiResult.skipped.join('، ')}</b>
                     </div>
                   )}
@@ -750,15 +499,15 @@ const FamilyTreeFixedPanel: React.FC<{
                     </div>
                   )}
                   {aiResult.errs.length > 0 && (
-                    <div className="text-xs text-[#5d6676] dark:text-[#a3adbd] bg-slate-50 dark:bg-[#141923] rounded-xl px-3 py-2 space-y-1">
+                    <div className="text-xs text-muted bg-slate-50 dark:bg-sunken rounded-xl px-3 py-2 space-y-1">
                       {aiResult.errs.slice(0, 4).map((er, i) => <div key={i}>• {er}</div>)}
                     </div>
                   )}
                   {aiResult.added.length === 0 && aiResult.skipped.length === 0 && aiResult.failed.length === 0 && aiResult.errs.length === 0 && (
-                    <div className="text-[#5d6676] dark:text-[#a3adbd]">واژه‌ای افزوده نشد.</div>
+                    <div className="text-muted">واژه‌ای افزوده نشد.</div>
                   )}
                 </div>
-                <button onClick={() => setAiOpen(false)} className="w-full h-11 rounded-xl bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white text-sm font-bold shadow-xs">
+                <button onClick={() => setAiOpen(false)} className="w-full h-11 rounded-xl bg-primary-solid text-white text-sm font-bold shadow-sm">
                   بستن
                 </button>
               </>

@@ -153,7 +153,7 @@ export const ImageCropper: React.FC<ImageCropperProps> = ({ src, onCancel, onCon
 
   return (
     <div className="fixed inset-0 z-[95] bg-black/70 backdrop-blur-sm flex items-end sm:items-center sm:justify-center" dir="rtl">
-      <div className="w-full sm:max-w-lg bg-white dark:bg-[#1b2029] rounded-t-3xl sm:rounded-3xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl space-y-3">
+      <div className="w-full sm:max-w-lg bg-card rounded-t-2xl sm:rounded-2xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-lg space-y-3">
         <div className="flex items-center justify-between">
           <div className="text-sm font-bold">✂️ {title}</div>
           <IconBtn onClick={onCancel} title="بستن"><X size={18} className="text-red-500" /></IconBtn>
@@ -165,7 +165,7 @@ export const ImageCropper: React.FC<ImageCropperProps> = ({ src, onCancel, onCon
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
-          className="relative w-full overflow-hidden rounded-xl border border-[#dde1ea] dark:border-[#333b4a] bg-slate-900 touch-none select-none"
+          className="relative w-full overflow-hidden rounded-xl border border-line bg-slate-900 touch-none select-none"
           style={{ maxHeight: '52vh' }}
         >
           <img ref={imgRef} src={src} onLoad={onImgLoad} alt="برای برش" className="block w-full h-auto max-h-[52vh] object-contain pointer-events-none" draggable={false} />
@@ -193,9 +193,9 @@ export const ImageCropper: React.FC<ImageCropperProps> = ({ src, onCancel, onCon
               <button
                 key={a}
                 onClick={() => applyAspect(a)}
-                className={`text-[11px] font-bold rounded-full px-3 py-1.5 border transition ${aspect === a
-                  ? 'bg-[#1f5fbf] text-white border-transparent'
-                  : 'bg-slate-50 dark:bg-[#141923] border-[#dde1ea] dark:border-[#333b4a]'}`}
+                className={`text-2xs font-bold rounded-full px-3 py-1.5 border transition ${aspect === a
+                  ? 'bg-primary-solid text-white border-transparent'
+                  : 'bg-slate-50 dark:bg-sunken border-line'}`}
               >
                 {a === 'free' ? 'آزاد' : a === '1:1' ? '۱:۱' : '۴:۳'}
               </button>
@@ -203,12 +203,12 @@ export const ImageCropper: React.FC<ImageCropperProps> = ({ src, onCancel, onCon
           </div>
           <div className="flex gap-2">
             <button onClick={onCancel} className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">انصراف</button>
-            <button onClick={confirm} disabled={busy} className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white text-xs font-bold disabled:opacity-60">
+            <button onClick={confirm} disabled={busy} className="px-4 py-2 rounded-xl bg-primary-solid text-white text-xs font-bold disabled:opacity-60">
               {busy ? '⏳ …' : '✓ برش و ادامه'}
             </button>
           </div>
         </div>
-        <p className="text-[10px] text-[#5d6676] leading-4">
+        <p className="text-2xs text-muted leading-4">
           داخل کادر را بکش تا جابه‌جا شود؛ از گوشه‌ها بکش تا اندازه عوض شود؛ بیرون کادر بکش تا انتخاب تازه بزنی.
         </p>
       </div>

@@ -220,7 +220,7 @@ export const ConfirmDialog: React.FC<{
     <section
       role="alertdialog"
       aria-modal="true"
-      className="w-full max-w-sm rounded-2xl border border-red-200 dark:border-red-900 bg-white dark:bg-[#1b2029] p-5 shadow-2xl text-right"
+      className="w-full max-w-sm rounded-2xl border border-red-200 dark:border-red-900 bg-card p-5 shadow-lg text-right"
       dir="rtl"
     >
       <h2 className="text-base font-extrabold text-red-700 dark:text-red-300 mb-2">{title}</h2>
@@ -256,8 +256,8 @@ export function useConfirm(): {
 
 /* ───────────────────────── اجزای پیکربندی ───────────────────────── */
 
-const CHIP_ON = 'bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white border-transparent shadow-sm';
-const CHIP_OFF = 'bg-slate-50 dark:bg-[#141923] border-[#dde1ea] dark:border-[#333b4a] text-slate-700 dark:text-slate-200 hover:border-[#1f5fbf]/50';
+const CHIP_ON = 'bg-primary-solid text-white border-transparent shadow-sm';
+const CHIP_OFF = 'bg-slate-50 dark:bg-sunken border-line text-slate-700 dark:text-slate-200 hover:border-primary/50';
 export const chipCls = (active: boolean): string => `rounded-xl font-bold border transition ${active ? CHIP_ON : CHIP_OFF}`;
 
 export const Section: React.FC<{
@@ -268,10 +268,10 @@ export const Section: React.FC<{
   children: React.ReactNode;
 }> = ({ n, label, hint, disabled, children }) => (
   <div className={disabled ? 'opacity-45 pointer-events-none select-none' : ''}>
-    <div className="text-xs font-bold text-[#5d6676] dark:text-[#a3adbd] mb-1.5 flex items-center gap-1.5">
-      <span className="w-5 h-5 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-[10px] font-extrabold flex-shrink-0">{n}</span>
+    <div className="text-xs font-bold text-muted mb-1.5 flex items-center gap-1.5">
+      <span className="w-5 h-5 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-2xs font-extrabold flex-shrink-0">{n}</span>
       <span>{label}</span>
-      {hint && <span className="text-[10px] font-medium text-amber-600 dark:text-amber-400">({hint})</span>}
+      {hint && <span className="text-2xs font-medium text-amber-600 dark:text-amber-400">({hint})</span>}
     </div>
     {children}
   </div>
@@ -286,7 +286,7 @@ export const LevelChips: React.FC<{
 }> = ({ value, onChange, levels, disabled }) => (
   <div className={`grid gap-1.5 ${disabled ? 'opacity-45 pointer-events-none' : ''}`} style={{ gridTemplateColumns: `repeat(${Math.min(levels.length, 6)}, minmax(0, 1fr))` }}>
     {levels.map(l => (
-      <button key={l} onClick={() => onChange(l)} className={`${chipCls(value === l)} py-2 px-1 text-[11px] text-center whitespace-nowrap`}>
+      <button key={l} onClick={() => onChange(l)} className={`${chipCls(value === l)} py-2 px-1 text-2xs text-center whitespace-nowrap`}>
         {l}
       </button>
     ))}
@@ -321,7 +321,7 @@ export const TopicInput: React.FC<{
       value={value}
       onChange={e => onChange(e.target.value)}
       placeholder={placeholder || 'مثلاً: Umwelt, mein Job, Reisen … (خالی = موضوع آزاد)'}
-      className="w-full border-2 border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2.5 text-sm bg-white dark:bg-[#141923] outline-none focus:border-[#1f5fbf]"
+      className="w-full border-2 border-line rounded-xl px-3 py-2.5 text-sm bg-card dark:bg-sunken outline-none focus:border-primary"
     />
     {chips && chips.length > 0 && (
       <div className="flex flex-wrap gap-1.5 mt-2">
@@ -330,7 +330,7 @@ export const TopicInput: React.FC<{
             key={t}
             onClick={() => onChange(t === value ? '' : t)}
             dir="ltr"
-            className={`text-[11px] rounded-full px-2.5 py-1 border transition ${value === t ? 'bg-[#1f5fbf] text-white border-transparent' : 'bg-slate-50 dark:bg-[#141923] border-[#dde1ea] dark:border-[#333b4a] text-slate-700 dark:text-slate-200'}`}
+            className={`text-2xs rounded-full px-2.5 py-1 border transition ${value === t ? 'bg-primary-solid text-white border-transparent' : 'bg-slate-50 dark:bg-sunken border-line text-slate-700 dark:text-slate-200'}`}
           >
             {t}
           </button>
@@ -351,7 +351,7 @@ export const PrimaryBtn: React.FC<{
   <button
     onClick={onClick}
     disabled={busy || disabled}
-    className="w-full bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white py-3 rounded-xl font-bold text-sm shadow-xs active:scale-[.99] transition disabled:opacity-60"
+    className="w-full bg-primary-solid text-white py-3 rounded-xl font-bold text-sm shadow-sm active:scale-[.99] transition disabled:opacity-60"
   >
     {busy ? (busyLabel || '⏳ هوش مصنوعی دارد تمرین را می‌سازد…') : (label || '🚀 ساخت تمرین')}
   </button>
@@ -369,14 +369,14 @@ export const ArchivePanel: React.FC<{
 }> = ({ title, count, emptyText, children, footer }) => {
   const [open, setOpen] = useState(false);
   return (
-    <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4 shadow-xs">
+    <div className="bg-card border border-line rounded-2xl p-4 shadow-sm">
       <button onClick={() => setOpen(o => !o)} className="w-full flex items-center justify-between text-sm font-bold">
         <span>🗂 {title} ({toFa(count)})</span>
-        <span className="text-[#5d6676]">{open ? '▲' : '▼'}</span>
+        <span className="text-muted">{open ? '▲' : '▼'}</span>
       </button>
       {open && (
         <div className="mt-3 space-y-2">
-          {count === 0 && <p className="text-xs text-[#5d6676] py-2">{emptyText || 'هنوز موردی ذخیره نشده است.'}</p>}
+          {count === 0 && <p className="text-xs text-muted py-2">{emptyText || 'هنوز موردی ذخیره نشده است.'}</p>}
           {children}
           {footer}
         </div>
@@ -391,10 +391,10 @@ export const ArchiveRow: React.FC<{
   chips?: React.ReactNode;
   children: React.ReactNode;
 }> = ({ title, chips, children }) => (
-  <div className="flex items-center justify-between gap-2 rounded-xl border border-[#dde1ea] dark:border-[#333b4a] p-2.5">
+  <div className="flex items-center justify-between gap-2 rounded-xl border border-line p-2.5">
     <div className="min-w-0">
       <div className="text-xs font-bold leading-5">{title}</div>
-      {chips && <div className="text-[10px] text-[#5d6676] dark:text-[#a3adbd] flex flex-wrap gap-1.5 mt-1">{chips}</div>}
+      {chips && <div className="text-2xs text-muted flex flex-wrap gap-1.5 mt-1">{chips}</div>}
     </div>
     <div className="flex items-center gap-1.5 flex-shrink-0">{children}</div>
   </div>
@@ -402,10 +402,10 @@ export const ArchiveRow: React.FC<{
 
 /** چیپ‌های کوچک اطلاعاتی داخل ردیف آرشیو */
 export const MiniChip: React.FC<{ children: React.ReactNode; tone?: 'plain' | 'blue' | 'green' }> = ({ children, tone }) => (
-  <span className={`rounded px-1.5 py-0.5 font-bold whitespace-nowrap ${
-    tone === 'blue' ? 'bg-blue-50 dark:bg-blue-950/40 text-[#1f5fbf] dark:text-[#7fb0ff]'
+  <span className={`rounded-lg px-1.5 py-0.5 font-bold whitespace-nowrap ${
+    tone === 'blue' ? 'bg-primary-50 dark:bg-primary-950/40 text-primary'
       : tone === 'green' ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
-        : 'bg-slate-100 dark:bg-slate-800 text-[#5d6676] dark:text-[#a3adbd]'
+        : 'bg-slate-100 dark:bg-slate-800 text-muted'
   }`}>{children}</span>
 );
 
@@ -423,7 +423,7 @@ export const SqBtn: React.FC<{
     className={`w-9 h-9 rounded-lg flex items-center justify-center text-sm flex-shrink-0 ${
       tone === 'green' ? 'bg-emerald-600 text-white'
         : tone === 'red' ? 'bg-red-50 hover:bg-red-100 dark:bg-red-950/40 dark:hover:bg-red-900/60 text-red-600'
-          : 'bg-[#1f5fbf] text-white'
+          : 'bg-primary-solid text-white'
     }`}
   >
     {children}

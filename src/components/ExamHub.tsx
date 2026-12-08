@@ -9,7 +9,7 @@ import { EXAM_HISTORY, loadList, minutesFor } from '../utils/trainerKit';
 
 type Seg = 'goal' | 'full' | 'comp';
 const SEGS: { id: Seg; label: string }[] = [{ id: 'goal', label: '🎯 هدف و برنامه' }, { id: 'full', label: '🏁 آزمون کامل ۴ مهارت' }, { id: 'comp', label: '🧪 آزمون واژگان و گرامر' }];
-const card = 'bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4';
+const card = 'bg-card border border-line rounded-2xl p-4';
 
 export const ExamHub: React.FC<{
   words: Word[];
@@ -26,9 +26,9 @@ export const ExamHub: React.FC<{
 
   return (
     <div className="space-y-3 text-right" dir="rtl">
-      <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] p-1 bg-slate-100 dark:bg-[#141923] rounded-xl border border-[#dde1ea] dark:border-[#333b4a]">
+      <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] p-1 bg-slate-100 dark:bg-sunken rounded-xl border border-line">
         {SEGS.map(s => (
-          <button key={s.id} onClick={() => pick(s.id)} className={`flex-1 min-w-[110px] py-2 px-2 rounded-lg text-[11px] font-bold whitespace-nowrap transition ${seg === s.id ? 'bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white shadow' : 'text-slate-700 dark:text-slate-300'}`}>{s.label}</button>
+          <button key={s.id} onClick={() => pick(s.id)} className={`flex-1 min-w-[110px] py-2 px-2 rounded-lg text-2xs font-bold whitespace-nowrap transition ${seg === s.id ? 'bg-primary-solid text-white shadow-sm' : 'text-slate-700 dark:text-slate-300'}`}>{s.label}</button>
         ))}
       </div>
 
@@ -38,17 +38,17 @@ export const ExamHub: React.FC<{
         <div className="space-y-3">
           <div className={card + ' space-y-3'}>
             <div className="font-extrabold text-sm">🏁 شبیه‌سازی کامل آزمون</div>
-            <p className="text-xs leading-7 text-[#5d6676] dark:text-[#a3adbd]">چهار مهارت پشت‌سرهم به ترتیب آزمون واقعی (Lesen ← Hören ← Schreiben ← Sprechen)، با تایمر سخت، بدون ترجمه و راهنما و نتیجهٔ هر مهارت جدا. اگر وسط آزمون به تب دیگری بروی، آزمون در پس‌زمینه ادامه دارد و با برگشتن از همان‌جا ادامه می‌دهی.</p>
+            <p className="text-xs leading-7 text-muted">چهار مهارت پشت‌سرهم به ترتیب آزمون واقعی (Lesen ← Hören ← Schreiben ← Sprechen)، با تایمر سخت، بدون ترجمه و راهنما و نتیجهٔ هر مهارت جدا. اگر وسط آزمون به تب دیگری بروی، آزمون در پس‌زمینه ادامه دارد و با برگشتن از همان‌جا ادامه می‌دهی.</p>
             {goethe && (
-              <div className="grid grid-cols-2 gap-2 text-[11px] font-bold">
+              <div className="grid grid-cols-2 gap-2 text-2xs font-bold">
                 <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60">📖 Lesen — {minutesFor('B2', 'lesen')} دقیقه</div>
                 <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60">🎧 Hören — حدود {minutesFor('B2', 'hoeren')} دقیقه</div>
                 <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60">✍️ Schreiben — {minutesFor('B2', 'schreiben')} دقیقه (Forumbeitrag + formelle Nachricht)</div>
                 <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60">🗣️ Sprechen — {minutesFor('B2', 'sprechen')} دقیقه (Vortrag + Diskussion)</div>
               </div>
             )}
-            {!goethe && <p className="text-[11px] text-amber-700 dark:text-amber-300">زمان‌بندی برای آزمون/سطح انتخابیِ تو تقریبی است؛ دقیق‌ترین مشخصات برای Goethe B2 ثبت شده.</p>}
-            <button onClick={onStartFull} className="w-full bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white py-3 rounded-xl font-bold text-sm shadow-md">باز کردن آزمون کامل 🚀</button>
+            {!goethe && <p className="text-2xs text-amber-700 dark:text-amber-300">زمان‌بندی برای آزمون/سطح انتخابیِ تو تقریبی است؛ دقیق‌ترین مشخصات برای Goethe B2 ثبت شده.</p>}
+            <button onClick={onStartFull} className="w-full bg-primary-solid text-white py-3 rounded-xl font-bold text-sm shadow-md">باز کردن آزمون کامل 🚀</button>
           </div>
           {hist.length > 0 && (
             <div className={card + ' space-y-2'}>

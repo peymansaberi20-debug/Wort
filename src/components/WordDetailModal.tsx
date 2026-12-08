@@ -157,7 +157,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                   type="button"
                   onClick={() => openLinked(lw)}
                   title="باز کردن پروفایل این واژه"
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-[#1f5fbf] dark:text-[#7fb0ff] border border-blue-200 dark:border-blue-900 hover:bg-blue-100 dark:hover:bg-blue-900/50 transition"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-primary-50 dark:bg-primary-950/40 text-primary border border-primary-200 dark:border-primary-900 hover:bg-primary-100 dark:hover:bg-primary-900/50 transition"
                 >
                   <span>{it}</span><ExternalLink size={12} />
                 </button>
@@ -310,10 +310,10 @@ const renderPluralBlock = () => {
 const seg = pluralSegments2();
     if (!seg) return null;
     return (
-      <div className="mt-2 inline-flex items-center gap-2 bg-[#eef2fb] dark:bg-[#182234] border border-[#c9d6f2] dark:border-[#2c3a55] rounded-xl px-3 py-1.5" dir="ltr">
-        <span className="text-[11px] font-bold text-[#5d6676] dark:text-[#a3adbd] uppercase tracking-wide">Pl. </span>
+      <div className="mt-2 inline-flex items-center gap-2 bg-primary-soft border border-line rounded-xl px-3 py-1.5" dir="ltr">
+        <span className="text-2xs font-bold text-muted uppercase tracking-wide">Pl. </span>
         <span className="font-sans font-extrabold text-lg text-slate-900 dark:text-slate-100">
-          {seg.pre && <span className="text-[#5d6676] dark:text-[#a3adbd] font-bold">{seg.pre}</span>}
+          {seg.pre && <span className="text-muted font-bold">{seg.pre}</span>}
           {seg.parts.map((p, i) =>
             p.t === 'r' ? (
               <span key={i} className="text-red-600 dark:text-red-400">{p.s}</span>
@@ -333,8 +333,8 @@ const seg = pluralSegments2();
     const presForms = word.conj ? splitConj(word.conj) : [];
 
     return (
-      <div className="bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4 my-3 text-right">
-        <h4 className="font-bold text-sm text-[#5d6676] dark:text-[#a3adbd] mb-3 flex items-center justify-between">
+      <div className="bg-slate-50 dark:bg-sunken border border-line rounded-2xl p-4 my-3 text-right">
+        <h4 className="font-bold text-sm text-muted mb-3 flex items-center justify-between">
           <span>جدول صرف فعل</span>
           <span className="text-xs font-normal">
             {word.sep ? `جداشدنی (${word.sep})` : 'فعل استاندارد'}
@@ -342,15 +342,15 @@ const seg = pluralSegments2();
         </h4>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {presForms.length > 0 && (
-            <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl p-3">
-              <div className="font-bold text-xs text-[#1f5fbf] dark:text-[#7fb0ff] border-b pb-1 mb-2 flex justify-between">
+            <div className="bg-card border border-line rounded-xl p-3">
+              <div className="font-bold text-xs text-primary border-b pb-1 mb-2 flex justify-between">
                 <span>Präsens</span>
-                <span className="text-[#5d6676]">زمان حال</span>
+                <span className="text-muted">زمان حال</span>
               </div>
               <div className="space-y-1 text-xs">
                 {presForms.map((f, i) => (
                   <div key={i} className="flex justify-between gap-2 border-b border-dashed border-slate-100 dark:border-slate-800 pb-0.5" dir="ltr">
-                    <span className="text-slate-400 text-[11px] flex-shrink-0">{P6[i]}</span>
+                    <span className="text-slate-400 text-2xs flex-shrink-0">{P6[i]}</span>
                     <span className="min-w-0 text-right">
                       <ConjugatedForm verb={word.de} form={f} pronounIndex={i} sep={word.sep} />
                     </span>
@@ -362,13 +362,13 @@ const seg = pluralSegments2();
           )}
 
           {word.prat && (
-            <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl p-3">
+            <div className="bg-card border border-line rounded-xl p-3">
               <div className="font-bold text-xs text-amber-600 dark:text-amber-400 border-b pb-1 mb-2 flex justify-between">
                 <span>Präteritum</span>
-                <span className="text-[#5d6676]">گذشته ساده</span>
+                <span className="text-muted">گذشته ساده</span>
               </div>
               <div className="text-xs space-y-1" dir="ltr">
-                <div className="text-slate-500 text-[11px]">3. Person (er/sie/es):</div>
+                <div className="text-slate-500 text-2xs">3. Person (er/sie/es):</div>
                 {/* فاز ۴ #۵: فونت خنثی تا قرمزیِ بخش تغییرکرده دیده شود */}
                 <div className="font-bold text-sm text-slate-800 dark:text-slate-200"><PratText inf={word.de} prat={word.prat} /></div>
               </div>
@@ -376,22 +376,22 @@ const seg = pluralSegments2();
           )}
 
           {word.perf && (
-            <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl p-3">
+            <div className="bg-card border border-line rounded-xl p-3">
               <div className="font-bold text-xs text-emerald-600 dark:text-emerald-400 border-b pb-1 mb-2 flex justify-between">
                 <span>Perfekt</span>
-                <span className="text-[#5d6676]">گذشته نقلی</span>
+                <span className="text-muted">گذشته نقلی</span>
               </div>
               <div className="text-xs space-y-1" dir="ltr">
-                <div className="text-slate-500 text-[11px]">Hilfsverb + Partizip II:</div>
+                <div className="text-slate-500 text-2xs">Hilfsverb + Partizip II:</div>
                 <div className="font-bold text-sm text-slate-800 dark:text-slate-200"><PerfektText inf={word.de} perf={word.perf} sep={word.sep} /></div>
               </div>
             </div>
           )}
 
           {(word.imperativDu || word.imperativIhr || word.imperativSie) && (
-            <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl p-3">
-              <div className="font-bold text-xs text-violet-600 dark:text-violet-400 border-b pb-1 mb-2 flex justify-between">
-                <span>Imperativ</span><span className="text-[#5d6676]">وجه امری</span>
+            <div className="bg-card border border-line rounded-xl p-3">
+              <div className="font-bold text-xs text-primary-600 dark:text-primary-400 border-b pb-1 mb-2 flex justify-between">
+                <span>Imperativ</span><span className="text-muted">وجه امری</span>
               </div>
               <div className="space-y-2 text-xs" dir="ltr">
                 {word.imperativDu && <div className="flex justify-between gap-3"><span className="text-slate-500">du</span><strong>{word.imperativDu}</strong></div>}
@@ -410,8 +410,8 @@ const seg = pluralSegments2();
     if (!word.notes) return null;
     const lines = word.notes.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
     return (
-      <div className="bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4 my-3 text-right">
-        <h4 className="font-bold text-sm text-[#5d6676] dark:text-[#a3adbd] mb-2">یادداشت‌ها و نکات ساختاری:</h4>
+      <div className="bg-slate-50 dark:bg-sunken border border-line rounded-2xl p-4 my-3 text-right">
+        <h4 className="font-bold text-sm text-muted mb-2">یادداشت‌ها و نکات ساختاری:</h4>
         <div className="space-y-2 text-sm leading-relaxed" dir="rtl">
           {lines.map((line, idx) => {
             const isWordFamily = line.startsWith('خانواده واژگانی:');
@@ -419,12 +419,12 @@ const seg = pluralSegments2();
             const isTrick = line.startsWith('🎯');
             return isTrick ? (
               /* فاز ۴ #۶: تریک حفظ‌سازی — آخرین خط notes، برجسته */
-              <p key={idx} className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 rounded-xl px-3 py-2.5 font-bold text-amber-800 dark:text-amber-300 text-[15px] leading-7">
+              <p key={idx} className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 rounded-xl px-3 py-2.5 font-bold text-amber-800 dark:text-amber-300 text-base leading-7">
                 {line}
               </p>
             ) : (
-              <p key={idx} className="text-[#1d2330] dark:text-[#eef1f6]">
-                {isWordFamily && <span className="font-bold text-[#1f5fbf] dark:text-[#7fb0ff]">خانواده واژگانی: </span>}
+              <p key={idx} className="text-ink">
+                {isWordFamily && <span className="font-bold text-primary">خانواده واژگانی: </span>}
                 {isStructure && <span className="font-bold text-emerald-600 dark:text-emerald-400">ساختار: </span>}
                 {!isWordFamily && !isStructure && <span className="font-bold">نکته: </span>}
                 <span>{line.replace(/^(خانواده واژگانی:|ساختار:|نکته:)\s*/, '')}</span>
@@ -453,16 +453,16 @@ const seg = pluralSegments2();
           className="fixed inset-0 z-[1100] bg-black/50 flex items-center justify-center p-3 md:p-6 overflow-y-auto"
           onClick={e => { if (e.target === e.currentTarget) setSettingsOpen(false); }}
         >
-          <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl w-full max-w-xl max-h-[85vh] overflow-y-auto shadow-2xl">
-            <div dir="ltr" className="sticky top-0 z-10 bg-white/95 dark:bg-[#1b2029]/95 backdrop-blur-md px-4 py-3 border-b border-[#dde1ea] dark:border-[#333b4a] flex items-center justify-between gap-2">
-              <span dir="rtl" className="font-bold text-sm text-[#1f5fbf] dark:text-[#7fb0ff]">⚙️ تنظیمات واژه — سطح تسلط، رجیستر، خوشهٔ مترادف</span>
+          <div className="bg-card border border-line rounded-2xl w-full max-w-xl max-h-[85vh] overflow-y-auto shadow-lg">
+            <div dir="ltr" className="sticky top-0 z-10 bg-card/95 backdrop-blur-md px-4 py-3 border-b border-line flex items-center justify-between gap-2">
+              <span dir="rtl" className="font-bold text-sm text-primary">⚙️ تنظیمات واژه — سطح تسلط، رجیستر، خوشهٔ مترادف</span>
               <IconBtn onClick={() => setSettingsOpen(false)} title="بستن و بازگشت به پروفایل واژه"><X size={18} className="text-red-500" /></IconBtn>
             </div>
             <div className="p-4">
-              <div className="bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-3.5 space-y-3">
+              <div className="bg-slate-50 dark:bg-sunken border border-line rounded-2xl p-3.5 space-y-3">
                 {/* ۱) سطح تسلط */}
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-bold text-[#1f5fbf] dark:text-[#7fb0ff] text-sm">🎯 سطح تسلط:</span>
+                  <span className="font-bold text-primary text-sm">🎯 سطح تسلط:</span>
                   {WORD_STATUSES.map(s => (
                     <button
                       key={s}
@@ -470,8 +470,8 @@ const seg = pluralSegments2();
                       onClick={() => onPatchWord?.(word, { status: s as WordStatus })}
                       className={`px-3 py-1 rounded-xl text-xs font-bold transition border ${
                         statusOf(word) === s
-                          ? `${STATUS_BADGE[s]} border-transparent shadow-2xs`
-                          : 'bg-white dark:bg-[#1b2029] border-[#dde1ea] dark:border-[#333b4a] text-[#5d6676] dark:text-[#a3adbd] hover:border-[#1f5fbf]'
+                          ? `${STATUS_BADGE[s]} border-transparent shadow-sm`
+                          : 'bg-card border-line text-muted hover:border-primary'
                       }`}
                       title={STATUS_HINTS[s]}
                     >
@@ -479,12 +479,12 @@ const seg = pluralSegments2();
                     </button>
                   ))}
                 </div>
-                <p className="text-xs text-[#5d6676] dark:text-[#a3adbd] leading-5">
+                <p className="text-xs text-muted leading-5">
                   {STATUS_HINTS[statusOf(word)]}
                 </p>
 
                 {/* ۱٫۵) فاز ۲: آمار دوگانهٔ تسلط + پیشنهاد ارتقای دریافتی → کاندید */}
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#5d6676] dark:text-[#a3adbd]">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
                   <span>📈 <b className="text-emerald-700 dark:text-emerald-400">تولیدی</b>: ✅{word.pOk || 0} ❌{word.pBad || 0}</span>
                   <span>👁 <b className="text-sky-700 dark:text-sky-400">شناختی</b>: ✅{word.rOk || 0} ❌{word.rBad || 0}</span>
                   {statusOf(word) === 'passiv' && (word.rStreak || 0) > 0 && (
@@ -503,7 +503,7 @@ const seg = pluralSegments2();
                     <button
                       disabled={!onPatchWord}
                       onClick={() => onPatchWord?.(word, { status: 'kandidat' as WordStatus })}
-                      className="px-3 py-1 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white shadow-2xs disabled:opacity-40 transition"
+                      className="px-3 py-1 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white shadow-sm disabled:opacity-40 transition"
                     >
                       ⬆ ارتقا به کاندید فعال‌سازی
                     </button>
@@ -518,7 +518,7 @@ const seg = pluralSegments2();
                     <button
                       disabled={!onPatchWord}
                       onClick={() => onPatchWord?.(word, { status: 'aktiv' as WordStatus })}
-                      className="px-3 py-1 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs disabled:opacity-40 transition"
+                      className="px-3 py-1 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm disabled:opacity-40 transition"
                     >
                       ⬆ ارتقا به فعال
                     </button>
@@ -533,10 +533,10 @@ const seg = pluralSegments2();
                       key={o.value || 'none'}
                       disabled={!onPatchWord}
                       onClick={() => onPatchWord?.(word, { register: o.value })}
-                      className={`px-2 py-0.5 rounded-lg text-[11px] font-bold transition border ${
+                      className={`px-2 py-0.5 rounded-lg text-2xs font-bold transition border ${
                         (word.register || '') === o.value
-                          ? 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300 border-transparent shadow-2xs'
-                          : 'bg-white dark:bg-[#1b2029] border-[#dde1ea] dark:border-[#333b4a] text-[#5d6676] dark:text-[#a3adbd] hover:border-amber-400'
+                          ? 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300 border-transparent shadow-sm'
+                          : 'bg-card border-line text-muted hover:border-amber-400'
                       }`}
                     >
                       {o.label}
@@ -555,7 +555,7 @@ const seg = pluralSegments2();
                       onChange={e => setClusterDraft(e.target.value)}
                       onKeyDown={e => { if (e.key === 'Enter' && onPatchWord) onPatchWord(word, { synCluster: clusterDraft.trim() }); }}
                       placeholder="z.B. geschehen"
-                      className="flex-1 min-w-0 bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-lg px-2.5 py-1.5 text-xs outline-none focus:border-[#1f5fbf] font-sans"
+                      className="flex-1 min-w-0 bg-card border border-line rounded-lg px-2.5 py-1.5 text-xs outline-none focus:border-primary font-sans"
                     />
                     <button
                       disabled={!onPatchWord}
@@ -566,7 +566,7 @@ const seg = pluralSegments2();
                     </button>
                   </div>
                   {clusterGuide(word, clusterOf(word, words)) && (
-                    <p className="text-xs text-[#5d6676] dark:text-[#a3adbd] leading-5">
+                    <p className="text-xs text-muted leading-5">
                       💡 {clusterGuide(word, clusterOf(word, words))}
                     </p>
                   )}
@@ -576,16 +576,16 @@ const seg = pluralSegments2();
                         <span
                           key={m.word.id}
                           dir="ltr"
-                          className={`px-2 py-0.5 rounded-lg text-[11px] font-bold font-sans ${
+                          className={`px-2 py-0.5 rounded-lg text-2xs font-bold font-sans ${
                             m.word.id === word.id
-                              ? 'bg-[#1f5fbf] text-white'
+                              ? 'bg-primary-solid text-white'
                               : STATUS_BADGE[statusOf(m.word)]
                           }`}
                         >
                           {m.word.de}{m.isCore ? ' ★' : ''}
                         </span>
                       ))}
-                      <span className="text-[10px] text-[#5d6676] dark:text-[#a3adbd]">★ = بلیط فعال خوشه</span>
+                      <span className="text-2xs text-muted">★ = بلیط فعال خوشه</span>
                     </div>
                   )}
                 </div>
@@ -594,7 +594,7 @@ const seg = pluralSegments2();
           </div>
         </div>
       )}
-      <div ref={scrollRef} className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl w-full max-w-2xl max-h-[92vh] overflow-y-auto shadow-2xl flex flex-col">
+      <div ref={scrollRef} className="bg-card border border-line rounded-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto shadow-lg flex flex-col">
         {/*
           Fulfills User Request #9:
           "همون بالا دکمه های : بازگشت ، ویرایش ، حذف و افزودن عکس هست. کمی به هم ریخته هستند .
@@ -602,11 +602,11 @@ const seg = pluralSegments2();
         */}
         {/* Sticky block: icon strip + frozen word bar — while scrolling, word and Persian meaning remain visible (request #7) */}
         <div className="sticky top-0 z-20">
-          <div dir="ltr" className="bg-white/95 dark:bg-[#1b2029]/95 backdrop-blur-md px-1.5 sm:px-2 py-2 border-b border-[#dde1ea] dark:border-[#333b4a] flex items-center justify-between gap-0.5 sm:gap-1 max-sm:[&_button]:w-8 max-sm:[&_button]:h-8">
+          <div dir="ltr" className="bg-card/95 backdrop-blur-md px-1.5 sm:px-2 py-2 border-b border-line flex items-center justify-between gap-0.5 sm:gap-1 max-sm:[&_button]:w-8 max-sm:[&_button]:h-8">
             {/* نوار آیکن‌ها — چینش حرفه‌ای: بستن/شنیدن/ترجمه ← ویرایش/تصویر/تمرین ← تنظیمات ← حذف (جدا) */}
             <IconBtn onClick={handleClose} title={trail.length > 0 ? 'بازگشت به پروفایل قبلی' : 'بستن'}><X size={18} className="text-red-500" /></IconBtn>
             <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
-              <IconBtn onClick={() => onEdit(word)} title="ویرایش واژه"><Pencil size={18} className="text-[#1f5fbf]" /></IconBtn>
+              <IconBtn onClick={() => onEdit(word)} title="ویرایش واژه"><Pencil size={18} className="text-primary" /></IconBtn>
               <IconBtn onClick={handlePickImage} active={!!word.img} title={word.img ? 'تغییر تصویر' : 'افزودن تصویر'}>
                 <Camera size={18} className="text-slate-500 dark:text-slate-300" />
               </IconBtn>
@@ -623,7 +623,7 @@ const seg = pluralSegments2();
                   <Network size={18} className="text-teal-600 dark:text-teal-400" />
                 </IconBtn>
               )}
-              <div className="w-px h-5 bg-[#dde1ea] dark:bg-[#333b4a]" aria-hidden="true" />
+              <div className="w-px h-5 bg-line" aria-hidden="true" />
               {onCompleteWord && (
                 <>
                   <IconBtn
@@ -632,7 +632,7 @@ const seg = pluralSegments2();
                     active={completing === 'full'}
                     title="تکمیل کامل واژه با هوش مصنوعی"
                   >
-                    <Gem size={18} className={`text-blue-600 dark:text-blue-400 ${completing === 'full' ? 'animate-pulse' : ''}`} />
+                    <Gem size={18} className={`text-primary-600 dark:text-primary-400 ${completing === 'full' ? 'animate-pulse' : ''}`} />
                   </IconBtn>
                   <IconBtn
                     onClick={() => void runComplete('mid')}
@@ -640,7 +640,7 @@ const seg = pluralSegments2();
                     active={completing === 'mid'}
                     title="تکمیل نیمهٔ واژه با هوش مصنوعی (سریع‌تر)"
                   >
-                    <Zap size={18} className={`text-indigo-500 dark:text-indigo-400 ${completing === 'mid' ? 'animate-pulse' : ''}`} />
+                    <Zap size={18} className={`text-primary-500 dark:text-primary-400 ${completing === 'mid' ? 'animate-pulse' : ''}`} />
                   </IconBtn>
                 </>
               )}
@@ -649,7 +649,7 @@ const seg = pluralSegments2();
           </div>
           {/* Frozen word bar: word + Persian translation (when enabled) always stays at the top of the page */}
           {/* فاز ۴ #۴: هدر چسبان دیگر زمینهٔ آبیِ کارت واژه را ندارد — سطح روشن با فونت serif */}
-          <div dir="ltr" className="bg-white/95 dark:bg-[#141923]/95 backdrop-blur-md text-slate-900 dark:text-slate-100 px-3 py-2 flex items-center justify-between gap-2 border-b border-[#dde1ea] dark:border-[#333b4a] shadow-md">
+          <div dir="ltr" className="bg-card/95 dark:bg-sunken/95 backdrop-blur-md text-slate-900 dark:text-slate-100 px-3 py-2 flex items-center justify-between gap-2 border-b border-line shadow-md">
             <div className="flex items-center gap-2 min-w-0">
               {articleBadge()}
               {heroVP ? (
@@ -664,7 +664,7 @@ const seg = pluralSegments2();
                 <span dir="rtl" className="text-sm md:text-base font-bold text-amber-600 dark:text-amber-300 truncate max-w-[40vw] sm:max-w-[240px]">{word.fa}</span>
               )}
               <IconBtn onClick={() => speak(word.art ? `${word.art} ${word.de}` : word.de)} title="پخش تلفظ">
-                <Volume2 size={18} className="text-[#1f5fbf] dark:text-[#7fb0ff]" />
+                <Volume2 size={18} className="text-primary" />
               </IconBtn>
               <IconBtn onClick={() => setShowFa(v => !v)} active={showFa} title={showFa ? 'مخفی کردن ترجمه‌ها' : 'نمایش همه ترجمه‌ها'} aria-expanded={showFa}>
                 {showFa ? <EyeOff size={18} className="text-amber-500" /> : <Eye size={18} className="text-amber-500" />}
@@ -674,9 +674,9 @@ const seg = pluralSegments2();
         </div>
 
         {/* Modal Hero / Word Header — فاز ۴ #۴: پالت جدید هدر (دیگر آبیِ کارت واژه نیست) */}
-        <div className="bg-gradient-to-br from-[#16384f] via-[#1e5163] to-[#493a72] text-white px-4 pt-3 pb-5 text-center">
+        <div className="bg-primary-solid text-white px-4 pt-3 pb-5 text-center">
           {/* 1. status line (small) */}
-          <div className="text-[10px] md:text-[11px] text-white/70 font-medium leading-5">
+          <div className="text-2xs md:text-2xs text-white/70 font-medium leading-5">
             {dueText(word)} · فاصله: {word.ivl} روز · درست: {word.ok} · غلط: {word.bad}
           </div>
 
@@ -701,7 +701,7 @@ const seg = pluralSegments2();
               </span>
             )}
             {isLeech(word, leechN) && (
-              <span className="bg-red-500 text-white text-xs px-2.5 py-0.5 rounded-full font-bold">🩸 واژه سخت</span>
+              <span className="bg-accent-solid text-on-accent text-xs px-2.5 py-0.5 rounded-full font-bold">🩸 واژه سخت</span>
             )}
           </div>
 
@@ -709,7 +709,7 @@ const seg = pluralSegments2();
           {isLeech(word, leechN) && (() => {
             const rec = leechRecoveryProgress(word, leechN);
             return (
-              <div dir="rtl" className="mx-auto max-w-md mt-2.5 bg-white/10 border border-white/25 rounded-xl px-3 py-2 text-[11px] md:text-xs text-white/90 leading-5 space-y-0.5">
+              <div dir="rtl" className="mx-auto max-w-md mt-2.5 bg-white/10 border border-white/25 rounded-xl px-3 py-2 text-2xs md:text-xs text-white/90 leading-5 space-y-0.5">
                 <div className="font-bold">راه خروج از لیست سخت:</div>
                 <div>
                   زنجیرهٔ درستِ پیاپی: <span className="font-bold">{Math.min(rec.streak, rec.streakNeeded)}/{rec.streakNeeded}</span>
@@ -730,7 +730,7 @@ const seg = pluralSegments2();
           })()}
 
           {/* 3. the word in a card, with audio and translation toggle (icons only) */}
-          <div dir="ltr" className="mt-3 mx-auto max-w-md rounded-2xl bg-white dark:bg-[#10151f] text-slate-900 dark:text-white shadow-lg ring-1 ring-white/40 px-4 py-3.5">
+          <div dir="ltr" className="mt-3 mx-auto max-w-md rounded-2xl bg-card dark:bg-sunken text-slate-900 dark:text-white shadow-lg ring-1 ring-white/40 px-4 py-3.5">
             <div className="flex items-center justify-center gap-2.5 flex-wrap">
               {articleBadge()}
               {heroVP ? (
@@ -764,19 +764,19 @@ const seg = pluralSegments2();
           )}
           {/* Synonyms & Antonyms */}
           {(word.syn || word.ant) && (
-            <div className="bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-3.5 text-sm space-y-2">
+            <div className="bg-slate-50 dark:bg-sunken border border-line rounded-2xl p-3.5 text-sm space-y-2">
               {word.syn && (
                 <div className="flex flex-wrap items-center gap-2 justify-start">
-                  <span className="font-bold text-[#1f5fbf] dark:text-[#7fb0ff]">مترادف:</span>
+                  <span className="font-bold text-primary">مترادف:</span>
                   {renderRefList(word.syn)}
-                  {showFa && word.synFa && <span className="text-[#5d6676] dark:text-[#a3adbd]">({word.synFa})</span>}
+                  {showFa && word.synFa && <span className="text-muted">({word.synFa})</span>}
                 </div>
               )}
               {word.ant && (
                 <div className="flex flex-wrap items-center gap-2 justify-start">
                   <span className="font-bold text-amber-600 dark:text-amber-400">متضاد:</span>
                   {renderRefList(word.ant)}
-                  {showFa && word.antFa && <span className="text-[#5d6676] dark:text-[#a3adbd]">({word.antFa})</span>}
+                  {showFa && word.antFa && <span className="text-muted">({word.antFa})</span>}
                 </div>
               )}
             </div>
@@ -784,11 +784,11 @@ const seg = pluralSegments2();
 
           {/* Image */}
           {word.img && (
-            <div className="text-center bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-3">
+            <div className="text-center bg-slate-50 dark:bg-sunken border border-line rounded-2xl p-3">
               <img
                 src={word.img}
                 alt={word.de}
-                className="max-h-56 mx-auto rounded-xl object-contain shadow-xs"
+                className="max-h-56 mx-auto rounded-xl object-contain shadow-sm"
               />
               <button
                 onClick={() => onImageChange(word, '')}
@@ -805,33 +805,33 @@ const seg = pluralSegments2();
           */}
           {/* Phase 3: German definition first, then examples */}
           {word.def && (
-            <div className="bg-indigo-50 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-900 rounded-2xl p-4 text-right">
+            <div className="bg-primary-50 dark:bg-primary-950/30 border border-primary-200 dark:border-primary-900 rounded-2xl p-4 text-right">
               <div className="flex items-center justify-between mb-1.5">
-                <h4 className="font-bold text-sm text-[#4338ca] dark:text-[#a5b4fc]">Bedeutung</h4>
-                <span className="text-[10px] text-[#5d6676] dark:text-[#a3adbd]">تعریف آلمانی</span>
+                <h4 className="font-bold text-sm text-primary">Bedeutung</h4>
+                <span className="text-2xs text-muted">تعریف آلمانی</span>
               </div>
               <p className="font-sans text-sm md:text-base font-semibold text-slate-900 dark:text-slate-100 leading-relaxed text-left" dir="ltr">{word.def}</p>
             </div>
           )}
           {(word.ex || word.ex2) && (
-            <div className="bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4 text-right">
-              <h4 className="font-bold text-sm text-[#5d6676] dark:text-[#a3adbd] mb-3">📖 Bedeutung & Praxisbeispiel — تعریف آلمانی، بعد مثال کاربردی:</h4>
+            <div className="bg-slate-50 dark:bg-sunken border border-line rounded-2xl p-4 text-right">
+              <h4 className="font-bold text-sm text-muted mb-3">📖 Bedeutung & Praxisbeispiel — تعریف آلمانی، بعد مثال کاربردی:</h4>
               <div className="space-y-4">
                                 {word.ex && (
-                  <div className="border-b border-dashed border-[#dde1ea] dark:border-[#333b4a] pb-3 last:border-0 last:pb-0">
-                    <div className="text-[10px] font-bold text-[#4338ca] dark:text-[#a5b4fc] mb-1">📖 Bedeutung — تعریف</div>                    <div className="flex items-start justify-between gap-2" dir="ltr">
+                  <div className="border-b border-dashed border-line pb-3 last:border-0 last:pb-0">
+                    <div className="text-2xs font-bold text-primary mb-1">📖 Bedeutung — تعریف</div>                    <div className="flex items-start justify-between gap-2" dir="ltr">
                       <p className="text-sm md:text-base font-semibold text-slate-900 dark:text-slate-100 leading-relaxed text-left">
                         {word.ex}
                       </p>
                       <button
                         onClick={() => speak(word.ex)}
-                        className="text-xs bg-white dark:bg-slate-800 border rounded-lg px-2 py-1 flex-shrink-0"
+                        className="text-xs bg-card dark:bg-slate-800 border rounded-lg px-2 py-1 flex-shrink-0"
                       >
                         🔊
                       </button>
                     </div>
                     {showFa && word.exFa && (
-                      <p className="text-xs md:text-sm text-[#5d6676] dark:text-[#a3adbd] mt-1.5 text-right" dir="rtl">
+                      <p className="text-xs md:text-sm text-muted mt-1.5 text-right" dir="rtl">
                         {word.exFa}
                       </p>
                     )}
@@ -846,13 +846,13 @@ const seg = pluralSegments2();
                       </p>
                       <button
                         onClick={() => speak(word.ex2)}
-                        className="text-xs bg-white dark:bg-slate-800 border rounded-lg px-2 py-1 flex-shrink-0"
+                        className="text-xs bg-card dark:bg-slate-800 border rounded-lg px-2 py-1 flex-shrink-0"
                       >
                         🔊
                       </button>
                     </div>
                     {showFa && word.ex2Fa && (
-                      <p className="text-xs md:text-sm text-[#5d6676] dark:text-[#a3adbd] mt-1.5 text-right" dir="rtl">
+                      <p className="text-xs md:text-sm text-muted mt-1.5 text-right" dir="rtl">
                         {word.ex2Fa}
                       </p>
                     )}
@@ -865,8 +865,8 @@ const seg = pluralSegments2();
           {/* Verb conjugations if verb */}
           {(word.komparativ || word.superlativ) && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 my-3">
-              {word.komparativ && <div className="rounded-xl border border-[#dde1ea] dark:border-[#333b4a] bg-slate-50 dark:bg-[#141923] p-3"><div className="text-xs text-[#5d6676] mb-1">Komparativ · صفت تفضیلی</div><div dir="ltr" className="font-bold">{word.komparativ}</div></div>}
-              {word.superlativ && <div className="rounded-xl border border-[#dde1ea] dark:border-[#333b4a] bg-slate-50 dark:bg-[#141923] p-3"><div className="text-xs text-[#5d6676] mb-1">Superlativ · صفت عالی</div><div dir="ltr" className="font-bold">{word.superlativ}</div></div>}
+              {word.komparativ && <div className="rounded-xl border border-line bg-slate-50 dark:bg-sunken p-3"><div className="text-xs text-muted mb-1">Komparativ · صفت تفضیلی</div><div dir="ltr" className="font-bold">{word.komparativ}</div></div>}
+              {word.superlativ && <div className="rounded-xl border border-line bg-slate-50 dark:bg-sunken p-3"><div className="text-xs text-muted mb-1">Superlativ · صفت عالی</div><div dir="ltr" className="font-bold">{word.superlativ}</div></div>}
             </div>
           )}
           {renderVerbTable()}

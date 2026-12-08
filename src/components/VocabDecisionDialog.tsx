@@ -57,13 +57,13 @@ export const VocabDecisionDialog: React.FC<{ pending: Pending | null; ctx: Vocab
     body = (
       <div className="rounded-2xl bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 p-3 space-y-1">
         <div className="font-extrabold font-sans text-lg" dir="ltr">{ex.art ? `${ex.art} ${ex.de}` : ex.de}</div>
-        <div className="text-sm font-semibold text-[#1f5fbf] dark:text-[#7fb0ff]">{ex.fa}</div>
+        <div className="text-sm font-semibold text-primary">{ex.fa}</div>
         {ex.ex && <div dir="ltr" className="text-xs text-slate-500 dark:text-slate-400 font-sans text-left">{ex.ex}</div>}
       </div>
     );
     actions = (
       <>
-        <button onClick={() => view(ex)} className="flex-1 flex items-center justify-center gap-1.5 bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white py-2.5 rounded-xl text-xs font-bold">
+        <button onClick={() => view(ex)} className="flex-1 flex items-center justify-center gap-1.5 bg-primary-solid text-white py-2.5 rounded-xl text-xs font-bold">
           <BookOpen size={15} /> مشاهدهٔ واژه
         </button>
         <button onClick={onClose} className="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">بستن</button>
@@ -73,7 +73,7 @@ export const VocabDecisionDialog: React.FC<{ pending: Pending | null; ctx: Vocab
     const inf = decision.infinitive;
     title = 'این کلمه یک Partizip II است';
     body = (
-      <div className="rounded-2xl bg-violet-50 dark:bg-violet-900/30 border border-violet-200 dark:border-violet-800 p-3 space-y-1.5">
+      <div className="rounded-2xl bg-primary-50 dark:bg-primary-900/30 border border-primary-200 dark:border-primary-800 p-3 space-y-1.5">
         <div className="text-sm leading-6">
           <b className="font-sans" dir="ltr">{de}</b> شکل <b>Partizip II</b> فعل <b className="font-sans" dir="ltr">{inf.art ? `${inf.art} ${inf.de}` : inf.de}</b> است که از قبل در کتابخانهٔ داری.
         </div>
@@ -82,10 +82,10 @@ export const VocabDecisionDialog: React.FC<{ pending: Pending | null; ctx: Vocab
     );
     actions = (
       <>
-        <button onClick={() => view(inf)} className="flex-1 flex items-center justify-center gap-1.5 bg-[#1f5fbf] text-white py-2.5 rounded-xl text-xs font-bold">
+        <button onClick={() => view(inf)} className="flex-1 flex items-center justify-center gap-1.5 bg-primary-solid text-white py-2.5 rounded-xl text-xs font-bold">
           <BookOpen size={15} /> این P2 مالِ فعل «<span className="font-sans" dir="ltr">{inf.de}</span>» است — مشاهده
         </button>
-        <button onClick={() => finish({ ...data, de, pos: 'صفت' })} className="flex-1 flex items-center justify-center gap-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white py-2.5 rounded-xl text-xs font-bold">
+        <button onClick={() => finish({ ...data, de, pos: 'صفت' })} className="flex-1 flex items-center justify-center gap-1.5 bg-emerald-600 text-white py-2.5 rounded-xl text-xs font-bold">
           <PlusCircle size={15} /> ثبت این P2 به‌عنوان صفت
         </button>
         <button onClick={onClose} className="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">
@@ -106,10 +106,10 @@ export const VocabDecisionDialog: React.FC<{ pending: Pending | null; ctx: Vocab
     );
     actions = (
       <>
-        <button onClick={() => view(host)} className="flex-1 flex items-center justify-center gap-1.5 bg-[#1f5fbf] text-white py-2.5 rounded-xl text-xs font-bold">
+        <button onClick={() => view(host)} className="flex-1 flex items-center justify-center gap-1.5 bg-primary-solid text-white py-2.5 rounded-xl text-xs font-bold">
           <BookOpen size={15} /> مشاهدهٔ «<span className="font-sans" dir="ltr">{host.de}</span>»
         </button>
-        <button onClick={() => finish(data)} className="flex-1 flex items-center justify-center gap-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white py-2.5 rounded-xl text-xs font-bold">
+        <button onClick={() => finish(data)} className="flex-1 flex items-center justify-center gap-1.5 bg-emerald-600 text-white py-2.5 rounded-xl text-xs font-bold">
           <PlusCircle size={15} /> ثبت به‌عنوان واژهٔ مستقل
         </button>
         <button onClick={onClose} className="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">
@@ -121,7 +121,7 @@ export const VocabDecisionDialog: React.FC<{ pending: Pending | null; ctx: Vocab
 
   return createPortal(
     <div className="fixed inset-0 z-[1000] bg-black/50 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="w-full max-w-md bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl p-5 space-y-3 shadow-xl text-right" dir="rtl" onClick={e => e.stopPropagation()}>
+      <div className="w-full max-w-md bg-card border border-line rounded-2xl p-5 space-y-3 shadow-lg text-right" dir="rtl" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between">
           <span className="text-sm font-extrabold">{title}</span>
           <button onClick={onClose} className="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-bold">✕</button>

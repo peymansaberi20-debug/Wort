@@ -50,17 +50,17 @@ export const KonnektorenHub: React.FC<KonnektorenHubProps> = ({ settings, onShow
       <div className="flex flex-wrap items-center gap-2">
         <button
           onClick={() => pick('ai')}
-          className={`px-4 py-2 rounded-xl text-sm font-bold transition ${tab === 'ai' ? 'bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white shadow' : 'bg-slate-100 dark:bg-slate-800 text-[#5d6676] dark:text-[#a3adbd]'}`}
+          className={`px-4 py-2 rounded-xl text-sm font-bold transition ${tab === 'ai' ? 'bg-primary-solid text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-muted dark:text-muted'}`}
         >
           🤖 جمله‌سازی با AI
         </button>
         <button
           onClick={() => pick('cloze')}
-          className={`px-4 py-2 rounded-xl text-sm font-bold transition ${tab === 'cloze' ? 'bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white shadow' : 'bg-slate-100 dark:bg-slate-800 text-[#5d6676] dark:text-[#a3adbd]'}`}
+          className={`px-4 py-2 rounded-xl text-sm font-bold transition ${tab === 'cloze' ? 'bg-primary-solid text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-muted dark:text-muted'}`}
         >
           📝 متن جای‌خالی
         </button>
-        <span className="text-[11px] text-[#5d6676] dark:text-[#a3adbd] mr-auto">هر دو تب روی همهٔ حروف ربط A1–C2 کار می‌کنند؛ تاریخچهٔ هرکدام جدا ذخیره می‌شود.</span>
+        <span className="text-2xs text-muted mr-auto">هر دو تب روی همهٔ حروف ربط A1–C2 کار می‌کنند؛ تاریخچهٔ هرکدام جدا ذخیره می‌شود.</span>
       </div>
 
       {tab === 'ai' ? (

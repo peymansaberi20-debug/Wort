@@ -92,7 +92,7 @@ export const DialogTrainer: React.FC<Props> = ({ onShowToast }) => {
   const [chatDraft, setChatDraft] = useState('');
   const [chatBusy, setChatBusy] = useState(false);
   const { ask: askDel, dialog: delDialog } = useConfirm();
-  const card = 'bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4 space-y-3';
+  const card = 'bg-card border border-line rounded-2xl p-4 space-y-3';
 
   // درخواست کاربر ۳: حالت صوتی — تشخیص گفتار کاربر + پخش خودکار جمله‌های A
   const [listening, setListening] = useState(false);
@@ -323,21 +323,21 @@ Antworte NUR mit JSON: {"score":0,"feedbackFa":"…","correctedDe":"…"}`;
           <div className="flex items-center justify-between">
             <h3 className="font-extrabold text-base flex items-center gap-2"><span>🎭</span> تمرین دیالوگ و مکالمه</h3>
           </div>
-          <p className="text-xs text-[#5d6676] dark:text-[#a3adbd] leading-7">AI یک سناریوی واقعی می‌سازد؛ نقش A (طرف مقابل) جمله می‌گوید و تو نقش B را تایپ می‌کنی. معلم پاسخت را در بافت دیالوگ تصحیح می‌کند.</p>
+          <p className="text-xs text-muted leading-7">AI یک سناریوی واقعی می‌سازد؛ نقش A (طرف مقابل) جمله می‌گوید و تو نقش B را تایپ می‌کنی. معلم پاسخت را در بافت دیالوگ تصحیح می‌کند.</p>
           {done && (
             <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 p-3 text-center">
               <div className="text-3xl">{score / (bTurnIndices.length * items.length || 1) >= 0.7 ? '🏆' : '💪'}</div>
               <div className="font-extrabold text-sm mt-1">{toFa(score)} پاسخ خوب از {toFa(bTurnIndices.length * items.length)}</div>
-              <button onClick={() => setPrintOpen(true)} className="mt-2 mx-auto block bg-[#1f5fbf] text-white px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1"><Printer size={14} /> چاپ با پاسخنامه</button>
+              <button onClick={() => setPrintOpen(true)} className="mt-2 mx-auto block bg-primary-solid text-white px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1"><Printer size={14} /> چاپ با پاسخنامه</button>
             </div>
           )}
           <Section n="۱" label="سطح"><LevelChips value={level} onChange={l => setLevel(l as Lvl)} levels={LVL_ORDER as unknown as string[]} /></Section>
           <Section n="۲" label="سناریو">
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
               {SCENARIOS.map(s => (
-                <button key={s.de} onClick={() => setScenario(s.de)} dir="ltr" className={`text-[11px] rounded-lg px-2 py-1.5 border text-left ${scenario === s.de ? 'bg-[#1f5fbf] text-white border-transparent' : 'bg-slate-50 dark:bg-[#141923] border-[#dde1ea] dark:border-[#333b4a]'}`}>
+                <button key={s.de} onClick={() => setScenario(s.de)} dir="ltr" className={`text-2xs rounded-lg px-2 py-1.5 border text-left ${scenario === s.de ? 'bg-primary-solid text-white border-transparent' : 'bg-slate-50 dark:bg-sunken border-line dark:border-line'}`}>
                   <div className="font-bold">{s.de}</div>
-                  <div className="text-[10px] opacity-75" dir="rtl">{s.fa}</div>
+                  <div className="text-2xs opacity-75" dir="rtl">{s.fa}</div>
                 </button>
               ))}
             </div>
@@ -372,7 +372,7 @@ Antworte NUR mit JSON: {"score":0,"feedbackFa":"…","correctedDe":"…"}`;
                     <div className="font-bold text-sm mb-1.5">{i + 1}. {it.scenario} <span className="text-xs text-slate-500">({it.scenarioFa})</span></div>
                     <div className="space-y-1">
                       {it.turns.map((t, j) => (
-                        <div key={j} style={prG()} className={`text-sm ${t.role === 'A' ? 'text-slate-700' : 'text-[#1f5fbf] font-bold'}`}>
+                        <div key={j} style={prG()} className={`text-sm ${t.role === 'A' ? 'text-slate-700' : 'text-primary font-bold'}`}>
                           <b>{t.role}:</b> {t.role === 'B' ? '_________________' : t.text}
                         </div>
                       ))}
@@ -408,29 +408,29 @@ Antworte NUR mit JSON: {"score":0,"feedbackFa":"…","correctedDe":"…"}`;
   const aTurnsShown = curItem.turns.slice(0, turnIdx + 1);
   return (
     <div className="space-y-3 text-right max-w-2xl mx-auto">
-      <div className="flex justify-between text-xs font-bold text-[#5d6676] dark:text-[#a3adbd]">
-        <span>{curItem.scenario} <span className="text-[10px] opacity-75">({curItem.scenarioFa})</span></span>
+      <div className="flex justify-between text-xs font-bold text-muted">
+        <span>{curItem.scenario} <span className="text-2xs opacity-75">({curItem.scenarioFa})</span></span>
         <span>دیالوگ {toFa(items.indexOf(curItem) + 1)} از {toFa(items.length)} • نوبت B {toFa(curBTurnIdx + 1)}/{toFa(bTurnIndices.length)}</span>
       </div>
       <div className={card}>
         {/* نمایش دیالوگ تا اینجا — درخواست کاربر ۳: دکمهٔ پخش صوتی روی هر جملهٔ A */}
-        <div className="space-y-2 max-h-[280px] overflow-y-auto p-2 rounded-xl bg-slate-50 dark:bg-[#141923]">
+        <div className="space-y-2 max-h-[280px] overflow-y-auto p-2 rounded-xl bg-slate-50 dark:bg-sunken">
           {aTurnsShown.map((t, i) => (
             <div key={i} className={`text-sm leading-7 ${t.role === 'A' ? 'text-right' : 'text-left'}`}>
               {t.role === 'A' ? (
                 <div dir="ltr" className="inline-flex items-end gap-1.5 max-w-[90%]">
                   <div className="inline-block px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-900 dark:text-slate-100">
-                    <b className="text-[10px] text-slate-500 block">A:</b> {t.text}
+                    <b className="text-2xs text-slate-500 block">A:</b> {t.text}
                   </div>
                   <button
                     onClick={() => speak(t.text, { rate: 1, vreg: 'de-DE', onErr: () => {} })}
-                    className="flex-shrink-0 w-7 h-7 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[#1f5fbf] dark:text-[#7fb0ff] flex items-center justify-center hover:bg-blue-50 dark:hover:bg-blue-950/30 transition"
+                    className="flex-shrink-0 w-7 h-7 rounded-full bg-card dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-primary flex items-center justify-center hover:bg-primary-50 dark:hover:bg-primary-950/30 transition"
                     title="پخش این جمله"
                   >🔊</button>
                 </div>
               ) : (
-                <div dir="ltr" className="inline-block max-w-[85%] px-3 py-1.5 rounded-xl bg-[#1f5fbf] text-white">
-                  <b className="text-[10px] opacity-80 block">B:</b> {i === turnIdx ? (typed || '…') : t.text}
+                <div dir="ltr" className="inline-block max-w-[85%] px-3 py-1.5 rounded-xl bg-primary-solid text-white">
+                  <b className="text-2xs opacity-80 block">B:</b> {i === turnIdx ? (typed || '…') : t.text}
                 </div>
               )}
             </div>
@@ -443,12 +443,12 @@ Antworte NUR mit JSON: {"score":0,"feedbackFa":"…","correctedDe":"…"}`;
         {/* پاسخ کاربر — درخواست کاربر ۳: دکمهٔ میکروفون کنار فیلد */}
         <div className="flex gap-1.5 items-stretch">
           <input dir="ltr" value={typed} onChange={e => setTyped(e.target.value)} disabled={evalRes !== null || evalBusy} onKeyDown={e => { if (e.key === 'Enter') void evalAnswer(); }}
-            placeholder="پاسخت را به آلمانی بنویس یا بگو…" className="flex-1 bg-white dark:bg-[#141923] border-2 border-[#1f5fbf] dark:border-[#7fb0ff] rounded-xl px-3 py-2.5 font-sans text-base outline-none disabled:opacity-60" />
+            placeholder="پاسخت را به آلمانی بنویس یا بگو…" className="flex-1 bg-card dark:bg-sunken border-2 border-primary rounded-xl px-3 py-2.5 font-sans text-base outline-none disabled:opacity-60" />
           {recSupported && (
             <button
               onClick={listening ? stopListening : startListening}
               disabled={evalRes !== null || evalBusy}
-              className={`w-12 flex-shrink-0 rounded-xl flex items-center justify-center transition disabled:opacity-40 ${listening ? 'bg-rose-600 text-white animate-pulse' : 'bg-[#1f5fbf] text-white hover:bg-[#1557a0]'}`}
+              className={`w-12 flex-shrink-0 rounded-xl flex items-center justify-center transition disabled:opacity-40 ${listening ? 'bg-rose-600 text-white animate-pulse' : 'bg-primary-solid text-white hover:bg-primary-strong'}`}
               title={listening ? 'توقف ضبط' : 'پاسخت را بگو (میکروفون)'}
             >
               {listening ? <MicOff size={18} /> : <Mic size={18} />}
@@ -456,29 +456,29 @@ Antworte NUR mit JSON: {"score":0,"feedbackFa":"…","correctedDe":"…"}`;
           )}
         </div>
         {listening && (
-          <p className="text-[11px] text-rose-600 dark:text-rose-300 text-center animate-pulse">🎙 در حال شنیدن…</p>
+          <p className="text-2xs text-rose-600 dark:text-rose-300 text-center animate-pulse">🎙 در حال شنیدن…</p>
         )}
         {evalRes === null && !evalBusy && (
           <div className="flex gap-2">
             <button onClick={() => void evalAnswer()} disabled={!typed.trim()} className="flex-1 h-12 rounded-xl bg-emerald-600 text-white font-bold text-sm disabled:opacity-40">✅ تصحیح با معلم</button>
-            <button onClick={nextTurn} className="px-4 h-12 rounded-xl border border-[#dde1ea] dark:border-[#333b4a] bg-slate-50 dark:bg-slate-800 text-xs font-bold">⏭ رد شدن</button>
+            <button onClick={nextTurn} className="px-4 h-12 rounded-xl border border-line bg-slate-50 dark:bg-slate-800 text-xs font-bold">⏭ رد شدن</button>
           </div>
         )}
-        {evalBusy && <div className="text-center text-xs text-[#5d6676] py-2">🤖 معلم در حال تصحیح…</div>}
+        {evalBusy && <div className="text-center text-xs text-muted py-2">🤖 معلم در حال تصحیح…</div>}
         {evalRes && (
           <div className="space-y-2">
             <div className={`p-3 md:p-4 rounded-xl text-sm md:text-base font-bold ${evalRes.score >= 70 ? 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800' : evalRes.score >= 50 ? 'bg-amber-50 dark:bg-amber-950/30 text-amber-800' : 'bg-rose-50 dark:bg-rose-950/30 text-rose-800'}`}>
               نمره: {toFa(evalRes.score)}/۱۰۰
             </div>
-            {evalRes.feedbackFa && <div className="text-xs leading-6 text-[#5d6676] dark:text-[#a3adbd] bg-slate-50 dark:bg-slate-800/60 p-2 rounded-lg">{evalRes.feedbackFa}</div>}
+            {evalRes.feedbackFa && <div className="text-xs leading-6 text-muted bg-slate-50 dark:bg-slate-800/60 p-2 rounded-lg">{evalRes.feedbackFa}</div>}
             {evalRes.correctedDe && (
               <div dir="ltr" className="text-sm leading-7 font-sans bg-emerald-50 dark:bg-emerald-950/30 p-2 rounded-lg">
                 <b className="text-emerald-700 dark:text-emerald-300">✓ پاسخ نمونه:</b> {evalRes.correctedDe}
               </div>
             )}
             <div className="flex gap-2">
-              <button onClick={() => setChatOpen(true)} className="px-4 h-11 rounded-xl border border-[#dde1ea] dark:border-[#333b4a] bg-slate-50 dark:bg-slate-800 text-xs font-bold">💬 چت با معلم</button>
-              <button onClick={nextTurn} className="flex-1 h-11 rounded-xl bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white font-bold text-sm">{curBTurnIdx + 1 >= bTurnIndices.length && items.indexOf(curItem) + 1 >= items.length ? 'پایان' : 'نوبت بعد ←'}</button>
+              <button onClick={() => setChatOpen(true)} className="px-4 h-11 rounded-xl border border-line bg-slate-50 dark:bg-slate-800 text-xs font-bold">💬 چت با معلم</button>
+              <button onClick={nextTurn} className="flex-1 h-11 rounded-xl bg-primary-solid text-white font-bold text-sm">{curBTurnIdx + 1 >= bTurnIndices.length && items.indexOf(curItem) + 1 >= items.length ? 'پایان' : 'نوبت بعد ←'}</button>
             </div>
           </div>
         )}
@@ -487,19 +487,19 @@ Antworte NUR mit JSON: {"score":0,"feedbackFa":"…","correctedDe":"…"}`;
       {/* چت با معلم */}
       {chatOpen && (
         <div className="fixed inset-0 z-[1000] bg-black/50 flex items-center justify-center p-3" onClick={e => { if (e.target === e.currentTarget) setChatOpen(false); }}>
-          <div className="bg-white dark:bg-[#1b2029] rounded-2xl border border-[#dde1ea] dark:border-[#333b4a] w-full max-w-md max-h-[80vh] flex flex-col">
-            <div className="flex items-center justify-between p-3 border-b border-[#dde1ea] dark:border-[#333b4a]">
+          <div className="bg-card rounded-2xl border border-line w-full max-w-md max-h-[80vh] flex flex-col">
+            <div className="flex items-center justify-between p-3 border-b border-line">
               <b className="text-sm">💬 گفتگو با معلم</b>
               <button onClick={() => setChatOpen(false)} className="text-red-500"><X size={18} /></button>
             </div>
             <div className="flex-1 overflow-y-auto p-3 space-y-2 text-sm">
-              {chatMsgs.length === 0 && <p className="text-xs text-[#5d6676]">پرسشت دربارهٔ این نوبت دیالوگ را بنویس.</p>}
-              {chatMsgs.map((m, i) => <div key={i} className={`p-2 rounded-xl text-xs leading-6 ${m.role === 'user' ? 'bg-[#1f5fbf] text-white' : 'bg-slate-100 dark:bg-slate-800'}`}>{m.text}</div>)}
-              {chatBusy && <div className="text-xs text-[#5d6676]">🤖 در حال پاسخ…</div>}
+              {chatMsgs.length === 0 && <p className="text-xs text-muted">پرسشت دربارهٔ این نوبت دیالوگ را بنویس.</p>}
+              {chatMsgs.map((m, i) => <div key={i} className={`p-2 rounded-xl text-xs leading-6 ${m.role === 'user' ? 'bg-primary-solid text-white' : 'bg-slate-100 dark:bg-slate-800'}`}>{m.text}</div>)}
+              {chatBusy && <div className="text-xs text-muted">🤖 در حال پاسخ…</div>}
             </div>
-            <div className="p-3 border-t border-[#dde1ea] dark:border-[#333b4a] flex gap-2">
-              <input dir="rtl" value={chatDraft} onChange={e => setChatDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void sendChat(); }} placeholder="پرسش…" className="flex-1 bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 text-sm outline-none" />
-              <button onClick={() => void sendChat()} disabled={chatBusy || !chatDraft.trim()} className="px-4 rounded-xl bg-[#1f5fbf] text-white text-sm font-bold disabled:opacity-40">ارسال</button>
+            <div className="p-3 border-t border-line flex gap-2">
+              <input dir="rtl" value={chatDraft} onChange={e => setChatDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void sendChat(); }} placeholder="پرسش…" className="flex-1 bg-slate-50 dark:bg-sunken border border-line rounded-xl px-3 py-2 text-sm outline-none" />
+              <button onClick={() => void sendChat()} disabled={chatBusy || !chatDraft.trim()} className="px-4 rounded-xl bg-primary-solid text-white text-sm font-bold disabled:opacity-40">ارسال</button>
             </div>
           </div>
         </div>

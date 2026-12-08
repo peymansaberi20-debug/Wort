@@ -554,23 +554,23 @@ export const WorksheetTrainer: React.FC<{
   const renderChatBox = (itemIdx: number): React.ReactElement => {
     const msgs = sess?.chats[itemIdx] || [];
     return (
-      <div className="rounded-xl border border-[#1f5fbf]/40 bg-blue-50/40 dark:bg-blue-950/20 dark:border-[#7fb0ff]/30 p-2.5 space-y-2" dir="rtl">
-        <div className="flex items-center justify-between text-[11px] font-bold text-[#5d6676]">
+      <div className="rounded-xl border border-primary/40 bg-primary-50/40 dark:bg-primary-950/20 dark:border-primary/30 p-2.5 space-y-2" dir="rtl">
+        <div className="flex items-center justify-between text-2xs font-bold text-muted">
           <span>💬 گفتگو با معلم دربارهٔ همین مورد</span>
-          <button onClick={() => setChatIdx(null)} className="w-6 h-6 rounded bg-white/70 dark:bg-[#141923] flex items-center justify-center">✕</button>
+          <button onClick={() => setChatIdx(null)} className="w-6 h-6 rounded-lg bg-card/70 dark:bg-sunken flex items-center justify-center">✕</button>
         </div>
         <div ref={chatEndRef} className="max-h-56 overflow-y-auto space-y-2">
-          {msgs.length === 0 && <p className="text-[11px] text-[#5d6676]">هر سؤالی دربارهٔ همین مورد داری بپرس — معلم با پاسخ درست و قاعده‌اش جواب می‌دهد.</p>}
+          {msgs.length === 0 && <p className="text-2xs text-muted">هر سؤالی دربارهٔ همین مورد داری بپرس — معلم با پاسخ درست و قاعده‌اش جواب می‌دهد.</p>}
           {msgs.map((m, i) => (
             <div
               key={i}
-              className={`text-xs leading-6 rounded-lg px-2.5 py-1.5 max-w-[88%] ${m.role === 'user' ? 'bg-[#1f5fbf] text-white ml-auto' : 'bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a]'}`}
+              className={`text-xs leading-6 rounded-lg px-2.5 py-1.5 max-w-[88%] ${m.role === 'user' ? 'bg-primary-solid text-white ml-auto' : 'bg-card dark:bg-sunken border border-line dark:border-line'}`}
               style={{ whiteSpace: 'pre-wrap' }}
             >
               <ClickableWords text={m.text} onWord={setLookup} />
             </div>
           ))}
-          {chatBusy && <div className="text-[11px] text-[#5d6676] animate-pulse">هوش مصنوعی دارد می‌نویسد…</div>}
+          {chatBusy && <div className="text-2xs text-muted animate-pulse">هوش مصنوعی دارد می‌نویسد…</div>}
         </div>
         <div className="flex flex-wrap gap-1">
           {QUICK_QS.map((q) => (
@@ -578,7 +578,7 @@ export const WorksheetTrainer: React.FC<{
               key={q}
               onClick={() => sendChat(itemIdx, q)}
               disabled={chatBusy}
-              className="text-[10px] bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-full px-2 py-0.5 transition disabled:opacity-40"
+              className="text-2xs bg-card dark:bg-sunken border border-line rounded-full px-2 py-0.5 transition disabled:opacity-40"
             >
               {q}
             </button>
@@ -590,12 +590,12 @@ export const WorksheetTrainer: React.FC<{
             onChange={(e) => setChatDraft(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') sendChat(itemIdx, chatDraft); }}
             placeholder="دربارهٔ همین مورد بپرس…"
-            className="flex-1 min-w-0 border-2 border-[#1f5fbf]/50 dark:border-[#7fb0ff]/40 rounded-lg px-3 py-2 text-base bg-white dark:bg-[#141923] outline-none"
+            className="flex-1 min-w-0 border-2 border-primary/50 dark:border-primary/40 rounded-lg px-3 py-2 text-base bg-card dark:bg-sunken outline-none"
           />
           <button
             onClick={() => sendChat(itemIdx, chatDraft)}
             disabled={chatBusy || !chatDraft.trim()}
-            className="w-10 h-10 rounded-lg bg-[#1f5fbf] text-white flex items-center justify-center flex-shrink-0 disabled:opacity-40"
+            className="w-10 h-10 rounded-lg bg-primary-solid text-white flex items-center justify-center flex-shrink-0 disabled:opacity-40"
             aria-label="ارسال"
           >
             ↑
@@ -669,7 +669,7 @@ export const WorksheetTrainer: React.FC<{
   if (phase === 'config' || !sess) {
     return (
       <div dir="rtl" className="space-y-3">
-        <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4 space-y-4 shadow-xs">
+        <div className="bg-card border border-line rounded-2xl p-4 space-y-4 shadow-sm">
           <Section n="۱" label="سطح">
             <LevelChips value={level} onChange={l => setLevel(l as Lvl)} levels={LVL_ORDER as unknown as string[]} />
           </Section>
@@ -699,7 +699,7 @@ export const WorksheetTrainer: React.FC<{
                   setArch([]);
                 }
               }}
-              className="text-[11px] text-red-500 px-2 py-1"
+              className="text-2xs text-red-500 px-2 py-1"
             >
               پاک کردن کل آرشیو این تمرین
             </button>
@@ -746,11 +746,11 @@ export const WorksheetTrainer: React.FC<{
     const good = sess.ok === total;
     return (
       <div dir="rtl" className="space-y-3">
-        <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-5 space-y-4 text-center">
+        <div className="bg-card border border-line rounded-2xl p-5 space-y-4 text-center">
           <div>
             <div className="text-4xl">{good ? '🏆' : sess.ok >= total * 0.7 ? '👍' : '💪'}</div>
             <div className="text-2xl font-extrabold">{toFa(sess.ok)} / {toFa(total)}</div>
-            <div className="text-sm text-[#5d6676] dark:text-[#a3adbd]">
+            <div className="text-sm text-muted">
               {good ? 'همه درست! فوق‌العاده بود.' : sess.ok >= total * 0.7 ? 'خیلی خوب بود — چند مورد را دوباره مرور کن.' : 'اشکالی ندارد؛ تمرین یعنی همین — غلط‌ها را تکرار کن.'}
               <span className="block text-xs mt-1">برگه در آرشیو ذخیره شد (سطح {sess.level}{sess.topic ? ` • ${sess.topic}` : ''}).</span>
             </div>
@@ -761,8 +761,8 @@ export const WorksheetTrainer: React.FC<{
               {sess.wrong.map((wi) => {
                 const w = sess.items[wi];
                 return (
-                  <div key={wi} className="rounded-xl border border-[#dde1ea] dark:border-[#333b4a] p-3 space-y-1">
-                    <div className="text-xs text-[#5d6676] dark:text-[#a3adbd]">جملهٔ {toFa(wi + 1)}</div>
+                  <div key={wi} className="rounded-xl border border-line p-3 space-y-1">
+                    <div className="text-xs text-muted">جملهٔ {toFa(wi + 1)}</div>
                     <div dir="ltr" className="font-sans text-sm leading-7">
                       {w.seg.map((s, i) => (
                         <React.Fragment key={i}>
@@ -771,7 +771,7 @@ export const WorksheetTrainer: React.FC<{
                         </React.Fragment>
                       ))}
                     </div>
-                    <div className="text-xs text-[#5d6676] dark:text-[#a3adbd]">💡 {w.note}</div>
+                    <div className="text-xs text-muted">💡 {w.note}</div>
                   </div>
                 );
               })}
@@ -782,7 +782,7 @@ export const WorksheetTrainer: React.FC<{
           )}
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <button onClick={() => generate(sess.level, sess.items.length)} disabled={busy} className="py-2.5 rounded-xl bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white text-sm font-bold disabled:opacity-60">
+          <button onClick={() => generate(sess.level, sess.items.length)} disabled={busy} className="py-2.5 rounded-xl bg-primary-solid text-white text-sm font-bold disabled:opacity-60">
             {busy ? '⏳ …' : '✨ برگهٔ جدید (همین تنظیمات)'}
           </button>
           <button onClick={() => { setPrintArch(null); setPrintOpen(true); }} disabled={!sess}
@@ -818,12 +818,12 @@ export const WorksheetTrainer: React.FC<{
   const curIdx = sess.order[sess.idx];
   return (
     <div dir="rtl" className="space-y-3">
-      <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4 space-y-4">
+      <div className="bg-card border border-line rounded-2xl p-4 space-y-4">
         <div className="flex items-center justify-between gap-2">
-          <div className="text-sm font-bold text-[#5d6676] dark:text-[#a3adbd] flex items-center gap-1.5 flex-wrap">
+          <div className="text-sm font-bold text-muted flex items-center gap-1.5 flex-wrap">
             <span>{info.icon} {info.title}</span>
-            <span className="bg-blue-50 dark:bg-blue-950/40 text-[#1f5fbf] dark:text-[#7fb0ff] rounded-full px-2 py-0.5 text-[11px] font-bold">سطح {sess.level}</span>
-            {sess.topic && <span className="bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 rounded-full px-2 py-0.5 text-[11px] font-bold">{sess.topic}</span>}
+            <span className="bg-primary-50 dark:bg-primary-950/40 text-primary rounded-full px-2 py-0.5 text-2xs font-bold">سطح {sess.level}</span>
+            {sess.topic && <span className="bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 rounded-full px-2 py-0.5 text-2xs font-bold">{sess.topic}</span>}
           </div>
           <div className="flex items-center gap-1.5 flex-shrink-0">
             <button onClick={() => { setPhase('config'); setChatIdx(null); }} className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-base font-bold flex items-center justify-center flex-shrink-0" title="پایان و بازگشت" aria-label="پایان و بازگشت">✕</button>
@@ -831,12 +831,12 @@ export const WorksheetTrainer: React.FC<{
         </div>
 
         <div>
-          <div className="flex justify-between text-xs text-[#5d6676] dark:text-[#a3adbd] mb-1">
+          <div className="flex justify-between text-xs text-muted mb-1">
             <span>جملهٔ {toFa(sess.idx + 1)} از {toFa(total)}</span>
             <span>درست: {toFa(sess.ok)} · نادرست: {toFa(sess.wrong.length)}</span>
           </div>
           <div className="h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
-            <div className="h-full bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] transition-all" style={{ width: `${pct}%` }} />
+            <div className="h-full bg-primary-solid transition-all" style={{ width: `${pct}%` }} />
           </div>
         </div>
 
@@ -860,7 +860,7 @@ export const WorksheetTrainer: React.FC<{
                         className={`inline-block w-28 mx-1 px-2 py-0.5 rounded-lg border-b-2 text-center font-bold outline-none transition ${
                           good === true ? 'border-emerald-500 text-emerald-600'
                             : good === false ? 'border-red-400 text-red-500'
-                              : 'border-[#1f5fbf] bg-[#f6f7fb] dark:bg-[#12151c]'}`}
+                              : 'border-primary bg-page'}`}
                       />
                     );
                   })()}
@@ -890,19 +890,19 @@ export const WorksheetTrainer: React.FC<{
 
             {why.err && <div className="rounded-xl px-3 md:px-4 py-2 md:py-2.5 text-sm md:text-base bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">{why.err}</div>}
             {why.text && why.idx === sess.idx && (
-              <div className="rounded-xl px-3 py-2 text-sm bg-[#f6f7fb] dark:bg-[#12151c] leading-7 whitespace-pre-wrap">{why.text}</div>
+              <div className="rounded-xl px-3 py-2 text-sm bg-page leading-7 whitespace-pre-wrap">{why.text}</div>
             )}
 
             {chatIdx === curIdx && renderChatBox(curIdx)}
             <div className="flex flex-wrap gap-2">
               {!checked ? (
                 <>
-                  <button onClick={check} className="px-4 py-2 rounded-xl bg-[#1f5fbf] text-white text-sm font-bold">بررسی (Enter)</button>
+                  <button onClick={check} className="px-4 py-2 rounded-xl bg-primary-solid text-white text-sm font-bold">بررسی (Enter)</button>
                   <button onClick={() => setHint(true)} className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">راهنما</button>
                 </>
               ) : (
                 <>
-                  <button onClick={next} className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white text-sm font-bold">
+                  <button onClick={next} className="px-4 py-2 rounded-xl bg-primary-solid text-white text-sm font-bold">
                     {last ? 'دیدن نتیجه' : 'جملهٔ بعدی ←'} (Enter)
                   </button>
                   <button onClick={() => askWhy(it)} disabled={why.busy} className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold disabled:opacity-60">
@@ -912,14 +912,14 @@ export const WorksheetTrainer: React.FC<{
               )}
               <button
                 onClick={() => setChatIdx(chatIdx === curIdx ? null : curIdx)}
-                className={`px-4 py-2 rounded-xl text-sm font-bold transition ${(sess.chats[curIdx] || []).length || chatIdx === curIdx ? 'bg-[#1f5fbf] text-white' : 'bg-slate-100 dark:bg-slate-800'}`}
+                className={`px-4 py-2 rounded-xl text-sm font-bold transition ${(sess.chats[curIdx] || []).length || chatIdx === curIdx ? 'bg-primary-solid text-white' : 'bg-slate-100 dark:bg-slate-800'}`}
               >
                 💬 چت با معلم{(sess.chats[curIdx] || []).length ? ` (${toFa((sess.chats[curIdx] || []).length)})` : ''}
               </button>
             </div>
             {/* رد کردن بدون جواب (درخواست کاربر) */}
             {!checked && (
-              <button onClick={skipItem} className="w-full py-1.5 rounded-xl text-[11px] font-bold text-[#5d6676] dark:text-[#a3adbd] bg-slate-50 dark:bg-[#141923]">
+              <button onClick={skipItem} className="w-full py-1.5 rounded-xl text-2xs font-bold text-muted bg-slate-50 dark:bg-sunken">
                 بدون جواب، برو جملهٔ بعدی ← (نادرست حساب می‌شود)
               </button>
             )}

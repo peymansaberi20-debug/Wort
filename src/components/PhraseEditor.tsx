@@ -21,7 +21,7 @@ interface PhraseEditorProps {
   onClose: () => void;
 }
 
-const inp = 'w-full bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 text-sm outline-none focus:border-[#1f5fbf]';
+const inp = 'w-full bg-slate-50 dark:bg-sunken border border-line rounded-xl px-3 py-2 text-sm outline-none focus:border-primary';
 const LEVELS = ['A2', 'B1', 'B2', 'C1'];
 
 export const PhraseEditor: React.FC<PhraseEditorProps> = ({ kind, initial, defaultCat, onSave, onClose }) => {
@@ -52,7 +52,7 @@ export const PhraseEditor: React.FC<PhraseEditorProps> = ({ kind, initial, defau
 
   return createPortal(
     <div className="fixed inset-0 z-[1002] bg-black/60 flex items-center justify-center p-3" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="w-full max-w-md max-h-[92vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] p-4 space-y-3 text-right shadow-2xl" dir="rtl">
+      <div className="w-full max-w-md max-h-[92vh] overflow-y-auto rounded-2xl bg-card border border-line p-4 space-y-3 text-right shadow-lg" dir="rtl">
         <div className="flex items-center justify-between">
           <h3 className="font-extrabold text-sm text-slate-900 dark:text-slate-100">
             {initial ? '✏️ ویرایش' : '➕ افزودن'} — {KIND_LABEL[kind]}
@@ -60,39 +60,39 @@ export const PhraseEditor: React.FC<PhraseEditorProps> = ({ kind, initial, defau
           <button onClick={onClose} className="text-red-500 text-sm font-bold px-2 py-1 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30" aria-label="بستن">✕</button>
         </div>
 
-        <label className="block text-xs font-bold text-[#5d6676] dark:text-[#a3adbd]">
+        <label className="block text-xs font-bold text-muted">
           آلمانی
           <input dir="ltr" value={de} onChange={e => setDe(e.target.value)} className={inp + ' mt-1 text-left font-sans'} placeholder={kind === 'idiom' ? 'مثلاً: die Daumen drücken' : 'مثلاً: Meiner *Meinung* nach ...'} />
         </label>
         {kind !== 'idiom' && (
-          <p className="text-[11px] leading-5 text-[#5d6676] dark:text-[#a3adbd]">
+          <p className="text-2xs leading-5 text-muted">
             کلمه‌ای که در تمرین «جای خالی» پنهان شود را بین <b>*ستاره*</b> بگذار (اختیاری؛ بدون ستاره، بلندترین کلمه انتخاب می‌شود).
           </p>
         )}
 
-        <label className="block text-xs font-bold text-[#5d6676] dark:text-[#a3adbd]">
+        <label className="block text-xs font-bold text-muted">
           {kind === 'idiom' ? 'معنی (فارسی)' : 'فارسی'}
           <input dir="rtl" value={fa} onChange={e => setFa(e.target.value)} className={inp + ' mt-1'} />
         </label>
 
         {kind === 'idiom' && (
-          <label className="block text-xs font-bold text-[#5d6676] dark:text-[#a3adbd]">
+          <label className="block text-xs font-bold text-muted">
             ترجمهٔ تحت‌اللفظی (اختیاری)
             <input dir="rtl" value={literal} onChange={e => setLiteral(e.target.value)} className={inp + ' mt-1'} />
           </label>
         )}
 
-        <label className="block text-xs font-bold text-[#5d6676] dark:text-[#a3adbd]">
+        <label className="block text-xs font-bold text-muted">
           مثال آلمانی (اختیاری)
           <input dir="ltr" value={ex} onChange={e => setEx(e.target.value)} className={inp + ' mt-1 text-left font-sans'} />
         </label>
-        <label className="block text-xs font-bold text-[#5d6676] dark:text-[#a3adbd]">
+        <label className="block text-xs font-bold text-muted">
           ترجمهٔ مثال (اختیاری)
           <input dir="rtl" value={exFa} onChange={e => setExFa(e.target.value)} className={inp + ' mt-1'} />
         </label>
 
         {cats.length > 1 && (
-          <label className="block text-xs font-bold text-[#5d6676] dark:text-[#a3adbd]">
+          <label className="block text-xs font-bold text-muted">
             دسته
             <select value={cat} onChange={e => setCat(e.target.value)} className={inp + ' mt-1'}>
               {cats.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
@@ -101,7 +101,7 @@ export const PhraseEditor: React.FC<PhraseEditorProps> = ({ kind, initial, defau
         )}
 
         {kind === 'idiom' && (
-          <label className="block text-xs font-bold text-[#5d6676] dark:text-[#a3adbd]">
+          <label className="block text-xs font-bold text-muted">
             سطح
             <select value={level} onChange={e => setLevel(e.target.value)} className={inp + ' mt-1'}>
               {LEVELS.map(l => <option key={l} value={l}>{l}</option>)}
@@ -110,7 +110,7 @@ export const PhraseEditor: React.FC<PhraseEditorProps> = ({ kind, initial, defau
         )}
 
         {kind === 'redemittel' && (
-          <label className="block text-xs font-bold text-[#5d6676] dark:text-[#a3adbd]">
+          <label className="block text-xs font-bold text-muted">
             کاربرد
             <select value={use} onChange={e => setUse(e.target.value as any)} className={inp + ' mt-1'}>
               <option value="">طبق دسته</option>
@@ -125,7 +125,7 @@ export const PhraseEditor: React.FC<PhraseEditorProps> = ({ kind, initial, defau
 
         <div className="grid grid-cols-2 gap-2 pt-1">
           <button onClick={onClose} className="h-11 rounded-xl border border-slate-300 dark:border-slate-600 text-sm font-bold">انصراف</button>
-          <button onClick={submit} className="h-11 rounded-xl bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white text-sm font-bold shadow-xs">{initial ? '💾 ذخیره' : '✚ افزودن'}</button>
+          <button onClick={submit} className="h-11 rounded-xl bg-primary-solid text-white text-sm font-bold shadow-sm">{initial ? '💾 ذخیره' : '✚ افزودن'}</button>
         </div>
       </div>
     </div>,

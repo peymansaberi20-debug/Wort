@@ -709,10 +709,10 @@ ${numbered}`,
   };
 
   const fmt = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-  const inp = 'w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-sans outline-none';
+  const inp = 'w-full bg-card dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-sans outline-none';
   const faBtn = (id: string, t?: string) => (!t || (limited && !submitted)) ? null : (showFa[id]
     ? <p className="text-xs text-slate-400">{t}</p>
-    : <button onClick={() => setShowFa(p => ({ ...p, [id]: true }))} className="text-xs font-bold text-[#1f5fbf]">👁 نمایش فارسی</button>);
+    : <button onClick={() => setShowFa(p => ({ ...p, [id]: true }))} className="text-xs font-bold text-primary">👁 نمایش فارسی</button>);
   const fb = (id: string) => {
     const d = result?.details?.[id];
     if (!submitted || !d) return null;
@@ -722,18 +722,18 @@ ${numbered}`,
       <div className={`p-2.5 rounded-xl text-xs space-y-1 ${tone}`}>
         <div className="font-bold">{d.points === 1 ? '✔' : d.points > 0 ? '◐' : '✘'} امتیاز: {d.points} / 1</div>
         {d.given !== undefined && <div>پاسخ شما: <span dir="ltr" className="font-sans font-bold">{d.given || '— (بدون پاسخ)'}</span></div>}
-        {d.points < 1 && d.expected && <div>پاسخ صحیح: <span dir="ltr" className="font-sans font-bold cursor-pointer rounded px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" onClick={() => tap(d.expected!)}>{d.expected}</span></div>}
+        {d.points < 1 && d.expected && <div>پاسخ صحیح: <span dir="ltr" className="font-sans font-bold cursor-pointer rounded-lg px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" onClick={() => tap(d.expected!)}>{d.expected}</span></div>}
         {d.feedback && <div dir="ltr" className="font-sans text-left"><ClickableWords text={d.feedback} onWord={tap} /></div>}
         {d.feedbackFa && <div>{d.feedbackFa}</div>}
       </div>
     );
   };
   const optCls = (sel: boolean, right: boolean) => submitted
-    ? (right ? 'bg-emerald-600 text-white border-emerald-600' : sel ? 'bg-red-600 text-white border-red-600' : 'bg-white dark:bg-slate-800 border-slate-200 opacity-70')
-    : (sel ? 'bg-[#1f5fbf] text-white border-[#1f5fbf]' : 'bg-white dark:bg-slate-800 border-slate-200');
-  const box = 'bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4';
+    ? (right ? 'bg-emerald-600 text-white border-emerald-600' : sel ? 'bg-red-600 text-white border-red-600' : 'bg-card dark:bg-slate-800 border-slate-200 opacity-70')
+    : (sel ? 'bg-primary-solid text-white border-primary' : 'bg-card dark:bg-slate-800 border-slate-200');
+  const box = 'bg-card border border-line rounded-2xl p-4';
   const noHelpChip = (
-    <button onClick={() => setNoHelp(!noHelp)} className={`px-3 py-1.5 rounded-full text-xs font-bold border ${noHelp ? 'bg-rose-600 text-white border-rose-600' : 'bg-white dark:bg-[#1b2029] border-[#dde1ea] dark:border-[#333b4a]'}`}>
+    <button onClick={() => setNoHelp(!noHelp)} className={`px-3 py-1.5 rounded-full text-xs font-bold border ${noHelp ? 'bg-rose-600 text-white border-rose-600' : 'bg-card dark:bg-card border-line dark:border-line'}`}>
       🚫 حالت بدون کمک {noHelp ? '(روشن)' : ''}
     </button>
   );
@@ -745,7 +745,7 @@ ${numbered}`,
         {buildErr ? (
           <>
             <div className="text-sm text-red-700">{buildErr}</div>
-            <button onClick={() => void autoBuild()} className="px-5 py-2.5 rounded-xl bg-[#1f5fbf] text-white text-sm font-bold">تلاش مجدد</button>
+            <button onClick={() => void autoBuild()} className="px-5 py-2.5 rounded-xl bg-primary-solid text-white text-sm font-bold">تلاش مجدد</button>
           </>
         ) : (
           <>
@@ -764,31 +764,31 @@ ${numbered}`,
           <div className="flex justify-end">
             <button onClick={onClose} aria-label="خروج از تمرین" title="خروج از تمرین" className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-base font-bold flex items-center justify-center flex-shrink-0 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40">✕</button>
           </div>
-          <div className={box + ' flex items-center justify-between shadow-xs'}>
+          <div className={box + ' flex items-center justify-between shadow-sm'}>
             <div className="flex items-center gap-3">
               <span className="text-3xl">✨</span>
               <div>
                 <h3 className="font-extrabold text-base text-slate-900 dark:text-slate-100">ساخت تمرین جدید</h3>
-                <p className="text-[13px] text-[#5d6676] dark:text-[#a3adbd]">متن را وارد کن یا بگذار برایت بسازد؛ تمرین شنیداری، سؤال‌ها و فایل صوتی ساخته می‌شود</p>
+                <p className="text-sm text-muted">متن را وارد کن یا بگذار برایت بسازد؛ تمرین شنیداری، سؤال‌ها و فایل صوتی ساخته می‌شود</p>
               </div>
             </div>
-            <button onClick={() => setViewMode('creator')} className="bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-xs">شروع ▶</button>
+            <button onClick={() => setViewMode('creator')} className="bg-primary-solid text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-sm">شروع ▶</button>
           </div>
-          <div className={box + ' flex items-center justify-between shadow-xs'}>
+          <div className={box + ' flex items-center justify-between shadow-sm'}>
             <div className="flex items-center gap-3">
               <span className="text-3xl">🗂</span>
               <div>
                 <h3 className="font-extrabold text-base text-slate-900 dark:text-slate-100">تمرین‌های ذخیره‌شده</h3>
-                <p className="text-[13px] text-[#5d6676] dark:text-[#a3adbd]">تمرین‌های ذخیره‌شده را دوباره انجام بده</p>
+                <p className="text-sm text-muted">تمرین‌های ذخیره‌شده را دوباره انجام بده</p>
               </div>
             </div>
-            <button onClick={() => setViewMode('archive')} className="bg-gradient-to-r from-emerald-600 to-teal-600 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-xs">مشاهده ▶</button>
+            <button onClick={() => setViewMode('archive')} className="bg-emerald-600 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-sm">مشاهده ▶</button>
           </div>
         </div>
       )}
 
       {viewMode === 'creator' && (
-        <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl p-6 shadow-sm space-y-5 text-right">
+        <div className="bg-card border border-line rounded-2xl p-6 shadow-sm space-y-5 text-right">
           <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
             <h2 className="font-extrabold text-base text-slate-900 dark:text-slate-100">طراحی تمرین جدید شنیداری</h2>
             <button onClick={handleBackToMenu} className="px-3 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">بازگشت</button>
@@ -797,72 +797,72 @@ ${numbered}`,
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold mb-1.5">نوع آزمون / استاندارد:</label>
-              <select value={examType} onChange={e => setExamType(e.target.value as ExamType)} className="w-full bg-slate-50 dark:bg-[#141923] border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold outline-none">
+              <select value={examType} onChange={e => setExamType(e.target.value as ExamType)} className="w-full bg-slate-50 dark:bg-sunken border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold outline-none">
                 {Object.entries(EXAM_LABELS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
               </select>
             </div>
             <div>
-              <label className="block text-[13px] font-bold mb-1.5">سطح زبان:</label>
+              <label className="block text-sm font-bold mb-1.5">سطح زبان:</label>
               <LevelChips value={level} onChange={l => setLevel(l)} levels={['A1', 'A2', 'B1', 'B2', 'C1']} />
             </div>
           </div>
 
-          <div className="p-3 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-900 space-y-2">
+          <div className="p-3 rounded-2xl bg-primary-50/70 dark:bg-primary-950/30 border border-primary-200 dark:border-primary-900 space-y-2">
             <div className="text-xs font-bold">✨ متن ندارید؟ موضوع بدهید تا برایتان بسازد (با سطح بالا):</div>
             <div className="flex gap-2">
-              <input dir="ltr" value={topic} onChange={e => setTopic(e.target.value)} placeholder="z. B. Wohnungssuche (خالی = موضوع تصادفی)" className="flex-1 min-w-0 bg-white dark:bg-[#141923] border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-sans outline-none" />
-              <button onClick={() => void handleGenerateText()} disabled={genTextBusy} className="px-4 py-2 rounded-xl bg-[#6b4fd8] text-white text-xs font-bold disabled:opacity-50 whitespace-nowrap">{genTextBusy ? '⏳ …' : 'برایم متن بساز'}</button>
+              <input dir="ltr" value={topic} onChange={e => setTopic(e.target.value)} placeholder="z. B. Wohnungssuche (خالی = موضوع تصادفی)" className="flex-1 min-w-0 bg-card dark:bg-sunken border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-sans outline-none" />
+              <button onClick={() => void handleGenerateText()} disabled={genTextBusy} className="px-4 py-2 rounded-xl bg-primary-solid text-white text-xs font-bold disabled:opacity-50 whitespace-nowrap">{genTextBusy ? '⏳ …' : 'برایم متن بساز'}</button>
             </div>
           </div>
 
           <div>
             <label className="block text-xs font-bold mb-1.5">متن آلمانی (Transcript):</label>
             <textarea rows={8} value={transcript} onChange={e => setTranscript(e.target.value)} placeholder="متن فایل صوتی یا گفتار را اینجا وارد کنید..."
-              className="w-full bg-slate-50 dark:bg-[#141923] border border-slate-300 dark:border-slate-700 rounded-xl p-3 text-sm font-sans outline-none text-left" dir="ltr" />
+              className="w-full bg-slate-50 dark:bg-sunken border border-slate-300 dark:border-slate-700 rounded-xl p-3 text-sm font-sans outline-none text-left" dir="ltr" />
           </div>
 
           <div>
             <label className="block text-xs font-bold mb-1.5">🔗 لینک mp3 صدای اصلی (اختیاری — برای همیشه روی همین تمرین ذخیره می‌شود):</label>
-            <input dir="ltr" value={srcInput} onChange={e => setSrcInput(e.target.value)} placeholder="https://example.com/audio.mp3" className="w-full bg-slate-50 dark:bg-[#141923] border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-sans outline-none" />
+            <input dir="ltr" value={srcInput} onChange={e => setSrcInput(e.target.value)} placeholder="https://example.com/audio.mp3" className="w-full bg-slate-50 dark:bg-sunken border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-sans outline-none" />
           </div>
 
-          <div className="flex items-center justify-between gap-2">{noHelpChip}<span className="text-[11px] text-[#5d6676]">بدون ترجمه، حداکثر ۲ بار پخش، متن تا پایان مخفی</span></div>
+          <div className="flex items-center justify-between gap-2">{noHelpChip}<span className="text-2xs text-muted">بدون ترجمه، حداکثر ۲ بار پخش، متن تا پایان مخفی</span></div>
 
           {error && <div className="p-3 bg-red-50 text-red-700 rounded-xl text-xs">{error}</div>}
 
           <button onClick={() => void generate()} disabled={loading}
-            className="w-full bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white py-3.5 rounded-xl font-bold text-sm shadow-md disabled:opacity-50">
+            className="w-full bg-primary-solid text-white py-3.5 rounded-xl font-bold text-sm shadow-md disabled:opacity-50">
             {loading ? 'در حال ساخت آزمون و سؤالات...' : 'تولید تمرین و سؤالات هوشمند 🚀'}
           </button>
         </div>
       )}
 
       {viewMode === 'archive' && (
-        <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl p-6 shadow-sm space-y-4 text-right">
+        <div className="bg-card border border-line rounded-2xl p-6 shadow-sm space-y-4 text-right">
           <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
             <h2 className="font-extrabold text-base">🗂 تمرین‌های ذخیره‌شده</h2>
-            <button onClick={handleBackToMenu} className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-[13px] font-bold">بازگشت</button>
+            <button onClick={handleBackToMenu} className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">بازگشت</button>
           </div>
           <div className="space-y-3">
             {savedExercises.length === 0 ? (
-              <div className="py-12 text-center text-sm text-[#5d6676]">هیچ تمرینی ذخیره نشده است.</div>
+              <div className="py-12 text-center text-sm text-muted">هیچ تمرینی ذخیره نشده است.</div>
             ) : savedExercises.map(item => {
               const last = item.historyAttempts?.[item.historyAttempts.length - 1];
               return (
                 <div key={item.id}
                   onClick={() => openArchivedFresh(item)}
                   title="آزمون جدید — تمرین بدون پاسخ و آمادهٔ آزمون دادن"
-                  className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#141923] flex items-center justify-between cursor-pointer hover:border-[#1f5fbf] transition">
+                  className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-sunken flex items-center justify-between cursor-pointer hover:border-primary transition">
                   <div>
-                    <h4 className="font-bold text-[15px] text-slate-900 dark:text-slate-100">{item.title}</h4>
-                    <span className="text-[13px] text-[#5d6676]">تاریخ: {item.createdAt} • سطح: {item.level}{item.srcAudio ? ' • 🔗 صدای اصلی' : ''}{last ? ` • آخرین نتیجه: ${last.percentage}%` : ''}</span>
+                    <h4 className="font-bold text-base text-slate-900 dark:text-slate-100">{item.title}</h4>
+                    <span className="text-sm text-muted">تاریخ: {item.createdAt} • سطح: {item.level}{item.srcAudio ? ' • 🔗 صدای اصلی' : ''}{last ? ` • آخرین نتیجه: ${last.percentage}%` : ''}</span>
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
                     <button
                       onClick={e => { e.stopPropagation(); setPrintTarget(item); setPrintOpen(true); }}
                       title="برگهٔ A4 این تمرین ذخیره‌شده — سؤال‌ها، پاسخنامه و Transkript"
                       aria-label="برگهٔ A4"
-                      className="w-9 h-9 rounded-lg bg-[#1f5fbf] text-white flex items-center justify-center flex-shrink-0 hover:bg-[#194ea0] transition"
+                      className="w-9 h-9 rounded-lg bg-primary-solid text-white flex items-center justify-center flex-shrink-0 hover:bg-primary-strong transition"
                     >
                       <Printer size={15} />
                     </button>
@@ -881,7 +881,7 @@ ${numbered}`,
             <div className="flex items-start justify-between gap-2 flex-wrap">
               <div className="min-w-0 flex-1">
                 <h3 className="font-extrabold text-base text-slate-900 dark:text-slate-100 break-words">{exercise.title}</h3>
-                <span className="text-xs text-[#5d6676]">سطح: {exercise.level} • فرمت: {EXAM_LABELS[exercise.examType]}</span>
+                <span className="text-xs text-muted">سطح: {exercise.level} • فرمت: {EXAM_LABELS[exercise.examType]}</span>
               </div>
               <div className="flex items-center gap-1.5 flex-wrap shrink-0">
                 {exam && secondsLeft >= 0 && !submitted && (
@@ -897,7 +897,7 @@ ${numbered}`,
               <span className="text-sm font-bold">🎧 فایل صوتی تمرین:</span>
               <div className="flex items-center gap-2 flex-wrap">
                 {!playUrl ? (
-                  <button onClick={() => void handleGenerateAudio()} disabled={generatingAudio} className="px-4 py-2 rounded-xl bg-[#1f5fbf] text-white text-xs font-bold disabled:opacity-50">
+                  <button onClick={() => void handleGenerateAudio()} disabled={generatingAudio} className="px-4 py-2 rounded-xl bg-primary-solid text-white text-xs font-bold disabled:opacity-50">
                     {generatingAudio ? `در حال ساخت (${audioGenProgress})...` : 'تولید فایل صوتی ابری 🔊'}
                   </button>
                 ) : (
@@ -905,7 +905,7 @@ ${numbered}`,
                     {isPlayingAudio ? 'توقف پخش ⏸' : playLocked ? 'پخش‌ها تمام شد' : (srcAudio ? 'پخش صدای اصلی ▶' : 'پخش صوت ▶')}
                   </button>
                 )}
-                <button onClick={playBrowser} disabled={browserLocked} className="px-4 py-2 rounded-xl bg-indigo-600 disabled:bg-slate-400 text-white text-xs font-bold">
+                <button onClick={playBrowser} disabled={browserLocked} className="px-4 py-2 rounded-xl bg-primary-600 disabled:bg-slate-400 text-white text-xs font-bold">
                   {browserPlaying ? 'توقف صدای مرورگر ⏹' : browserLocked ? 'پخش‌ها تمام شد' : '🔈 پخش با صدای مرورگر'}
                 </button>
               </div>
@@ -913,17 +913,17 @@ ${numbered}`,
 
             {playUrl && !limited && (
               <div className="flex items-center gap-2" dir="ltr">
-                <button onClick={() => skip(-10)} className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-bold">⏪ 10</button>
-                <span className="font-mono text-[11px] w-10 text-center">{fmt(Math.floor(curT))}</span>
+                <button onClick={() => skip(-10)} className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-2xs font-bold">⏪ 10</button>
+                <span className="font-mono text-2xs w-10 text-center">{fmt(Math.floor(curT))}</span>
                 <input type="range" className="flex-1 min-w-0" min={0} max={dur || 0} step={0.1} value={Math.min(curT, dur || 0)} disabled={!dur}
                   onChange={e => { const v = Number(e.target.value); if (audioRef.current) audioRef.current.currentTime = v; setCurT(v); }} />
-                <span className="font-mono text-[11px] w-10 text-center">{dur ? fmt(Math.floor(dur)) : '--:--'}</span>
-                <button onClick={() => skip(10)} className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-bold">10 ⏩</button>
+                <span className="font-mono text-2xs w-10 text-center">{dur ? fmt(Math.floor(dur)) : '--:--'}</span>
+                <button onClick={() => skip(10)} className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-2xs font-bold">10 ⏩</button>
                 {/* درخواست کاربر ۶: چیپ‌های سرعت از پیش تنظیم‌شده — ۰.۷x/۰.۸۵x/۱x/۱.۱۵x — برای تمرین Hören B2 */}
                 <div className="flex items-center gap-0.5 px-1 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800">
                   {SPEED_PRESETS.map(p => (
                     <button key={p} onClick={() => changeRate(p)} title={`سرعت ${p}x`}
-                      className={`px-1.5 py-1 rounded text-[10px] font-bold transition ${Math.abs(rate - p) < 0.01 ? 'bg-[#1f5fbf] text-white' : 'text-[#5d6676] dark:text-[#a3adbd] hover:bg-slate-200 dark:hover:bg-slate-700'}`}>
+                      className={`px-1.5 py-1 rounded-lg text-2xs font-bold transition ${Math.abs(rate - p) < 0.01 ? 'bg-primary-solid text-white' : 'text-muted dark:text-muted hover:bg-slate-200 dark:hover:bg-slate-700'}`}>
                       {p}x
                     </button>
                   ))}
@@ -932,20 +932,20 @@ ${numbered}`,
                     onBlur={e => { const v = Number(String(e.target.value).replace(',', '.')); changeRate(v >= 0.25 && v <= 3 ? v : 1); }}
                     onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}
                     title="سرعت دلخواه (مثلاً 0.9 یا 1.03)"
-                    className="w-12 bg-transparent rounded px-1 py-0.5 text-[10px] font-bold text-center outline-none" />
+                    className="w-12 bg-transparent rounded-lg px-1 py-0.5 text-2xs font-bold text-center outline-none" />
                 </div>
               </div>
             )}
-            {limited && (playUrl || transcript) && <div className="text-[11px] text-[#5d6676]">طبق قانون آزمون فقط {MAX_PLAYS} بار پخش مجاز است — باقی‌مانده: {playsLeft}</div>}
+            {limited && (playUrl || transcript) && <div className="text-2xs text-muted">طبق قانون آزمون فقط {MAX_PLAYS} بار پخش مجاز است — باقی‌مانده: {playsLeft}</div>}
 
             {!exam && (
               <div className="space-y-1">
                 <div className="flex gap-2" dir="ltr">
-                  <input value={srcInput} onChange={e => setSrcInput(e.target.value)} placeholder="🔗 https://example.com/audio.mp3" className="flex-1 min-w-0 bg-slate-50 dark:bg-[#141923] border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-sans outline-none" />
-                  <button onClick={() => saveSrcAudio()} className="px-3 py-2 rounded-xl bg-[#1f5fbf] text-white text-xs font-bold whitespace-nowrap">ذخیره لینک</button>
+                  <input value={srcInput} onChange={e => setSrcInput(e.target.value)} placeholder="🔗 https://example.com/audio.mp3" className="flex-1 min-w-0 bg-slate-50 dark:bg-sunken border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-sans outline-none" />
+                  <button onClick={() => saveSrcAudio()} className="px-3 py-2 rounded-xl bg-primary-solid text-white text-xs font-bold whitespace-nowrap">ذخیره لینک</button>
                   {srcAudio && <button onClick={() => saveSrcAudio(true)} className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">حذف</button>}
                 </div>
-                <p className="text-[11px] text-[#5d6676]">{srcAudio ? '✔ صدای اصلی روی این تمرین ذخیره است و همیشه پخش می‌شود.' : 'لینک مستقیم فایل mp3 را بگذار تا به‌جای صدای ساخته‌شده، صدای اصلی روی همین تمرین ذخیره شود.'}</p>
+                <p className="text-2xs text-muted">{srcAudio ? '✔ صدای اصلی روی این تمرین ذخیره است و همیشه پخش می‌شود.' : 'لینک مستقیم فایل mp3 را بگذار تا به‌جای صدای ساخته‌شده، صدای اصلی روی همین تمرین ذخیره شود.'}</p>
               </div>
             )}
 
@@ -959,7 +959,7 @@ ${numbered}`,
           </div>
 
           {!exam && !submitted && (
-            <button onClick={() => setNoHelp(!noHelp)} className={`w-full py-2.5 rounded-xl text-sm font-bold border ${noHelp ? 'bg-rose-600 text-white border-rose-600' : 'bg-white dark:bg-[#1b2029] border-[#dde1ea] dark:border-[#333b4a]'}`}>
+            <button onClick={() => setNoHelp(!noHelp)} className={`w-full py-2.5 rounded-xl text-sm font-bold border ${noHelp ? 'bg-rose-600 text-white border-rose-600' : 'bg-card dark:bg-card border-line dark:border-line'}`}>
               🚫 حالت بدون کمک {noHelp ? '(روشن)' : '(خاموش)'}
             </button>
           )}
@@ -967,12 +967,12 @@ ${numbered}`,
           {(!limited || submitted) && (
             <div className={box + ' space-y-2'}>
               <div className="flex items-center gap-4 flex-wrap">
-                <button onClick={() => setShowTranscript(v => !v)} className="text-sm font-bold text-[#1f5fbf]">{showTranscript ? '🙈 مخفی کردن متن' : '📄 نمایش متن شنیداری (Transcript)'}</button>
-                {showTranscript && <button onClick={toggleTr} className="text-sm font-bold text-[#6b4fd8]">{showTr ? '🙈 مخفی کردن ترجمه فارسی' : '🌐 مشاهده ترجمه فارسی'}</button>}
+                <button onClick={() => setShowTranscript(v => !v)} className="text-sm font-bold text-primary">{showTranscript ? '🙈 مخفی کردن متن' : '📄 نمایش متن شنیداری (Transcript)'}</button>
+                {showTranscript && <button onClick={toggleTr} className="text-sm font-bold text-primary">{showTr ? '🙈 مخفی کردن ترجمه فارسی' : '🌐 مشاهده ترجمه فارسی'}</button>}
               </div>
               {showTranscript && (
                 <>
-                  <p className="text-[11px] text-[#1f5fbf]">💡 روی هر واژه بزن تا معنی‌اش را ببینی و به واژه‌نامه اضافه کنی. با نگه‌داشتن موس روی واژه، معادل فارسی‌اش هم روشن می‌شود.</p>
+                  <p className="text-2xs text-primary">💡 روی هر واژه بزن تا معنی‌اش را ببینی و به واژه‌نامه اضافه کنی. با نگه‌داشتن موس روی واژه، معادل فارسی‌اش هم روشن می‌شود.</p>
                   {trErr && <div className="p-2 bg-red-50 text-red-700 rounded-xl text-xs">{trErr}</div>}
                   <div className="space-y-4">
                     {paras.map((toks, pi) => (
@@ -983,20 +983,20 @@ ${numbered}`,
                               <span
                                 onMouseEnter={() => setHov({ p: pi, kind: 'd', i })} onMouseLeave={() => setHov(null)}
                                 onClick={() => { setHov({ p: pi, kind: 'd', i }); const w = cleanWord(tk); if (w) setLookup(w); }}
-                                className={`cursor-pointer rounded px-0.5 transition-colors ${actD(pi, i) ? 'bg-amber-300 dark:bg-amber-600/70' : 'hover:bg-amber-100 dark:hover:bg-amber-900/40'}`}>{tk}</span>{' '}
+                                className={`cursor-pointer rounded-lg px-0.5 transition-colors ${actD(pi, i) ? 'bg-amber-300 dark:bg-amber-600/70' : 'hover:bg-amber-100 dark:hover:bg-amber-900/40'}`}>{tk}</span>{' '}
                             </span>
                           ))}
                         </div>
                         {showTr && (trBusy && !trans
                           ? <p className="text-xs text-slate-400" dir="rtl">⏳ در حال ترجمه…</p>
                           : trans?.[pi]?.length ? (
-                            <div className="text-sm leading-7 text-right text-slate-600 dark:text-slate-300 border-r-2 border-[#6b4fd8]/40 pr-2" dir="rtl">
+                            <div className="text-sm leading-7 text-right text-slate-600 dark:text-slate-300 border-r-2 border-primary/40 pr-2" dir="rtl">
                               {trans[pi].map((c, ci) => (
                                 <span key={ci}>
                                   <span
                                     onMouseEnter={() => setHov({ p: pi, kind: 'f', i: ci })} onMouseLeave={() => setHov(null)}
                                     onClick={() => setHov({ p: pi, kind: 'f', i: ci })}
-                                    className={`cursor-pointer rounded px-0.5 transition-colors ${actF(pi, ci) ? 'bg-amber-300 dark:bg-amber-600/70' : 'hover:bg-amber-100 dark:hover:bg-amber-900/40'}`}>{c.t}</span>{' '}
+                                    className={`cursor-pointer rounded-lg px-0.5 transition-colors ${actF(pi, ci) ? 'bg-amber-300 dark:bg-amber-600/70' : 'hover:bg-amber-100 dark:hover:bg-amber-900/40'}`}>{c.t}</span>{' '}
                                 </span>
                               ))}
                             </div>
@@ -1010,12 +1010,12 @@ ${numbered}`,
           )}
           {lookup && <WordLookupModal word={lookup} level={exercise.level} cat="Hören" onQuickAddWord={onQuickAddWord} words={words} onViewWord={onViewWord} onClose={() => setLookup(null)} />}
 
-          <div className="bg-white dark:bg-[#1b2029] border rounded-3xl p-6 space-y-6">
+          <div className="bg-card border rounded-2xl p-6 space-y-6">
             {exercise.part1TF.length > 0 && (
               <div className="space-y-3">
-                <h4 className="font-extrabold text-sm text-[#1f5fbf]">بخش ۱: درست یا نادرست (Richtig / Falsch)</h4>
+                <h4 className="font-extrabold text-sm text-primary">بخش ۱: درست یا نادرست (Richtig / Falsch)</h4>
                 {exercise.part1TF.map((q, idx) => { const id = `tf-${idx}`; return (
-                  <div key={id} className="p-4 rounded-2xl border bg-slate-50 dark:bg-[#141923] space-y-2">
+                  <div key={id} className="p-4 rounded-2xl border bg-slate-50 dark:bg-sunken space-y-2">
                     <p className="text-base font-extrabold text-left" dir="ltr">{idx + 1}. <ClickableWords text={q.statement} onWord={t => setLookup(t)} /></p>
                     {faBtn(id, q.translation)}
                     <div className="flex gap-2" dir="ltr">
@@ -1029,9 +1029,9 @@ ${numbered}`,
 
             {exercise.part2MC.length > 0 && (
               <div className="space-y-3">
-                <h4 className="font-extrabold text-sm text-[#1f5fbf]">بخش ۲: چندگزینه‌ای (Multiple Choice)</h4>
+                <h4 className="font-extrabold text-sm text-primary">بخش ۲: چندگزینه‌ای (Multiple Choice)</h4>
                 {exercise.part2MC.map((q, idx) => { const id = `mc-${idx}`; return (
-                  <div key={id} className="p-4 rounded-2xl border bg-slate-50 dark:bg-[#141923] space-y-2">
+                  <div key={id} className="p-4 rounded-2xl border bg-slate-50 dark:bg-sunken space-y-2">
                     <p className="text-base font-extrabold text-left" dir="ltr">{idx + 1}. <ClickableWords text={q.question} onWord={t => setLookup(t)} /></p>
                     {faBtn(id, q.translation)}
                     <div className="space-y-1.5" dir="ltr">
@@ -1046,9 +1046,9 @@ ${numbered}`,
 
             {exercise.part3Gap.length > 0 && (
               <div className="space-y-3">
-                <h4 className="font-extrabold text-sm text-[#1f5fbf]">بخش ۳: جای‌خالی (Lückentext)</h4>
+                <h4 className="font-extrabold text-sm text-primary">بخش ۳: جای‌خالی (Lückentext)</h4>
                 {exercise.part3Gap.map((q, idx) => { const id = `gap-${idx}`; return (
-                  <div key={id} className="p-4 rounded-2xl border bg-slate-50 dark:bg-[#141923] space-y-2">
+                  <div key={id} className="p-4 rounded-2xl border bg-slate-50 dark:bg-sunken space-y-2">
                     <p className="text-base font-extrabold text-left" dir="ltr">{idx + 1}. <ClickableWords text={q.sentence} onWord={t => setLookup(t)} /></p>
                     {faBtn(id, q.translation)}
                     <input dir="ltr" readOnly={submitted} value={answers[id] || ''} onChange={e => answer(id, e.target.value)} className={inp} />
@@ -1059,9 +1059,9 @@ ${numbered}`,
 
             {exercise.part4Short.length > 0 && (
               <div className="space-y-3">
-                <h4 className="font-extrabold text-sm text-[#1f5fbf]">بخش ۴: سؤال‌های باز (Offene Fragen)</h4>
+                <h4 className="font-extrabold text-sm text-primary">بخش ۴: سؤال‌های باز (Offene Fragen)</h4>
                 {exercise.part4Short.map((q, idx) => { const id = `short-${idx}`; return (
-                  <div key={id} className="p-4 rounded-2xl border bg-slate-50 dark:bg-[#141923] space-y-2">
+                  <div key={id} className="p-4 rounded-2xl border bg-slate-50 dark:bg-sunken space-y-2">
                     <p className="text-base font-extrabold text-left" dir="ltr">{idx + 1}. <ClickableWords text={q.question} onWord={t => setLookup(t)} /></p>
                     {faBtn(id, q.translation)}
                     <textarea dir="ltr" rows={2} readOnly={submitted} value={answers[id] || ''} onChange={e => answer(id, e.target.value)} className={inp} />
@@ -1072,9 +1072,9 @@ ${numbered}`,
 
             {exercise.vocabulary.length > 0 && (
               <div className="space-y-3">
-                <h4 className="font-extrabold text-sm text-[#1f5fbf]">بخش ۵: واژگان (Wortschatz) — معنی/توضیح بنویس</h4>
+                <h4 className="font-extrabold text-sm text-primary">بخش ۵: واژگان (Wortschatz) — معنی/توضیح بنویس</h4>
                 {exercise.vocabulary.map((q, idx) => { const id = `v-${idx}`; return (
-                  <div key={id} className="p-4 rounded-2xl border bg-slate-50 dark:bg-[#141923] space-y-2">
+                  <div key={id} className="p-4 rounded-2xl border bg-slate-50 dark:bg-sunken space-y-2">
                     <p className="text-base font-extrabold text-left" dir="ltr"><ClickableWords text={q.word} onWord={t => setLookup(t)} /></p>
                     <input dir="ltr" readOnly={submitted} value={answers[id] || ''} onChange={e => answer(id, e.target.value)} className={inp} />
                     {fb(id)}
@@ -1087,7 +1087,7 @@ ${numbered}`,
 
             {!submitted ? (
               <button onClick={handleCheckClick} disabled={grading}
-                className="w-full bg-gradient-to-r from-emerald-600 to-teal-600 text-white py-3.5 rounded-xl font-bold text-sm shadow-md disabled:opacity-50">
+                className="w-full bg-emerald-600 text-white py-3.5 rounded-xl font-bold text-sm shadow-md disabled:opacity-50">
                 {grading ? 'در حال بررسی و تصحیح توسط معلم...' : exam ? 'ثبت پاسخ‌ها و ادامه ✓' : 'ثبت و بررسی پاسخ‌ها (Antworten überprüfen) ✓'}
               </button>
             ) : result && (
@@ -1095,20 +1095,20 @@ ${numbered}`,
                 <h4 className="font-extrabold text-base text-emerald-800 dark:text-emerald-300">نتیجه آزمون شما: {result.score} / {result.maxScore} ({result.percentage}%) — {result.gradeLabel}</h4>
                 <div className="flex items-center gap-2 text-xs font-bold">
                   <span className={`px-2.5 py-0.5 rounded-full text-white ${result.passed ? 'bg-emerald-600' : 'bg-red-600'}`}>{result.passed ? 'قبول ✓' : 'مردود ✗'}</span>
-                  <span className="text-[#5d6676]">حد نصاب قبولی: ۶۰٪</span>
+                  <span className="text-muted">حد نصاب قبولی: ۶۰٪</span>
                 </div>
-                <div className="h-2 rounded-full bg-white/70 dark:bg-slate-800 overflow-hidden">
+                <div className="h-2 rounded-full bg-card/70 dark:bg-slate-800 overflow-hidden">
                   <div className={`h-full ${result.passed ? 'bg-emerald-500' : 'bg-red-500'}`} style={{ width: `${result.percentage}%` }} />
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-xs font-bold">
-                  {result.sections.map(s => <div key={s.label} className="p-2 rounded-xl bg-white/70 dark:bg-slate-800 flex justify-between"><span>{s.label}</span><span dir="ltr">{s.earned}/{s.total} ({s.percentage}%)</span></div>)}
+                  {result.sections.map(s => <div key={s.label} className="p-2 rounded-xl bg-card/70 dark:bg-slate-800 flex justify-between"><span>{s.label}</span><span dir="ltr">{s.earned}/{s.total} ({s.percentage}%)</span></div>)}
                 </div>
                 <p className="text-xs text-slate-700 dark:text-slate-300">{result.teacherCommentFa}</p>
                 {result.strengths && <p className="text-xs text-emerald-800 dark:text-emerald-300">💪 نقاط قوت: {result.strengths}</p>}
-                {result.recommendations && <p className="text-xs text-indigo-800 dark:text-indigo-300">🎯 پیشنهاد: {result.recommendations}</p>}
-                {historyAttempts.length > 1 && <p className="text-[11px] text-[#5d6676]">تلاش‌ها: {historyAttempts.map(h => `${h.percentage}%`).join(' ← ')}</p>}
-                <p className="text-[11px] text-[#5d6676]">پاسخ‌های اشتباه به «دفتر خطاها» اضافه شد.</p>
-                {!exam && <button onClick={resetAttempt} className="px-4 py-2 rounded-xl bg-white dark:bg-slate-800 border border-emerald-300 text-emerald-800 dark:text-emerald-300 text-xs font-bold">🔄 آزمون دوباره (برگهٔ سفید)</button>}
+                {result.recommendations && <p className="text-xs text-primary-800 dark:text-primary-300">🎯 پیشنهاد: {result.recommendations}</p>}
+                {historyAttempts.length > 1 && <p className="text-2xs text-muted">تلاش‌ها: {historyAttempts.map(h => `${h.percentage}%`).join(' ← ')}</p>}
+                <p className="text-2xs text-muted">پاسخ‌های اشتباه به «دفتر خطاها» اضافه شد.</p>
+                {!exam && <button onClick={resetAttempt} className="px-4 py-2 rounded-xl bg-card dark:bg-slate-800 border border-emerald-300 text-emerald-800 dark:text-emerald-300 text-xs font-bold">🔄 آزمون دوباره (برگهٔ سفید)</button>}
               </div>
             )}
           </div>
@@ -1121,7 +1121,7 @@ ${numbered}`,
             onClick={() => { setPrintTarget(null); setPrintOpen(true); }}
             title="برگهٔ A4 — سؤال‌ها + پاسخنامه + Transkript"
             aria-label="برگهٔ A4"
-            className="w-10 h-10 rounded-xl bg-[#1f5fbf] text-white flex items-center justify-center shadow-sm hover:bg-[#194ea0] transition"
+            className="w-10 h-10 rounded-xl bg-primary-solid text-white flex items-center justify-center shadow-sm hover:bg-primary-strong transition"
           >
             <Printer size={16} />
           </button>

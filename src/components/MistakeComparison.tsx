@@ -24,13 +24,13 @@ export const MistakeComparison: React.FC<MistakeComparisonProps> = ({ user, expe
   if (!report.expected) return null;
 
   return (
-    <div className="p-3 rounded-xl bg-white dark:bg-[#141923] border border-red-200 dark:border-red-900/60 text-right space-y-2 text-xs md:text-sm">
+    <div className="p-3 rounded-xl bg-card dark:bg-sunken border border-red-200 dark:border-red-900/60 text-right space-y-2 text-xs md:text-sm">
       <div className="font-bold text-slate-700 dark:text-slate-200">
         🔍 مقایسهٔ پاسخ شما با شکل درست{label ? ` — ${label}` : ''}
       </div>
 
       <div className="flex flex-wrap items-baseline gap-2">
-        <span className="text-[#5d6676] dark:text-[#a3adbd] font-semibold flex-shrink-0">نوشتهٔ شما:</span>
+        <span className="text-muted font-semibold flex-shrink-0">نوشتهٔ شما:</span>
         <span dir="ltr" className="font-sans font-bold text-base tracking-wide break-all">
           {report.user === '' ? (
             <span className="text-red-600 dark:text-red-400">—</span>
@@ -41,7 +41,7 @@ export const MistakeComparison: React.FC<MistakeComparisonProps> = ({ user, expe
               ) : seg.usr ? (
                 <span
                   key={i}
-                  className="text-red-600 dark:text-red-400 bg-red-100 dark:bg-red-950/60 rounded-sm underline decoration-wavy"
+                  className="text-red-600 dark:text-red-400 bg-red-100 dark:bg-red-950/60 rounded-lg underline decoration-wavy"
                 >
                   {seg.usr.replace(/ /g, '\u00a0')}
                 </span>
@@ -56,7 +56,7 @@ export const MistakeComparison: React.FC<MistakeComparisonProps> = ({ user, expe
       </div>
 
       <div className="flex flex-wrap items-baseline gap-2">
-        <span className="text-[#5d6676] dark:text-[#a3adbd] font-semibold flex-shrink-0">شکل درست:</span>
+        <span className="text-muted font-semibold flex-shrink-0">شکل درست:</span>
         <span dir="ltr" className="font-sans font-bold text-base tracking-wide break-all">
           {report.segments.map((seg, i) =>
             seg.kind === 'eq' ? (
@@ -64,7 +64,7 @@ export const MistakeComparison: React.FC<MistakeComparisonProps> = ({ user, expe
             ) : seg.exp ? (
               <span
                 key={i}
-                className="text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-950/60 rounded-sm underline"
+                className="text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-950/60 rounded-lg underline"
               >
                 {seg.exp.replace(/ /g, '\u00a0')}
               </span>

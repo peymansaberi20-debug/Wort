@@ -102,16 +102,16 @@ export const QuickReview60: React.FC<Props> = ({ open, words, onClose, onShowToa
   if (!started && !done) {
     return (
       <div className="fixed inset-0 z-[95] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-        <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl p-6 max-w-md w-full text-center shadow-2xl" dir="rtl">
+        <div className="bg-card border border-line rounded-2xl p-6 max-w-md w-full text-center shadow-lg" dir="rtl">
           <button onClick={onClose} className="absolute top-3 left-3"><IconBtn onClick={onClose} title="بستن"><X size={18} className="text-red-500" /></IconBtn></button>
           <div className="text-5xl mb-3">⚡</div>
           <h3 className="text-xl font-extrabold mb-1">مرور سریع ۶۰ ثانیه‌ای</h3>
-          <p className="text-sm text-[#5d6676] dark:text-[#a3adbd] mb-4 leading-6">
+          <p className="text-sm text-muted mb-4 leading-6">
             ۵ فلش‌کارت از واژه‌های سررسید، هر کدام ۱۲ ثانیه.<br />
             هر کلمه را «شناخته» یا «ناشناخته» علامت بزن.<br />
             سریع، ساده، در هر زمان و مکان.
           </p>
-          <button onClick={start} className="w-full py-3 rounded-xl bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white font-bold text-sm shadow-md transition hover:opacity-95 active:scale-95">
+          <button onClick={start} className="w-full py-3 rounded-xl bg-primary-solid text-white font-bold text-sm shadow-md transition hover:opacity-95 active:scale-95">
             🚀 شروع مرور
           </button>
         </div>
@@ -125,27 +125,27 @@ export const QuickReview60: React.FC<Props> = ({ open, words, onClose, onShowToa
     const noAnswer = results.length - known - unknown;
     return (
       <div className="fixed inset-0 z-[95] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-        <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl p-6 max-w-md w-full text-center shadow-2xl" dir="rtl">
+        <div className="bg-card border border-line rounded-2xl p-6 max-w-md w-full text-center shadow-lg" dir="rtl">
           <div className="absolute top-3 left-3"><IconBtn onClick={onClose} title="بستن"><X size={18} className="text-red-500" /></IconBtn></div>
           <div className="text-5xl mb-3">{known >= 3 ? '🎉' : '💪'}</div>
           <h3 className="text-xl font-extrabold mb-2">پایان ۶۰ ثانیه</h3>
           <div className="grid grid-cols-3 gap-2 my-3">
             <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800">
               <div className="text-2xl font-extrabold text-emerald-600">{known}</div>
-              <div className="text-[10px] text-emerald-700 dark:text-emerald-300">شناخته</div>
+              <div className="text-2xs text-emerald-700 dark:text-emerald-300">شناخته</div>
             </div>
             <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800">
               <div className="text-2xl font-extrabold text-rose-600">{unknown}</div>
-              <div className="text-[10px] text-rose-700 dark:text-rose-300">ناشناخته</div>
+              <div className="text-2xs text-rose-700 dark:text-rose-300">ناشناخته</div>
             </div>
-            <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#141923] border border-slate-200 dark:border-slate-700">
+            <div className="p-3 rounded-xl bg-slate-50 dark:bg-sunken border border-slate-200 dark:border-slate-700">
               <div className="text-2xl font-extrabold text-slate-600 dark:text-slate-300">{noAnswer}</div>
-              <div className="text-[10px] text-slate-700 dark:text-slate-300">بدون جواب</div>
+              <div className="text-2xs text-slate-700 dark:text-slate-300">بدون جواب</div>
             </div>
           </div>
-          <p className="text-xs text-[#5d6676] dark:text-[#a3adbd] mb-3">به‌خاطر سپردن این واژه‌ها و حفظ زنجیرهٔ استمرار مهم است. هر شناخته در چالش روزانه هم محاسبه شد.</p>
+          <p className="text-xs text-muted mb-3">به‌خاطر سپردن این واژه‌ها و حفظ زنجیرهٔ استمرار مهم است. هر شناخته در چالش روزانه هم محاسبه شد.</p>
           <div className="flex gap-2">
-            <button onClick={restart} className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white font-bold text-sm">🔄 دوباره</button>
+            <button onClick={restart} className="flex-1 py-2.5 rounded-xl bg-primary-solid text-white font-bold text-sm">🔄 دوباره</button>
             <button onClick={onClose} className="flex-1 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 text-sm font-bold">بستن</button>
           </div>
         </div>
@@ -158,23 +158,23 @@ export const QuickReview60: React.FC<Props> = ({ open, words, onClose, onShowToa
   const isUrgent = secondsLeft <= 10;
 
   return (
-    <div className="fixed inset-0 z-[95] bg-gradient-to-b from-slate-900/80 to-black/80 backdrop-blur-sm flex items-center justify-center p-4" dir="rtl">
-      <div className="bg-white dark:bg-[#1b2029] rounded-3xl p-5 max-w-md w-full shadow-2xl">
+    <div className="fixed inset-0 z-[95] bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4" dir="rtl">
+      <div className="bg-card rounded-2xl p-5 max-w-md w-full shadow-lg">
         <div className="flex items-center justify-between mb-2">
           <button onClick={onClose} className="text-red-500 text-xs font-bold">✕ خروج</button>
-          <div className="text-xs font-bold text-[#5d6676] dark:text-[#a3adbd]">⚡ مرور سریع</div>
+          <div className="text-xs font-bold text-muted">⚡ مرور سریع</div>
           <div className={`text-sm font-mono font-extrabold ${isUrgent ? 'text-rose-500 animate-pulse' : 'text-slate-700 dark:text-slate-200'}`}>
             {Math.floor(secondsLeft / 60)}:{(secondsLeft % 60).toString().padStart(2, '0')}
           </div>
         </div>
         {/* نوار پیشرفت زمان */}
         <div className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden mb-3">
-          <div className={`h-full transition-all duration-1000 ease-linear ${isUrgent ? 'bg-rose-500' : 'bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8]'}`} style={{ width: `${progress}%` }} />
+          <div className={`h-full transition-all duration-1000 ease-linear ${isUrgent ? 'bg-rose-500' : 'bg-primary-solid'}`} style={{ width: `${progress}%` }} />
         </div>
         {/* کارت */}
         {current && (
           <div className="text-center py-6">
-            <div className="text-xs text-[#5d6676] dark:text-[#a3adbd] mb-2">کارت {idx + 1} از {queue.length} • {(Date.now() - cardStartRef.current) / 1000 | 0} ثانیه</div>
+            <div className="text-xs text-muted mb-2">کارت {idx + 1} از {queue.length} • {(Date.now() - cardStartRef.current) / 1000 | 0} ثانیه</div>
             <div className="text-3xl font-extrabold font-sans text-slate-900 dark:text-slate-100 mb-2" dir="ltr">
               {current.art ? `${current.art} ` : ''}{current.de}
             </div>
@@ -183,8 +183,8 @@ export const QuickReview60: React.FC<Props> = ({ open, words, onClose, onShowToa
                 <button onClick={() => speak(current.de, { onErr: m => onShowToast?.(m, true) })} className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold mb-2">
                   <Volume2 size={14} /> پخش
                 </button>
-                <p className="text-base font-bold text-[#1f5fbf] dark:text-[#7fb0ff]">{current.fa}</p>
-                {current.cat && <p className="text-xs text-[#5d6676] dark:text-[#a3adbd] mt-1">{current.cat}</p>}
+                <p className="text-base font-bold text-primary">{current.fa}</p>
+                {current.cat && <p className="text-xs text-muted mt-1">{current.cat}</p>}
               </div>
             )}
           </div>

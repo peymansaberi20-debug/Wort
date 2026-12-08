@@ -33,9 +33,9 @@ interface SentenceReport {
 const FENCE = '```';
 
 const ISSUE_BADGE: Record<string, string> = {
-  'گرامر': 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300',
+  'گرامر': 'bg-primary-100 text-primary-800 dark:bg-primary-950/60 dark:text-primary-300',
   'املا': 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300',
-  'حرف اضافه و حالت دستوری': 'bg-violet-100 text-violet-800 dark:bg-violet-950/60 dark:text-violet-300',
+  'حرف اضافه و حالت دستوری': 'bg-primary-100 text-primary-800 dark:bg-primary-950/60 dark:text-primary-300',
   'واژه‌گزینی': 'bg-teal-100 text-teal-800 dark:bg-teal-950/60 dark:text-teal-300',
   'ساختار و ترتیب': 'bg-orange-100 text-orange-800 dark:bg-orange-950/60 dark:text-orange-300',
   'معنا و منطق جمله': 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
@@ -139,26 +139,26 @@ JSON REQUIREMENTS
       className="fixed inset-0 z-[95] bg-black/60 backdrop-blur-xs flex items-start sm:items-center justify-center p-3 md:p-6 overflow-y-auto"
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl w-full max-w-2xl max-h-[92vh] overflow-y-auto shadow-2xl flex flex-col" dir="rtl">
+      <div className="bg-card border border-line rounded-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto shadow-lg flex flex-col" dir="rtl">
         {/* Header — standardized icon strip, close leftmost */}
-        <div dir="ltr" className="sticky top-0 z-10 bg-white/95 dark:bg-[#1b2029]/95 backdrop-blur-md px-4 py-3 border-b border-[#dde1ea] dark:border-[#333b4a] flex items-center justify-start gap-2">
+        <div dir="ltr" className="sticky top-0 z-10 bg-card/95 backdrop-blur-md px-4 py-3 border-b border-line flex items-center justify-start gap-2">
                     <IconBtn onClick={onClose} title="بستن"><X size={18} className="text-red-500" /></IconBtn>
           <h3 className="flex-1 text-right font-bold text-base md:text-lg text-slate-900 dark:text-slate-100">✍️ ساخت جمله با این واژه</h3>
         </div>
 
         <div className="p-4 md:p-5 space-y-4">
-          <div className="bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-2xl p-4 text-center">
+          <div className="bg-primary-50/70 dark:bg-primary-950/30 border border-primary-200 dark:border-primary-800 rounded-2xl p-4 text-center">
             <div dir="ltr" className="text-2xl md:text-3xl font-extrabold font-sans text-slate-900 dark:text-slate-100">
               {word.art ? `${word.art} ` : ''}{word.de}
             </div>
             <div className="mt-2">
               {showFa && word.fa ? (
-                <p className="text-base font-bold text-[#1f5fbf] dark:text-[#7fb0ff]">{word.fa}</p>
+                <p className="text-base font-bold text-primary">{word.fa}</p>
               ) : null}
               <button
                 type="button"
                 onClick={() => setShowFa(v => !v)}
-                className="mt-1 text-xs font-bold text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1 transition"
+                className="mt-1 text-xs font-bold text-slate-600 dark:text-slate-300 bg-card dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1 transition"
               >
                 {showFa ? '🙈 مخفی کردن معنی' : '👁 نمایش معنی'}
               </button>
@@ -166,7 +166,7 @@ JSON REQUIREMENTS
           </div>
 
           <div>
-            <label className="block text-sm font-extrabold text-[#1f5fbf] dark:text-[#7fb0ff] mb-1.5">
+            <label className="block text-sm font-extrabold text-primary mb-1.5">
               جملهٔ خودت را بنویس (کوتاه، روزمره):
             </label>
             <textarea
@@ -175,14 +175,14 @@ JSON REQUIREMENTS
               value={text}
               onChange={e => setText(e.target.value)}
               placeholder="Deinen Satz hier schreiben …"
-              className="w-full bg-white dark:bg-[#141923] border-2 border-[#1f5fbf] dark:border-[#7fb0ff] rounded-xl px-3.5 py-2.5 font-sans text-base outline-none"
+              className="w-full bg-card dark:bg-sunken border-2 border-primary rounded-xl px-3.5 py-2.5 font-sans text-base outline-none"
             />
             <div className="flex flex-wrap items-center gap-2 mt-2.5">
               <button
                 type="button"
                 onClick={() => void runCheck()}
                 disabled={loading || !text.trim()}
-                className="bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white px-4 py-2 rounded-xl text-xs md:text-sm font-bold shadow-xs hover:opacity-95 disabled:opacity-40 transition flex items-center gap-1.5"
+                className="bg-primary-solid text-white px-4 py-2 rounded-xl text-xs md:text-sm font-bold shadow-sm hover:opacity-95 disabled:opacity-40 transition flex items-center gap-1.5"
               >
                 {loading ? (
                   <><span className="inline-block animate-spin">⏳</span><span>در حال تصحیح…</span></>
@@ -219,12 +219,12 @@ JSON REQUIREMENTS
                     <span className="text-emerald-700 dark:text-emerald-300 text-sm font-bold">✅ جمله بدون خطا!</span>
                    )}
                  </div>
-                 <div className="text-xs font-extrabold text-[#1f5fbf] dark:text-[#7fb0ff]">📝 تصحیح و نکات</div>
+                 <div className="text-xs font-extrabold text-primary">📝 تصحیح و نکات</div>
               </div>
 
               {report.understood_fa && (
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] text-sm leading-7">
-                  <b className="text-[#1f5fbf] dark:text-[#7fb0ff]">🧠 برداشت آلمانی‌زبان از جملهٔ تو: </b>
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-sunken border border-line text-sm leading-7">
+                  <b className="text-primary">🧠 برداشت آلمانی‌زبان از جملهٔ تو: </b>
                   {report.understood_fa}
                 </div>
               )}
@@ -232,8 +232,8 @@ JSON REQUIREMENTS
               {report.issues.length > 0 && (
                 <div className="space-y-2">
                   {report.issues.map((it, i) => (
-                    <div key={i} className="p-3 md:p-4 rounded-xl bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] space-y-1.5">
-                      <span className={`inline-block px-2 py-0.5 rounded-lg text-[11px] md:text-xs font-bold ${ISSUE_BADGE[it.type] || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'}`}>
+                    <div key={i} className="p-3 md:p-4 rounded-xl bg-card dark:bg-sunken border border-line space-y-1.5">
+                      <span className={`inline-block px-2 py-0.5 rounded-lg text-2xs md:text-xs font-bold ${ISSUE_BADGE[it.type] || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'}`}>
                         {it.type}
                       </span>
                       {(it.wrong || it.correct) && (
@@ -243,15 +243,15 @@ JSON REQUIREMENTS
                           {it.correct && <span className="font-sans font-bold text-emerald-700 dark:text-emerald-300">{it.correct}</span>}
                         </div>
                       )}
-                      {it.why_fa && <div className="text-xs md:text-sm leading-6 md:leading-7 text-[#5d6676] dark:text-[#a3adbd]">{it.why_fa}</div>}
+                      {it.why_fa && <div className="text-xs md:text-sm leading-6 md:leading-7 text-muted">{it.why_fa}</div>}
                     </div>
                   ))}
                 </div>
               )}
 
               {report.preposition_case_fa && (
-                <div className="p-3 md:p-4 rounded-xl bg-violet-50 dark:bg-violet-950/30 border border-violet-200 dark:border-violet-900 text-sm md:text-base leading-7">
-                  <b className="text-violet-700 dark:text-violet-300">🧩 حرف اضافه و حالت دستوری: </b>
+                <div className="p-3 md:p-4 rounded-xl bg-primary-50 dark:bg-primary-950/30 border border-primary-200 dark:border-primary-900 text-sm md:text-base leading-7">
+                  <b className="text-primary-700 dark:text-primary-300">🧩 حرف اضافه و حالت دستوری: </b>
                   {report.preposition_case_fa}
                 </div>
               )}
@@ -263,10 +263,10 @@ JSON REQUIREMENTS
                 </div>
               )}
 
-              <div className="text-xs md:text-sm font-extrabold text-[#1f5fbf] dark:text-[#7fb0ff]">🧾 جمع بندی</div>
+              <div className="text-xs md:text-sm font-extrabold text-primary">🧾 جمع بندی</div>
               {report.tip_fa && (
-                <div className="p-3 md:p-4 rounded-xl bg-indigo-50 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-900 text-sm md:text-base leading-7">
-                  <b className="text-indigo-700 dark:text-indigo-300">💡 نکته: </b>
+                <div className="p-3 md:p-4 rounded-xl bg-primary-50 dark:bg-primary-950/30 border border-primary-200 dark:border-primary-900 text-sm md:text-base leading-7">
+                  <b className="text-primary-700 dark:text-primary-300">💡 نکته: </b>
                   {report.tip_fa}
                 </div>
               )}

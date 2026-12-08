@@ -211,7 +211,7 @@ export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, on
       <div
         dir="rtl"
         onClick={e => e.stopPropagation()}
-        className="relative w-full max-w-md max-h-[90vh] overflow-y-auto bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl p-5 pt-14 shadow-2xl space-y-4"
+        className="relative w-full max-w-md max-h-[90vh] overflow-y-auto bg-card border border-line rounded-2xl p-5 pt-14 shadow-lg space-y-4"
       >
         {/* ضربدر خروج — بالا سمت چپ */}
         <button
@@ -219,15 +219,15 @@ export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, on
           onClick={onClose}
           disabled={!!busy}
           aria-label="بستن"
-          className="absolute top-3 left-3 w-9 h-9 rounded-full flex items-center justify-center bg-slate-100 dark:bg-[#141923] text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#232b3a] disabled:opacity-40"
+          className="absolute top-3 left-3 w-9 h-9 rounded-full flex items-center justify-center bg-slate-100 dark:bg-sunken text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-sunken disabled:opacity-40"
         >
           <X size={18} />
         </button>
 
         {/* واژه و ترجمه */}
-        <div className="rounded-2xl border border-[#dde1ea] dark:border-[#333b4a] bg-slate-50 dark:bg-[#141923] p-4 text-center min-h-[96px] flex flex-col items-center justify-center">
+        <div className="rounded-2xl border border-line bg-slate-50 dark:bg-sunken p-4 text-center min-h-[96px] flex flex-col items-center justify-center">
           {status === 'loading' && (
-            <div className="text-sm text-[#5d6676] dark:text-[#a3adbd]">
+            <div className="text-sm text-muted">
               <span className="inline-block animate-spin mr-1">⏳</span> در حال ترجمه «{query.trim()}»…
             </div>
           )}
@@ -237,7 +237,7 @@ export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, on
               <button
                 type="button"
                 onClick={() => setAttempt(a => a + 1)}
-                className="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-200 dark:bg-[#232b3a] text-slate-800 dark:text-slate-100"
+                className="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-200 dark:bg-sunken text-slate-800 dark:text-slate-100"
               >
                 🔄 تلاش دوباره
               </button>
@@ -246,17 +246,17 @@ export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, on
           {status === 'ready' && result && (
             <>
               <div dir="ltr" className="text-2xl font-extrabold font-sans text-slate-900 dark:text-slate-50 break-words">
-                {result.art && <span className="text-[#1f5fbf] dark:text-[#7aa7f0] mr-1.5">{result.art}</span>}
+                {result.art && <span className="text-primary mr-1.5">{result.art}</span>}
                 {result.de}
               </div>
               <div className="mt-1.5 text-lg font-bold text-slate-800 dark:text-slate-100">{result.fa}</div>
-              <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5 text-[11px]">
-                {result.pos && <span className="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-[#232b3a] text-slate-700 dark:text-slate-200">{result.pos}</span>}
+              <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5 text-2xs">
+                {result.pos && <span className="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-sunken text-slate-700 dark:text-slate-200">{result.pos}</span>}
                 {result.lvl && <span className="px-2 py-0.5 rounded-full bg-orange-200 dark:bg-orange-500/20 text-orange-900 dark:text-orange-200">{result.lvl}</span>}
-                {result.en && <span dir="ltr" className="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-[#232b3a] text-slate-700 dark:text-slate-200 font-sans">{result.en}</span>}
+                {result.en && <span dir="ltr" className="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-sunken text-slate-700 dark:text-slate-200 font-sans">{result.en}</span>}
               </div>
               {corrected && (
-                <div className="mt-2 text-[11px] text-amber-700 dark:text-amber-300">
+                <div className="mt-2 text-2xs text-amber-700 dark:text-amber-300">
                   نتیجه برای «{result.art ? result.art + ' ' : ''}{result.de}» (با اصلاح املا یا برگردان از فارسی/انگلیسی)
                 </div>
               )}
@@ -284,7 +284,7 @@ export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, on
                 value={cat}
                 onChange={e => setCat(e.target.value)}
                 disabled={!!busy}
-                className="w-full bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2.5 text-sm outline-none focus:border-[#1f5fbf]"
+                className="w-full bg-slate-50 dark:bg-sunken border border-line rounded-xl px-3 py-2.5 text-sm outline-none focus:border-primary"
               >
                 <option value="">🤖 دسته: خودکار (انتخاب هوشمند)</option>
                 {categories.map(c => <option key={c} value={c}>{c}</option>)}
@@ -297,10 +297,10 @@ export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, on
                     onClick={() => void add(d.id)}
                     disabled={!!busy}
                     title={d.hint}
-                    className="py-2.5 px-1 rounded-xl text-xs font-bold bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white disabled:opacity-50 flex flex-col items-center gap-0.5"
+                    className="py-2.5 px-1 rounded-xl text-xs font-bold bg-primary-solid text-white disabled:opacity-50 flex flex-col items-center gap-0.5"
                   >
                     {busy === d.id ? <span className="inline-block animate-spin">⏳</span> : <span>{d.label}</span>}
-                    <span className="text-[9px] font-normal opacity-80 leading-tight">{d.hint}</span>
+                    <span className="text-2xs font-normal opacity-80 leading-tight">{d.hint}</span>
                   </button>
                 ))}
               </div>

@@ -527,8 +527,8 @@ Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"v
 
   const goHub = () => { stopListening(); stopTalking(); setScreen('hub'); setMsgs([]); setErr(''); setInput(''); };
 
-  const card = 'bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4';
-  const chip = (on: boolean) => `px-3 py-1.5 rounded-full text-xs font-bold border transition ${on ? 'bg-[#1f5fbf] text-white border-[#1f5fbf]' : 'bg-white dark:bg-[#1b2029] border-[#dde1ea] dark:border-[#333b4a]'}`;
+  const card = 'bg-card border border-line rounded-2xl p-4';
+  const chip = (on: boolean) => `px-3 py-1.5 rounded-full text-xs font-bold border transition ${on ? 'bg-primary-solid text-white border-primary' : 'bg-card dark:bg-card border-line dark:border-line'}`;
   const PrefsUI = (
     <div className={card + ' space-y-2.5'}>
       <div className="flex flex-wrap items-center gap-1.5">
@@ -539,8 +539,8 @@ Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"v
       </div>
       <div className="border-t border-slate-100 dark:border-slate-800 pt-2.5 space-y-1.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-bold text-[#5d6676]">☁️ صدای ابری (Worker TTS)</span>
-          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${ttsWorkerInput.trim() ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-800'}`}>
+          <span className="text-xs font-bold text-muted">☁️ صدای ابری (Worker TTS)</span>
+          <span className={`text-2xs font-bold px-2 py-0.5 rounded-full ${ttsWorkerInput.trim() ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-800'}`}>
             {ttsWorkerInput.trim() ? 'فعال' : 'غیرفعال (مرورگری)'}
           </span>
         </div>
@@ -550,7 +550,7 @@ Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"v
             value={ttsWorkerInput}
             onChange={e => { setTtsWorkerInput(e.target.value); setTtsWorkerSaved(null); }}
             placeholder="https://wort-tts.peymansaberi20.workers.dev"
-            className="flex-1 min-w-0 bg-slate-50 dark:bg-[#141923] border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-mono outline-none"
+            className="flex-1 min-w-0 bg-slate-50 dark:bg-sunken border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-mono outline-none"
           />
           <button
             onClick={() => {
@@ -560,10 +560,10 @@ Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"v
               setTtsWorkerSaved(v ? 'ذخیره شد ✓' : 'پاک شد (حالت مرورگری)');
               setTimeout(() => setTtsWorkerSaved(null), 2500);
             }}
-            className="px-3 py-2 rounded-xl bg-[#1f5fbf] text-white text-xs font-bold whitespace-nowrap"
+            className="px-3 py-2 rounded-xl bg-primary-solid text-white text-xs font-bold whitespace-nowrap"
           >ذخیره</button>
         </div>
-        <div className="text-[10px] text-[#5d6676] leading-5">
+        <div className="text-2xs text-muted leading-5">
           وقتی آدرس Worker ثبت شود، صدا از سرور ابری پخش می‌شود (باکیفیت، یکدست در همه دستگاه‌ها و iOS). خالی گذاشتن = صدای مرورگر.
           {ttsWorkerSaved && <span className="block text-emerald-600 font-bold mt-0.5">{ttsWorkerSaved}</span>}
         </div>
@@ -574,27 +574,27 @@ Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"v
   // Persona picker (free chat only). Exam personas are fixed per exam type.
   const PersonaPicker = (
     <div className="space-y-2">
-      <div className="text-xs font-bold text-[#5d6676]">🎭 شخصیت هم‌صحبت را انتخاب کن:</div>
+      <div className="text-xs font-bold text-muted">🎭 شخصیت هم‌صحبت را انتخاب کن:</div>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
         {PERSONAS.map(p => {
           const on = personaId === p.id;
           const ok = p.levels.includes(prefs.level);
           const btnCls = on
-            ? 'bg-[#1f5fbf] text-white border-[#1f5fbf]'
-            : 'bg-white dark:bg-[#1b2029] border-[#dde1ea] dark:border-[#333b4a] hover:border-[#1f5fbf]';
-          const nameCls = on ? 'text-white/80' : 'text-[#5d6676]';
-          const lvlCls = on ? 'text-white/70' : 'text-[#9aa3b2]';
+            ? 'bg-primary-solid text-white border-primary'
+            : 'bg-card border-line hover:border-primary';
+          const nameCls = on ? 'text-white/80' : 'text-muted';
+          const lvlCls = on ? 'text-white/70' : 'text-subtle';
           return (
             <button key={p.id} onClick={() => setPersona(p.id)} className={'text-right p-2.5 rounded-xl border transition ' + btnCls}>
               <div className="flex items-center gap-2">
                 <span className="text-2xl shrink-0">{p.emoji}</span>
                 <div className="min-w-0">
                   <div className="font-bold text-sm truncate">{p.name}</div>
-                  <div className={'text-[10px] ' + nameCls}>{p.role}</div>
-                  <div className={'text-[10px] ' + lvlCls}>{p.levels.join(' / ')}</div>
+                  <div className={'text-2xs ' + nameCls}>{p.role}</div>
+                  <div className={'text-2xs ' + lvlCls}>{p.levels.join(' / ')}</div>
                 </div>
               </div>
-              {!ok && <div className={'text-[9px] mt-1 ' + (on ? 'text-white/70' : 'text-amber-600')}>سطح پیشنهادی: {p.levels.join('/')}</div>}
+              {!ok && <div className={'text-2xs mt-1 ' + (on ? 'text-white/70' : 'text-amber-600')}>سطح پیشنهادی: {p.levels.join('/')}</div>}
             </button>
           );
         })}
@@ -609,11 +609,11 @@ Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"v
         <span className="text-2xl shrink-0">{activePersona.emoji}</span>
         <div className="min-w-0">
           <div className="font-bold text-sm truncate">{activePersona.name}</div>
-          <div className="text-[10px] text-[#5d6676]">{activePersona.role}</div>
+          <div className="text-2xs text-muted">{activePersona.role}</div>
         </div>
       </div>
       {screen === 'free' && (
-        <button onClick={() => { stopTalking(); goHub(); setScreen('free_setup'); }} className="flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-[10px] font-bold shrink-0" title="تعویض شخصیت">
+        <button onClick={() => { stopTalking(); goHub(); setScreen('free_setup'); }} className="flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-2xs font-bold shrink-0" title="تعویض شخصیت">
           <Repeat size={12} /> تعویض
         </button>
       )}
@@ -624,7 +624,7 @@ Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"v
     <>
       {PersonaHeader}
       {(speaking || blocked) && (
-        <div className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-bold ${blocked ? 'bg-amber-50 text-amber-800' : 'bg-blue-50 text-blue-800'}`}>
+        <div className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-bold ${blocked ? 'bg-amber-50 text-amber-800' : 'bg-primary-50 text-primary-800'}`}>
           <span>{blocked ? 'پخش صوتی مسدود شد؛ روی 🔊 بزن.' : '🔊 در حال صحبت…'}</span>
           {speaking && !limited && <button onClick={stopTalking} className="flex items-center gap-1 bg-white border rounded-lg px-2 py-1"><Square size={12} /> توقف</button>}
         </div>
@@ -632,24 +632,24 @@ Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"v
       <div ref={listRef} className="space-y-3 max-h-[48vh] overflow-y-auto p-1" dir="ltr">
         {msgs.map((m, i) => (
           <div key={i} className={`flex flex-col ${m.who === 'user' ? 'items-end' : 'items-start'}`}>
-            <div className={`max-w-[88%] rounded-2xl px-4 py-2.5 ${m.who === 'user' ? 'bg-[#1f5fbf] text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100'}`}>
+            <div className={`max-w-[88%] rounded-2xl px-4 py-2.5 ${m.who === 'user' ? 'bg-primary-solid text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100'}`}>
               <div className="flex items-center justify-between gap-3 mb-0.5">
-                <span className="text-[10px] font-bold opacity-75">{m.who === 'ai' ? (isExam ? 'Prüfer/in' : activePersona.name) : 'Du'}</span>
+                <span className="text-2xs font-bold opacity-75">{m.who === 'ai' ? (isExam ? 'Prüfer/in' : activePersona.name) : 'Du'}</span>
                 {m.who === 'ai' && (!limited || blocked) && <button onClick={() => sayDe(m.text)} className="text-xs"><Volume2 size={14} /></button>}
               </div>
               <div className="font-sans text-base leading-relaxed"><ClickableWords text={m.text} onWord={setLookup} /></div>
             </div>
             {m.fb && !limited && (
-              <div className="max-w-[92%] mt-1 rounded-xl border bg-white dark:bg-[#141923] px-3 py-2 text-sm space-y-1.5" dir="rtl">
+              <div className="max-w-[92%] mt-1 rounded-xl border bg-card dark:bg-sunken px-3 py-2 text-sm space-y-1.5" dir="rtl">
                 {m.fb.ok ? <div className="text-emerald-700 font-bold text-xs">✓ کاملاً درست و طبیعی</div> : (
                   <>
                     <div dir="ltr" className="font-sans font-bold text-emerald-700 text-left">✅ <ClickableWords text={m.fb.corrected} onWord={setLookup} /></div>
                     {m.fb.issues.map((x, k) => (
                       <div key={k} className="text-xs leading-6">
                         <span dir="ltr" className="font-sans"><s className="text-rose-600"><ClickableWords text={x.wrong} onWord={setLookup} /></s> → <b className="text-emerald-700"><ClickableWords text={x.correct} onWord={setLookup} /></b></span>
-                        <div className="text-[#5d6676]">{x.why_fa}</div>
+                        <div className="text-muted">{x.why_fa}</div>
                         <button onClick={() => { addErrors([{ original: x.wrong, corrected: x.correct, type: 'گرامر مکالمه', why: x.why_fa, src: 'Sprechen' }]); onShowToast('خطا به دفترچه خطاها افزوده شد ✓'); }}
-                          className="mt-1 px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold flex items-center gap-1">
+                          className="mt-1 px-2.5 py-1 rounded-lg bg-primary-50 dark:bg-primary-950/60 text-primary-700 dark:text-primary-300 text-2xs font-bold flex items-center gap-1">
                           <PlusCircle size={12} /> افزودن این خطا به دفتر خطاها
                         </button>
                       </div>
@@ -669,8 +669,8 @@ Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"v
         </button>
         <input type="text" dir="ltr" value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void sendMessage(); }}
           placeholder={listening ? 'Ich höre zu …' : 'Antworte auf Deutsch …'}
-          className="flex-1 min-w-0 bg-slate-50 dark:bg-[#141923] border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-3 text-base font-sans outline-none" />
-        <button onClick={() => void sendMessage()} disabled={busy || !input.trim()} className="bg-[#1f5fbf] text-white px-4 py-3 rounded-xl"><Send size={18} /></button>
+          className="flex-1 min-w-0 bg-slate-50 dark:bg-sunken border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-3 text-base font-sans outline-none" />
+        <button onClick={() => void sendMessage()} disabled={busy || !input.trim()} className="bg-primary-solid text-white px-4 py-3 rounded-xl"><Send size={18} /></button>
       </div>
     </>
   );
@@ -681,16 +681,16 @@ Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"v
         <div className="space-y-3">
           {PrefsUI}
           <div className={card + ' flex items-center justify-between gap-3'}>
-            <div className="flex items-center gap-3"><span className="text-3xl">💬</span><div><h3 className="font-extrabold text-base">Freies Sprechen (مکالمه آزاد)</h3><p className="text-[13px] text-[#5d6676]">گفتگو با میکروفون، تصحیح لحظه‌ای و شخصیت ثابت</p></div></div>
-            <button onClick={() => setScreen('free_setup')} className="bg-[#1f5fbf] text-white px-4 py-2.5 rounded-xl font-bold text-sm">شروع ▶</button>
+            <div className="flex items-center gap-3"><span className="text-3xl">💬</span><div><h3 className="font-extrabold text-base">Freies Sprechen (مکالمه آزاد)</h3><p className="text-sm text-muted">گفتگو با میکروفون، تصحیح لحظه‌ای و شخصیت ثابت</p></div></div>
+            <button onClick={() => setScreen('free_setup')} className="bg-primary-solid text-white px-4 py-2.5 rounded-xl font-bold text-sm">شروع ▶</button>
           </div>
           <div className={card + ' flex items-center justify-between gap-3'}>
-            <div className="flex items-center gap-3"><span className="text-3xl">🎓</span><div><h3 className="font-extrabold text-base">Prüfungsmodus (شبیه‌ساز آزمون Goethe / telc)</h3><p className="text-[13px] text-[#5d6676]">۳ بخش آزمون واقعی، تایمر و ارزیابی استاندارد</p></div></div>
+            <div className="flex items-center gap-3"><span className="text-3xl">🎓</span><div><h3 className="font-extrabold text-base">Prüfungsmodus (شبیه‌ساز آزمون Goethe / telc)</h3><p className="text-sm text-muted">۳ بخش آزمون واقعی، تایمر و ارزیابی استاندارد</p></div></div>
             <button onClick={() => setScreen('exam_setup')} className="bg-emerald-600 text-white px-4 py-2.5 rounded-xl font-bold text-sm">تنظیم ▶</button>
           </div>
           {/* درخواست کاربر ۵: ادغام DialogTrainer در SprechenTrainer — مکالمهٔ مبتنی بر سناریو */}
           <div className={card + ' flex items-center justify-between gap-3'}>
-            <div className="flex items-center gap-3"><span className="text-3xl">🎭</span><div><h3 className="font-extrabold text-base">Dialog-Simulation (مکالمهٔ سناریویی)</h3><p className="text-[13px] text-[#5d6676]">سناریوهای واقعی B2 — رستوران، پزشک، مصاحبه شغلی، ... — نقش A از پیش، نقش B را تو تایپ می‌کنی، تصحیح با معلم</p></div></div>
+            <div className="flex items-center gap-3"><span className="text-3xl">🎭</span><div><h3 className="font-extrabold text-base">Dialog-Simulation (مکالمهٔ سناریویی)</h3><p className="text-sm text-muted">سناریوهای واقعی B2 — رستوران، پزشک، مصاحبه شغلی، ... — نقش A از پیش، نقش B را تو تایپ می‌کنی، تصحیح با معلم</p></div></div>
             <button onClick={() => setScreen('dialog_setup')} className="bg-amber-600 text-white px-4 py-2.5 rounded-xl font-bold text-sm">شروع ▶</button>
           </div>
           <button onClick={() => { goHub(); onClose(); }} className="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">↩ بازگشت</button>
@@ -704,10 +704,10 @@ Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"v
       {screen === 'free_setup' && (
         <div className={card + ' space-y-4'}>
           <div className="flex items-center justify-between"><h3 className="font-extrabold">موضوع و سطح گفتگو</h3><button onClick={goHub} className="px-3 py-1 rounded-xl bg-slate-100 text-xs font-bold">بازگشت</button></div>
-          <select value={topic} onChange={e => setTopic(e.target.value)} className="w-full bg-slate-50 dark:bg-[#141923] border rounded-xl px-3 py-2.5 text-sm font-bold">{FREE_TOPICS.map(t => <option key={t} value={t}>{t}</option>)}</select>
+          <select value={topic} onChange={e => setTopic(e.target.value)} className="w-full bg-slate-50 dark:bg-sunken border rounded-xl px-3 py-2.5 text-sm font-bold">{FREE_TOPICS.map(t => <option key={t} value={t}>{t}</option>)}</select>
           <div className="flex gap-1.5">{(['A2', 'B1', 'B2'] as Level[]).map(l => <button key={l} onClick={() => setPrefs({ level: l })} className={chip(prefs.level === l) + ' flex-1'}>{l}</button>)}</div>
           {PersonaPicker}
-          <button onClick={() => void startFree()} className="w-full bg-[#1f5fbf] text-white py-3 rounded-xl font-bold text-sm">شروع گفتگو 🎙️</button>
+          <button onClick={() => void startFree()} className="w-full bg-primary-solid text-white py-3 rounded-xl font-bold text-sm">شروع گفتگو 🎙️</button>
         </div>
       )}
 
@@ -728,17 +728,17 @@ Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"v
         <div className={card + ' space-y-4'}>
           <div className="flex items-center justify-between"><h3 className="font-extrabold">تنظیمات آزمون شفاهی (آلمان)</h3><button onClick={goHub} className="px-3 py-1 rounded-xl bg-slate-100 text-xs font-bold">بازگشت</button></div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label className="text-[13px] font-bold">فرمت آزمون
-              <select value={examType} onChange={e => setExamType(e.target.value as ExamType)} className="mt-1 w-full bg-slate-50 dark:bg-[#141923] border rounded-xl px-3 py-2.5 text-sm font-bold">
+            <label className="text-sm font-bold">فرمت آزمون
+              <select value={examType} onChange={e => setExamType(e.target.value as ExamType)} className="mt-1 w-full bg-slate-50 dark:bg-sunken border rounded-xl px-3 py-2.5 text-sm font-bold">
                 <option value="Goethe">Goethe-Zertifikat</option><option value="Telc">telc Deutsch</option><option value="ÖSD">ÖSD</option><option value="Zertifikat">Zertifikat Deutsch</option>
               </select></label>
-            <div className="text-[13px] font-bold">سطح
+            <div className="text-sm font-bold">سطح
               <div className="mt-1">
                 <LevelChips value={examLevel} onChange={l => setExamLevel(l as Level)} levels={['A1', 'A2', 'B1', 'B2', 'C1']} />
               </div>
             </div>
           </div>
-          <div className="text-xs text-[#5d6676] bg-slate-50 dark:bg-[#141923] rounded-xl p-2">
+          <div className="text-xs text-muted bg-slate-50 dark:bg-sunken rounded-xl p-2">
             📋 شخصیت ممتحن به‌صورت خودکار بر اساس نوع آزمون انتخاب می‌شود: {EXAM_PERSONAS[examType].emoji} {EXAM_PERSONAS[examType].name} — {EXAM_PERSONAS[examType].role}
           </div>
           <button onClick={() => void startExam()} className="w-full bg-emerald-600 text-white py-3 rounded-xl font-bold text-sm">شروع شبیه‌ساز آزمون 🚀</button>
@@ -752,14 +752,14 @@ Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"v
               <b className="text-sm">🎓 {examType} {examLevel} — Teil {partIdx + 1} von {parts.length || 3}</b>
               <p className="text-base font-extrabold font-sans" dir="ltr"><ClickableWords text={parts[partIdx]?.task_de || ''} onWord={setLookup} /></p>
               {!limited && (showFa
-                ? <p className="text-xs text-[#9aa3b2]">{parts[partIdx]?.task_fa}</p>
-                : <button onClick={() => setShowFa(true)} className="text-xs font-bold text-[#1f5fbf]">👁 نمایش فارسی</button>)}
+                ? <p className="text-xs text-subtle">{parts[partIdx]?.task_fa}</p>
+                : <button onClick={() => setShowFa(true)} className="text-xs font-bold text-primary">👁 نمایش فارسی</button>)}
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <span className="px-3 py-1 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 text-amber-800 text-xs font-mono font-bold flex items-center gap-1">
                 <Clock size={13} /> {formatTime(partSecondsLeft)}
               </span>
-              <button onClick={nextPart} disabled={busy} className="px-3 py-1.5 rounded-xl bg-[#1f5fbf] text-white text-xs font-bold">{partIdx >= parts.length - 1 ? 'پایان آزمون ✓' : 'بخش بعدی ◀'}</button>
+              <button onClick={nextPart} disabled={busy} className="px-3 py-1.5 rounded-xl bg-primary-solid text-white text-xs font-bold">{partIdx >= parts.length - 1 ? 'پایان آزمون ✓' : 'بخش بعدی ◀'}</button>
             </div>
           </div>
           {Chat}
@@ -772,15 +772,15 @@ Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"v
             <span className="text-3xl">🏆</span>
             <h3 className="font-extrabold text-base">کارنامه ارزیابی مکالمه</h3>
             <div className="text-2xl font-black text-emerald-600">{report.score}/100 ({report.passed ? 'قبول ✓' : 'تلاش مجدد'})</div>
-            {report.level_estimate && <div className="text-xs text-[#5d6676]">سطح تخمینی: {report.level_estimate}</div>}
+            {report.level_estimate && <div className="text-xs text-muted">سطح تخمینی: {report.level_estimate}</div>}
           </div>
           <div className="grid grid-cols-2 gap-2 text-xs font-bold">
             {([['task', 'انجام تکلیف'], ['interaction', 'تعامل و روانی'], ['vocab', 'واژگان'], ['grammar', 'گرامر']] as const).map(([k, l]) => (
               <div key={k} className="p-2 rounded-xl bg-slate-50 dark:bg-slate-800 flex justify-between"><span>{l}</span><span>{report.criteria[k]}/25</span></div>
             ))}
           </div>
-          <div className="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-900 text-xs space-y-1">
-            <div className="font-extrabold text-indigo-800 dark:text-indigo-300">⏱ سنجش روانی گفتار (از زمان‌بندی ضبط)</div>
+          <div className="p-3 rounded-xl bg-primary-50 dark:bg-primary-950/30 border border-primary-200 dark:border-primary-900 text-xs space-y-1">
+            <div className="font-extrabold text-primary-800 dark:text-primary-300">⏱ سنجش روانی گفتار (از زمان‌بندی ضبط)</div>
             {report.flu ? (
               <div className="grid grid-cols-2 gap-x-3 gap-y-1">
                 <span>تعداد کلمه: <b dir="ltr">{report.flu.words}</b></span>
@@ -790,7 +790,7 @@ Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"v
                 <span className="col-span-2">پرکننده‌ها (äh, also, halt…): <b dir="ltr">{report.flu.fillers}{report.flu.fillerList.length ? ` — ${report.flu.fillerList.join(', ')}` : ''}</b></span>
               </div>
             ) : <div>پاسخ‌ها تایپ شده بودند؛ روانی گفتار قابل اندازه‌گیری نیست.</div>}
-            <div className="text-[10px] text-[#5d6676]">تشخیص گفتار گاهی «äh» را حذف می‌کند؛ تعداد پرکننده‌ها حداقل مقدار است. تلفظ (Aussprache) از روی صدا سنجیده نمی‌شود.</div>
+            <div className="text-2xs text-muted">تشخیص گفتار گاهی «äh» را حذف می‌کند؛ تعداد پرکننده‌ها حداقل مقدار است. تلفظ (Aussprache) از روی صدا سنجیده نمی‌شود.</div>
           </div>
           <p className="text-sm leading-7">{report.summary_fa}</p>
           {report.strengths_fa.length > 0 && <div className="text-sm"><b className="text-emerald-700">✅ نقاط قوت</b><ul className="list-disc pr-5 leading-7">{report.strengths_fa.map((s, i) => <li key={i}>{s}</li>)}</ul></div>}
@@ -798,18 +798,18 @@ Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"v
           {report.corrections.length > 0 && <div className="space-y-2">{report.corrections.map((c, i) => (
             <div key={i} className="p-2.5 rounded-xl border text-xs space-y-1">
               <div dir="ltr" className="font-sans"><s className="text-rose-600"><ClickableWords text={c.original} onWord={setLookup} /></s> → <b className="text-emerald-700"><ClickableWords text={c.corrected} onWord={setLookup} /></b></div>
-              <div className="text-[#5d6676]">{c.why_fa}</div>
+              <div className="text-muted">{c.why_fa}</div>
             </div>))}</div>}
           {report.model_answer_de && (
-            <div className="p-3.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900 space-y-2">
+            <div className="p-3.5 rounded-xl bg-primary-50 dark:bg-primary-950/40 border border-primary-200 dark:border-primary-900 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-extrabold text-[#1f5fbf]">🎧 پاسخ نمونه استاندارد (Model Answer):</span>
-                <button onClick={() => sayDe(report.model_answer_de)} className="px-3 py-1 rounded-lg bg-[#1f5fbf] text-white text-xs font-bold flex items-center gap-1"><Volume2 size={14} /> پخش صوتی پاسخ نمونه</button>
+                <span className="text-xs font-extrabold text-primary">🎧 پاسخ نمونه استاندارد (Model Answer):</span>
+                <button onClick={() => sayDe(report.model_answer_de)} className="px-3 py-1 rounded-lg bg-primary-solid text-white text-xs font-bold flex items-center gap-1"><Volume2 size={14} /> پخش صوتی پاسخ نمونه</button>
               </div>
               <p className="font-sans text-sm text-slate-800 dark:text-slate-100 text-left" dir="ltr"><ClickableWords text={report.model_answer_de} onWord={setLookup} /></p>
             </div>
           )}
-          {!exam && <button onClick={goHub} className="w-full bg-[#1f5fbf] text-white py-3 rounded-xl font-bold text-sm">بازگشت به منو 🔄</button>}
+          {!exam && <button onClick={goHub} className="w-full bg-primary-solid text-white py-3 rounded-xl font-bold text-sm">بازگشت به منو 🔄</button>}
         </div>
       )}
 

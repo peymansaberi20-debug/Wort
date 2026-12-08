@@ -81,14 +81,14 @@ export function GeminiKeyCard() {
   return (
     <div
       dir="rtl"
-      className="bg-white dark:bg-[#1b2030] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl p-5 space-y-4"
+      className="bg-card border border-line rounded-2xl p-5 space-y-4"
     >
       <h3 className="text-lg font-bold flex items-center gap-2">
         <span>🤖</span>
         <span>اتصال به هوش مصنوعی</span>
       </h3>
 
-      <p className="text-sm text-[#5d6676] dark:text-[#a3adbd] leading-7">
+      <p className="text-sm text-muted leading-7">
         یکی از سه سرویس را انتخاب و کلید API خودتان را وارد کنید. محدودیت و سهمیهٔ رایگان را خود هر سرویس تعیین می‌کند
         و ممکن است تغییر کند؛ برنامه هیچ مدل پولی را به‌صورت خودکار فعال نمی‌کند. بدون کلید هم می‌توانید از «کپی دستور
         برای هوش مصنوعی خارجی» (ChatGPT، Claude و…) استفاده کنید.
@@ -107,22 +107,22 @@ export function GeminiKeyCard() {
             }}
             className={`px-2 py-2 rounded-xl text-sm font-bold border transition ${
               selected === id
-                ? 'bg-[#1f5fbf] text-white border-[#1f5fbf]'
+                ? 'bg-primary-solid text-white border-primary'
                 : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
             }`}
           >
             {PROVIDERS[id].label}
-            {active === id && <span className="block text-[10px] font-normal opacity-90">فعال</span>}
+            {active === id && <span className="block text-2xs font-normal opacity-90">فعال</span>}
           </button>
         ))}
       </div>
 
-      <div className="rounded-2xl bg-[#f6f7fb] dark:bg-[#12151c] p-4 text-sm leading-7 space-y-1">
+      <div className="rounded-2xl bg-page p-4 text-sm leading-7 space-y-1">
         <div className="font-bold">راهنمای گرفتن کلید «{info.label}»</div>
         <ol className="list-decimal pr-5 space-y-0.5">
           <li>
             وارد{' '}
-            <a href={info.keyUrl} target="_blank" rel="noopener noreferrer" className="text-[#1f5fbf] underline" dir="ltr">
+            <a href={info.keyUrl} target="_blank" rel="noopener noreferrer" className="text-primary underline" dir="ltr">
               {info.keyUrl.replace('https://', '')}
             </a>{' '}
             شوید.
@@ -143,7 +143,7 @@ export function GeminiKeyCard() {
             spellCheck={false}
             dir="ltr"
             placeholder="API key"
-            className="flex-1 min-w-0 px-3 py-2 rounded-xl border border-[#dde1ea] dark:border-[#333b4a] bg-white dark:bg-[#12151c] text-sm font-mono"
+            className="flex-1 min-w-0 px-3 py-2 rounded-xl border border-line bg-card dark:bg-page text-sm font-mono"
           />
           <button
             onClick={() => setShow(s => !s)}
@@ -163,14 +163,14 @@ export function GeminiKeyCard() {
           onChange={e => patch({ model: e.target.value })}
           dir="ltr"
           spellCheck={false}
-          className="w-full px-3 py-2 rounded-xl border border-[#dde1ea] dark:border-[#333b4a] bg-white dark:bg-[#12151c] text-sm font-mono"
+          className="w-full px-3 py-2 rounded-xl border border-line bg-card dark:bg-page text-sm font-mono"
         />
         <datalist id={`models-${selected}`}>
           {info.modelExamples.map(m => (
             <option key={m} value={m} />
           ))}
         </datalist>
-        <span className="block text-[11px] text-[#5d6676] dark:text-[#a3adbd] leading-5">
+        <span className="block text-2xs text-muted leading-5">
           نام مدل‌های پیشنهادی فقط نمونه است و ممکن است دیگر در دسترس یا رایگان نباشد؛ نام مدل را از مستندات «{info.label}»
           بررسی کنید.
         </span>
@@ -185,7 +185,7 @@ export function GeminiKeyCard() {
         />
         <span>
           کلید در این مرورگر ذخیره بماند
-          <span className="block text-[11px] text-[#5d6676] dark:text-[#a3adbd]">
+          <span className="block text-2xs text-muted">
             پیش‌فرض: کلید فقط در حافظهٔ همین نشست می‌ماند. ذخیره در مرورگر کاملاً امن نیست؛ اسکریپت یا افزونهٔ مخرب مرورگر
             ممکن است به آن دسترسی پیدا کند. کلید هرگز در فایل پشتیبان قرار نمی‌گیرد و فقط به «{info.label}» فرستاده
             می‌شود. روی رایانه‌های مشترک ذخیره نکنید.
@@ -196,7 +196,7 @@ export function GeminiKeyCard() {
       <div className="flex flex-wrap gap-2">
         <button
           onClick={save}
-          className="bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white px-4 py-2 rounded-xl text-sm font-bold"
+          className="bg-primary-solid text-white px-4 py-2 rounded-xl text-sm font-bold"
         >
           ذخیره و فعال‌سازی
         </button>

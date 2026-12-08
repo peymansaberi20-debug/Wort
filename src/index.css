@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./styles/tokens.css";
 
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *, .dark, .dark *));
 
@@ -24,16 +25,19 @@
   html[data-theme="light"],
   body[data-theme="light"] {
     color-scheme: light !important;
-    background-color: #f6f7fb !important;
-    color: #1d2330 !important;
+    background-color: var(--c-page) !important;
+    color: var(--c-ink) !important;
   }
 
   :root[data-theme="dark"],
   html[data-theme="dark"],
-  body[data-theme="dark"] {
+  body[data-theme="dark"],
+  :root[data-theme="green"],
+  html[data-theme="green"],
+  body[data-theme="green"] {
     color-scheme: dark !important;
-    background-color: #12151c !important;
-    color: #eef1f6 !important;
+    background-color: var(--c-page) !important;
+    color: var(--c-ink) !important;
   }
 
   /*
@@ -86,10 +90,11 @@
 
 /* Prompt 5: restrained typography and safe-area helpers; scoped utility classes only. */
 @layer base {
-  body { color: #1d2939; }
-  [data-theme="dark"] body, body[data-theme="dark"] { color: #eef1f6; }
-  :where(button, a, input, select, textarea):focus-visible { outline: 2px solid #4385e8; outline-offset: 2px; }
+  body { color: var(--c-ink); }
+  :where(button, a, input, select, textarea):focus-visible { outline: 2px solid var(--c-primary); outline-offset: 2px; }
   [dir="ltr"] { unicode-bidi: isolate; }
+  input[type="checkbox"], input[type="radio"], input[type="range"], progress { accent-color: var(--c-primary-solid); }
+  ::placeholder { color: var(--c-subtle); opacity: 1; }
 }
 
 .safe-bottom-nav-space { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }

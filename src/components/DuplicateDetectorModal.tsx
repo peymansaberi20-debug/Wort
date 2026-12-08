@@ -350,10 +350,10 @@ Reply with ONLY a valid JSON object matching these keys:
       }}
     >
       <div className={embedded
-        ? 'bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl w-full overflow-hidden flex flex-col text-right'
-        : 'bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl w-full max-w-3xl max-h-[92vh] overflow-hidden shadow-2xl flex flex-col text-right'}>
+        ? 'bg-card border border-line rounded-2xl w-full overflow-hidden flex flex-col text-right'
+        : 'bg-card border border-line rounded-2xl w-full max-w-3xl max-h-[92vh] overflow-hidden shadow-lg flex flex-col text-right'}>
         {/* Header (standalone popup only — the vocabulary tab provides its own uniform header) */}
-        {!embedded && <div className="px-5 py-3.5 border-b border-[#dde1ea] dark:border-[#333b4a] flex items-center justify-between gap-2 bg-slate-50 dark:bg-[#141923]">
+        {!embedded && <div className="px-5 py-3.5 border-b border-line flex items-center justify-between gap-2 bg-slate-50 dark:bg-sunken">
           <div className="flex items-center gap-2">
             <span className="text-xl">🔍</span>
             <h3 className="font-bold text-lg md:text-lg text-slate-900 dark:text-slate-100">
@@ -378,8 +378,8 @@ Reply with ONLY a valid JSON object matching these keys:
                 onClick={() => setActiveFilter(tab)}
                 className={`px-2.5 py-1 rounded-xl font-bold transition ${
                   activeFilter === tab
-                    ? 'bg-[#1f5fbf] text-white shadow-xs'
-                    : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
+                    ? 'bg-primary-solid text-white shadow-sm'
+                    : 'bg-card dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
                 }`}
               >
                 {tab === 'all' && `همه (${duplicateGroups.length})`}
@@ -390,19 +390,19 @@ Reply with ONLY a valid JSON object matching these keys:
             ))}
           </div>
 
-          <span className="flex items-center gap-2 text-[#5d6676] dark:text-[#a3adbd]">
+          <span className="flex items-center gap-2 text-muted">
             {visibleGroups.length} گروه نیازمند بررسی
             {ignoredCount > 0 && (
-              <button onClick={() => setDismissedGroupIds(new Set())} className="underline font-bold text-[#1f5fbf] dark:text-[#7fb0ff]">↺ {ignoredCount} نادیده‌گرفته</button>
+              <button onClick={() => setDismissedGroupIds(new Set())} className="underline font-bold text-primary">↺ {ignoredCount} نادیده‌گرفته</button>
             )}
           </span>
         </div>
 
         {/* Merge Preview Drawer if active */}
         {mergePreview && (
-          <div className="p-4 bg-blue-50/90 dark:bg-blue-950/40 border-b border-blue-200 dark:border-blue-800 space-y-3">
+          <div className="p-4 bg-primary-50/90 dark:bg-primary-950/40 border-b border-primary-200 dark:border-primary-800 space-y-3">
             <div className="flex items-center justify-between">
-              <b className="text-sm md:text-base text-blue-900 dark:text-blue-200 flex items-center gap-1.5">
+              <b className="text-sm md:text-base text-primary-900 dark:text-primary-200 flex items-center gap-1.5">
                 <span>🪄</span> پیش‌نمایش و ویرایش واژهٔ ادغام‌شده
               </b>
               <button
@@ -424,7 +424,7 @@ Reply with ONLY a valid JSON object matching these keys:
                     ...mergePreview,
                     draft: { ...mergePreview.draft, de: e.target.value }
                   })}
-                  className="w-full bg-white dark:bg-[#141923] border border-blue-300 dark:border-blue-700 rounded-xl px-2.5 py-1.5 outline-none font-bold"
+                  className="w-full bg-card dark:bg-sunken border border-primary-300 dark:border-primary-700 rounded-xl px-2.5 py-1.5 outline-none font-bold"
                 />
               </div>
 
@@ -436,7 +436,7 @@ Reply with ONLY a valid JSON object matching these keys:
                     ...mergePreview,
                     draft: { ...mergePreview.draft, art: e.target.value }
                   })}
-                  className="w-full bg-white dark:bg-[#141923] border border-blue-300 dark:border-blue-700 rounded-xl px-2.5 py-1.5 outline-none"
+                  className="w-full bg-card dark:bg-sunken border border-primary-300 dark:border-primary-700 rounded-xl px-2.5 py-1.5 outline-none"
                 >
                   <option value="">بدون آرتیکل</option>
                   <option value="der">der (مذکر - آبی)</option>
@@ -455,7 +455,7 @@ Reply with ONLY a valid JSON object matching these keys:
                     ...mergePreview,
                     draft: { ...mergePreview.draft, fa: e.target.value }
                   })}
-                  className="w-full bg-white dark:bg-[#141923] border border-blue-300 dark:border-blue-700 rounded-xl px-2.5 py-1.5 outline-none"
+                  className="w-full bg-card dark:bg-sunken border border-primary-300 dark:border-primary-700 rounded-xl px-2.5 py-1.5 outline-none"
                 />
               </div>
             </div>
@@ -471,7 +471,7 @@ Reply with ONLY a valid JSON object matching these keys:
                     ...mergePreview,
                     draft: { ...mergePreview.draft, ex: e.target.value }
                   })}
-                  className="w-full bg-white dark:bg-[#141923] border border-blue-300 dark:border-blue-700 rounded-xl px-2.5 py-1.5 outline-none"
+                  className="w-full bg-card dark:bg-sunken border border-primary-300 dark:border-primary-700 rounded-xl px-2.5 py-1.5 outline-none"
                 />
               </div>
               <div>
@@ -484,7 +484,7 @@ Reply with ONLY a valid JSON object matching these keys:
                     ...mergePreview,
                     draft: { ...mergePreview.draft, exFa: e.target.value }
                   })}
-                  className="w-full bg-white dark:bg-[#141923] border border-blue-300 dark:border-blue-700 rounded-xl px-2.5 py-1.5 outline-none"
+                  className="w-full bg-card dark:bg-sunken border border-primary-300 dark:border-primary-700 rounded-xl px-2.5 py-1.5 outline-none"
                 />
               </div>
             </div>
@@ -498,7 +498,7 @@ Reply with ONLY a valid JSON object matching these keys:
               </button>
               <button
                 onClick={handleConfirmMerge}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-1.5 rounded-xl text-sm font-bold shadow-xs transition"
+                className="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-1.5 rounded-xl text-sm font-bold shadow-sm transition"
               >
                 ✓ تأیید و ثبت ادغام نهایی
               </button>
@@ -522,15 +522,15 @@ Reply with ONLY a valid JSON object matching these keys:
               return (
                 <div
                   key={group.id}
-                  className="bg-slate-50/70 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4 space-y-3"
+                  className="bg-slate-50/70 dark:bg-sunken border border-line rounded-2xl p-4 space-y-3"
                 >
                   {/* Group Header */}
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/60 dark:border-slate-800 pb-2">
                     <div className="flex items-center gap-2">
-                      <span className={`px-2 py-0.5 rounded-lg text-[13px] font-bold ${
+                      <span className={`px-2 py-0.5 rounded-lg text-sm font-bold ${
                         group.type === 'exact' ? 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300' :
                         group.type === 'likely' ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300' :
-                        'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300'
+                        'bg-primary-100 text-primary-800 dark:bg-primary-950 dark:text-primary-300'
                       }`}>
                         {group.type === 'exact' ? 'تکرار قطعی' : group.type === 'likely' ? 'تکرار احتمالی' : 'واژه‌های مشابه'}
                       </span>
@@ -545,7 +545,7 @@ Reply with ONLY a valid JSON object matching these keys:
                     </button>
                   </div>
 
-                  <p className="text-[13px] text-[#5d6676] dark:text-[#a3adbd]">
+                  <p className="text-sm text-muted">
                     {group.reason}
                   </p>
 
@@ -554,12 +554,12 @@ Reply with ONLY a valid JSON object matching these keys:
                     {group.words.map(w => (
                       <div
                         key={w.id}
-                        className="bg-white dark:bg-[#1b2029] border border-slate-200/70 dark:border-slate-800 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-sm"
+                        className="bg-card border border-slate-200/70 dark:border-slate-800 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-sm"
                       >
                         <div className="space-y-1 min-w-0">
                           <div className="flex items-center gap-2" dir="ltr">
                             {w.art && (
-                              <span className={`px-1.5 py-0.2 rounded font-bold text-sm ${
+                              <span className={`px-1.5 py-0.2 rounded-lg font-bold text-sm ${
                                 w.art === 'der' ? 'text-blue-600 dark:text-blue-400' :
                                 w.art === 'die' ? 'text-pink-600 dark:text-pink-400' :
                                 'text-emerald-600 dark:text-emerald-400'
@@ -574,13 +574,13 @@ Reply with ONLY a valid JSON object matching these keys:
                               — {w.fa}
                             </span>
                           </div>
-                          <div className="text-[13px] text-[#5d6676] dark:text-[#a3adbd] flex flex-wrap gap-2">
+                          <div className="text-sm text-muted flex flex-wrap gap-2">
                             <span>دسته: {w.cat || 'بدون دسته'}</span>
                             <span>سطح: {w.lvl || '—'}</span>
                             <span>مرورها: {w.ok} درست / {w.bad} غلط</span>
                           </div>
                           {w.ex && (
-                            <p className="text-[13px] text-slate-600 dark:text-slate-300 italic truncate" dir="ltr">
+                            <p className="text-sm text-slate-600 dark:text-slate-300 italic truncate" dir="ltr">
                               "{w.ex}"
                             </p>
                           )}
@@ -590,21 +590,21 @@ Reply with ONLY a valid JSON object matching these keys:
                         <div className="flex flex-wrap items-center gap-1.5 flex-shrink-0">
                           <button
                             onClick={() => setViewWordId(w.id)}
-                            className="bg-blue-50 hover:bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800 px-2 py-1 rounded-lg text-[13px] font-bold transition"
+                            className="bg-primary-50 hover:bg-primary-100 text-primary-800 dark:bg-primary-950/60 dark:text-primary-300 border border-primary-200 dark:border-primary-800 px-2 py-1 rounded-lg text-sm font-bold transition"
                             title="مشاهدهٔ شناسنامهٔ کامل واژه"
                           >
                             👁 مشاهده
                           </button>
                           <button
                             onClick={() => handlePickCanonical(w, group)}
-                            className="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 px-2.5 py-1 rounded-lg text-[13px] font-bold transition"
+                            className="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 px-2.5 py-1 rounded-lg text-sm font-bold transition"
                             title="حفظ این مورد و حذف بقیه"
                           >
                             ⭐ انتخاب به‌عنوان اصل
                           </button>
                           <button
                             onClick={() => handleDeleteEntry(w, group)}
-                            className="bg-red-50 hover:bg-red-100 text-red-600 dark:bg-red-950/60 dark:text-red-300 border border-red-200 dark:border-red-800 px-2 py-1 rounded-lg text-[13px] font-bold transition"
+                            className="bg-red-50 hover:bg-red-100 text-red-600 dark:bg-red-950/60 dark:text-red-300 border border-red-200 dark:border-red-800 px-2 py-1 rounded-lg text-sm font-bold transition"
                             title="حذف این مورد"
                           >
                             🗑 حذف
@@ -619,7 +619,7 @@ Reply with ONLY a valid JSON object matching these keys:
                     <button
                       onClick={() => handleStartAiMerge(group)}
                       disabled={isMerging}
-                      className="bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white px-4 py-1.5 rounded-xl text-sm font-bold shadow-xs hover:opacity-95 disabled:opacity-40 transition flex items-center gap-1.5"
+                      className="bg-primary-solid text-white px-4 py-1.5 rounded-xl text-sm font-bold shadow-sm hover:opacity-95 disabled:opacity-40 transition flex items-center gap-1.5"
                     >
                       <span>{isMerging ? '⏳ در حال مقایسه و ادغام...' : '✨ ادغام هوشمند با هوش مصنوعی'}</span>
                     </button>

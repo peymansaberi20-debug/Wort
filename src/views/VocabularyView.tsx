@@ -258,7 +258,7 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
         {w.art ? <span className="text-slate-700">{w.art} </span> : null}
         {vp ? (
           <span className="font-sans">
-            {vp.verb} <span className="text-[#1f5fbf]">{vp.prep}</span> <span className="text-[#b45309]">+{vp.kase}</span>
+            {vp.verb} <span className="text-primary">{vp.prep}</span> <span className="text-[#b45309]">+{vp.kase}</span>
           </span>
         ) : (
           <span className="font-sans">{w.de}</span>
@@ -1185,14 +1185,14 @@ FILE SIZE
   // Uniform one-line header (same card as the grammar tab): icon + title | ⓘ help + red X
   const renderEmbedTab = (icon: string, title: string, helpTopic: string, content: React.ReactNode) => (
     <div className="space-y-3">
-      <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2 shadow-xs">
+      <div className="bg-card border border-line rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2 shadow-sm">
         <div className="flex items-center gap-2 min-w-0">
           <span className="text-lg flex-shrink-0">{icon}</span>
           <h3 className="font-extrabold text-sm md:text-base text-slate-900 dark:text-slate-100 break-words">{title}</h3>
         </div>
         <div className="flex items-center gap-2" dir="ltr">
           <IconBtn onClick={() => setTab('list')} title="بازگشت به لیست واژگان"><X size={18} className="text-red-500" /></IconBtn>
-          <IconBtn onClick={() => onOpenHelp(helpTopic)} title={`راهنمای ${title}`}><HelpCircle size={18} className="text-[#1f5fbf]" /></IconBtn>
+          <IconBtn onClick={() => onOpenHelp(helpTopic)} title={`راهنمای ${title}`}><HelpCircle size={18} className="text-primary" /></IconBtn>
         </div>
       </div>
       <div className="embed-host">{content}</div>
@@ -1202,8 +1202,8 @@ FILE SIZE
   return (
     <div className="space-y-4 text-right">
       {/* Tab bar (same look as the exercises tabs) */}
-      <div className={addOnly ? 'hidden' : 'sticky top-16 md:top-[4.5rem] z-10 -mx-1 px-1 py-2 bg-[#f6f7fb] dark:bg-[#12151c]'}>
-        <div className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden p-1.5 bg-slate-100 dark:bg-[#141923] rounded-2xl border border-[#dde1ea] dark:border-[#333b4a] text-xs sm:text-sm font-bold shadow-xs">
+      <div className={addOnly ? 'hidden' : 'sticky top-16 md:top-[4.5rem] z-10 -mx-1 px-1 py-2 bg-page'}>
+        <div className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden p-1.5 bg-slate-100 dark:bg-sunken rounded-2xl border border-line text-xs sm:text-sm font-bold shadow-sm">
           {([
             { id: 'list', icon: '📚', label: 'لیست واژگان' },
             { id: 'families', icon: '🌐', label: 'خانواده واژگان' },
@@ -1220,10 +1220,10 @@ FILE SIZE
               key={t.id}
               type="button"
               onClick={() => { familyEditReturnRef.current = null; familyAddFormRef.current = false; setTab(t.id); }}
-              className={`flex-1 min-w-[68px] shrink-0 py-2.5 px-1 rounded-xl transition flex flex-col items-center gap-1 ${tab === t.id ? 'bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white shadow-md' : 'text-slate-700 dark:text-slate-300'}`}
+              className={`flex-1 min-w-[68px] shrink-0 py-2.5 px-1 rounded-xl transition flex flex-col items-center gap-1 ${tab === t.id ? 'bg-primary-solid text-white shadow-md' : 'text-slate-700 dark:text-slate-300'}`}
             >
               <span className="text-base leading-none" aria-hidden="true">{t.icon}</span>
-              <span className="text-[11px] leading-tight whitespace-nowrap">{t.label}</span>
+              <span className="text-2xs leading-tight whitespace-nowrap">{t.label}</span>
             </button>
           ))}
         </div>
@@ -1234,7 +1234,7 @@ FILE SIZE
 <div className="font-bold text-slate-800 dark:text-slate-100 mb-1">
 با این جستجو واژه‌ای یافت نشد.
 </div>
-<div className="text-[#5d6676] dark:text-[#a3adbd] mb-2">
+<div className="text-muted mb-2">
 «{searchQuery.trim()}» در واژگان شما نیست — می‌توانی همین حالا اضافه‌اش کنی (تکمیل دستی یا با هوش مصنوعی در فرم).
 </div>
 {similarWords.length > 0 && (
@@ -1246,7 +1246,7 @@ FILE SIZE
 key={sw.id}
 type="button"
 onClick={() => addSimilar(sw)}
-className="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl px-2.5 py-1 text-xs font-sans"
+className="bg-card dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl px-2.5 py-1 text-xs font-sans"
 dir="ltr"
 >
 {sw.art ? sw.art + ' ' : ''}{sw.de}
@@ -1258,7 +1258,7 @@ dir="ltr"
 <button
 type="button"
 onClick={addFromSearch}
-className="bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white px-4 py-2 rounded-xl text-xs md:text-sm font-bold"
+className="bg-primary-solid text-white px-4 py-2 rounded-xl text-xs md:text-sm font-bold"
 >
 ➕ افزودن «{searchQuery.trim()}»
 </button>
@@ -1276,8 +1276,8 @@ onShowToast={onShowToast}
 )}
 {/* Add / Edit Word Form Accordion */}
       {isFormOpen && (
-        <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl p-5 shadow-xs space-y-4">
-          <div className="flex items-center justify-between gap-2 px-4 py-3 -m-5 mb-4 rounded-t-3xl border-b border-[#dde1ea] dark:border-[#333b4a] bg-slate-50/80 dark:bg-[#141923]/60">
+        <div className="bg-card border border-line rounded-2xl p-5 shadow-sm space-y-4">
+          <div className="flex items-center justify-between gap-2 px-4 py-3 -m-5 mb-4 rounded-t-2xl border-b border-line bg-slate-50/80 dark:bg-sunken/60">
             <div className="flex items-center gap-2">
               <span className="text-xl leading-none" aria-hidden="true">{isEditing ? '✏️' : '➕'}</span>
               <h3 className="font-bold text-sm md:text-base text-slate-900 dark:text-slate-100">
@@ -1286,8 +1286,8 @@ onShowToast={onShowToast}
             </div>
             <div className="flex items-center gap-2" dir="ltr">
               <IconBtn onClick={() => { resetForm(); setFaCandidates([]); }} title="انصراف"><X size={18} className="text-red-500" /></IconBtn>
-              <IconBtn onClick={() => onOpenHelp('add_word')} title="راهنمای افزودن واژه"><HelpCircle size={18} className="text-[#1f5fbf]" /></IconBtn>
-              <IconBtn onClick={handleSave} title={isEditing ? 'ذخیره' : 'افزودن'}><Save size={18} className="text-[#1f5fbf]" /></IconBtn>
+              <IconBtn onClick={() => onOpenHelp('add_word')} title="راهنمای افزودن واژه"><HelpCircle size={18} className="text-primary" /></IconBtn>
+              <IconBtn onClick={handleSave} title={isEditing ? 'ذخیره' : 'افزودن'}><Save size={18} className="text-primary" /></IconBtn>
             </div>
           </div>
 
@@ -1296,16 +1296,16 @@ onShowToast={onShowToast}
             "اون باکس « کلمه آلمانی» رو بیار بالا گزینه اول باشه و bold باشه،
             که کاربر وارد ک شد سردرگم نباشه و بدونه اول باید کلمه رو اونجا بزنه ."
           */}
-          <div className="bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-2xl p-4">
+          <div className="bg-primary-50/70 dark:bg-primary-950/30 border border-primary-200 dark:border-primary-800 rounded-2xl p-4">
             <div className="flex items-center justify-between mb-1.5">
-              <label className="text-sm font-extrabold text-[#1f5fbf] dark:text-[#7fb0ff]">
+              <label className="text-sm font-extrabold text-primary">
               کلمهٔ آلمانی (گام اول - الزامی):
               </label>
               <button
                 type="button"
                 onClick={handleQuickTranslate}
                 disabled={translateLoading || !formDe.trim()}
-                className="text-[11px] font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 px-2 py-0.5 rounded-lg border border-amber-200 dark:border-amber-800 disabled:opacity-40 transition flex items-center gap-1 flex-shrink-0 whitespace-nowrap"
+                className="text-2xs font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 px-2 py-0.5 rounded-lg border border-amber-200 dark:border-amber-800 disabled:opacity-40 transition flex items-center gap-1 flex-shrink-0 whitespace-nowrap"
               >
                 {translateLoading ? '⏳...' : '⚡ ترجمه سریع'}
               </button>
@@ -1316,7 +1316,7 @@ onShowToast={onShowToast}
                 placeholder="z.B. Entscheidung یا gehen یا schön"
                 value={formDe}
                 onChange={e => { setFormDe(e.target.value); setDuplicateWord(null); }}
-                className="w-full bg-white dark:bg-[#141923] border-2 border-[#1f5fbf] dark:border-[#7fb0ff] rounded-xl px-3.5 py-2.5 font-bold text-base md:text-lg outline-none font-sans"
+                className="w-full bg-card dark:bg-sunken border-2 border-primary rounded-xl px-3.5 py-2.5 font-bold text-base md:text-lg outline-none font-sans"
               />
           </div>
           {duplicateWord && (
@@ -1340,7 +1340,7 @@ onShowToast={onShowToast}
                 <button
                   type="button"
                   onClick={() => setDuplicateWord(null)}
-                  className="rounded-xl border border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-bold transition"
+                  className="rounded-xl border border-amber-300 dark:border-amber-700 bg-card dark:bg-slate-900 px-3 py-2 text-xs font-bold transition"
                 >
                   بستن هشدار و ادامهٔ ویرایش
                 </button>
@@ -1348,14 +1348,14 @@ onShowToast={onShowToast}
             </div>
           )}
 
-          <div className="bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-2xl p-4">
+          <div className="bg-primary-50/70 dark:bg-primary-950/30 border border-primary-200 dark:border-primary-800 rounded-2xl p-4">
               <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-sm font-extrabold text-[#1f5fbf] dark:text-[#7fb0ff]">معنی فارسی/انگلیسی (اختیاری):</label>
+                <label className="block text-sm font-extrabold text-primary">معنی فارسی/انگلیسی (اختیاری):</label>
                 <button
                   type="button"
                   onClick={handleQuickTranslate}
                   disabled={translateLoading || (!formDe.trim() && !formFa.trim() && !formEn.trim())}
-                  className="text-[11px] font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 px-2 py-0.5 rounded-lg border border-amber-200 dark:border-amber-800 disabled:opacity-40 transition flex items-center gap-1 flex-shrink-0 whitespace-nowrap"
+                  className="text-2xs font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 px-2 py-0.5 rounded-lg border border-amber-200 dark:border-amber-800 disabled:opacity-40 transition flex items-center gap-1 flex-shrink-0 whitespace-nowrap"
                 >
                   {translateLoading ? '⏳...' : '⚡ ترجمه سریع'}
                 </button>
@@ -1366,21 +1366,21 @@ onShowToast={onShowToast}
                 placeholder="معنی دقیق فارسی — مثلاً: کار کردن"
                 value={formFa}
                 onChange={e => setFormFa(e.target.value)}
-                className="w-full bg-white dark:bg-[#141923] border-2 border-[#1f5fbf] dark:border-[#7fb0ff] rounded-xl px-3.5 py-2.5 font-bold text-base md:text-lg outline-none"              />
+                className="w-full bg-card dark:bg-sunken border-2 border-primary rounded-xl px-3.5 py-2.5 font-bold text-base md:text-lg outline-none"              />
               <input
                 type="text"
                 dir="ltr"
                 placeholder="English equivalent (from German)"
                 value={formEn}
                 onChange={e => setFormEn(e.target.value)}
-                className="mt-2 w-full bg-white dark:bg-[#141923] border-2 border-[#1f5fbf] dark:border-[#7fb0ff] rounded-xl px-3.5 py-2.5 font-bold text-base md:text-lg outline-none font-sans"
+                className="mt-2 w-full bg-card dark:bg-sunken border-2 border-primary rounded-xl px-3.5 py-2.5 font-bold text-base md:text-lg outline-none font-sans"
               />
               <div className="mt-2.5 grid grid-cols-[1.8fr_1fr] gap-2">
                 <button
                   type="button"
                   onClick={handleFaToDe}
                   disabled={faLoading || (!formFa.trim() && !formEn.trim())}
-                  className="bg-[#1f5fbf] hover:bg-[#194ea0] text-white px-2 py-2 rounded-xl text-xs font-bold disabled:opacity-40 transition flex items-center justify-center gap-1 whitespace-nowrap"
+                  className="bg-primary-solid hover:bg-primary-strong text-white px-2 py-2 rounded-xl text-xs font-bold disabled:opacity-40 transition flex items-center justify-center gap-1 whitespace-nowrap"
                 >
                   {faLoading ? <><span className="inline-block animate-spin">⏳</span><span>در حال یافتن معادل‌ها…</span></> : <span>🇩🇪 پیدا کردن معادل‌های آلمانی</span>}
                 </button>
@@ -1401,11 +1401,11 @@ onShowToast={onShowToast}
                       key={i}
                       type="button"
                       onClick={() => pickFaCandidate(c)}
-                      className="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 hover:border-emerald-500 rounded-xl px-3 py-2 transition flex items-center justify-between gap-2"
+                      className="w-full bg-card dark:bg-slate-800 border border-slate-300 dark:border-slate-600 hover:border-emerald-500 rounded-xl px-3 py-2 transition flex items-center justify-between gap-2"
                     >
                     <span className="flex flex-col items-start leading-tight min-w-0">
-                      <span className="text-xs text-[#5d6676] dark:text-[#a3adbd]">{c.short}</span>
-                      {c.en && <span dir="ltr" className="text-[11px] text-slate-500 dark:text-slate-400 font-sans">{c.en}</span>}
+                      <span className="text-xs text-muted">{c.short}</span>
+                      {c.en && <span dir="ltr" className="text-2xs text-slate-500 dark:text-slate-400 font-sans">{c.en}</span>}
                     </span>
                     <span dir="ltr" className="font-sans font-bold text-sm text-slate-900 dark:text-slate-100 flex-shrink-0">{c.art ? c.art + ' ' : ''}{c.de}</span>
                     </button>
@@ -1414,13 +1414,13 @@ onShowToast={onShowToast}
               )}
             </div>
           {/* AI Helper Bar */}
-          <div className="bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-3.5 space-y-2.5">
+          <div className="bg-slate-50 dark:bg-sunken border border-line rounded-2xl p-3.5 space-y-2.5">
             <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
                 onClick={() => { aiDepthRef.current = 'full'; void handleAiAutoFill(); }}
                 disabled={aiLoading || translateLoading || !formDe.trim()}
-                className="bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white px-2 h-11 rounded-xl text-xs font-bold shadow-xs hover:opacity-95 disabled:opacity-40 transition flex items-center justify-center gap-1"
+                className="bg-primary-solid text-white px-2 h-11 rounded-xl text-xs font-bold shadow-sm hover:opacity-95 disabled:opacity-40 transition flex items-center justify-center gap-1"
               >
                 {aiLoading && aiDepthRef.current === 'full' ? <span className="inline-block animate-spin">⏳</span> : <span>💎 تکمیل کامل</span>}
               </button>
@@ -1428,7 +1428,7 @@ onShowToast={onShowToast}
                 type="button"
                 onClick={() => { aiDepthRef.current = 'light'; void handleAiAutoFill(); }}
                 disabled={aiLoading || translateLoading || !formDe.trim()}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white px-2 h-11 rounded-xl text-xs font-bold shadow-xs disabled:opacity-40 transition flex items-center justify-center gap-1"
+                className="bg-emerald-600 hover:bg-emerald-700 text-white px-2 h-11 rounded-xl text-xs font-bold shadow-sm disabled:opacity-40 transition flex items-center justify-center gap-1"
               >
                 {aiLoading && aiDepthRef.current === 'light' ? <span className="inline-block animate-spin">⏳</span> : <span>⚡ تکمیل سبک</span>}
               </button>
@@ -1436,7 +1436,7 @@ onShowToast={onShowToast}
                 type="button"
                 onClick={() => { aiDepthRef.current = 'mid'; void handleAiAutoFill(); }}
                 disabled={aiLoading || translateLoading || !formDe.trim()}
-                className="bg-[#b45309] hover:bg-[#92400e] text-white px-2 h-11 rounded-xl text-xs font-bold shadow-xs disabled:opacity-40 transition flex items-center justify-center gap-1"
+                className="bg-amber-700 hover:bg-amber-800 text-white px-2 h-11 rounded-xl text-xs font-bold shadow-sm disabled:opacity-40 transition flex items-center justify-center gap-1"
               >
                 {aiLoading && aiDepthRef.current === 'mid' ? <span className="inline-block animate-spin">⏳</span> : <span>⚙️ تکمیل نیمه</span>}
               </button>
@@ -1447,7 +1447,7 @@ onShowToast={onShowToast}
                 type="button"
                 onClick={handleCopyPrompt}
                 disabled={!formDe.trim()}
-                className="bg-[#0f766e] hover:bg-[#115e59] text-white px-2 h-11 rounded-xl text-xs font-bold shadow-xs disabled:opacity-40 transition flex items-center justify-center gap-1 whitespace-nowrap"
+                className="bg-primary-solid hover:bg-primary-strong text-white px-2 h-11 rounded-xl text-xs font-bold shadow-sm disabled:opacity-40 transition flex items-center justify-center gap-1 whitespace-nowrap"
               >
                 📋 کپی دستور هوش مصنوعی
               </button>
@@ -1455,7 +1455,7 @@ onShowToast={onShowToast}
                 type="button"
                 onClick={() => void handleCopyImageCardPrompt()}
                 disabled={!formDe.trim()}
-                className="bg-rose-700 hover:bg-rose-800 text-white px-2 h-11 rounded-xl text-xs font-bold shadow-xs disabled:opacity-40 transition flex items-center justify-center gap-1 whitespace-nowrap"
+                className="bg-rose-700 hover:bg-rose-800 text-white px-2 h-11 rounded-xl text-xs font-bold shadow-sm disabled:opacity-40 transition flex items-center justify-center gap-1 whitespace-nowrap"
                 title="پرامت ساخت کارت واژه را کپی می‌کند تا در هوش مصنوعی بیرونی (ChatGPT و…) استفاده کنی"
               >
                 🎨 پرامت کارت عکس (کپی)
@@ -1463,8 +1463,8 @@ onShowToast={onShowToast}
             </div>
 
             {formImg && (
-              <div className="flex items-center gap-3 p-2 rounded-xl bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a]">
-                <img src={formImg} alt="تصویر واژه" className="w-24 h-auto rounded-lg border border-[#dde1ea] dark:border-[#333b4a]" />
+              <div className="flex items-center gap-3 p-2 rounded-xl bg-card border border-line">
+                <img src={formImg} alt="تصویر واژه" className="w-24 h-auto rounded-lg border border-line" />
                 <IconBtn onClick={() => setFormImg('')} title="حذف تصویر" danger><X size={18} className="text-red-500" /></IconBtn>
               </div>
             )}
@@ -1480,14 +1480,14 @@ onShowToast={onShowToast}
                 placeholder="خروجی JSON هوش مصنوعی را اینجا بچسبانید..."
                 value={pasteAiJson}
                 onChange={e => setPasteAiJson(e.target.value)}
-                className="w-full bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-1.5 text-xs outline-none font-mono"
+                className="w-full bg-card border border-line rounded-xl px-3 py-1.5 text-xs outline-none font-mono"
               />
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={handleApplyPastedJson}
                   disabled={!pasteAiJson.trim()}
-                  className="bg-[#1f5fbf] hover:bg-[#194ea0] text-white px-3 py-2 rounded-xl text-xs font-bold disabled:opacity-40 transition flex items-center justify-center gap-1.5"
+                  className="bg-primary-solid hover:bg-primary-strong text-white px-3 py-2 rounded-xl text-xs font-bold disabled:opacity-40 transition flex items-center justify-center gap-1.5"
                 >
                   📥 اعمال JSON
                 </button>
@@ -1510,7 +1510,7 @@ onShowToast={onShowToast}
               <select
                 value={formArt}
                 onChange={e => setFormArt(e.target.value)}
-                className="w-full bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 outline-none"
+                className="w-full bg-card dark:bg-sunken border border-line rounded-xl px-3 py-2 outline-none"
               >
                 <option value="">بدون آرتیکل</option>
                 <option value="der">der</option>
@@ -1524,7 +1524,7 @@ onShowToast={onShowToast}
               <select
                 value={formCat}
                 onChange={e => setFormCat(e.target.value)}
-                className="w-full bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 outline-none"
+                className="w-full bg-card dark:bg-sunken border border-line rounded-xl px-3 py-2 outline-none"
               >
                 <option value="">— بدون دسته —</option>
                 {categories.map(([c, n]) => (
@@ -1540,7 +1540,7 @@ onShowToast={onShowToast}
                   placeholder="نام دسته جدید..."
                   value={newCatInput}
                   onChange={e => setNewCatInput(e.target.value)}
-                  className="mt-1.5 w-full bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-1.5 outline-none"
+                  className="mt-1.5 w-full bg-card dark:bg-sunken border border-line rounded-xl px-3 py-1.5 outline-none"
                 />
               )}
             </div>
@@ -1551,7 +1551,7 @@ onShowToast={onShowToast}
                 dir="ltr"
                 value={formSyn}
                 onChange={e => setFormSyn(e.target.value)}
-                className="w-full bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 outline-none"
+                className="w-full bg-card dark:bg-sunken border border-line rounded-xl px-3 py-2 outline-none"
               />
             </div>
 
@@ -1562,7 +1562,7 @@ onShowToast={onShowToast}
                 dir="rtl"
                 value={formSynFa}
                 onChange={e => setFormSynFa(e.target.value)}
-                className="w-full bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 outline-none"
+                className="w-full bg-card dark:bg-sunken border border-line rounded-xl px-3 py-2 outline-none"
               />
             </div>
 
@@ -1573,7 +1573,7 @@ onShowToast={onShowToast}
                 dir="ltr"
                 value={formAnt}
                 onChange={e => setFormAnt(e.target.value)}
-                className="w-full bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 outline-none"
+                className="w-full bg-card dark:bg-sunken border border-line rounded-xl px-3 py-2 outline-none"
               />
             </div>
 
@@ -1584,7 +1584,7 @@ onShowToast={onShowToast}
                 dir="ltr"
                 value={formPl}
                 onChange={e => setFormPl(e.target.value)}
-                className="w-full bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 outline-none"
+                className="w-full bg-card dark:bg-sunken border border-line rounded-xl px-3 py-2 outline-none"
               />
             </div>
 
@@ -1595,7 +1595,7 @@ onShowToast={onShowToast}
                 placeholder="اسم، فعل، صفت، قید..."
                 value={formPos}
                 onChange={e => setFormPos(e.target.value)}
-                className="w-full bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 outline-none"
+                className="w-full bg-card dark:bg-sunken border border-line rounded-xl px-3 py-2 outline-none"
               />
             </div>
 
@@ -1604,7 +1604,7 @@ onShowToast={onShowToast}
               <select
                 value={formLvl}
                 onChange={e => setFormLvl(e.target.value)}
-                className="w-full bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 outline-none"
+                className="w-full bg-card dark:bg-sunken border border-line rounded-xl px-3 py-2 outline-none"
               >
                 <option value="A1">A1</option>
                 <option value="A2">A2</option>
@@ -1618,8 +1618,8 @@ onShowToast={onShowToast}
 
           {( /(صفت|adjektiv|adjective)/i.test(formPos) ) && (
            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-1">
-             <div><label className="block font-bold mb-1">Komparativ (صفت تفضیلی):</label><input type="text" dir="ltr" value={formKomparativ} onChange={e => setFormKomparativ(e.target.value)} placeholder="z. B. größer" className="w-full bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 outline-none" /></div>
-             <div><label className="block font-bold mb-1">Superlativ (عالی‌ترین):</label><input type="text" dir="ltr" value={formSuperlativ} onChange={e => setFormSuperlativ(e.target.value)} placeholder="z. B. am größten / der größte" className="w-full bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 outline-none" /></div>
+             <div><label className="block font-bold mb-1">Komparativ (صفت تفضیلی):</label><input type="text" dir="ltr" value={formKomparativ} onChange={e => setFormKomparativ(e.target.value)} placeholder="z. B. größer" className="w-full bg-card dark:bg-sunken border border-line rounded-xl px-3 py-2 outline-none" /></div>
+             <div><label className="block font-bold mb-1">Superlativ (عالی‌ترین):</label><input type="text" dir="ltr" value={formSuperlativ} onChange={e => setFormSuperlativ(e.target.value)} placeholder="z. B. am größten / der größte" className="w-full bg-card dark:bg-sunken border border-line rounded-xl px-3 py-2 outline-none" /></div>
            </div>
          )}
 
@@ -1632,7 +1632,7 @@ onShowToast={onShowToast}
                 dir="ltr"
                 value={formEx}
                 onChange={e => setFormEx(e.target.value)}
-                className="w-full bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 outline-none"
+                className="w-full bg-card dark:bg-sunken border border-line rounded-xl px-3 py-2 outline-none"
               />
             </div>
             <div>
@@ -1642,7 +1642,7 @@ onShowToast={onShowToast}
                 dir="rtl"
                 value={formExFa}
                 onChange={e => setFormExFa(e.target.value)}
-                className="w-full bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 outline-none"
+                className="w-full bg-card dark:bg-sunken border border-line rounded-xl px-3 py-2 outline-none"
               />
             </div>
           </div>
@@ -1656,7 +1656,7 @@ onShowToast={onShowToast}
                 dir="ltr"
                 value={formEx2}
                 onChange={e => setFormEx2(e.target.value)}
-                className="w-full bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 outline-none"
+                className="w-full bg-card dark:bg-sunken border border-line rounded-xl px-3 py-2 outline-none"
               />
             </div>
             <div>
@@ -1666,7 +1666,7 @@ onShowToast={onShowToast}
                 dir="rtl"
                 value={formEx2Fa}
                 onChange={e => setFormEx2Fa(e.target.value)}
-                className="w-full bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 outline-none"
+                className="w-full bg-card dark:bg-sunken border border-line rounded-xl px-3 py-2 outline-none"
               />
             </div>
           </div>
@@ -1680,7 +1680,7 @@ onShowToast={onShowToast}
                 dir="ltr"
                 value={formCloze}
                 onChange={e => setFormCloze(e.target.value)}
-                className="w-full bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 outline-none"
+                className="w-full bg-card dark:bg-sunken border border-line rounded-xl px-3 py-2 outline-none"
               />
             </div>
             <div>
@@ -1690,7 +1690,7 @@ onShowToast={onShowToast}
                 dir="ltr"
                 value={formAns}
                 onChange={e => setFormAns(e.target.value)}
-                className="w-full bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 outline-none"
+                className="w-full bg-card dark:bg-sunken border border-line rounded-xl px-3 py-2 outline-none"
               />
             </div>
           </div>
@@ -1705,7 +1705,7 @@ onShowToast={onShowToast}
                 placeholder="gehe|gehst|geht|..."
                 value={formConj}
                 onChange={e => setFormConj(e.target.value)}
-                className="w-full bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 outline-none"
+                className="w-full bg-card dark:bg-sunken border border-line rounded-xl px-3 py-2 outline-none"
               />
             </div>
             <div>
@@ -1715,7 +1715,7 @@ onShowToast={onShowToast}
                 dir="ltr"
                 value={formPrat}
                 onChange={e => setFormPrat(e.target.value)}
-                className="w-full bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 outline-none"
+                className="w-full bg-card dark:bg-sunken border border-line rounded-xl px-3 py-2 outline-none"
               />
             </div>
             <div>
@@ -1726,7 +1726,7 @@ onShowToast={onShowToast}
                 placeholder="hat gemacht یا ist gegangen"
                 value={formPerf}
                 onChange={e => setFormPerf(e.target.value)}
-                className="w-full bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 outline-none"
+                className="w-full bg-card dark:bg-sunken border border-line rounded-xl px-3 py-2 outline-none"
               />
             </div>
             <div>
@@ -1737,16 +1737,16 @@ onShowToast={onShowToast}
                 placeholder="auf / an / ein..."
                 value={formSep}
                 onChange={e => setFormSep(e.target.value)}
-                className="w-full bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 outline-none"
+                className="w-full bg-card dark:bg-sunken border border-line rounded-xl px-3 py-2 outline-none"
               />
             </div>
           </div>
 
           {/(فعل|verb)/i.test(formPos) && (
            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs pt-1">
-             <div><label className="block font-bold mb-1">Imperativ du (تو):</label><input type="text" dir="ltr" value={formImperativDu} onChange={e => setFormImperativDu(e.target.value)} placeholder="z. B. mach! / fahr!" className="w-full bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 outline-none" /></div>
-             <div><label className="block font-bold mb-1">Imperativ ihr (شما، جمع غیررسمی):</label><input type="text" dir="ltr" value={formImperativIhr} onChange={e => setFormImperativIhr(e.target.value)} placeholder="z. B. macht! / fahrt!" className="w-full bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 outline-none" /></div>
-             <div><label className="block font-bold mb-1">Imperativ Sie (شما، رسمی):</label><input type="text" dir="ltr" value={formImperativSie} onChange={e => setFormImperativSie(e.target.value)} placeholder="z. B. machen Sie! / fahren Sie!" className="w-full bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 outline-none" /></div>
+             <div><label className="block font-bold mb-1">Imperativ du (تو):</label><input type="text" dir="ltr" value={formImperativDu} onChange={e => setFormImperativDu(e.target.value)} placeholder="z. B. mach! / fahr!" className="w-full bg-card dark:bg-sunken border border-line rounded-xl px-3 py-2 outline-none" /></div>
+             <div><label className="block font-bold mb-1">Imperativ ihr (شما، جمع غیررسمی):</label><input type="text" dir="ltr" value={formImperativIhr} onChange={e => setFormImperativIhr(e.target.value)} placeholder="z. B. macht! / fahrt!" className="w-full bg-card dark:bg-sunken border border-line rounded-xl px-3 py-2 outline-none" /></div>
+             <div><label className="block font-bold mb-1">Imperativ Sie (شما، رسمی):</label><input type="text" dir="ltr" value={formImperativSie} onChange={e => setFormImperativSie(e.target.value)} placeholder="z. B. machen Sie! / fahren Sie!" className="w-full bg-card dark:bg-sunken border border-line rounded-xl px-3 py-2 outline-none" /></div>
            </div>
          )}
 
@@ -1759,7 +1759,7 @@ onShowToast={onShowToast}
               placeholder="خانواده واژگانی:...&#10;ساختار:...&#10;نکته:..."
               value={formNotes}
               onChange={e => setFormNotes(e.target.value)}
-              className="w-full bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl p-3 outline-none leading-relaxed"
+              className="w-full bg-card dark:bg-sunken border border-line rounded-xl p-3 outline-none leading-relaxed"
             />
           </div>
 
@@ -1775,7 +1775,7 @@ onShowToast={onShowToast}
             <button
               type="button"
               onClick={handleSave}
-              className="bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white px-6 py-2 rounded-xl text-xs md:text-sm font-bold shadow-xs hover:opacity-95 transition"
+              className="bg-primary-solid text-white px-6 py-2 rounded-xl text-xs md:text-sm font-bold shadow-sm hover:opacity-95 transition"
             >
               {isEditing ? 'ذخیره تغییرات' : 'افزودن واژه'}
             </button>
@@ -1790,7 +1790,7 @@ onShowToast={onShowToast}
         و سه تا تنظیم جستجو کنار هم و تو یک خط زیر همون جستجو قرار بگیرن"
       */}
       {tab === 'list' && (
-      <div className="space-y-2.5 bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4 shadow-xs">
+      <div className="space-y-2.5 bg-card border border-line rounded-2xl p-4 shadow-sm">
         {/* Line 1: Search input by itself — تیک «در مترادف‌ها هم جستجو شود؟» کنار جستجو (درخواست کاربر) */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-2">
           <div className="flex items-center gap-2 w-full sm:flex-1">
@@ -1802,27 +1802,27 @@ onShowToast={onShowToast}
               setSearchQuery(e.target.value);
               setCollapsedInSearch(new Set());
             }}
-            className="flex-1 min-w-0 bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3.5 py-2.5 text-base outline-none focus:border-[#1f5fbf]"
+            className="flex-1 min-w-0 bg-slate-50 dark:bg-sunken border border-line rounded-xl px-3.5 py-2.5 text-base outline-none focus:border-primary"
           />
           <button
             type="button"
             onClick={() => setQtOpen(true)}
             disabled={!searchQuery.trim() || !!exactInLibrary}
             title={exactInLibrary ? 'این واژه از قبل در واژگان شما هست' : 'ترجمهٔ فوری واژهٔ جستجوشده'}
-            className="flex-shrink-0 whitespace-nowrap px-3 py-2.5 rounded-xl text-xs md:text-sm font-bold bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white disabled:opacity-40 disabled:cursor-not-allowed"
+            className="flex-shrink-0 whitespace-nowrap px-3 py-2.5 rounded-xl text-xs md:text-sm font-bold bg-primary-solid text-white disabled:opacity-40 disabled:cursor-not-allowed"
           >
             ⚡ ترجمه سریع
           </button>
           </div>
           <label
-            className="flex items-center gap-2 text-xs md:text-sm font-bold cursor-pointer whitespace-nowrap flex-shrink-0 select-none text-[#5d6676] hover:text-slate-700 dark:text-[#a3adbd] dark:hover:text-slate-300"
+            className="flex items-center gap-2 text-xs md:text-sm font-bold cursor-pointer whitespace-nowrap flex-shrink-0 select-none text-muted hover:text-slate-700 dark:hover:text-slate-300"
             title="اگر فعال باشد، مترادف‌های آلمانی/فارسی و خوشهٔ مترادف هر واژه هم در نتایج جستجو می‌آیند"
           >
             <input
               type="checkbox"
               checked={searchSyn}
               onChange={e => setSearchSyn(e.target.checked)}
-              className="w-4 h-4 accent-[#1f5fbf]"
+              className="w-4 h-4 accent-primary"
             />
             <span>در مترادف‌ها هم جستجو شود؟</span>
           </label>
@@ -1834,7 +1834,7 @@ onShowToast={onShowToast}
           <select
             value={filterArt}
             onChange={e => setFilterArt(e.target.value)}
-            className="w-full bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-1 sm:px-2.5 py-2 text-[10px] sm:text-xs outline-none"
+            className="w-full bg-slate-50 dark:bg-sunken border border-line rounded-xl px-1 sm:px-2.5 py-2 text-2xs sm:text-xs outline-none"
           >
             <option value="">آرتیکل: همه</option>
             <option value="der">der</option>
@@ -1846,7 +1846,7 @@ onShowToast={onShowToast}
           <select
             value={filterStatus}
             onChange={e => setFilterStatus(e.target.value)}
-            className="w-full bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-1 sm:px-2.5 py-2 text-[10px] sm:text-xs outline-none"
+            className="w-full bg-slate-50 dark:bg-sunken border border-line rounded-xl px-1 sm:px-2.5 py-2 text-2xs sm:text-xs outline-none"
           >
             <option value="all">وضعیت: همه</option>
             <option value="new">جدید</option>
@@ -1859,7 +1859,7 @@ onShowToast={onShowToast}
           <select
             value={filterWStatus}
             onChange={e => setFilterWStatus(e.target.value as 'all' | WordStatus)}
-            className="w-full bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-1 sm:px-2.5 py-2 text-[10px] sm:text-xs outline-none"
+            className="w-full bg-slate-50 dark:bg-sunken border border-line rounded-xl px-1 sm:px-2.5 py-2 text-2xs sm:text-xs outline-none"
             title="وضعیت واژگانی: فعال یعنی تولید در گفتار/نوشتن، دریافتی یعنی فقط فهم هنگام دیدن/شنیدن"
           >
             <option value="all">تسلط: همه</option>
@@ -1872,7 +1872,7 @@ onShowToast={onShowToast}
           <select
             value={sortBy}
             onChange={e => setSortBy(e.target.value as any)}
-            className="w-full bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-1 sm:px-2.5 py-2 text-[10px] sm:text-xs outline-none"
+            className="w-full bg-slate-50 dark:bg-sunken border border-line rounded-xl px-1 sm:px-2.5 py-2 text-2xs sm:text-xs outline-none"
           >
             <option value="de">مرتب‌سازی: الفبا</option>
             <option value="lvl">سطح (A1 تا C2)</option>
@@ -1885,7 +1885,7 @@ onShowToast={onShowToast}
           <select
             value={filterLvl}
             onChange={e => setFilterLvl(e.target.value)}
-            className="w-full bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-1 sm:px-2.5 py-2 text-[10px] sm:text-xs outline-none"
+            className="w-full bg-slate-50 dark:bg-sunken border border-line rounded-xl px-1 sm:px-2.5 py-2 text-2xs sm:text-xs outline-none"
           >
             <option value="">سطح: همه</option>
             {LVL_ORDER.map(l => (
@@ -1899,7 +1899,7 @@ onShowToast={onShowToast}
 
       {/* Category Management Modal: hidden until the pale-blue action button is pressed */}
       {tab === 'catmgr' && renderEmbedTab('🗂', `مدیریت دسته‌ها (${categories.length})`, 'cat_mgr', (
-          <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4">
+          <div className="bg-card border border-line rounded-2xl p-4">
 
         {/*
           Fulfills User Request #23:
@@ -1910,16 +1910,16 @@ onShowToast={onShowToast}
         */}
         <div className="mt-3 flex items-center gap-2">
           <input value={catMgrNew} onChange={e => setCatMgrNew(e.target.value)} placeholder="نام دستهٔ جدید…"
-            className="flex-1 min-w-0 bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 text-sm outline-none focus:border-[#1f5fbf]" />
+            className="flex-1 min-w-0 bg-slate-50 dark:bg-sunken border border-line rounded-xl px-3 py-2 text-sm outline-none focus:border-primary" />
           <button type="button" onClick={() => {
             const n = catMgrNew.trim(); if (!n) return;
             if (categories.some(([c]) => c.toLowerCase() === n.toLowerCase())) { onShowToast('این دسته از قبل وجود دارد.', true); return; }
             addExtraCat(n); setCatsVer(x => x + 1); setCatMgrNew(''); onShowToast(`دستهٔ «${n}» اضافه شد.`, false);
-          }} className="bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white px-3 py-2 rounded-xl text-xs font-bold">➕ افزودن دسته</button>
+          }} className="bg-primary-solid text-white px-3 py-2 rounded-xl text-xs font-bold">➕ افزودن دسته</button>
         </div>
         <div className="mt-3 divide-y divide-slate-100 dark:divide-slate-800 space-y-1">
           {categories.length === 0 ? (
-            <p className="text-xs text-[#5d6676] py-2">هنوز دسته‌ای ساخته نشده است.</p>
+            <p className="text-xs text-muted py-2">هنوز دسته‌ای ساخته نشده است.</p>
           ) : (
             categories.map(([catName, count]) => (
               <div
@@ -1939,7 +1939,7 @@ onShowToast={onShowToast}
                       autoFocus
                       dir="rtl"
                       placeholder="نام جدید…"
-                      className="flex-1 min-w-0 bg-slate-50 dark:bg-[#141923] border border-[#1f5fbf] dark:border-[#7fb0ff] rounded-xl px-2.5 py-2 text-xs md:text-sm outline-none"
+                      className="flex-1 min-w-0 bg-slate-50 dark:bg-sunken border border-primary rounded-xl px-2.5 py-2 text-xs md:text-sm outline-none"
                     />
                     <button
                       onClick={() => commitRename(catName)}
@@ -1961,7 +1961,7 @@ onShowToast={onShowToast}
                 ) : (
                   <>
                     <span className="font-medium text-slate-800 dark:text-slate-200 min-w-0 truncate">
-                      📁 {catName} <span className="text-[#5d6676] text-xs">({count} واژه)</span>
+                      📁 {catName} <span className="text-muted text-xs">({count} واژه)</span>
                     </span>
 
                     {/* Icons pinned to the left (end in RTL) */}
@@ -1996,10 +1996,10 @@ onShowToast={onShowToast}
             className="fixed inset-0 z-[80] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
             onClick={e => { if (e.target === e.currentTarget) setCatDeleteTarget(null); }}
           >
-            <div role="alertdialog" aria-modal="true" className="w-full max-w-xs bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-5 shadow-2xl space-y-3 text-center">
+            <div role="alertdialog" aria-modal="true" className="w-full max-w-xs bg-card border border-line rounded-2xl p-5 shadow-lg space-y-3 text-center">
               <div className="text-3xl" aria-hidden="true">🗑</div>
               <div className="font-extrabold text-sm text-slate-900 dark:text-slate-100">حذف دستهٔ «{catDeleteTarget}»</div>
-              <p className="text-xs text-[#5d6676] dark:text-[#a3adbd] leading-6">
+              <p className="text-xs text-muted leading-6">
                 واژه‌های این دسته حذف نمی‌شوند و فقط بدون دسته خواهند شد.
               </p>
               <div className="grid grid-cols-2 gap-2 pt-1">
@@ -2034,10 +2034,10 @@ onShowToast={onShowToast}
             className="fixed inset-0 z-[80] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
             onClick={e => { if (e.target === e.currentTarget) setCatMergePending(null); }}
           >
-            <div role="alertdialog" aria-modal="true" className="w-full max-w-xs bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-5 shadow-2xl space-y-3 text-center">
+            <div role="alertdialog" aria-modal="true" className="w-full max-w-xs bg-card border border-line rounded-2xl p-5 shadow-lg space-y-3 text-center">
               <div className="text-3xl" aria-hidden="true">🔀</div>
               <div className="font-extrabold text-sm text-slate-900 dark:text-slate-100">ادغام دستهٔ «{catMergePending.from}» با «{catMergePending.to}»</div>
-              <p className="text-xs text-[#5d6676] dark:text-[#a3adbd] leading-6">
+              <p className="text-xs text-muted leading-6">
                 دسته‌ای با این نام از قبل وجود دارد. همهٔ واژه‌ها به «{catMergePending.to}» منتقل می‌شوند و دستهٔ «{catMergePending.from}» حذف می‌شود.
               </p>
               <div className="grid grid-cols-2 gap-2 pt-1">
@@ -2049,7 +2049,7 @@ onShowToast={onShowToast}
                     renameExtraCat(m.from, m.to); setCatsVer(x => x + 1); onRenameCategory(m.from, m.to);
                     onShowToast(`دستهٔ «${m.from}» با «${m.to}» ادغام شد.`, false);
                   }}
-                  className="bg-[#1f5fbf] hover:bg-[#194ea0] text-white px-3 py-2.5 rounded-xl text-xs font-bold transition"
+                  className="bg-primary-solid hover:bg-primary-strong text-white px-3 py-2.5 rounded-xl text-xs font-bold transition"
                 >
                   ادغام کن
                 </button>
@@ -2071,7 +2071,7 @@ onShowToast={onShowToast}
       {/*
         Fulfills User Request #27 and Part F duplicate button
       */}
-      <div className="flex flex-wrap items-center justify-between text-xs font-bold text-[#5d6676] dark:text-[#a3adbd] px-1 gap-2">
+      <div className="flex flex-wrap items-center justify-between text-xs font-bold text-muted px-1 gap-2">
         <div className="flex items-center gap-2">
           <span>
             دسته‌بندی واژگان ({filteredWords.length} واژه در {categoryNames.length} دسته)
@@ -2088,7 +2088,7 @@ onShowToast={onShowToast}
             </span>
           </span>
           {searchQuery && (
-            <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-normal">
+            <span className="text-2xs text-emerald-600 dark:text-emerald-400 font-normal">
               (دسته‌های حاوی نتیجه باز شدند)
             </span>
           )}
@@ -2101,7 +2101,7 @@ onShowToast={onShowToast}
                 setSearchQuery('');
                 setCollapsedInSearch(new Set());
               }}
-              className="text-[#1f5fbf] hover:underline font-normal"
+              className="text-primary hover:underline font-normal"
             >
               پاک کردن جستجو
             </button>
@@ -2109,15 +2109,15 @@ onShowToast={onShowToast}
         </div>
       </div>
 
-      <label className="flex items-center gap-2.5 text-sm font-bold cursor-pointer bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2.5">
-        <input type="checkbox" checked={flatView} onChange={e => setFlatView(e.target.checked)} className="w-5 h-5 accent-[#1f5fbf]" />
+      <label className="flex items-center gap-2.5 text-sm font-bold cursor-pointer bg-card border border-line rounded-xl px-3 py-2.5">
+        <input type="checkbox" checked={flatView} onChange={e => setFlatView(e.target.checked)} className="w-5 h-5 accent-primary" />
         <span>📃 مشاهده کل واژگان بدون دسته‌بندی</span>
       </label>
 
       {/* Words List Grouped by Category */}
       <div className="space-y-3">
         {(flatView ? filteredWords.length === 0 : categoryNames.length === 0) ? (
-          <div className="text-center py-12 text-[#5d6676] bg-white dark:bg-[#1b2029] border rounded-2xl">
+          <div className="text-center py-12 text-muted bg-card border rounded-2xl">
             واژه‌ای با این شرایط یافت نشد.
           </div>
         ) : (
@@ -2128,7 +2128,7 @@ onShowToast={onShowToast}
             return (
               <div
                 key={cat}
-                className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl overflow-hidden shadow-xs"
+                className="bg-card border border-line rounded-2xl overflow-hidden shadow-sm"
               >
                 {/* Category Header */}
                 <div className={`${flatView ? 'hidden ' : ''}w-full px-4 py-3 flex items-center justify-between text-right font-bold text-sm bg-slate-50/70 hover:bg-slate-100/70 dark:bg-slate-800/40 dark:hover:bg-slate-800/80 transition`}>
@@ -2150,9 +2150,9 @@ onShowToast={onShowToast}
                   >
                     <span className="flex items-center gap-2">
                       <span>📁 {cat}</span>
-                      <span className="text-xs text-[#5d6676] font-normal">({catWords.length} واژه)</span>
+                      <span className="text-xs text-muted font-normal">({catWords.length} واژه)</span>
                     </span>
-                    <span className="text-xs text-[#5d6676]">{isOpen ? '▲' : '▼'}</span>
+                    <span className="text-xs text-muted">{isOpen ? '▲' : '▼'}</span>
                   </button>
                   {/* درخواست کاربر: آیکون چاپ برای هر دسته — برگهٔ A4 با واژه/حالت/ترجمه و پاسخنامهٔ مستقل */}
                   <button
@@ -2161,7 +2161,7 @@ onShowToast={onShowToast}
                     disabled={!catWords.length}
                     title="برگهٔ A4 واژه‌های این دسته"
                     aria-label="برگهٔ A4 واژه‌های این دسته"
-                    className="w-8 h-8 rounded-lg bg-[#1f5fbf] text-white flex items-center justify-center flex-shrink-0 active:scale-[.97] transition disabled:opacity-40 mr-1"
+                    className="w-8 h-8 rounded-lg bg-primary-solid text-white flex items-center justify-center flex-shrink-0 active:scale-[.97] transition disabled:opacity-40 mr-1"
                   >
                     <Printer size={15} />
                   </button>
@@ -2188,7 +2188,7 @@ onShowToast={onShowToast}
                             <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
                               <div className="flex items-center gap-1.5" dir="ltr">
                                 {w.art && (
-                                  <span className={`px-1.5 py-0.5 rounded font-bold text-xs ${
+                                  <span className={`px-1.5 py-0.5 rounded-lg font-bold text-xs ${
                                     w.art === 'der' ? 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300' :
                                     w.art === 'die' ? 'bg-pink-100 text-pink-800 dark:bg-pink-950 dark:text-pink-300' :
                                     'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
@@ -2208,7 +2208,7 @@ onShowToast={onShowToast}
                                 })()}
                                 {/* فاز ۱: نشان وضعیت واژگانی (فعال/دریافتی/کاندید) */}
                                 <span
-                                  className={`px-1.5 py-0.5 rounded font-bold text-[10px] ${STATUS_BADGE[statusOf(w)]}`}
+                                  className={`px-1.5 py-0.5 rounded-lg font-bold text-2xs ${STATUS_BADGE[statusOf(w)]}`}
                                   title={`تسلط: ${STATUS_SHORT[statusOf(w)]}`}
                                 >
                                   {STATUS_SHORT[statusOf(w)]}
@@ -2232,21 +2232,21 @@ onShowToast={onShowToast}
                             </div>
                             {/* ترجمهٔ فارسی: بلوک جداگانه زیر واژه (درخواست کاربر) — روی موبایل جا می‌شود */}
                             {isShowFa && (
-                              <div dir="rtl" className="font-semibold text-[#1f5fbf] dark:text-blue-300 text-xs md:text-sm w-full pr-1">
+                              <div dir="rtl" className="font-semibold text-primary dark:text-primary-300 text-xs md:text-sm w-full pr-1">
                                 {w.fa}
                               </div>
                             )}
                           </div>
 
                           {/* Quick indicators */}
-                          <div className="flex items-center gap-1.5 text-[11px] text-[#5d6676] flex-shrink-0">
+                          <div className="flex items-center gap-1.5 text-2xs text-muted flex-shrink-0">
                             {w.lvl && (
-                              <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${LVL_COLORS[String(w.lvl).trim().toUpperCase()] || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}>
+                              <span className={`px-1.5 py-0.5 rounded-lg text-2xs font-bold ${LVL_COLORS[String(w.lvl).trim().toUpperCase()] || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}>
                                 {w.lvl}
                               </span>
                             )}
                             {w.needsFull && (
-                              <span className="bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 px-1.5 py-0.5 rounded text-[10px] font-bold" title="پروفایل سبک است — در پروفایل، 💎 تکمیل کامل بزن">⚡</span>
+                              <span className="bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 px-1.5 py-0.5 rounded-lg text-2xs font-bold" title="پروفایل سبک است — در پروفایل، 💎 تکمیل کامل بزن">⚡</span>
                             )}
                             {isLeech(w, leechN) && <span>🩸</span>}
                             {w.img && <span>🖼</span>}
@@ -2280,7 +2280,7 @@ onShowToast={onShowToast}
       {tab === 'quality' && renderQuality && renderEmbedTab('✅', 'کنترل کیفیت', 'quality', renderQuality(() => setTab('list')))}
       {tab === 'dups' && renderDuplicates && renderEmbedTab('🔍', 'بررسی تکراری‌ها و مشابه', 'duplicates', renderDuplicates(() => setTab('list')))}
       {tab === 'cover' && renderEmbedTab('🎯', 'پوشش واژگان', 'vocab_cover', (
-        <React.Suspense fallback={<div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4 text-center text-xs">در حال بارگذاری فهرست مرجع…</div>}>
+        <React.Suspense fallback={<div className="bg-card border border-line rounded-2xl p-4 text-center text-xs">در حال بارگذاری فهرست مرجع…</div>}>
           <VocabCoverage words={words} onAddWords={onAddWords} />
         </React.Suspense>
       ))}
@@ -2316,12 +2316,12 @@ onShowToast={onShowToast}
       ))}
       {aiChoicePrompt && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="ai-choice-title">
-          <div className="w-full max-w-lg rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1b2029] p-5 shadow-2xl space-y-4">
+          <div className="w-full max-w-lg rounded-2xl border border-slate-200 dark:border-slate-700 bg-card p-5 shadow-lg space-y-4">
             <h3 id="ai-choice-title" className="text-base font-extrabold text-slate-900 dark:text-white">{aiChoicePrompt.title}</h3>
             <p className="text-sm leading-7 text-slate-700 dark:text-slate-200">{aiChoicePrompt.message}</p>
             <div className="space-y-2">
               {aiChoicePrompt.options.map((option, index) => (
-                <button key={`${option.target}-${index}`} type="button" onClick={() => { setAiChoicePrompt(null); setFormDe(option.target); void handleAiAutoFill({ target: option.target, instruction: option.instruction }); }} className="w-full rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/50 px-4 py-3 text-right text-sm font-bold transition">
+                <button key={`${option.target}-${index}`} type="button" onClick={() => { setAiChoicePrompt(null); setFormDe(option.target); void handleAiAutoFill({ target: option.target, instruction: option.instruction }); }} className="w-full rounded-xl border border-primary-200 dark:border-primary-800 bg-primary-50 dark:bg-primary-950/40 hover:bg-primary-100 dark:hover:bg-primary-900/50 px-4 py-3 text-right text-sm font-bold transition">
                   {option.label}
                 </button>
               ))}
@@ -2355,21 +2355,21 @@ onShowToast={onShowToast}
             role="presentation"
             onClick={e => { if (e.target === e.currentTarget) setPrintAsk(null); }}
           >
-            <section role="dialog" aria-modal="true" dir="rtl" className="w-full max-w-sm rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1b2029] p-5 shadow-2xl text-right">
+            <section role="dialog" aria-modal="true" dir="rtl" className="w-full max-w-sm rounded-2xl border border-slate-200 dark:border-slate-700 bg-card p-5 shadow-lg text-right">
               <h2 className="text-base font-extrabold mb-1">چاپ دستهٔ «{printAsk.cat}»</h2>
               <p className="text-sm leading-7 text-slate-700 dark:text-slate-200">{toFa(printAsk.words.length)} واژه — کنار هر واژه و ترجمه، چه چیزهایی چاپ شود؟</p>
               <div className="mt-3 space-y-1.5">
                 {rows.map(r => (
-                  <label key={r.k} className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 text-sm ${cnt[r.k] === 0 ? 'opacity-45 border-slate-200 dark:border-slate-700' : 'cursor-pointer border-slate-200 dark:border-slate-700 hover:border-[#1f5fbf]'}`}>
+                  <label key={r.k} className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 text-sm ${cnt[r.k] === 0 ? 'opacity-45 border-slate-200 dark:border-slate-700' : 'cursor-pointer border-slate-200 dark:border-slate-700 hover:border-primary'}`}>
                     <input type="checkbox" disabled={cnt[r.k] === 0} checked={printOpts[r.k] && cnt[r.k] > 0} onChange={e => setPrintOpts(p => ({ ...p, [r.k]: e.target.checked }))} className="w-4 h-4" />
                     <span className="font-bold">{r.icon} {r.label}</span>
-                    <span className="mr-auto text-[11px] text-slate-500 dark:text-slate-400">{cnt[r.k] === 0 ? 'در این دسته ندارد' : `${toFa(cnt[r.k])} واژه دارند`}</span>
+                    <span className="mr-auto text-2xs text-slate-500 dark:text-slate-400">{cnt[r.k] === 0 ? 'در این دسته ندارد' : `${toFa(cnt[r.k])} واژه دارند`}</span>
                   </label>
                 ))}
               </div>
-              <p className="text-[11px] leading-5 text-slate-500 dark:text-slate-400 mt-2">بدون تیک: فقط واژه + ترجمه، فشرده و دوستونه. چیدمان (تک‌ستونه یا دوستونه) و اندازهٔ فونت خودکار طوری انتخاب می‌شود که با کمترین برگه و خواناترین متن جا شود.</p>
+              <p className="text-2xs leading-5 text-slate-500 dark:text-slate-400 mt-2">بدون تیک: فقط واژه + ترجمه، فشرده و دوستونه. چیدمان (تک‌ستونه یا دوستونه) و اندازهٔ فونت خودکار طوری انتخاب می‌شود که با کمترین برگه و خواناترین متن جا شود.</p>
               <div className="mt-4 grid grid-cols-2 gap-2">
-                <button type="button" onClick={go} className="rounded-xl px-4 py-2.5 text-sm font-bold bg-[#1f5fbf] hover:bg-[#194ea0] text-white">چاپ</button>
+                <button type="button" onClick={go} className="rounded-xl px-4 py-2.5 text-sm font-bold bg-primary-solid hover:bg-primary-strong text-white">چاپ</button>
                 <button type="button" onClick={() => setPrintAsk(null)} className="rounded-xl px-4 py-2.5 text-sm font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700">انصراف</button>
               </div>
             </section>

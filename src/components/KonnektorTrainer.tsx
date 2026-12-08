@@ -427,7 +427,7 @@ export const KonnektorTrainer: React.FC<KonnektorTrainerProps> = ({ onShowToast,
                       ? 'bg-emerald-100 border-emerald-500 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200'
                       : 'bg-red-100 border-red-500 text-red-900 dark:bg-red-950 dark:text-red-200'
                     : filled
-                    ? 'bg-blue-50 border-[#1f5fbf] text-[#1f5fbf] dark:bg-blue-950/60 dark:text-blue-300'
+                    ? 'bg-primary-50 border-primary text-primary dark:bg-primary-950/60 dark:text-primary-300'
                     : 'bg-slate-100 dark:bg-slate-800 border-dashed border-slate-300 dark:border-slate-700 text-slate-400'
                 }`}
               >
@@ -447,7 +447,7 @@ export const KonnektorTrainer: React.FC<KonnektorTrainerProps> = ({ onShowToast,
                 <button
                   type="button"
                   onClick={e => { e.stopPropagation(); acceptAlt(currentEx.id, index, filled); }}
-                  className="text-[11px] font-bold px-2 py-1 rounded-lg bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700 mx-1 align-middle"
+                  className="text-2xs font-bold px-2 py-1 rounded-lg bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700 mx-1 align-middle"
                   title="اگر پاسخ تو هم درست است، به‌عنوان پاسخ قابل‌قبول ذخیره می‌شود"
                 >
                   ✓ پاسخ من هم درست است
@@ -552,7 +552,7 @@ export const KonnektorTrainer: React.FC<KonnektorTrainerProps> = ({ onShowToast,
   return (
     <div className="space-y-3 text-right max-w-2xl mx-auto pb-10" dir="rtl">
       {/* پیکربندی: سطح + تعداد جای خالی + موضوع → دکمهٔ ساخت تمرین (پوستهٔ یکدست، بدون تیتر اضافه) */}
-      <div className="konn-interactive bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4 space-y-4 shadow-xs">
+      <div className="konn-interactive bg-card border border-line rounded-2xl p-4 space-y-4 shadow-sm">
         <Section n="۱" label="سطح">
           <LevelChips value={level} onChange={l => setLevel(l as Lvl)} levels={LVL_ORDER as unknown as string[]} />
         </Section>
@@ -592,7 +592,7 @@ export const KonnektorTrainer: React.FC<KonnektorTrainerProps> = ({ onShowToast,
           {exercises.map(ex => (
             <ArchiveRow
               key={ex.id}
-              title={<>{ex.id === currentId && <span className="text-emerald-600">● </span>}<span onClick={e => { e.stopPropagation(); setLookup(ex.title); }} className="cursor-pointer rounded px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition">{ex.title}</span></>}
+              title={<>{ex.id === currentId && <span className="text-emerald-600">● </span>}<span onClick={e => { e.stopPropagation(); setLookup(ex.title); }} className="cursor-pointer rounded-lg px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition">{ex.title}</span></>}
               chips={<>
                 <MiniChip tone="blue">سطح {ex.level || 'B1'}</MiniChip>
                 <MiniChip>{toFa(ex.blanks.length)} جای خالی</MiniChip>
@@ -643,22 +643,22 @@ export const KonnektorTrainer: React.FC<KonnektorTrainerProps> = ({ onShowToast,
           با «✕» بسته می‌شود و برمی‌گردی به همین صفحهٔ تمرین‌های ذخیره‌شده؛ پاسخ‌ها می‌مانند.
           Portal نیست و داخل لایهٔ keep-alive می‌ماند تا با جابجایی تب‌ها هم پنهان شود. */}
       {exOpen && (
-        <div className="fixed inset-0 z-[1000] overflow-y-auto bg-[#f6f7fb] dark:bg-[#12151c] text-[#1d2330] dark:text-[#eef1f6] font-sans" dir="rtl">
-          <div className="sticky top-0 z-10 bg-gradient-to-l from-[#6b4fd8] via-[#4a5ac9] to-[#1f5fbf] text-white shadow-lg flex items-center gap-3 px-3 h-14">
+        <div className="fixed inset-0 z-[1000] overflow-y-auto bg-page text-ink font-sans" dir="rtl">
+          <div className="sticky top-0 z-10 bg-primary-solid text-white shadow-lg flex items-center gap-3 px-3 h-14">
             <span className="text-2xl">📝</span>
             <div className="flex-1 min-w-0">
               <h1 className="font-extrabold text-base truncate"><ClickableWords text={currentEx.title} onWord={setLookup} /></h1>
-              <p className="text-[11px] text-white/75 truncate">سطح {currentEx.level || 'B1'} · {toFa(currentEx.blanks.length)} جای خالی{currentEx.topic ? ` · ${currentEx.topic}` : ''}</p>
+              <p className="text-2xs text-white/75 truncate">سطح {currentEx.level || 'B1'} · {toFa(currentEx.blanks.length)} جای خالی{currentEx.topic ? ` · ${currentEx.topic}` : ''}</p>
             </div>
-            <button onClick={() => setExOpen(false)} aria-label="بازگشت" title="بازگشت به تمرین‌های ذخیره‌شده" className="w-10 h-10 rounded-xl bg-white/15 hover:bg-white/25 text-xl flex items-center justify-center flex-shrink-0">✕</button>
+            <button onClick={() => setExOpen(false)} aria-label="بازگشت" title="بازگشت به تمرین‌های ذخیره‌شده" className="w-10 h-10 rounded-xl bg-white/15 hover:bg-card/25 text-xl flex items-center justify-center flex-shrink-0">✕</button>
           </div>
 
           <div className="max-w-3xl mx-auto p-3 md:p-5 pb-24 space-y-3">
             {/* تمرین جاری — جای‌گذاری کلمات */}
-            <div className="konn-interactive bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4 shadow-xs space-y-3">
+            <div className="konn-interactive bg-card border border-line rounded-2xl p-4 shadow-sm space-y-3">
               {/* جعبه کلمات (Pool) برای کشیدن یا کلیک */}
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#141923] border border-slate-200 dark:border-slate-800 space-y-2">
-                <div className="text-[13px] font-bold text-[#5d6676] dark:text-[#a3adbd]">
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-sunken border border-slate-200 dark:border-slate-800 space-y-2">
+                <div className="text-sm font-bold text-muted">
                   کلمات پیشنهادی (برای جای‌گذاری بکشید یا روی کلمه و سپس جای خالی کلیک کنید):
                 </div>
                 <div className="flex flex-wrap gap-2" dir="ltr">
@@ -670,10 +670,10 @@ export const KonnektorTrainer: React.FC<KonnektorTrainerProps> = ({ onShowToast,
                         draggable
                         onDragStart={() => setDraggedWord(word)}
                         onClick={() => setSelectedWord(isSelected ? null : word)}
-                        className={`px-4 py-2 rounded-xl font-bold text-base cursor-grab active:cursor-grabbing transition shadow-xs ${
+                        className={`px-4 py-2 rounded-xl font-bold text-base cursor-grab active:cursor-grabbing transition shadow-sm ${
                           isSelected
-                            ? 'bg-[#1f5fbf] text-white ring-2 ring-blue-300'
-                            : 'bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:border-[#1f5fbf]'
+                            ? 'bg-primary-solid text-white ring-2 ring-primary-300'
+                            : 'bg-card dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:border-primary'
                         }`}
                       >
                         {word}
@@ -684,13 +684,13 @@ export const KonnektorTrainer: React.FC<KonnektorTrainerProps> = ({ onShowToast,
               </div>
 
               {/* متن تمرین — LTR واقعی برای آلمانی */}
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#1b2029] border border-slate-200 dark:border-slate-800" dir="ltr" style={{ textAlign: 'left' }}>
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-card border border-slate-200 dark:border-slate-800" dir="ltr" style={{ textAlign: 'left' }}>
                 {renderInteractiveText()}
               </div>
 
               {/* ترجمهٔ فارسی متن — با همان دستور اول ساخته شده و فقط بعد از تصحیح نمایش داده می‌شود */}
               {checked && currentEx.fa && (
-                <div className="rounded-xl px-3 py-2.5 text-[15px] bg-sky-50 text-sky-900 dark:bg-sky-950/40 dark:text-sky-200 leading-7">
+                <div className="rounded-xl px-3 py-2.5 text-base bg-sky-50 text-sky-900 dark:bg-sky-950/40 dark:text-sky-200 leading-7">
                   🇮🇷 ترجمهٔ فارسی متن: {currentEx.fa}
                 </div>
               )}
@@ -700,7 +700,7 @@ export const KonnektorTrainer: React.FC<KonnektorTrainerProps> = ({ onShowToast,
                 {!checked ? (
                   <button
                     onClick={() => setChecked(true)}
-                    className="flex-1 bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white py-3 rounded-xl text-base font-bold shadow-md"
+                    className="flex-1 bg-primary-solid text-white py-3 rounded-xl text-base font-bold shadow-md"
                   >
                     تصحیح پاسخ‌ها 🔍
                   </button>
@@ -719,31 +719,31 @@ export const KonnektorTrainer: React.FC<KonnektorTrainerProps> = ({ onShowToast,
             </div>
 
             {/* 💬 چت با معلم دربارهٔ همین متن — گفتگوها در آرشیو ذخیره می‌شوند */}
-            <div className="konn-interactive rounded-2xl border border-[#1f5fbf]/40 bg-blue-50/40 dark:bg-blue-950/20 dark:border-[#7fb0ff]/30 p-3 space-y-2" dir="rtl">
-              <button onClick={() => setChatOpen(o => !o)} className="w-full flex items-center justify-between text-[15px] font-bold">
+            <div className="konn-interactive rounded-2xl border border-primary/40 bg-primary-50/40 dark:bg-primary-950/20 dark:border-primary/30 p-3 space-y-2" dir="rtl">
+              <button onClick={() => setChatOpen(o => !o)} className="w-full flex items-center justify-between text-base font-bold">
                 <span>💬 چت با معلم دربارهٔ این متن{chatMsgs.length ? ` (${toFa(chatMsgs.length)})` : ''}</span>
-                <span className="text-[#5d6676]">{chatOpen ? '▲' : '▼'}</span>
+                <span className="text-muted">{chatOpen ? '▲' : '▼'}</span>
               </button>
               {chatOpen && (
                 <>
                   <div ref={chatEndRef} className="max-h-64 overflow-y-auto space-y-2">
                     {chatMsgs.length === 0 && (
-                      <p className="text-xs text-[#5d6676] dark:text-[#a3adbd] leading-6">
+                      <p className="text-xs text-muted leading-6">
                         دربارهٔ حروف ربط این متن هر سؤالی داری بپرس — مثلاً «چرا جای خالی (۳) این‌طور است؟» — معلم متن کامل و پاسخ‌ها را می‌بیند.
                       </p>
                     )}
                     {chatMsgs.map((m, i) => (
                       <div
                         key={i}
-                        className={`text-[13px] leading-6 rounded-lg px-2.5 py-1.5 max-w-[88%] ${m.role === 'user'
-                          ? 'bg-[#1f5fbf] text-white ml-auto'
-                          : 'bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a]'}`}
+                        className={`text-sm leading-6 rounded-lg px-2.5 py-1.5 max-w-[88%] ${m.role === 'user'
+                          ? 'bg-primary-solid text-white ml-auto'
+                          : 'bg-card dark:bg-sunken border border-line'}`}
                         style={{ whiteSpace: 'pre-wrap' }}
                       >
                         <ClickableWords text={m.text} onWord={setLookup} />
                       </div>
                     ))}
-                    {chatBusy && <div className="text-xs text-[#5d6676] animate-pulse">معلم دارد می‌نویسد…</div>}
+                    {chatBusy && <div className="text-xs text-muted animate-pulse">معلم دارد می‌نویسد…</div>}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {QUICK_QS.map(q => (
@@ -751,7 +751,7 @@ export const KonnektorTrainer: React.FC<KonnektorTrainerProps> = ({ onShowToast,
                         key={q}
                         onClick={() => sendChat(q)}
                         disabled={chatBusy}
-                        className="text-xs bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-full px-3 py-1.5 transition disabled:opacity-40"
+                        className="text-xs bg-card dark:bg-sunken border border-line rounded-full px-3 py-1.5 transition disabled:opacity-40"
                       >
                         {q}
                       </button>
@@ -763,12 +763,12 @@ export const KonnektorTrainer: React.FC<KonnektorTrainerProps> = ({ onShowToast,
                       onChange={e => setChatDraft(e.target.value)}
                       onKeyDown={e => { if (e.key === 'Enter') sendChat(chatDraft); }}
                       placeholder="دربارهٔ همین متن بپرس…"
-                      className="flex-1 min-w-0 border-2 border-[#1f5fbf]/50 dark:border-[#7fb0ff]/40 rounded-lg px-3 py-2 text-base bg-white dark:bg-[#141923] outline-none"
+                      className="flex-1 min-w-0 border-2 border-primary/50 dark:border-primary/40 rounded-lg px-3 py-2 text-base bg-card dark:bg-sunken outline-none"
                     />
                     <button
                       onClick={() => sendChat(chatDraft)}
                       disabled={chatBusy || !chatDraft.trim()}
-                      className="w-11 h-11 rounded-lg bg-[#1f5fbf] text-white flex items-center justify-center flex-shrink-0 disabled:opacity-40"
+                      className="w-11 h-11 rounded-lg bg-primary-solid text-white flex items-center justify-center flex-shrink-0 disabled:opacity-40"
                       aria-label="ارسال"
                     >
                       ↑

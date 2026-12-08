@@ -54,11 +54,11 @@ const resetSrs = (id: string): Record<string, Srs> => {
 };
 
 interface St { box: number; due: number; ok: number; bad: number }
-const card = 'bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4 space-y-3';
-const inp = 'w-full bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 text-sm outline-none focus:border-[#1f5fbf]';
+const card = 'bg-card border border-line rounded-2xl p-4 space-y-3';
+const inp = 'w-full bg-slate-50 dark:bg-sunken border border-line rounded-xl px-3 py-2 text-sm outline-none focus:border-primary';
 const kName = (k: string) => k === 'A' ? 'Akkusativ' : k === 'D' ? 'Dativ' : k === 'G' ? 'Genitiv' : k === 'A/D' ? 'Akkusativ/Dativ' : String(k || '');
 /* حالت اکوزاتیو: نارنجی کمرنگ (درخواست کاربر) — داتیو: سبز کمرنگ — گنتیو: آبی فیروزه‌ای */
-const kCol = (k: string) => (k === 'A' ? 'bg-orange-100 text-orange-800 dark:bg-orange-950/60 dark:text-orange-300' : k === 'D' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300' : k === 'G' ? 'bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300' : 'bg-violet-100 text-violet-800 dark:bg-violet-950/60 dark:text-violet-300');
+const kCol = (k: string) => (k === 'A' ? 'bg-orange-100 text-orange-800 dark:bg-orange-950/60 dark:text-orange-300' : k === 'D' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300' : k === 'G' ? 'bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300' : 'bg-primary-100 text-primary-800 dark:bg-primary-950/60 dark:text-primary-300');
 const shuffle = <T,>(a: T[]): T[] => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 const load = <T,>(k: string, d: T): T => { try { const v = JSON.parse(localStorage.getItem(k) || ''); return v ?? d; } catch { return d; } };
 const save = (k: string, v: any) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ } };
@@ -124,14 +124,14 @@ const TapText: React.FC<{ text: string; onTap?: (w: string) => void }> = ({ text
   }
   if (last < text.length) toks.push({ w: text.slice(last), isWord: false });
   return <>{toks.map((t, i) => t.isWord
-    ? <button key={i} onClick={() => onTap(t.w)} className="underline decoration-dotted decoration-[#b6c3d9] underline-offset-4 hover:bg-[#1f5fbf]/10 transition-colors">{t.w}</button>
+    ? <button key={i} onClick={() => onTap(t.w)} className="underline decoration-dotted decoration-subtle underline-offset-4 hover:bg-primary/10 transition-colors">{t.w}</button>
     : <span key={i}>{t.w}</span>)}</>;
 };
 
 /** The example sentence with the preposition highlighted — کلمه‌ها لمس‌پذیرند. */
 const Ex: React.FC<{ v: VP; onTap?: (w: string) => void }> = ({ v, onTap }) => {
   const p = splitEx(v.ex, v.prep);
-  return <span dir="ltr" className="font-sans">{p ? <><TapText text={p[0]} onTap={onTap} />{p[0] && !p[0].endsWith(' ') ? ' ' : ''}<b className="text-[#1f5fbf] dark:text-[#7fb0ff] underline decoration-2"><TapText text={p[1]} onTap={onTap} /></b><TapText text={p[2]} onTap={onTap} /></> : <TapText text={v.ex} onTap={onTap} />}</span>;
+  return <span dir="ltr" className="font-sans">{p ? <><TapText text={p[0]} onTap={onTap} />{p[0] && !p[0].endsWith(' ') ? ' ' : ''}<b className="text-primary underline decoration-2"><TapText text={p[1]} onTap={onTap} /></b><TapText text={p[2]} onTap={onTap} /></> : <TapText text={v.ex} onTap={onTap} />}</span>;
 };
 
 /* ───────── حالت‌های آرتیکل برای جاخالی دومِ تمرین جمله‌ای ───────── */
@@ -531,7 +531,7 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
   };
 
   const Tab = (id: typeof tab, label: string) => (
-    <button key={id} onClick={() => setTab(id)} className={`flex-1 py-2.5 rounded-xl text-sm font-bold transition ${tab === id ? 'bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white shadow' : 'bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a]'}`}>{label}</button>
+    <button key={id} onClick={() => setTab(id)} className={`flex-1 py-2.5 rounded-xl text-sm font-bold transition ${tab === id ? 'bg-primary-solid text-white shadow-sm' : 'bg-card dark:bg-card border border-line dark:border-line'}`}>{label}</button>
   );
   const PrepSel = (v: string, set: (x: string) => void, all0?: string) => (
     <select value={v} onChange={e => set(e.target.value)} className={inp}>{all0 !== undefined && <option value="">{all0}</option>}{PREPS.map(p => <option key={p} value={p}>{p}</option>)}</select>
@@ -548,13 +548,13 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
         <TapText text={sParts.before} onTap={w => tapWord(w, cur.ex)} />
         {sParts.before && !sParts.before.endsWith(' ') ? ' ' : ''}
         {prepDone
-          ? <b className="text-[#1f5fbf] dark:text-[#7fb0ff] underline decoration-2">{cur.prep}</b>
-          : <span className="inline-block min-w-[64px] border-b-2 border-dashed border-[#1f5fbf] mx-1 text-slate-400">____</span>}
+          ? <b className="text-primary underline decoration-2">{cur.prep}</b>
+          : <span className="inline-block min-w-[64px] border-b-2 border-dashed border-primary mx-1 text-slate-400">____</span>}
         {' '}
         {sParts.art
           ? (artDone
             ? <b className={good && artPick.toLowerCase() === sParts.art.toLowerCase() ? 'text-emerald-600 underline decoration-2' : 'text-red-500 line-through'}>{artPick || '—'}</b>
-            : <span className="inline-block min-w-[64px] border-b-2 border-dashed border-[#6b4fd8] mx-1 text-slate-400">____</span>)
+            : <span className="inline-block min-w-[64px] border-b-2 border-dashed border-primary mx-1 text-slate-400">____</span>)
           : null}
         {sParts.rest && <TapText text={sParts.rest} onTap={w => tapWord(w, cur.ex)} />}
       </div>
@@ -578,11 +578,11 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
               <button
                 key={opt.id}
                 onClick={() => setLearnView(opt.id)}
-                className={`py-2.5 px-2 rounded-xl text-xs font-bold border transition flex flex-col items-center gap-0.5 ${learnView === opt.id ? 'bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white border-transparent shadow' : 'bg-white dark:bg-[#1b2029] border-[#dde1ea] dark:border-[#333b4a] text-[#5d6676] dark:text-[#a3adbd]'}`}
+                className={`py-2.5 px-2 rounded-xl text-xs font-bold border transition flex flex-col items-center gap-0.5 ${learnView === opt.id ? 'bg-primary-solid text-white border-transparent shadow-sm' : 'bg-card dark:bg-card border-line text-muted dark:text-muted'}`}
               >
                 <span className="text-base leading-none">{opt.icon}</span>
                 <span>{opt.label}</span>
-                <span className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded-full ${learnView === opt.id ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-800 text-[#5d6676] dark:text-[#a3adbd]'}`}>{toFa(opt.count)}</span>
+                <span className={`text-2xs font-extrabold px-1.5 py-0.5 rounded-full ${learnView === opt.id ? 'bg-card/20 text-white' : 'bg-slate-100 dark:bg-slate-800 text-muted dark:text-muted'}`}>{toFa(opt.count)}</span>
               </button>
             ))}
           </div>
@@ -592,7 +592,7 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder="🔍 جستجو: واژهٔ آلمانی یا معنی فارسی …"
-              className="w-full bg-white dark:bg-[#1b2029] border-2 border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-[#1f5fbf]"
+              className="w-full bg-card border-2 border-line rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-primary"
             />
             {search && (
               <button onClick={() => setSearch('')} className="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold">✕</button>
@@ -600,21 +600,21 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
           </div>
           <div className="flex flex-wrap gap-1.5">
             {['', ...PREPS].map(p => (
-              <button key={p || 'all'} onClick={() => setFPrep(p)} className={`px-3 py-1.5 rounded-full text-xs font-bold border ${fPrep === p ? 'bg-[#1f5fbf] text-white border-[#1f5fbf]' : 'bg-white dark:bg-[#1b2029] border-[#dde1ea] dark:border-[#333b4a]'}`}>{p || 'همه'}</button>
+              <button key={p || 'all'} onClick={() => setFPrep(p)} className={`px-3 py-1.5 rounded-full text-xs font-bold border ${fPrep === p ? 'bg-primary-solid text-white border-primary' : 'bg-card dark:bg-card border-line dark:border-line'}`}>{p || 'همه'}</button>
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs font-bold text-[#5d6676] dark:text-[#a3adbd]">سطح:</span>
+            <span className="text-xs font-bold text-muted">سطح:</span>
             {['', ...LEVELS].map(l => (
-              <button key={l || 'all'} onClick={() => setLvl(l)} className={`px-3 py-1.5 rounded-full text-xs font-bold border ${fLvl === l ? 'bg-[#6b4fd8] text-white border-[#6b4fd8]' : 'bg-white dark:bg-[#1b2029] border-[#dde1ea] dark:border-[#333b4a]'}`}>{l || 'همه'}</button>
+              <button key={l || 'all'} onClick={() => setLvl(l)} className={`px-3 py-1.5 rounded-full text-xs font-bold border ${fLvl === l ? 'bg-primary-solid text-white border-primary' : 'bg-card dark:bg-card border-line dark:border-line'}`}>{l || 'همه'}</button>
             ))}
           </div>
 
           <div className={card + ' !p-3'}>
             <div className="flex items-center justify-between flex-wrap gap-1">
-              <b className="text-base font-sans" dir="ltr">{fPrep || 'همهٔ حرف‌های اضافه'} <span className="text-xs font-normal text-[#5d6676]">({toFa(displayLearnList.length)})</span></b>
+              <b className="text-base font-sans" dir="ltr">{fPrep || 'همهٔ حرف‌های اضافه'} <span className="text-xs font-normal text-muted">({toFa(displayLearnList.length)})</span></b>
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-[11px] text-[#5d6676] dark:text-[#a3adbd]">
+                <span className="text-2xs text-muted">
                   {learnView === 'learned' ? 'فعل‌های دانش‌آموخته — حرف اضافه/ترجمه با چشم باز می‌شود' : learnView === 'due' ? 'نوبت مرور — حرف اضافه/ترجمه با چشم باز می‌شود' : 'مرتب بر اساس معنی‌های نزدیک، سپس الفبای آلمانی'}
                 </span>
                 {/* برگهٔ A4 فهرست فعل‌ها با معنی و مثال — همان فیلتر/جستجویی که دیده می‌شود، چاپ می‌شود */}
@@ -623,12 +623,12 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
                   disabled={!displayLearnList.length}
                   title="برگهٔ A4 فهرست فعل‌ها با معنی فارسی و جملهٔ مثال"
                   aria-label="برگهٔ A4 فهرست فعل‌ها"
-                  className="w-9 h-9 rounded-lg bg-[#1f5fbf] text-white flex items-center justify-center flex-shrink-0 active:scale-[.97] transition disabled:opacity-40"
+                  className="w-9 h-9 rounded-lg bg-primary-solid text-white flex items-center justify-center flex-shrink-0 active:scale-[.97] transition disabled:opacity-40"
                 ><Printer size={15} /></button>
               </div>
             </div>
             {displayLearnList.length === 0 && (
-              <div className="text-sm text-[#5d6676] py-3 text-center">
+              <div className="text-sm text-muted py-3 text-center">
                 {learnView === 'learned' ? 'هنوز فعلی دانش‌آموخته نشده — با ۳ پاسخ درست پیاپی در تمرین، فعل به اینجا می‌آید.' : learnView === 'due' ? 'فعلی برای مرور نیست — همهٔ فعل‌ها یا دانش‌آموخته‌اند یا هنوز نوبتشان نشده.' : 'فعلی با این فیلتر/جستجو پیدا نشد.'}
               </div>
             )}
@@ -643,33 +643,33 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
                     <b dir="ltr" className="font-sans text-base text-left">
                       {v.verb}{' '}
                       {(learnView === 'all' || revealed)
-                        ? <span className="text-[#1f5fbf] dark:text-[#7fb0ff]">{v.prep}</span>
+                        ? <span className="text-primary">{v.prep}</span>
                         : <span className="text-slate-400">____</span>}
                     </b>
                     <div className="flex items-center gap-1.5 flex-wrap justify-end flex-shrink-0">
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${kCol(v.kase)}`}>{kName(v.kase)}</span>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-100 text-violet-800 dark:bg-violet-950/60 dark:text-violet-300">{levelOf(v)}</span>
+                      <span className={`text-2xs font-bold px-2 py-0.5 rounded-full ${kCol(v.kase)}`}>{kName(v.kase)}</span>
+                      <span className="text-2xs font-bold px-2 py-0.5 rounded-full bg-primary-100 text-primary-800 dark:bg-primary-950/60 dark:text-primary-300">{levelOf(v)}</span>
                       {/* نشان دانش‌آموخته (graduated) — درخواست کاربر */}
-                      {isGraduated && <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">🎓 دانش‌آموخته</span>}
+                      {isGraduated && <span className="text-2xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">🎓 دانش‌آموخته</span>}
                       {/* نشان «ویرایش‌شده» برای فعل پایه‌ای که کاربر نسخهٔ جایگزینش را ثبت کرده */}
-                      {!v.custom && edits[origIdOf(v)] && <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300">ویرایش‌شده</span>}
-                      {v.custom && <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">افزودهٔ من</span>}
+                      {!v.custom && edits[origIdOf(v)] && <span className="text-2xs font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300">ویرایش‌شده</span>}
+                      {v.custom && <span className="text-2xs font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">افزودهٔ من</span>}
                       {/* درخواست کاربر: چشم برای نمایش/پنهان حرف اضافه و ترجمه در حالت یادگرفته‌ها/نوبت مرور */}
                       {learnView !== 'all' && (
-                        <button onClick={() => toggleRowReveal(v.id)} title={revealed ? 'پنهان‌کردن' : 'نمایش حرف اضافه و ترجمه'} aria-label={revealed ? 'پنهان‌کردن' : 'نمایش'} className="w-7 h-7 rounded-lg border border-[#dde1ea] dark:border-[#333b4a] bg-slate-50 dark:bg-slate-800 flex items-center justify-center flex-shrink-0 transition">
+                        <button onClick={() => toggleRowReveal(v.id)} title={revealed ? 'پنهان‌کردن' : 'نمایش حرف اضافه و ترجمه'} aria-label={revealed ? 'پنهان‌کردن' : 'نمایش'} className="w-7 h-7 rounded-lg border border-line bg-slate-50 dark:bg-slate-800 flex items-center justify-center flex-shrink-0 transition">
                           {revealed ? <EyeOff size={14} /> : <Eye size={14} />}
                         </button>
                       )}
                       {/* درخواست کاربر: بازنشانی دستی فعل دانش‌آموخته به صف تمرین */}
                       {isGraduated && (
-                        <button onClick={() => { setSrsMap(resetSrs(v.id)); onShowToast(`فعل «${v.verb} ${v.prep}» به صف تمرین بازگردانده شد.`); }} title="بازنشانی به صف تمرین" aria-label="بازنشانی به صف تمرین" className="text-[10px] font-bold px-2 py-1 rounded-lg border border-[#1f5fbf]/40 text-[#1f5fbf] dark:text-[#7fb0ff] flex-shrink-0">↺ مرور دوباره</button>
+                        <button onClick={() => { setSrsMap(resetSrs(v.id)); onShowToast(`فعل «${v.verb} ${v.prep}» به صف تمرین بازگردانده شد.`); }} title="بازنشانی به صف تمرین" aria-label="بازنشانی به صف تمرین" className="text-2xs font-bold px-2 py-1 rounded-lg border border-primary/40 text-primary flex-shrink-0">↺ مرور دوباره</button>
                       )}
                       <button onClick={() => speak(v.ex)} className="text-base" aria-label="پخش">🔊</button>
                       <button onClick={() => setChatId(v.id)} className="text-base" aria-label="گفتگو با معلم">💬</button>
                       {/* ویرایش و حذف فعل (درخواست کاربر) — با تأییدیه برای حذف */}
                       <button onClick={() => openEdit(v)} className="text-base opacity-80 hover:opacity-100" aria-label="ویرایش فعل" title="ویرایش فعل">✏️</button>
                       <button onClick={() => delVerb(v)} className="text-base opacity-80 hover:opacity-100" aria-label="حذف فعل" title={v.custom ? 'حذف فعل (با تأییدیه)' : 'حذف فعل از فهرست (قابل بازیابی)'}>🗑️</button>
-                      {stats[v.id] && stats[v.id].box >= 3 && <span className="text-[10px] text-emerald-600 font-bold whitespace-nowrap">✓ یاد گرفته</span>}
+                      {stats[v.id] && stats[v.id].box >= 3 && <span className="text-2xs text-emerald-600 font-bold whitespace-nowrap">✓ یاد گرفته</span>}
                     </div>
                   </div>
                   {/* ترجمهٔ فارسی: راست‌به‌چپ، راست‌چین — در حالت all یا revealed دیده می‌شود */}
@@ -684,21 +684,21 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
           {/* افزودن فعل — دکمهٔ پایین فهرست؛ باز کردن پاپ‌آپ (درخواست کاربر، تصویر ۱) */}
           <button
             onClick={() => setAddOpen(true)}
-            className="w-full py-3 rounded-xl border-2 border-dashed border-[#1f5fbf]/50 text-[#1f5fbf] dark:text-[#7fb0ff] text-sm font-bold hover:bg-[#1f5fbf]/5 active:scale-[.99] transition"
+            className="w-full py-3 rounded-xl border-2 border-dashed border-primary/50 text-primary text-sm font-bold hover:bg-primary/5 active:scale-[.99] transition"
           >
             ➕ افزودن فعل جدید
-            <span className="block text-[10px] font-medium mt-0.5 opacity-80">ساخت با هوش مصنوعی، افزودن دستی یا گروهی — با بستن، به همین‌جا برمی‌گردی</span>
+            <span className="block text-2xs font-medium mt-0.5 opacity-80">ساخت با هوش مصنوعی، افزودن دستی یا گروهی — با بستن، به همین‌جا برمی‌گردی</span>
           </button>
         </div>
       )}
 
       {/* ---------------- PRACTICE — پیکربندی یکدست ---------------- */}
       {tab === 'practice' && !sess && (
-        <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4 space-y-4 shadow-xs">
+        <div className="bg-card border border-line rounded-2xl p-4 space-y-4 shadow-sm">
           <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 py-2"><div className="font-extrabold text-lg" dir="ltr">{toFa(pool.length)}</div><div className="text-[11px]">فعل در این فیلتر</div></div>
-            <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/30 py-2"><div className="font-extrabold text-lg text-emerald-700 dark:text-emerald-300" dir="ltr">{toFa(learnedVerbs.length)}</div><div className="text-[11px]">یاد گرفته</div></div>
-            <div className="rounded-xl bg-amber-50 dark:bg-amber-950/30 py-2"><div className="font-extrabold text-lg text-amber-700 dark:text-amber-300" dir="ltr">{toFa(dueVerbs.length)}</div><div className="text-[11px]">نوبت مرور</div></div>
+            <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 py-2"><div className="font-extrabold text-lg" dir="ltr">{toFa(pool.length)}</div><div className="text-2xs">فعل در این فیلتر</div></div>
+            <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/30 py-2"><div className="font-extrabold text-lg text-emerald-700 dark:text-emerald-300" dir="ltr">{toFa(learnedVerbs.length)}</div><div className="text-2xs">یاد گرفته</div></div>
+            <div className="rounded-xl bg-amber-50 dark:bg-amber-950/30 py-2"><div className="font-extrabold text-lg text-amber-700 dark:text-amber-300" dir="ltr">{toFa(dueVerbs.length)}</div><div className="text-2xs">نوبت مرور</div></div>
           </div>
 
           <Section n="۱" label="سطح">
@@ -707,22 +707,22 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
 
           <Section n="۲" label="حرف اضافه (اختیاری)">
             <div className="flex flex-wrap gap-1.5">
-              <button onClick={() => setFPrep('')} className={`px-3 py-1.5 rounded-full text-xs font-bold border ${fPrep === '' ? 'bg-[#1f5fbf] text-white border-[#1f5fbf]' : 'bg-slate-50 dark:bg-[#141923] border-[#dde1ea] dark:border-[#333b4a]'}`}>همهٔ حرف‌ها</button>
+              <button onClick={() => setFPrep('')} className={`px-3 py-1.5 rounded-full text-xs font-bold border ${fPrep === '' ? 'bg-primary-solid text-white border-primary' : 'bg-slate-50 dark:bg-sunken border-line dark:border-line'}`}>همهٔ حرف‌ها</button>
               {PREPS.map(p => (
-                <button key={p} onClick={() => setFPrep(p)} dir="ltr" className={`px-3 py-1.5 rounded-full text-xs font-bold border font-sans ${fPrep === p ? 'bg-[#1f5fbf] text-white border-[#1f5fbf]' : 'bg-slate-50 dark:bg-[#141923] border-[#dde1ea] dark:border-[#333b4a]'}`}>{p}</button>
+                <button key={p} onClick={() => setFPrep(p)} dir="ltr" className={`px-3 py-1.5 rounded-full text-xs font-bold border font-sans ${fPrep === p ? 'bg-primary-solid text-white border-primary' : 'bg-slate-50 dark:bg-sunken border-line dark:border-line'}`}>{p}</button>
               ))}
             </div>
           </Section>
 
           <Section n="۳" label="نوع تمرین">
             <div className="grid grid-cols-2 gap-2">
-              <button onClick={() => setPMode('sentence')} className={`py-2.5 px-2 rounded-xl text-xs font-bold border transition ${pMode === 'sentence' ? 'bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white border-transparent' : 'bg-slate-50 dark:bg-[#141923] border-[#dde1ea] dark:border-[#333b4a]'}`}>
+              <button onClick={() => setPMode('sentence')} className={`py-2.5 px-2 rounded-xl text-xs font-bold border transition ${pMode === 'sentence' ? 'bg-primary-solid text-white border-transparent' : 'bg-slate-50 dark:bg-sunken border-line dark:border-line'}`}>
                 🧩 جمله با دو جای خالی
-                <span className="block text-[10px] font-medium mt-0.5 opacity-80">حرف اضافه + آرتیکلِ کلمهٔ بعد (۴ گزینه)</span>
+                <span className="block text-2xs font-medium mt-0.5 opacity-80">حرف اضافه + آرتیکلِ کلمهٔ بعد (۴ گزینه)</span>
               </button>
-              <button onClick={() => setPMode('classic')} className={`py-2.5 px-2 rounded-xl text-xs font-bold border transition ${pMode === 'classic' ? 'bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white border-transparent' : 'bg-slate-50 dark:bg-[#141923] border-[#dde1ea] dark:border-[#333b4a]'}`}>
+              <button onClick={() => setPMode('classic')} className={`py-2.5 px-2 rounded-xl text-xs font-bold border transition ${pMode === 'classic' ? 'bg-primary-solid text-white border-transparent' : 'bg-slate-50 dark:bg-sunken border-line dark:border-line'}`}>
                 🔗 فعل + حرف اضافه
-                <span className="block text-[10px] font-medium mt-0.5 opacity-80">کلاسیک: فعل، حرف اضافه و حالت</span>
+                <span className="block text-2xs font-medium mt-0.5 opacity-80">کلاسیک: فعل، حرف اضافه و حالت</span>
               </button>
             </div>
           </Section>
@@ -741,11 +741,11 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
         const Col = (title: string, ids: string[], cls: string) => (
           <div className="space-y-1.5">
             <div className={`text-xs font-extrabold text-center py-1.5 rounded-lg ${cls}`}>{title} ({toFa(ids.length)})</div>
-            {ids.length === 0 && <div className="text-center text-xs text-[#5d6676]">—</div>}
+            {ids.length === 0 && <div className="text-center text-xs text-muted">—</div>}
             {ids.map(id => { const v = byId.get(id); if (!v) return null; return (
               <div key={id} className="rounded-xl border border-slate-200 dark:border-slate-700 p-2 text-sm">
-                <div dir="ltr" className="font-sans"><b>{v.verb}</b> <u className="text-[#1f5fbf] dark:text-[#7fb0ff] font-bold">{v.prep}</u></div>
-                <div className="flex items-center gap-1.5 mt-0.5"><span className={`text-[10px] font-bold px-1.5 rounded-full ${kCol(v.kase)}`}>{kName(v.kase)}</span><span className="text-xs text-[#5d6676] dark:text-[#a3adbd] truncate">{v.fa}</span></div>
+                <div dir="ltr" className="font-sans"><b>{v.verb}</b> <u className="text-primary font-bold">{v.prep}</u></div>
+                <div className="flex items-center gap-1.5 mt-0.5"><span className={`text-2xs font-bold px-1.5 rounded-full ${kCol(v.kase)}`}>{kName(v.kase)}</span><span className="text-xs text-muted truncate">{v.fa}</span></div>
               </div>
             ); })}
           </div>
@@ -758,35 +758,35 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
               {Col('✅ درست‌ها', right, 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300')}
               {Col('❌ غلط‌ها', wrong, 'bg-rose-100 text-rose-800 dark:bg-rose-950/50 dark:text-rose-300')}
             </div>
-            <div className="grid grid-cols-2 gap-2"><button onClick={start} className="h-11 rounded-xl bg-[#1f5fbf] text-white font-bold text-sm">جلسهٔ بعد</button><button onClick={() => setSess(null)} className="h-11 rounded-xl border border-slate-300 dark:border-slate-600 font-bold text-sm">بازگشت</button></div>
+            <div className="grid grid-cols-2 gap-2"><button onClick={start} className="h-11 rounded-xl bg-primary-solid text-white font-bold text-sm">جلسهٔ بعد</button><button onClick={() => setSess(null)} className="h-11 rounded-xl border border-slate-300 dark:border-slate-600 font-bold text-sm">بازگشت</button></div>
           </div>
         );
       })()}
 
       {tab === 'practice' && sess && cur && sess.i < sess.q.length && (
         <div className="space-y-3">
-          <div className="flex justify-between text-xs font-bold text-[#5d6676] dark:text-[#a3adbd]"><span>{toFa(sess.i + 1)} / {toFa(sess.q.length)}</span><button onClick={() => setSess(null)} className="text-red-600">✕ پایان</button></div>
+          <div className="flex justify-between text-xs font-bold text-muted"><span>{toFa(sess.i + 1)} / {toFa(sess.q.length)}</span><button onClick={() => setSess(null)} className="text-red-600">✕ پایان</button></div>
           <div className={card}>
             {pMode === 'sentence' ? (
               <>
                 {/* ── تمرین جمله‌ای: حرف اضافه + آرتیکل/حالتِ کلمهٔ بعد، هرکدام با ۴ گزینه ── */}
                 <div className="text-center space-y-1">
-                  <div dir="ltr" className="text-lg font-extrabold font-sans text-[#1f5fbf] dark:text-[#7fb0ff]">{cur.verb}</div>
-                  <div className="text-sm text-[#5d6676] dark:text-[#a3adbd]">{cur.fa}</div>
+                  <div dir="ltr" className="text-lg font-extrabold font-sans text-primary">{cur.verb}</div>
+                  <div className="text-sm text-muted">{cur.fa}</div>
                 </div>
                 {renderSentence()}
 
                 {phase === 'prep' && (
                   <div className="space-y-2">
                     <div className="text-center text-sm font-bold">حرف اضافهٔ درست این فعل کدام است؟</div>
-                    <div className="grid grid-cols-2 gap-2">{options.map(o => <button key={o} onClick={() => choosePrep(o)} className="h-12 rounded-xl border-2 border-[#dde1ea] dark:border-[#333b4a] font-extrabold text-lg font-sans hover:border-[#1f5fbf] active:scale-95 transition">{o}</button>)}</div>
+                    <div className="grid grid-cols-2 gap-2">{options.map(o => <button key={o} onClick={() => choosePrep(o)} className="h-12 rounded-xl border-2 border-line font-extrabold text-lg font-sans hover:border-primary active:scale-95 transition">{o}</button>)}</div>
                   </div>
                 )}
 
                 {phase === 'art' && sParts?.art && (
                   <div className="space-y-2">
                     <div className="text-center text-sm font-bold">حالتِ کلمهٔ بعد از «<span dir="ltr" className="font-sans">{cur.prep}</span>» — شکل درست کدام است؟</div>
-                    <div className="grid grid-cols-2 gap-2">{artOptions.map(o => <button key={o} onClick={() => finishSentence(pick, o)} dir="ltr" className="h-12 rounded-xl border-2 border-[#dde1ea] dark:border-[#333b4a] font-extrabold text-lg font-sans hover:border-[#6b4fd8] active:scale-95 transition">{o}</button>)}</div>
+                    <div className="grid grid-cols-2 gap-2">{artOptions.map(o => <button key={o} onClick={() => finishSentence(pick, o)} dir="ltr" className="h-12 rounded-xl border-2 border-line font-extrabold text-lg font-sans hover:border-primary active:scale-95 transition">{o}</button>)}</div>
                   </div>
                 )}
 
@@ -807,22 +807,22 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
                     {!good && (
                       <div className="space-y-1.5">
                         {(aiExpl[cur.id] || whyBusy === cur.id) ? (
-                          <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-[#dde1ea] dark:border-[#333b4a] px-3 md:px-4 py-2 md:py-2.5 text-xs md:text-sm leading-6 md:leading-7 text-[#1f2a3d] dark:text-[#e7ecf5] whitespace-pre-wrap">
+                          <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-line px-3 md:px-4 py-2 md:py-2.5 text-xs md:text-sm leading-6 md:leading-7 text-ink whitespace-pre-wrap">
                             {whyBusy === cur.id ? '🤖 معلم در حال توضیح…' : aiExpl[cur.id]}
                           </div>
                         ) : (
-                          <button onClick={() => askWhy(cur, pick, cur.kase)} disabled={whyBusy !== null} className="w-full h-10 rounded-xl border border-[#1f5fbf]/40 text-[#1f5fbf] dark:text-[#7fb0ff] text-xs font-bold disabled:opacity-50">
+                          <button onClick={() => askWhy(cur, pick, cur.kase)} disabled={whyBusy !== null} className="w-full h-10 rounded-xl border border-primary/40 text-primary text-xs font-bold disabled:opacity-50">
                             🤖 چرا؟ توضیح معلم
                           </button>
                         )}
                       </div>
                     )}
 
-                    <div dir="ltr" className="text-xs text-[#5d6676] dark:text-[#a3adbd] text-center">Frage: <b>{woForm(cur.prep)}</b> …? — Antwort: <b>{daForm(cur.prep)}</b> …</div>
+                    <div dir="ltr" className="text-xs text-muted text-center">Frage: <b>{woForm(cur.prep)}</b> …? — Antwort: <b>{daForm(cur.prep)}</b> …</div>
                     <div className="grid grid-cols-3 gap-2">
                       <button onClick={() => speak(cur.ex)} className="h-11 rounded-xl border border-slate-300 dark:border-slate-600 font-bold text-sm">🔊 بشنو</button>
-                      <button onClick={() => setChatId(cur.id)} className="h-11 rounded-xl border border-[#1f5fbf]/40 text-[#1f5fbf] dark:text-[#7fb0ff] font-bold text-sm">💬 معلم{(chats[cur.id] || []).length ? ` (${toFa((chats[cur.id] || []).length)})` : ''}</button>
-                      <button onClick={next} className="h-11 rounded-xl bg-[#1f5fbf] text-white font-bold text-sm">بعدی ←</button>
+                      <button onClick={() => setChatId(cur.id)} className="h-11 rounded-xl border border-primary/40 text-primary font-bold text-sm">💬 معلم{(chats[cur.id] || []).length ? ` (${toFa((chats[cur.id] || []).length)})` : ''}</button>
+                      <button onClick={next} className="h-11 rounded-xl bg-primary-solid text-white font-bold text-sm">بعدی ←</button>
                     </div>
                   </div>
                 )}
@@ -832,17 +832,17 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
                 {/* ── تمرین کلاسیک: فعل → حرف اضافه → حالت ── */}
                 <div className="text-center space-y-1">
                   <div dir="ltr" className="text-2xl font-extrabold font-sans">{cur.verb} <span className="text-slate-400">___</span></div>
-                  <div className="text-sm text-[#5d6676] dark:text-[#a3adbd]">{cur.fa}</div>
+                  <div className="text-sm text-muted">{cur.fa}</div>
                 </div>
                 <div dir="ltr" className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-base font-sans leading-8 text-center">{phase === 'res' ? <Ex v={cur} onTap={w => tapWord(w, cur.ex)} /> : blankEx(cur.ex, cur.prep)}</div>
 
                 {phase === 'prep' && (typedMode ? (
                   <div className="space-y-2">
                     <input dir="ltr" autoFocus value={typed} onChange={e => setTyped(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && typed.trim()) choosePrep(typed); }} placeholder="حرف اضافه را تایپ کن …" className={inp + ' text-center text-base font-bold'} />
-                    <button disabled={!typed.trim()} onClick={() => choosePrep(typed)} className="w-full h-11 rounded-xl bg-[#1f5fbf] text-white font-bold text-sm disabled:opacity-40">ادامه</button>
+                    <button disabled={!typed.trim()} onClick={() => choosePrep(typed)} className="w-full h-11 rounded-xl bg-primary-solid text-white font-bold text-sm disabled:opacity-40">ادامه</button>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 gap-2">{options.map(o => <button key={o} onClick={() => choosePrep(o)} className="h-12 rounded-xl border-2 border-[#dde1ea] dark:border-[#333b4a] font-extrabold text-lg font-sans hover:border-[#1f5fbf] active:scale-95 transition">{o}</button>)}</div>
+                  <div className="grid grid-cols-2 gap-2">{options.map(o => <button key={o} onClick={() => choosePrep(o)} className="h-12 rounded-xl border-2 border-line font-extrabold text-lg font-sans hover:border-primary active:scale-95 transition">{o}</button>)}</div>
                 ))}
 
                 {phase === 'case' && (
@@ -869,22 +869,22 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
                     {!good && (
                       <div className="space-y-1.5">
                         {(aiExpl[cur.id] || whyBusy === cur.id) ? (
-                          <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-[#dde1ea] dark:border-[#333b4a] px-3 md:px-4 py-2 md:py-2.5 text-xs md:text-sm leading-6 md:leading-7 text-[#1f2a3d] dark:text-[#e7ecf5] whitespace-pre-wrap">
+                          <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-line px-3 md:px-4 py-2 md:py-2.5 text-xs md:text-sm leading-6 md:leading-7 text-ink whitespace-pre-wrap">
                             {whyBusy === cur.id ? '🤖 معلم در حال توضیح…' : aiExpl[cur.id]}
                           </div>
                         ) : (
-                          <button onClick={() => askWhy(cur, pick, kase)} disabled={whyBusy !== null} className="w-full h-10 rounded-xl border border-[#1f5fbf]/40 text-[#1f5fbf] dark:text-[#7fb0ff] text-xs font-bold disabled:opacity-50">
+                          <button onClick={() => askWhy(cur, pick, kase)} disabled={whyBusy !== null} className="w-full h-10 rounded-xl border border-primary/40 text-primary text-xs font-bold disabled:opacity-50">
                             🤖 چرا؟ توضیح معلم
                           </button>
                         )}
                       </div>
                     )}
 
-                    <div dir="ltr" className="text-xs text-[#5d6676] dark:text-[#a3adbd] text-center">Frage: <b>{woForm(cur.prep)}</b> …? — Antwort: <b>{daForm(cur.prep)}</b> …</div>
+                    <div dir="ltr" className="text-xs text-muted text-center">Frage: <b>{woForm(cur.prep)}</b> …? — Antwort: <b>{daForm(cur.prep)}</b> …</div>
                     <div className="grid grid-cols-3 gap-2">
                       <button onClick={() => speak(cur.ex)} className="h-11 rounded-xl border border-slate-300 dark:border-slate-600 font-bold text-sm">🔊 بشنو</button>
-                      <button onClick={() => setChatId(cur.id)} className="h-11 rounded-xl border border-[#1f5fbf]/40 text-[#1f5fbf] dark:text-[#7fb0ff] font-bold text-sm">💬 معلم{(chats[cur.id] || []).length ? ` (${toFa((chats[cur.id] || []).length)})` : ''}</button>
-                      <button onClick={next} className="h-11 rounded-xl bg-[#1f5fbf] text-white font-bold text-sm">بعدی ←</button>
+                      <button onClick={() => setChatId(cur.id)} className="h-11 rounded-xl border border-primary/40 text-primary font-bold text-sm">💬 معلم{(chats[cur.id] || []).length ? ` (${toFa((chats[cur.id] || []).length)})` : ''}</button>
+                      <button onClick={next} className="h-11 rounded-xl bg-primary-solid text-white font-bold text-sm">بعدی ←</button>
                     </div>
                   </div>
                 )}
@@ -904,8 +904,8 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
           </div>
           <div className={card}>
             <div className="font-extrabold text-sm">🤖 ساخت فعل‌های بیشتر با هوش مصنوعی</div>
-            <p className="text-[12px] text-[#5d6676] dark:text-[#a3adbd]">برای حرف اضافهٔ انتخاب‌شده ۸ فعل جدید (که در فهرست نیست) ساخته و اضافه می‌شود.</p>
-            <div className="flex gap-2"><div className="flex-1">{PrepSel(aiPrep, setAiPrep)}</div><button onClick={askAi} disabled={aiBusy} className="px-4 h-10 rounded-xl bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white font-bold text-xs disabled:opacity-40">{aiBusy ? '⏳ …' : 'بساز'}</button></div>
+            <p className="text-xs text-muted">برای حرف اضافهٔ انتخاب‌شده ۸ فعل جدید (که در فهرست نیست) ساخته و اضافه می‌شود.</p>
+            <div className="flex gap-2"><div className="flex-1">{PrepSel(aiPrep, setAiPrep)}</div><button onClick={askAi} disabled={aiBusy} className="px-4 h-10 rounded-xl bg-primary-solid text-white font-bold text-xs disabled:opacity-40">{aiBusy ? '⏳ …' : 'بساز'}</button></div>
           </div>
           <div className={card}>
             <div className="font-extrabold text-sm">✍️ افزودن یک فعل</div>
@@ -917,16 +917,16 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
           </div>
           <div className={card}>
             <div className="font-extrabold text-sm">📋 افزودن گروهی (هر خط یک فعل)</div>
-            <p className="text-[11px] text-[#5d6676] dark:text-[#a3adbd]" dir="ltr">verb|prep|A or D|فارسی|Beispielsatz</p>
+            <p className="text-2xs text-muted" dir="ltr">verb|prep|A or D|فارسی|Beispielsatz</p>
             <textarea dir="ltr" rows={4} className={inp} value={bulk} onChange={e => setBulk(e.target.value)} placeholder="warten|auf|A|منتظر بودن|Ich warte auf den Bus." />
-            <button onClick={() => { const it = parseVP(bulk, true).filter(v => splitEx(v.ex, v.prep)).map(v => ({ ...v, lvl: addLvl })); if (!it.length) { onShowToast('هیچ خط معتبری پیدا نشد.', true); return; } addCustom(it); setBulk(''); }} className="w-full h-11 rounded-xl border border-[#1f5fbf] text-[#1f5fbf] dark:text-blue-300 font-bold text-sm">افزودن همه</button>
+            <button onClick={() => { const it = parseVP(bulk, true).filter(v => splitEx(v.ex, v.prep)).map(v => ({ ...v, lvl: addLvl })); if (!it.length) { onShowToast('هیچ خط معتبری پیدا نشد.', true); return; } addCustom(it); setBulk(''); }} className="w-full h-11 rounded-xl border border-primary text-primary dark:text-primary-300 font-bold text-sm">افزودن همه</button>
           </div>
           {custom.length > 0 && (
             <div className={card}>
               <div className="font-extrabold text-sm">فعل‌های افزودهٔ من ({toFa(custom.length)})</div>
               {custom.map(v => (
                 <div key={v.id} className="flex items-center justify-between gap-2 border-t border-slate-100 dark:border-slate-800 pt-2">
-                  <div className="min-w-0 text-sm"><b dir="ltr" className="font-sans">{v.verb} {v.prep}</b> <span className={`text-[10px] px-1.5 rounded-full ${kCol(v.kase)}`}>{kName(v.kase)}</span> <span className="text-[10px] text-slate-500">{levelOf(v)}</span><div className="truncate text-xs text-[#5d6676]">{v.fa}</div></div>
+                  <div className="min-w-0 text-sm"><b dir="ltr" className="font-sans">{v.verb} {v.prep}</b> <span className={`text-2xs px-1.5 rounded-full ${kCol(v.kase)}`}>{kName(v.kase)}</span> <span className="text-2xs text-slate-500">{levelOf(v)}</span><div className="truncate text-xs text-muted">{v.fa}</div></div>
                   <div className="flex items-center gap-0.5 flex-shrink-0">
                     <button
                       onClick={() => openEdit(v)}
@@ -953,15 +953,15 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
             <div className={card}>
               <div className="flex items-center justify-between gap-2">
                 <div className="font-extrabold text-sm">فعل‌های حذف‌شده ({toFa(deletedList.length)})</div>
-                <button onClick={restoreAllDeleted} className="text-[11px] font-bold text-[#1f5fbf] dark:text-[#7fb0ff] px-2 py-1 rounded-lg border border-[#1f5fbf]/40">↺ بازیابی همه</button>
+                <button onClick={restoreAllDeleted} className="text-2xs font-bold text-primary px-2 py-1 rounded-lg border border-primary/40">↺ بازیابی همه</button>
               </div>
-              <p className="text-[11px] text-[#5d6676] dark:text-[#a3adbd]">این فعل‌ها از دیتاست پایه از فهرست یادگیری و تمرین حذف شده‌اند؛ آمار یادگیری‌شان محفوظ است و با «بازیابی» برمی‌گردند.</p>
+              <p className="text-2xs text-muted">این فعل‌ها از دیتاست پایه از فهرست یادگیری و تمرین حذف شده‌اند؛ آمار یادگیری‌شان محفوظ است و با «بازیابی» برمی‌گردند.</p>
               {deletedList.map(v => (
                 <div key={origIdOf(v)} className="flex items-center justify-between gap-2 border-t border-slate-100 dark:border-slate-800 pt-2">
-                  <div className="min-w-0 text-sm"><b dir="ltr" className="font-sans">{v.verb} {v.prep}</b> <span className={`text-[10px] px-1.5 rounded-full ${kCol(v.kase)}`}>{kName(v.kase)}</span>{edits[origIdOf(v)] && <span className="text-[10px] font-bold px-1.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300">ویرایش‌شده</span>}<div className="truncate text-xs text-[#5d6676]">{v.fa}</div></div>
+                  <div className="min-w-0 text-sm"><b dir="ltr" className="font-sans">{v.verb} {v.prep}</b> <span className={`text-2xs px-1.5 rounded-full ${kCol(v.kase)}`}>{kName(v.kase)}</span>{edits[origIdOf(v)] && <span className="text-2xs font-bold px-1.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300">ویرایش‌شده</span>}<div className="truncate text-xs text-muted">{v.fa}</div></div>
                   <button
                     onClick={() => restoreDel(origIdOf(v))}
-                    className="text-[#1f5fbf] dark:text-[#7fb0ff] font-bold text-xs px-2 py-1.5 rounded-lg border border-[#1f5fbf]/40 flex-shrink-0 active:scale-[.97] transition"
+                    className="text-primary font-bold text-xs px-2 py-1.5 rounded-lg border border-primary/40 flex-shrink-0 active:scale-[.97] transition"
                     title="بازیابی این فعل به فهرست"
                   >↺ بازیابی</button>
                 </div>
@@ -978,9 +978,9 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
           <div className={card}>
             <div className="font-extrabold text-sm">ویرایش «<span dir="ltr" className="font-sans">{editOrig.verb} {editOrig.prep}</span>»</div>
             {editOrig.custom ? (
-              <p className="text-[11px] text-[#5d6676] dark:text-[#a3adbd]">این فعل جزو فعل‌های افزودهٔ خودت است و مستقیم ویرایش می‌شود.</p>
+              <p className="text-2xs text-muted">این فعل جزو فعل‌های افزودهٔ خودت است و مستقیم ویرایش می‌شود.</p>
             ) : (
-              <p className="text-[11px] text-[#5d6676] dark:text-[#a3adbd]">این فعل از دیتاست پایهٔ برنامه است؛ ویرایش به‌صورت نسخهٔ جایگزین ذخیره می‌شود و آمار یادگیری‌اش (مرور فاصله‌دار) حفظ می‌ماند. بازگشت به نسخهٔ اصلی از دکمهٔ پایین همین پاپ‌آپ ممکن است.</p>
+              <p className="text-2xs text-muted">این فعل از دیتاست پایهٔ برنامه است؛ ویرایش به‌صورت نسخهٔ جایگزین ذخیره می‌شود و آمار یادگیری‌اش (مرور فاصله‌دار) حفظ می‌ماند. بازگشت به نسخهٔ اصلی از دکمهٔ پایین همین پاپ‌آپ ممکن است.</p>
             )}
             <input dir="ltr" className={inp} placeholder="Verb (z. B. sich freuen)" value={editF.verb} onChange={e => setEditF({ ...editF, verb: e.target.value })} />
             <div className="grid grid-cols-3 gap-2">
@@ -990,7 +990,7 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
             </div>
             <input className={inp} placeholder="معنی فارسی" value={editF.fa} onChange={e => setEditF({ ...editF, fa: e.target.value })} />
             <input dir="ltr" className={inp} placeholder="Beispielsatz (mit der Präposition)" value={editF.ex} onChange={e => setEditF({ ...editF, ex: e.target.value })} />
-            <p className="text-[10px] text-[#5d6676] dark:text-[#a3adbd]">جملهٔ مثال باید همان حرف اضافهٔ انتخاب‌شده را به‌صورت واژهٔ جدا داشته باشد (مثل قبل از ذخیرهٔ فعل جدید).</p>
+            <p className="text-2xs text-muted">جملهٔ مثال باید همان حرف اضافهٔ انتخاب‌شده را به‌صورت واژهٔ جدا داشته باشد (مثل قبل از ذخیرهٔ فعل جدید).</p>
             <div className="flex gap-2">
               <button onClick={saveEdit} className="flex-1 h-11 rounded-xl bg-emerald-600 text-white font-bold text-sm active:scale-[.99] transition">💾 ذخیرهٔ تغییرها</button>
               <button onClick={() => setEditOrig(null)} className="h-11 px-4 rounded-xl border border-slate-300 dark:border-slate-600 font-bold text-sm">انصراف</button>
@@ -999,7 +999,7 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
               <button
                 onClick={() => { resetEdit(origIdOf(editOrig)); setEditOrig(null); }}
                 disabled={!edits[origIdOf(editOrig)]}
-                className="w-full h-10 rounded-xl border border-[#1f5fbf]/40 text-[#1f5fbf] dark:text-[#7fb0ff] text-xs font-bold disabled:opacity-40"
+                className="w-full h-10 rounded-xl border border-primary/40 text-primary text-xs font-bold disabled:opacity-40"
                 title={edits[origIdOf(editOrig)] ? 'لغو ویرایش و بازگشت به دادهٔ اصلی دیتاست' : 'این فعل هنوز ویرایش نشده'}
               >↺ بازگردانی به نسخهٔ اصلی دیتاست</button>
             )}
@@ -1010,26 +1010,26 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
       {/* کارت واژه (لمس کلمه) */}
       {wordCard && createPortal(
         <div className="fixed inset-0 z-[75] flex items-center justify-center bg-black/40 px-4" onClick={() => setWordCard(null)}>
-          <div dir="rtl" className="w-full max-w-sm rounded-2xl bg-white dark:bg-[#1b2029] shadow-2xl border border-[#dde1ea] dark:border-[#333b4a] p-4" onClick={e => e.stopPropagation()}>
+          <div dir="rtl" className="w-full max-w-sm rounded-2xl bg-card shadow-lg border border-line p-4" onClick={e => e.stopPropagation()}>
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <div dir="ltr" className="text-lg font-extrabold text-[#1f2a3d] dark:text-[#e7ecf5]">{wordCard.word}</div>
+                <div dir="ltr" className="text-lg font-extrabold text-ink">{wordCard.word}</div>
                 <div className="flex gap-1.5">
-                  <button onClick={() => speak(wordCard.word)} className="px-2 py-1 rounded-lg border border-[#dde1ea] dark:border-[#333b4a] text-xs">🔊</button>
-                  <button onClick={() => setWordCard(null)} className="px-2 py-1 rounded-lg text-xs font-bold text-[#5d6676] dark:text-[#a3adbd]">✕</button>
+                  <button onClick={() => speak(wordCard.word)} className="px-2 py-1 rounded-lg border border-line text-xs">🔊</button>
+                  <button onClick={() => setWordCard(null)} className="px-2 py-1 rounded-lg text-xs font-bold text-muted">✕</button>
                 </div>
               </div>
-              {wordCard.loading && <p className="text-xs text-[#5d6676] dark:text-[#a3adbd]">🤖 در حال ترجمه…</p>}
-              {!wordCard.loading && !wordCard.info && <p className="text-[11px] text-[#5d6676] dark:text-[#a3adbd]">برای ترجمهٔ خودکار، هوش مصنوعی را در تنظیمات برنامه فعال کن.</p>}
+              {wordCard.loading && <p className="text-xs text-muted">🤖 در حال ترجمه…</p>}
+              {!wordCard.loading && !wordCard.info && <p className="text-2xs text-muted">برای ترجمهٔ خودکار، هوش مصنوعی را در تنظیمات برنامه فعال کن.</p>}
               {wordCard.info && (
                 <>
-                  {wordCard.info.art && <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#6b4fd8]/10 text-[#6b4fd8]" dir="ltr">{wordCard.info.art}</span>}
-                  {wordCard.info.pos && <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-[#5d6676] dark:text-[#a3adbd] ml-1">{wordCard.info.pos}</span>}
-                  <p className="text-sm font-bold text-[#1f5fbf] dark:text-[#7fb0ff]">{wordCard.info.fa}</p>
+                  {wordCard.info.art && <span className="inline-block px-2 py-0.5 rounded-full text-2xs font-bold bg-primary/10 text-primary" dir="ltr">{wordCard.info.art}</span>}
+                  {wordCard.info.pos && <span className="inline-block px-2 py-0.5 rounded-full text-2xs font-bold bg-slate-100 dark:bg-slate-800 text-muted ml-1">{wordCard.info.pos}</span>}
+                  <p className="text-sm font-bold text-primary">{wordCard.info.fa}</p>
                   {wordCard.info.ex && (
                     <div className="rounded-lg bg-slate-50 dark:bg-slate-800/60 px-2.5 py-2">
-                      <p dir="ltr" className="text-left text-xs font-bold text-[#1f2a3d] dark:text-[#e7ecf5]">{wordCard.info.ex}</p>
-                      {wordCard.info.exFa && <p className="text-[11px] text-[#5d6676] dark:text-[#a3adbd] mt-0.5">{wordCard.info.exFa}</p>}
+                      <p dir="ltr" className="text-left text-xs font-bold text-ink">{wordCard.info.ex}</p>
+                      {wordCard.info.exFa && <p className="text-2xs text-muted mt-0.5">{wordCard.info.exFa}</p>}
                     </div>
                   )}
                   {onQuickAddWord && (
@@ -1052,33 +1052,33 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
       {/* چت با معلم */}
       {chatId !== null && createPortal(
         <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-black/40" onClick={() => setChatId(null)}>
-          <div dir="rtl" className="w-full sm:max-w-md bg-white dark:bg-[#1b2029] rounded-t-2xl sm:rounded-2xl shadow-2xl border border-[#dde1ea] dark:border-[#333b4a] max-h-[78vh] flex flex-col" onClick={e => e.stopPropagation()}>
+          <div dir="rtl" className="w-full sm:max-w-md bg-card rounded-t-2xl sm:rounded-2xl shadow-lg border border-line max-h-[78vh] flex flex-col" onClick={e => e.stopPropagation()}>
             {(() => {
               const v = byId.get(chatId);
               if (!v) return null;
               const msgs = chats[chatId] || [];
               return (
                 <>
-                  <div className="px-4 py-2.5 border-b border-[#dde1ea] dark:border-[#333b4a] flex items-center justify-between gap-2">
+                  <div className="px-4 py-2.5 border-b border-line flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-xs font-extrabold text-[#1f2a3d] dark:text-[#e7ecf5]">💬 معلم — <span dir="ltr">{v.verb} {v.prep}</span> + {kName(v.kase)}</p>
-                      <p className="text-[10px] text-[#5d6676] dark:text-[#a3adbd] truncate">{v.fa}</p>
+                      <p className="text-xs font-extrabold text-ink">💬 معلم — <span dir="ltr">{v.verb} {v.prep}</span> + {kName(v.kase)}</p>
+                      <p className="text-2xs text-muted truncate">{v.fa}</p>
                     </div>
-                    <button onClick={() => setChatId(null)} className="px-2 py-1 rounded-lg text-xs font-bold text-[#5d6676] dark:text-[#a3adbd] shrink-0">✕</button>
+                    <button onClick={() => setChatId(null)} className="px-2 py-1 rounded-lg text-xs font-bold text-muted shrink-0">✕</button>
                   </div>
                   <div className="flex-1 overflow-y-auto px-3 py-2 space-y-2 min-h-[180px]">
-                    {msgs.length === 0 && <p className="text-[11px] text-[#5d6676] dark:text-[#a3adbd] py-3 text-center">دربارهٔ همین فعل بپرس: «چرا این حرف اضافه؟»، «فرق Akk و Dat؟»، …</p>}
+                    {msgs.length === 0 && <p className="text-2xs text-muted py-3 text-center">دربارهٔ همین فعل بپرس: «چرا این حرف اضافه؟»، «فرق Akk و Dat؟»، …</p>}
                     {msgs.map((m, i) => (
-                      <div key={i} className={`max-w-[88%] rounded-2xl px-3 py-2 text-xs leading-6 whitespace-pre-wrap ${m.role === 'user' ? 'bg-[#1f5fbf] text-white ml-auto' : 'bg-slate-50 dark:bg-slate-800/60 text-[#1f2a3d] dark:text-[#e7ecf5] border border-[#dde1ea] dark:border-[#333b4a]'}`}>
+                      <div key={i} className={`max-w-[88%] rounded-2xl px-3 py-2 text-xs leading-6 whitespace-pre-wrap ${m.role === 'user' ? 'bg-primary-solid text-white ml-auto' : 'bg-slate-50 dark:bg-slate-800/60 text-ink border border-line dark:border-line'}`}>
                         {m.text}
                       </div>
                     ))}
-                    {chatBusy && <p className="text-[11px] text-[#5d6676] dark:text-[#a3adbd]">معلم در حال نوشتن…</p>}
+                    {chatBusy && <p className="text-2xs text-muted">معلم در حال نوشتن…</p>}
                     <div ref={chatEndRef} />
                   </div>
                   <div className="px-3 pb-2 flex flex-wrap gap-1.5">
                     {QUICK_QS.map(q => (
-                      <button key={q} onClick={() => sendChat(q)} disabled={chatBusy} className="px-2.5 py-1 rounded-full text-[10px] font-bold border border-[#dde1ea] dark:border-[#333b4a] text-[#5d6676] dark:text-[#a3adbd] disabled:opacity-50">
+                      <button key={q} onClick={() => sendChat(q)} disabled={chatBusy} className="px-2.5 py-1 rounded-full text-2xs font-bold border border-line text-muted disabled:opacity-50">
                         {q}
                       </button>
                     ))}
@@ -1089,9 +1089,9 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
                       onChange={e => setChatDraft(e.target.value)}
                       onKeyDown={e => { if (e.key === 'Enter') sendChat(); }}
                       placeholder="پرسشت را بنویس…"
-                      className="flex-1 border-2 border-[#dde1ea] dark:border-[#333b4a] rounded-lg px-3 py-2 text-xs bg-white dark:bg-[#141923] outline-none"
+                      className="flex-1 border-2 border-line rounded-lg px-3 py-2 text-xs bg-card dark:bg-sunken outline-none"
                     />
-                    <button onClick={() => sendChat()} disabled={chatBusy || !chatDraft.trim()} className="px-4 rounded-lg text-xs font-extrabold text-white bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] disabled:opacity-50">فرستادن</button>
+                    <button onClick={() => sendChat()} disabled={chatBusy || !chatDraft.trim()} className="px-4 rounded-lg text-xs font-extrabold text-white bg-primary-solid disabled:opacity-50">فرستادن</button>
                   </div>
                 </>
               );

@@ -46,10 +46,10 @@ const LVL_ORDER = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const;
 const LVL_CLS: Record<string, string> = {
   A1: 'bg-emerald-500',
   A2: 'bg-sky-500',
-  B1: 'bg-blue-600',
-  B2: 'bg-violet-500',
-  C1: 'bg-purple-600',
-  C2: 'bg-fuchsia-600'
+  B1: 'bg-primary-600',
+  B2: 'bg-primary-500',
+  C1: 'bg-primary-600',
+  C2: 'bg-primary-600'
 };
 
 /** دقیقه‌ای یک‌بار به‌روز می‌شود — تا شمارش «سررسید» بدون رندر بی‌پایان تازه بماند */
@@ -93,27 +93,27 @@ const TimeScene: React.FC<{
   const src = `${prefix}${img}`;
   return (
     <div
-      className="relative w-full h-32 md:h-36 rounded-2xl overflow-hidden border border-purple-200/70 dark:border-purple-800/70 shadow-inner"
+      className="relative w-full h-32 md:h-36 rounded-2xl overflow-hidden border border-primary-200/70 dark:border-primary-800/70 shadow-inner"
       role="img"
       aria-label={`صحنهٔ ${phase === 'night' ? 'شب' : phase === 'morning' ? 'صبح' : phase === 'noon' ? 'قبل از ظهر' : phase === 'midday' ? 'ظهر' : 'بعد از ظهر'}`}
     >
       <img src={src} alt="" className="absolute inset-0 w-full h-full object-cover" />
       {/* لایهٔ گرادیان تیره برای خوانایی متن — همهٔ عکس‌ها نتیجهٔ خوب */}
-      <div className="absolute inset-0 bg-gradient-to-br from-black/65 via-black/45 to-black/65" />
+      <div className="absolute inset-0 bg-black/65" />
       {/* ردیف اول: تاریخ بالا-راست */}
       <div className="absolute top-2 right-2 left-2 flex items-start justify-between gap-2">
         <div />
-        <p className="text-[11px] md:text-xs text-white/95 drop-shadow text-left" dir="ltr">
+        <p className="text-2xs md:text-xs text-white/95 drop-shadow text-left" dir="ltr">
           {todayWeekday} • {todayShamsi} • {todayGreg}
         </p>
       </div>
       {/* ردیف پایین: استمرار و واژه سمت راست، سلام در وسط */}
       <div className="absolute bottom-2 right-2 left-2 flex items-end justify-between gap-2">
         <div className="flex flex-col gap-0.5">
-          <span className="bg-white/15 backdrop-blur-sm border border-white/20 px-2 py-0.5 rounded-lg text-[11px] font-bold text-white drop-shadow flex items-center gap-1" title="روزهای پیاپی تمرین">
+          <span className="bg-white/15 backdrop-blur-sm border border-white/20 px-2 py-0.5 rounded-lg text-2xs font-bold text-white drop-shadow flex items-center gap-1" title="روزهای پیاپی تمرین">
             🔥 {streak} روز
           </span>
-          <span className="bg-white/15 backdrop-blur-sm border border-white/20 px-2 py-0.5 rounded-lg text-[11px] font-bold text-white drop-shadow" title="کل واژگان">
+          <span className="bg-white/15 backdrop-blur-sm border border-white/20 px-2 py-0.5 rounded-lg text-2xs font-bold text-white drop-shadow" title="کل واژگان">
             📚 {wordCount} واژه
           </span>
         </div>
@@ -144,7 +144,7 @@ const AccordionSection: React.FC<{
         type="button"
         onClick={() => setOpenId(open ? null : id)}
         aria-expanded={open}
-        className="w-full px-4 md:px-5 py-3.5 flex items-center justify-between gap-2 text-right rounded-2xl bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] shadow-xs hover:bg-slate-50 dark:hover:bg-slate-800/40 transition active:scale-[0.99]"
+        className="w-full px-4 md:px-5 py-3.5 flex items-center justify-between gap-2 text-right rounded-2xl bg-card border border-line shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800/40 transition active:scale-[0.99]"
       >
         <span className="flex items-center gap-2 min-w-0">
           <span className="text-xl flex-shrink-0">{icon}</span>
@@ -307,14 +307,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const examDaysLeft = state.set.examDate ? daysUntil(state.set.examDate) : null;
   const examBadge = examDaysLeft === null ? undefined : (
     <span
-      className={`text-[11px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap ${
+      className={`text-2xs font-bold px-2 py-0.5 rounded-full whitespace-nowrap ${
         examDaysLeft < 0
           ? 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
           : examDaysLeft === 0
             ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
             : examDaysLeft <= 7
               ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
-              : 'bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
+              : 'bg-primary-100 text-primary-700 dark:bg-primary-950/60 dark:text-primary-300'
       }`}
     >
       {examDaysLeft > 0 ? `${examDaysLeft} روز مانده` : examDaysLeft === 0 ? 'امروز روز آزمون' : 'تاریخ گذشته'}
@@ -345,10 +345,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   const stageDefs: { key: string; icon: string; label: string; cls: string; list: Word[] }[] = [
     { key: 'mastered', icon: '🏆', label: 'مسلط', cls: 'bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-950/30 dark:border-emerald-900 dark:text-emerald-200', list: s.stageLists.mastered },
-    { key: 'familiar', icon: '✨', label: 'آشنا', cls: 'bg-blue-50 border-blue-200 text-blue-800 dark:bg-blue-950/30 dark:border-blue-900 dark:text-blue-200', list: s.stageLists.familiar },
+    { key: 'familiar', icon: '✨', label: 'آشنا', cls: 'bg-primary-50 border-primary-200 text-primary-800 dark:bg-primary-950/30 dark:border-primary-900 dark:text-primary-200', list: s.stageLists.familiar },
     { key: 'learning', icon: '🌱', label: 'در حال یادگیری', cls: 'bg-amber-50 border-amber-200 text-amber-800 dark:bg-amber-950/30 dark:border-amber-900 dark:text-amber-200', list: s.stageLists.learning },
-    { key: 'newWords', icon: '🆕', label: 'کلمات جدید', cls: 'bg-purple-50 border-purple-200 text-purple-800 dark:bg-purple-950/30 dark:border-purple-900 dark:text-purple-200', list: s.stageLists.newWords },
-    { key: 'weak', icon: '🩸', label: 'ضعیف / سخت', cls: 'bg-red-50 border-red-200 text-red-800 dark:bg-red-950/30 dark:border-red-900 dark:text-red-200', list: s.stageLists.weak }
+    { key: 'newWords', icon: '🆕', label: 'کلمات جدید', cls: 'bg-primary-50 border-primary-200 text-primary-800 dark:bg-primary-950/30 dark:border-primary-900 dark:text-primary-200', list: s.stageLists.newWords },
+    { key: 'weak', icon: '🩸', label: 'ضعیف / سخت', cls: 'bg-accent-soft border-accent/40 text-accent', list: s.stageLists.weak }
   ];
 
   // خوش‌آمدگویی بر اساس ساعت روز + تاریخ امروز (شمسی و میلادی)
@@ -381,7 +381,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     <div className="space-y-4 text-right">
       {/* ─────────── ۱) سربرگ خوش‌آمد فشرده (درخواست کاربر ۲ + اصلاح ۱ این دور) ───────────
           اطلاعات (تاریخ + استمرار + تعداد واژه + سلام) همگی روی عکس overlay می‌شوند. */}
-      <div className="bg-purple-50 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-900 rounded-2xl p-3 md:p-4 text-purple-900 dark:text-purple-100 shadow-xs">
+      <div className="bg-primary-50 dark:bg-primary-950/30 border border-primary-200 dark:border-primary-900 rounded-2xl p-3 md:p-4 text-primary-900 dark:text-primary-100 shadow-sm">
         {/* عکس پس‌زمینه با overlay همهٔ اطلاعات (تاریخ، استمرار، واژه، سلام) */}
         <TimeScene
           hour={hour}
@@ -399,10 +399,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="flex flex-col items-center gap-1">
             <div className="relative w-[64px] h-[64px] flex-shrink-0" role="img" aria-label={`کلمهٔ جدید: ${Math.round(newProgress * 100)}٪`}>
               <svg viewBox="0 0 72 72" className="w-full h-full -rotate-90">
-                <circle cx="36" cy="36" r={RING_R} fill="none" strokeWidth="8" className="stroke-purple-200 dark:stroke-purple-900" />
+                <circle cx="36" cy="36" r={RING_R} fill="none" strokeWidth="8" className="stroke-primary-200 dark:stroke-primary-900" />
                 <circle
                   cx="36" cy="36" r={RING_R} fill="none" strokeWidth="8" strokeLinecap="round"
-                  className="stroke-[#1f5fbf] dark:stroke-[#7fb0ff] transition-all duration-700"
+                  className="stroke-primary transition-all duration-700"
                   strokeDasharray={RING_C}
                   strokeDashoffset={RING_C * (1 - newProgress)}
                 />
@@ -411,8 +411,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 {state.set.nw > 0 ? `${Math.round(newProgress * 100)}٪` : '—'}
               </span>
             </div>
-            <b className="text-[11px] font-bold">🆕 کلمهٔ جدید</b>
-            <span className="text-[10px] text-[#5d6676] dark:text-[#a3adbd]">{s.dailyNewDone}/{state.set.nw}</span>
+            <b className="text-2xs font-bold">🆕 کلمهٔ جدید</b>
+            <span className="text-2xs text-muted">{s.dailyNewDone}/{state.set.nw}</span>
           </div>
           {/* حلقهٔ مرور */}
           <div className="flex flex-col items-center gap-1">
@@ -430,8 +430,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 {state.set.rv > 0 ? `${Math.round(reviewProgress * 100)}٪` : '—'}
               </span>
             </div>
-            <b className="text-[11px] font-bold">🔁 مرور</b>
-            <span className="text-[10px] text-[#5d6676] dark:text-[#a3adbd]">{s.dailyReviewDone}/{state.set.rv}</span>
+            <b className="text-2xs font-bold">🔁 مرور</b>
+            <span className="text-2xs text-muted">{s.dailyReviewDone}/{state.set.rv}</span>
           </div>
         </div>
 
@@ -483,7 +483,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           {s.dueReviewWords.length > 0 && (
             <button
               onClick={() => onPracticeWords(s.dueReviewWords.map(w => w.id), 'review')}
-              className="bg-white/70 border border-purple-200 hover:bg-white text-purple-900 dark:bg-purple-900/40 dark:border-purple-800 dark:hover:bg-purple-900/60 dark:text-purple-100 px-1.5 py-1.5 h-9 rounded-lg text-[11px] font-bold transition active:scale-95 flex items-center justify-center gap-1"
+              className="bg-accent-solid text-on-accent hover:opacity-90 px-1.5 py-1.5 h-9 rounded-lg text-2xs font-bold transition active:scale-95 flex items-center justify-center gap-1"
             >
               ⚡ مرور سررسید ({s.dueReviewWords.length})
             </button>
@@ -491,14 +491,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           {s.weakList.length > 0 && (
             <button
               onClick={() => onPracticeWords(s.weakList.map(w => w.id), 'targeted')}
-              className="bg-white/70 border border-purple-200 hover:bg-white text-purple-900 dark:bg-purple-900/40 dark:border-purple-800 dark:hover:bg-purple-900/60 dark:text-purple-100 px-1.5 py-1.5 h-9 rounded-lg text-[11px] font-bold transition active:scale-95 flex items-center justify-center gap-1"
+              className="bg-card/70 border border-primary-200 hover:bg-card text-primary-900 dark:bg-primary-900/40 dark:border-primary-800 dark:hover:bg-primary-900/60 dark:text-primary-100 px-1.5 py-1.5 h-9 rounded-lg text-2xs font-bold transition active:scale-95 flex items-center justify-center gap-1"
             >
               🎯 نقاط ضعف ({s.weakList.length})
             </button>
           )}
           <button
             onClick={() => onQuickAction?.('quick-review')}
-            className="bg-white/70 border border-purple-200 hover:bg-white text-purple-900 dark:bg-purple-900/40 dark:border-purple-800 dark:hover:bg-purple-900/60 dark:text-purple-100 px-1.5 py-1.5 h-9 rounded-lg text-[11px] font-bold transition active:scale-95 flex items-center justify-center gap-1"
+            className="bg-card/70 border border-primary-200 hover:bg-card text-primary-900 dark:bg-primary-900/40 dark:border-primary-800 dark:hover:bg-primary-900/60 dark:text-primary-100 px-1.5 py-1.5 h-9 rounded-lg text-2xs font-bold transition active:scale-95 flex items-center justify-center gap-1"
             title="مرور سریع ۵ واژه در ۶۰ ثانیه"
           >
             ⚡ مرور ۶۰ ثانیه
@@ -522,17 +522,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </AccordionSection>
 
       {/* ─────────── ۲) فعالیت ۷ روز اخیر (همیشه باز) ─────────── */}
-      <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4 md:p-5 shadow-xs">
+      <div className="bg-card border border-line rounded-2xl p-4 md:p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div className="flex items-center gap-2">
             <span className="text-xl">🔥</span>
             <b className="text-base text-slate-900 dark:text-slate-100">فعالیت ۷ روز اخیر</b>
           </div>
-          <div className="flex items-center gap-2 text-xs text-[#5d6676] dark:text-[#a3adbd]">
-            <span className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#141923]" title="مجموع تمرین‌های هفته">
+          <div className="flex items-center gap-2 text-xs text-muted">
+            <span className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-sunken" title="مجموع تمرین‌های هفته">
               مجموع ۷ روز اخیر: <b className="text-slate-800 dark:text-slate-200">{weekTotal}</b> تمرین
             </span>
-            <span className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#141923]" title="میانگین تمرین در روز">
+            <span className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-sunken" title="میانگین تمرین در روز">
               میانگین روزانه: <b className="text-slate-800 dark:text-slate-200">{avgPerDay}</b> تمرین
             </span>
           </div>
@@ -550,21 +550,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <div
                   title={`${item.weekdayFa} ${item.shamsiNumeric} (${item.gregNumeric}) — ${item.count} تمرین`}
                   aria-label={`${item.weekdayFa}: ${item.count} تمرین`}
-                  className={`w-full max-w-[42px] rounded-t-lg transition-all duration-300 ${item.isToday ? 'ring-2 ring-[#6b4fd8] ring-offset-1 ring-offset-white dark:ring-offset-[#1b2029]' : ''} ${
+                  className={`w-full max-w-[42px] rounded-t-lg transition-all duration-300 ${item.isToday ? 'ring-2 ring-primary ring-offset-1 ring-offset-white dark:ring-offset-card' : ''} ${
                     isZero
                       ? 'bg-slate-200 dark:bg-slate-700'
-                      : 'bg-gradient-to-t from-[#1f5fbf] to-[#6b4fd8] hover:opacity-85'
+                      : 'bg-primary-solid hover:opacity-85'
                   }`}
                   style={{ height: `${barHeight}px` }}
                 />
                 <div className="mt-2 text-center flex flex-col items-center gap-0.5 leading-tight">
-                  <span className={`text-xs font-bold ${item.isToday ? 'text-[#1f5fbf] dark:text-[#7fb0ff]' : 'text-slate-800 dark:text-slate-200'}`}>
+                  <span className={`text-xs font-bold ${item.isToday ? 'text-primary dark:text-primary' : 'text-slate-800 dark:text-slate-200'}`}>
                     {item.isToday ? 'امروز' : item.weekdayFa}
                   </span>
-                  <span className="text-[11px] text-[#1f5fbf] dark:text-[#7fb0ff] font-medium" dir="ltr">
+                  <span className="text-2xs text-primary font-medium" dir="ltr">
                     {item.shamsiNumeric}
                   </span>
-                  <span className="text-[11px] text-[#5d6676] dark:text-[#a3adbd]" dir="ltr">
+                  <span className="text-2xs text-muted" dir="ltr">
                     {item.gregNumeric}
                   </span>
                 </div>
@@ -611,7 +611,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {onOpenWeeklyReport && (
           <button
             onClick={onOpenWeeklyReport}
-            className="w-full bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-600 hover:to-violet-700 text-white px-4 py-3 rounded-2xl text-sm font-bold shadow-xs transition flex items-center justify-center gap-2"
+            className="w-full bg-primary-500 hover:bg-primary-600 text-white px-4 py-3 rounded-2xl text-sm font-bold shadow-sm transition flex items-center justify-center gap-2"
           >
             🚀 ساخت/مشاهدهٔ گزارش هفتگی
           </button>
@@ -619,12 +619,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </AccordionSection>
 
       <AccordionSection id="analysis" icon="🧠" title="تحلیل هوشمند یادگیری و حافظه" badge={s.retentionRate !== null ? (
-        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+        <span className="text-2xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
           نرخ ماندگاری: {s.retentionRate}٪
         </span>
       ) : undefined} openId={openSection} setOpenId={setOpenSection}>
-        <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-5 shadow-xs space-y-4">
-        <p className="text-xs text-[#5d6676] dark:text-[#a3adbd]">
+        <div className="bg-card border border-line rounded-2xl p-5 shadow-sm space-y-4">
+        <p className="text-xs text-muted">
           ارزیابی مرحله به مرحلهٔ تسلط، راندمان تثبیت و برنامهٔ مرور لایتنر
         </p>
 
@@ -643,7 +643,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </button>
           ))}
         </div>
-        <p className="text-xs text-[#5d6676] dark:text-[#a3adbd] -mt-1">روی هر باکس بزن تا فهرست واژه‌هایش را ببینی.</p>
+        <p className="text-xs text-muted -mt-1">روی هر باکس بزن تا فهرست واژه‌هایش را ببینی.</p>
 
         {/* توزیع سطح CEFR */}
         {lvls.length > 0 && (
@@ -654,7 +654,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             {lvls.map(l => (
               <div key={l} className="flex items-center gap-2 text-xs">
                 <span className="w-6 font-extrabold text-slate-600 dark:text-slate-300" dir="ltr">{l}</span>
-                <div className="flex-1 h-2.5 bg-slate-100 dark:bg-[#141923] rounded-full overflow-hidden">
+                <div className="flex-1 h-2.5 bg-slate-100 dark:bg-sunken rounded-full overflow-hidden">
                   <div
                     className={`h-full rounded-full transition-all duration-500 ${LVL_CLS[l]}`}
                     style={{ width: `${Math.max(4, Math.round(((s.lvlCounts[l] || 0) / maxLvl) * 100))}%` }}
@@ -685,24 +685,24 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </button>
             </div>
           ) : (
-            <div className="text-xs text-[#5d6676]">سهمیه روزانه شما ({state.set.nw} واژه) متناسب با عملکرد فعلی است.</div>
+            <div className="text-xs text-muted">سهمیه روزانه شما ({state.set.nw} واژه) متناسب با عملکرد فعلی است.</div>
           )}
         </div>
         </div>
       </AccordionSection>
 
       <AccordionSection id="stats" icon="📊" title="آمار کلی تمرین‌ها" openId={openSection} setOpenId={setOpenSection}>
-        <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-5 shadow-xs space-y-3">
+        <div className="bg-card border border-line rounded-2xl p-5 shadow-sm space-y-3">
         <div className="grid grid-cols-5 gap-1 sm:gap-2 pt-1">
           {[
             { label: 'کل واژگان', value: s.words.length, cls: 'text-slate-800 dark:text-slate-200' },
             { label: 'واژه‌های مسلط', value: s.stageLists.mastered.length, cls: 'text-emerald-600' },
             { label: 'پاسخ‌های درست', value: s.okTotal, cls: 'text-emerald-600' },
             { label: 'پاسخ‌های نادرست', value: state.hist.length - s.okTotal, cls: 'text-red-500' },
-            { label: 'دقت کلی', value: pct(s.okTotal, state.hist.length), cls: 'text-[#1f5fbf] dark:text-[#7fb0ff]' }
+            { label: 'دقت کلی', value: pct(s.okTotal, state.hist.length), cls: 'text-primary' }
           ].map(tile => (
-            <div key={tile.label} className="bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] p-1.5 sm:p-2.5 rounded-xl text-center flex flex-col justify-center gap-0.5">
-              <span className="text-xs sm:text-xs leading-tight text-[#5d6676] dark:text-[#a3adbd]">{tile.label}</span>
+            <div key={tile.label} className="bg-slate-50 dark:bg-sunken border border-line p-1.5 sm:p-2.5 rounded-xl text-center flex flex-col justify-center gap-0.5">
+              <span className="text-xs sm:text-xs leading-tight text-muted">{tile.label}</span>
               <b className={`text-sm sm:text-base ${tile.cls}`}>{tile.value}</b>
             </div>
           ))}
@@ -711,11 +711,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </AccordionSection>
 
       <AccordionSection id="coach" icon="💡" title="نکات مربی‌گری" openId={openSection} setOpenId={setOpenSection}>
-        <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl shadow-xs p-3.5 text-xs text-slate-700 dark:text-slate-300 space-y-1.5">
+        <div className="bg-card border border-line rounded-2xl shadow-sm p-3.5 text-xs text-slate-700 dark:text-slate-300 space-y-1.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span>
             مرورهای عقب‌افتاده: <b className="text-red-500">{s.overdueBacklog}</b> • سررسید همین حالا:{' '}
-            <b className="text-[#1f5fbf] dark:text-[#7fb0ff]">{s.dueReviewWords.length}</b> • زمان تقریبی جلسه:{' '}
+            <b className="text-primary">{s.dueReviewWords.length}</b> • زمان تقریبی جلسه:{' '}
             <b>{s.estimatedMins} دقیقه</b>
           </span>
           {s.acc7 !== null && (
@@ -724,18 +724,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </span>
           )}
         </div>
-        <p className="text-xs text-[#5d6676] dark:text-[#a3adbd]">
+        <p className="text-xs text-muted">
           💡 طبق الگوریتم فاصله، واژه‌های جدید بعد از اتمام مرورهای سررسیدشده ارائه می‌شوند تا حافظه اشباع نشود.
         </p>
         </div>
       </AccordionSection>
 
-      <AccordionSection id="review-list" icon="📋" title="فهرست واژه‌های آماده برای مرور" badge={<span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">{s.dueReviewWords.length} واژه</span>} openId={openSection} setOpenId={setOpenSection}>
-        <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-5 shadow-xs space-y-3">
+      <AccordionSection id="review-list" icon="📋" title="فهرست واژه‌های آماده برای مرور" badge={<span className="text-2xs font-bold px-2 py-0.5 rounded-full bg-primary-100 text-primary-700 dark:bg-primary-950/60 dark:text-primary-300">{s.dueReviewWords.length} واژه</span>} openId={openSection} setOpenId={setOpenSection}>
+        <div className="bg-card border border-line rounded-2xl p-5 shadow-sm space-y-3">
         {s.dueReviewWords.length > 0 && (
           <button
             onClick={() => onPracticeWords(s.dueReviewWords.map(w => w.id), 'review')}
-            className="bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold transition shadow-xs flex items-center gap-1.5 w-full sm:w-auto"
+            className="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold transition shadow-sm flex items-center gap-1.5 w-full sm:w-auto"
           >
             <span>⚡ همین حالا مرور کن ({s.dueReviewWords.length} واژه)</span>
           </button>
@@ -743,7 +743,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
         {s.dueReviewWords.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="px-2 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-bold border border-blue-100 dark:border-blue-900">
+            <span className="px-2 py-1 rounded-lg bg-primary-50 dark:bg-primary-950/40 text-primary-700 dark:text-primary-300 font-bold border border-primary-100 dark:border-primary-900">
               سررسید امروز: {s.dueReviewWords.length - s.overdueWords.length}
             </span>
             {s.overdueWords.length > 0 && (
@@ -758,7 +758,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 onChange={e => setDueQuery(e.target.value)}
                 placeholder="جست‌وجو در فهرست مرور…"
                 aria-label="جست‌وجو در فهرست واژه‌های آمادهٔ مرور"
-                className="flex-1 min-w-[140px] px-3 py-1.5 rounded-lg border border-[#dde1ea] dark:border-[#333b4a] bg-white dark:bg-[#141923] text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#4385e8]"
+                className="flex-1 min-w-[140px] px-3 py-1.5 rounded-lg border border-line bg-card dark:bg-sunken text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary"
               />
             )}
           </div>
@@ -771,7 +771,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               : '✅ در فهرست فعلی واژهٔ سررسیدشده‌ای برای مرور وجود ندارد.'}
           </div>
         ) : (
-          <div className="max-h-52 overflow-y-auto bg-white dark:bg-[#1b2029] rounded-xl border border-[#dde1ea] dark:border-[#333b4a]">
+          <div className="max-h-52 overflow-y-auto bg-card rounded-xl border border-line">
             <table className="w-full table-fixed text-xs border-collapse">
               <colgroup>
                 <col style={{ width: '36%' }} />
@@ -803,19 +803,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       </td>
                       <td className="px-1 py-2 text-center">
                         {w.lvl ? (
-                          <span className="px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 text-[11px] font-bold">
+                          <span className="px-1.5 py-0.5 rounded-lg bg-primary-100 dark:bg-primary-950/70 text-primary-700 dark:text-primary-300 text-2xs font-bold">
                             {w.lvl}
                           </span>
                         ) : (
                           <span className="text-slate-400">—</span>
                         )}
                       </td>
-                      <td className="px-2 py-2 text-right text-xs text-[#5d6676] dark:text-[#a3adbd] truncate">
+                      <td className="px-2 py-2 text-right text-xs text-muted truncate">
                         {w.cat || '—'}
                       </td>
                       <td className="px-2 py-2 text-right text-xs whitespace-nowrap">
                         {isOverdue ? (
-                          <span className="px-1.5 py-0.5 rounded bg-red-100 dark:bg-red-950/70 text-red-600 dark:text-red-300 font-bold">
+                          <span className="px-1.5 py-0.5 rounded-lg bg-red-100 dark:bg-red-950/70 text-red-600 dark:text-red-300 font-bold">
                             {overdueDays} روز عقب‌افتاده
                           </span>
                         ) : (
@@ -840,22 +840,22 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </AccordionSection>
 
       <AccordionSection id="hard-words" icon="🩸" title="واژه‌های پر اشتباه و سخت" badge={s.hardMistakenWords.length > 0 ? (
-        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700 dark:bg-red-950/80 dark:text-red-300">
+        <span className="text-2xs font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700 dark:bg-red-950/80 dark:text-red-300">
           {s.hardMistakenWords.length} واژه دشوار
         </span>
       ) : undefined} openId={openSection} setOpenId={setOpenSection}>
-        <div className="bg-white dark:bg-[#1b2029] border border-red-200 dark:border-red-950/60 rounded-2xl p-5 shadow-xs space-y-4">
-        <p className="text-xs text-[#5d6676] dark:text-[#a3adbd]">
+        <div className="bg-card border border-red-200 dark:border-red-950/60 rounded-2xl p-5 shadow-sm space-y-4">
+        <p className="text-xs text-muted">
           واژگانی با بیش از ۳ بار خطا، مرتب‌شده بر اساس بیشترین تکرار اشتباه
         </p>
 
         {s.hardMistakenWords.length === 0 ? (
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#141923] text-center text-xs text-slate-600 dark:text-slate-400">
+          <div className="p-4 rounded-xl bg-slate-50 dark:bg-sunken text-center text-xs text-slate-600 dark:text-slate-400">
             👏 عالی است! در حال حاضر هیچ واژه‌ای با بیش از ۳ بار اشتباه در کتابخانه شما وجود ندارد.
           </div>
         ) : (
           <>
-            <div className="max-h-64 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 bg-slate-50 dark:bg-[#141923] rounded-xl border border-[#dde1ea] dark:border-[#333b4a] px-3 py-1">
+            <div className="max-h-64 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 bg-slate-50 dark:bg-sunken rounded-xl border border-line px-3 py-1">
               {s.hardMistakenWords.map(w => (
                 <button
                   key={w.id}
@@ -870,7 +870,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       : {w.fa}
                     </span>
                     {w.cat && (
-                      <span className="text-[11px] text-[#5d6676] dark:text-[#a3adbd]">
+                      <span className="text-2xs text-muted">
                         ({w.cat})
                       </span>
                     )}
@@ -890,7 +890,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div className="pt-1">
               <button
                 onClick={() => onPracticeWords(s.hardMistakenWords.map(w => w.id), 'hard')}
-                className="w-full bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-700 hover:to-rose-800 text-white py-3 px-4 rounded-xl text-xs md:text-sm font-bold shadow-xs transition flex items-center justify-center gap-2"
+                className="w-full bg-red-600 hover:bg-red-700 text-white py-3 px-4 rounded-xl text-xs md:text-sm font-bold shadow-sm transition flex items-center justify-center gap-2"
               >
                 <span>🎯 تمرین اختصاصی این واژه‌های سخت ({s.hardMistakenWords.length} واژه)</span>
               </button>
@@ -913,27 +913,27 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 onChange={e => setStageQuery(e.target.value)}
                 placeholder="جست‌وجو در این فهرست…"
                 aria-label={`جست‌وجو در فهرست ${activeStage.label}`}
-                className="w-full mb-2 px-3.5 py-2.5 rounded-xl border border-[#dde1ea] dark:border-[#333b4a] bg-white dark:bg-[#141923] text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#4385e8]"
+                className="w-full mb-2 px-3.5 py-2.5 rounded-xl border border-line bg-card dark:bg-sunken text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary"
               />
             )}
             {sorted.length === 0 ? (
-              <div className="p-4 rounded-xl bg-white dark:bg-[#1b2029] text-center text-sm text-[#5d6676]">
+              <div className="p-4 rounded-xl bg-card text-center text-sm text-muted">
                 {activeStage.list.length === 0 ? 'واژه‌ای در این گروه نیست.' : 'واژه‌ای با این جست‌وجو پیدا نشد.'}
               </div>
             ) : (
-              <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl overflow-hidden">
+              <div className="bg-card border border-line rounded-2xl overflow-hidden">
                 {sorted.map(w => {
                   const shown = revealedFa.has(w.id);
                   return (
                     <button key={w.id} onClick={() => onSelectWord(w)} className="w-full flex items-center justify-between gap-2 sm:gap-3 px-3 py-2.5 border-b border-slate-100 dark:border-slate-800 last:border-0 text-right hover:bg-slate-50 dark:hover:bg-slate-800/60">
                       <span dir="ltr" className="flex items-center gap-2 min-w-0">
-                        {w.art && <span className={`text-xs font-bold px-1.5 py-0.5 rounded flex-shrink-0 ${artCls(w.art)}`}>{w.art}</span>}
+                        {w.art && <span className={`text-xs font-bold px-1.5 py-0.5 rounded-lg flex-shrink-0 ${artCls(w.art)}`}>{w.art}</span>}
                         <b className="text-base sm:text-lg font-sans truncate" dir="ltr">{w.de}</b>
                         {w.lvl && <span className="text-xs bg-slate-100 dark:bg-slate-800 px-1.5 rounded-full flex-shrink-0" dir="ltr">{w.lvl}</span>}
                       </span>
                       <span className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
                         {shown && (
-                          <span className="text-xs sm:text-sm text-[#5d6676] dark:text-[#a3adbd] max-w-[38vw] sm:max-w-[220px] truncate" title={w.fa}>
+                          <span className="text-xs sm:text-sm text-muted max-w-[38vw] sm:max-w-[220px] truncate" title={w.fa}>
                             {w.fa}
                           </span>
                         )}

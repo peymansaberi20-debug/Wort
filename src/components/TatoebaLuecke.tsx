@@ -24,7 +24,7 @@ interface TatoebaLueckeProps {
 }
 
 const LEVELS = ['A1', 'A2', 'B1', 'B2'];
-const card = 'bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a]';
+const card = 'bg-card border border-line';
 const toFa = (n: number) => n.toLocaleString('fa-IR');
 
 export const TatoebaLuecke: React.FC<TatoebaLueckeProps> = ({ words, onShowToast, onViewWord, onBack }) => {
@@ -84,36 +84,36 @@ export const TatoebaLuecke: React.FC<TatoebaLueckeProps> = ({ words, onShowToast
   /* ───────── پیکربندی ───────── */
   if (screen === 'config') {
     return (
-      <div className={`${card} rounded-3xl p-5 md:p-6 shadow-sm space-y-4 text-right`}>
+      <div className={`${card} rounded-2xl p-5 md:p-6 shadow-sm space-y-4 text-right`}>
         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
           <h2 className="font-extrabold text-base text-slate-900 dark:text-slate-100">🕳️ جای خالی با جمله‌های واقعی</h2>
           <button onClick={onBack} className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">بازگشت</button>
         </div>
 
         <div>
-          <div className="text-[13px] font-bold mb-1.5">سطح:</div>
+          <div className="text-sm font-bold mb-1.5">سطح:</div>
           <LevelChips value={level} onChange={setLevel} levels={LEVELS} />
         </div>
 
         <div>
-          <div className="text-[13px] font-bold mb-1.5">کدام کلمه حذف شود؟</div>
+          <div className="text-sm font-bold mb-1.5">کدام کلمه حذف شود؟</div>
           <div className="grid grid-cols-2 gap-2">
-            <button onClick={() => setMine(true)} className={`py-2.5 px-2 rounded-xl text-xs font-bold border transition ${mine ? 'bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white border-transparent' : 'bg-slate-50 dark:bg-[#141923] border-[#dde1ea] dark:border-[#333b4a]'}`}>
+            <button onClick={() => setMine(true)} className={`py-2.5 px-2 rounded-xl text-xs font-bold border transition ${mine ? 'bg-primary-solid text-white border-transparent' : 'bg-slate-50 dark:bg-sunken border-line dark:border-line'}`}>
               📚 واژه‌های من
-              <span className="block text-[11px] font-medium mt-0.5 opacity-80">با ترجمهٔ فارسی به‌عنوان راهنما</span>
+              <span className="block text-2xs font-medium mt-0.5 opacity-80">با ترجمهٔ فارسی به‌عنوان راهنما</span>
             </button>
-            <button onClick={() => setMine(false)} className={`py-2.5 px-2 rounded-xl text-xs font-bold border transition ${!mine ? 'bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white border-transparent' : 'bg-slate-50 dark:bg-[#141923] border-[#dde1ea] dark:border-[#333b4a]'}`}>
+            <button onClick={() => setMine(false)} className={`py-2.5 px-2 rounded-xl text-xs font-bold border transition ${!mine ? 'bg-primary-solid text-white border-transparent' : 'bg-slate-50 dark:bg-sunken border-line dark:border-line'}`}>
               🎲 هر کلمه
-              <span className="block text-[11px] font-medium mt-0.5 opacity-80">بلندترین کلمهٔ محتوایی جمله</span>
+              <span className="block text-2xs font-medium mt-0.5 opacity-80">بلندترین کلمهٔ محتوایی جمله</span>
             </button>
           </div>
         </div>
 
         <div>
-          <div className="text-[13px] font-bold mb-1.5">تعداد جمله:</div>
+          <div className="text-sm font-bold mb-1.5">تعداد جمله:</div>
           <div className="flex gap-1.5">
             {[5, 8, 10].map(n => (
-              <button key={n} onClick={() => setCount(n)} className={`text-[12px] rounded-full px-3.5 py-1.5 border font-bold transition ${count === n ? 'bg-[#1f5fbf] text-white border-transparent' : 'bg-slate-50 dark:bg-[#141923] border-[#dde1ea] dark:border-[#333b4a]'}`}>{toFa(n)}</button>
+              <button key={n} onClick={() => setCount(n)} className={`text-xs rounded-full px-3.5 py-1.5 border font-bold transition ${count === n ? 'bg-primary-solid text-white border-transparent' : 'bg-slate-50 dark:bg-sunken border-line dark:border-line'}`}>{toFa(n)}</button>
             ))}
           </div>
         </div>
@@ -121,12 +121,12 @@ export const TatoebaLuecke: React.FC<TatoebaLueckeProps> = ({ words, onShowToast
         {note && <div className="text-sm text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-xl px-3 py-2 leading-6">{note}</div>}
 
         <button onClick={() => void start()} disabled={busy}
-          className="w-full bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white py-3 rounded-xl font-bold text-sm shadow-md disabled:opacity-50">
+          className="w-full bg-primary-solid text-white py-3 rounded-xl font-bold text-sm shadow-md disabled:opacity-50">
           {busy ? '⏳ در حال آماده‌سازی…' : '▶️ شروع تمرین'}
         </button>
 
-        <p className="text-[11px] leading-5 text-[#5d6676] dark:text-[#a3adbd]">
-          جمله‌ها از <a href="https://tatoeba.org" target="_blank" rel="noopener noreferrer" className="underline text-[#1f5fbf] dark:text-[#7fb0ff]" dir="ltr">Tatoeba.org</a> هستند (مجوز CC BY 2.0 FR). سطح‌بندی تقریبی است و جمله‌ها را کاربران نوشته‌اند؛ اگر چیزی غلط به نظر رسید، «پاسخ من هم درست است» را بزن.
+        <p className="text-2xs leading-5 text-muted">
+          جمله‌ها از <a href="https://tatoeba.org" target="_blank" rel="noopener noreferrer" className="underline text-primary" dir="ltr">Tatoeba.org</a> هستند (مجوز CC BY 2.0 FR). سطح‌بندی تقریبی است و جمله‌ها را کاربران نوشته‌اند؛ اگر چیزی غلط به نظر رسید، «پاسخ من هم درست است» را بزن.
         </p>
       </div>
     );
@@ -136,12 +136,12 @@ export const TatoebaLuecke: React.FC<TatoebaLueckeProps> = ({ words, onShowToast
   if (screen === 'done') {
     const total = items.length;
     return (
-      <div className={`${card} rounded-3xl p-6 shadow-sm space-y-4 text-center`}>
+      <div className={`${card} rounded-2xl p-6 shadow-sm space-y-4 text-center`}>
         <div className="text-5xl">{score / total >= 0.8 ? '🏆' : score / total >= 0.5 ? '👍' : '💪'}</div>
         <div className="font-extrabold text-lg" dir="ltr">{toFa(score)} / {toFa(total)}</div>
         <div className="grid grid-cols-2 gap-2">
           <button onClick={onBack} className="h-12 rounded-xl border border-slate-300 dark:border-slate-600 text-sm font-bold">بازگشت</button>
-          <button onClick={() => void start()} className="h-12 rounded-xl bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white font-bold text-sm">🔄 یک دور دیگر</button>
+          <button onClick={() => void start()} className="h-12 rounded-xl bg-primary-solid text-white font-bold text-sm">🔄 یک دور دیگر</button>
         </div>
       </div>
     );
@@ -153,13 +153,13 @@ export const TatoebaLuecke: React.FC<TatoebaLueckeProps> = ({ words, onShowToast
   /* ───────── اجرا ───────── */
   return (
     <div className="space-y-3 text-right max-w-xl mx-auto">
-      <div className="flex justify-between text-xs font-bold text-[#5d6676] dark:text-[#a3adbd]">
+      <div className="flex justify-between text-xs font-bold text-muted">
         <span>جمله {toFa(idx + 1)} از {toFa(items.length)}</span>
         <span>امتیاز: {toFa(score)}</span>
       </div>
 
       <div className={`${card} rounded-2xl p-4 space-y-3`}>
-        <div className="text-xs font-bold text-[#1f5fbf] dark:text-[#7fb0ff]">🕳️ کلمهٔ جا افتاده را بنویس</div>
+        <div className="text-xs font-bold text-primary">🕳️ کلمهٔ جا افتاده را بنویس</div>
 
         {cur.word && cur.word.fa && (
           <div className="text-sm font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-xl px-3 py-2 leading-6">
@@ -176,16 +176,16 @@ export const TatoebaLuecke: React.FC<TatoebaLueckeProps> = ({ words, onShowToast
               onKeyDown={e => { if (e.key === 'Enter') check(); }}
               autoCapitalize="none" autoCorrect="off" spellCheck={false} autoFocus
               style={{ width }}
-              className={`mx-1 px-1 py-0.5 text-center rounded-md border-b-2 outline-none bg-slate-50 dark:bg-[#141923] ${res === false ? 'border-rose-500' : 'border-[#1f5fbf]'}`}
+              className={`mx-1 px-1 py-0.5 text-center rounded-lg border-b-2 outline-none bg-slate-50 dark:bg-sunken ${res === false ? 'border-rose-500' : 'border-primary'}`}
             />
           ) : (
-            <b className="mx-1 px-1.5 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-200">{cur.answer}</b>
+            <b className="mx-1 px-1.5 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-200">{cur.answer}</b>
           )}
           <span>{cur.after}</span>
         </div>
 
         {hint > 0 && res !== true && (
-          <div className="text-sm font-bold text-[#5d6676] dark:text-[#a3adbd]" dir="ltr">
+          <div className="text-sm font-bold text-muted" dir="ltr">
             {cur.answer.slice(0, hint)}{'·'.repeat(Math.max(0, cur.answer.length - hint))}
           </div>
         )}
@@ -224,11 +224,11 @@ export const TatoebaLuecke: React.FC<TatoebaLueckeProps> = ({ words, onShowToast
               onShowToast={onShowToast}
             />
             <div className="flex gap-2">
-              <button onClick={say} className="px-4 h-11 rounded-xl bg-[#1f5fbf] text-white text-sm font-bold" aria-label="پخش جمله">🔊</button>
+              <button onClick={say} className="px-4 h-11 rounded-xl bg-primary-solid text-white text-sm font-bold" aria-label="پخش جمله">🔊</button>
               {cur.word && onViewWord && (
                 <button onClick={() => onViewWord(cur.word as Word)} className="px-3 h-11 rounded-xl border border-slate-300 dark:border-slate-600 text-xs font-bold">📖 واژه</button>
               )}
-              <button onClick={next} className="flex-1 h-11 rounded-xl bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white font-bold text-sm">{idx + 1 >= items.length ? 'پایان' : 'بعدی ←'}</button>
+              <button onClick={next} className="flex-1 h-11 rounded-xl bg-primary-solid text-white font-bold text-sm">{idx + 1 >= items.length ? 'پایان' : 'بعدی ←'}</button>
             </div>
           </div>
         )}

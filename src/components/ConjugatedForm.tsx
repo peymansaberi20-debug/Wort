@@ -17,7 +17,7 @@ const SEG_CLASS: Record<SegKind, string> = {
   stem: 'text-slate-900 dark:text-slate-100',
   change:
     'text-red-600 dark:text-red-400 font-black underline decoration-red-500/60 decoration-2 underline-offset-4',
-  ending: 'text-blue-700 dark:text-blue-400 font-extrabold',
+  ending: 'text-primary-700 dark:text-primary-400 font-extrabold',
   extra: 'text-slate-600 dark:text-slate-300 font-normal'
 };
 
@@ -38,9 +38,9 @@ export const ConjugatedForm: React.FC<ConjugatedFormProps> = ({ verb, form, pron
 
 /** Small legend explaining the colours (used under conjugation tables). */
 export const ConjugationLegend: React.FC = () => (
-  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[#5d6676] dark:text-[#a3adbd] pt-2" dir="rtl">
+  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-2xs text-muted pt-2" dir="rtl">
     <span>
-      <b className="text-blue-700 dark:text-blue-400 font-extrabold" dir="ltr">st</b>
+      <b className="text-primary-700 dark:text-primary-400 font-extrabold" dir="ltr">st</b>
       {' '}آبی: پایانهٔ منظم
     </span>
     <span>

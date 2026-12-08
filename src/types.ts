@@ -80,6 +80,7 @@ export interface ExerciseTimerCfg {
 
 export interface AppSettings {
   theme: 'light' | 'dark' | 'green'; // 'green' = night reading (dark + green tint)
+  palette?: 'paper' | 'forest' | 'anthracite' | 'nordsee'; // colour palette (see utils/palettes.ts); default 'paper'
   dir: 'de' | 'fa' | 'rand';
   nw: number; // new words per day 0-500
   rv: number; // reviews per day 0-500

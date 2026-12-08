@@ -19,7 +19,7 @@ interface DrillProps {
   onViewWord?: (w: Word) => void;
 }
 
-const card = 'bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4 space-y-3';
+const card = 'bg-card border border-line rounded-2xl p-4 space-y-3';
 const shuffle = <T,>(a: T[]): T[] => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 const clean = (t: string) => t.replace(/^[„"“'(]+|[.,!?;:"“”')]+$/g, '');
 
@@ -39,7 +39,7 @@ const Done: React.FC<{ score: number; total: number; onAgain: () => void }> = ({
   <div className={card + ' text-center'}>
     <div className="text-5xl">{score / total >= 0.8 ? '🏆' : score / total >= 0.5 ? '👍' : '💪'}</div>
     <div className="font-extrabold text-lg" dir="ltr">{toFa(score)} / {toFa(total)}</div>
-    <button onClick={onAgain} className="w-full h-12 rounded-xl bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white font-bold text-sm">🔄 یک دور دیگر</button>
+    <button onClick={onAgain} className="w-full h-12 rounded-xl bg-primary-solid text-white font-bold text-sm">🔄 یک دور دیگر</button>
   </div>
 );
 
@@ -380,23 +380,23 @@ Antworte NUR mit einem JSON-Array: [{"de":"...","fa":"...","distractors":["...",
   if (screen === 'config') {
     return (
       <div className="space-y-3 text-right max-w-xl mx-auto">
-        <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4 space-y-4 shadow-xs">
+        <div className="bg-card border border-line rounded-2xl p-4 space-y-4 shadow-sm">
           <Section n="۱" label="جمله‌ها از کجا بیایند؟">
             <div className="grid grid-cols-2 gap-2">
-              <button onClick={() => setMode('own')} disabled={ownPool.length < 3} className={`py-2.5 px-2 rounded-xl text-xs font-bold border transition disabled:opacity-40 ${mode === 'own' ? 'bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white border-transparent' : 'bg-slate-50 dark:bg-[#141923] border-[#dde1ea] dark:border-[#333b4a]'}`}>
+              <button onClick={() => setMode('own')} disabled={ownPool.length < 3} className={`py-2.5 px-2 rounded-xl text-xs font-bold border transition disabled:opacity-40 ${mode === 'own' ? 'bg-primary-solid text-white border-transparent' : 'bg-slate-50 dark:bg-sunken border-line dark:border-line'}`}>
                 📚 جمله‌های خودت
-                <span className="block text-[11px] font-medium mt-0.5 opacity-80">از مثال‌های واژگان ({toFa(ownPool.length)})</span>
+                <span className="block text-2xs font-medium mt-0.5 opacity-80">از مثال‌های واژگان ({toFa(ownPool.length)})</span>
               </button>
-              <button onClick={() => setMode('ai')} className={`py-2.5 px-2 rounded-xl text-xs font-bold border transition ${mode === 'ai' ? 'bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white border-transparent' : 'bg-slate-50 dark:bg-[#141923] border-[#dde1ea] dark:border-[#333b4a]'}`}>
+              <button onClick={() => setMode('ai')} className={`py-2.5 px-2 rounded-xl text-xs font-bold border transition ${mode === 'ai' ? 'bg-primary-solid text-white border-transparent' : 'bg-slate-50 dark:bg-sunken border-line dark:border-line'}`}>
                 🎓 ساخت با معلم
-                <span className="block text-[11px] font-medium mt-0.5 opacity-80">جمله‌های تازهٔ هم‌سطح</span>
+                <span className="block text-2xs font-medium mt-0.5 opacity-80">جمله‌های تازهٔ هم‌سطح</span>
               </button>
             </div>
           </Section>
 
-          <button onClick={() => setMode('tat')} className={`w-full py-2.5 px-2 rounded-xl text-xs font-bold border transition ${mode === 'tat' ? 'bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white border-transparent' : 'bg-slate-50 dark:bg-[#141923] border-[#dde1ea] dark:border-[#333b4a]'}`}>
+          <button onClick={() => setMode('tat')} className={`w-full py-2.5 px-2 rounded-xl text-xs font-bold border transition ${mode === 'tat' ? 'bg-primary-solid text-white border-transparent' : 'bg-slate-50 dark:bg-sunken border-line dark:border-line'}`}>
             🌍 جمله‌های واقعی (Tatoeba)
-            <span className="block text-[11px] font-medium mt-0.5 opacity-80">با اولویت جمله‌هایی که واژه‌های خودت را دارند · بدون هوش مصنوعی</span>
+            <span className="block text-2xs font-medium mt-0.5 opacity-80">با اولویت جمله‌هایی که واژه‌های خودت را دارند · بدون هوش مصنوعی</span>
           </button>
 
           {(mode === 'ai' || mode === 'tat') && (
@@ -453,13 +453,13 @@ Antworte NUR mit einem JSON-Array: [{"de":"...","fa":"...","distractors":["...",
   const blanks = split(cur.de).length;
   return (
     <div className="space-y-3 text-right max-w-xl mx-auto">
-      <div className="flex justify-between text-xs font-bold text-[#5d6676] dark:text-[#a3adbd]"><span>جمله {toFa(idx + 1)} از {toFa(queue.length)}</span><span>امتیاز: {toFa(score)}</span></div>
+      <div className="flex justify-between text-xs font-bold text-muted"><span>جمله {toFa(idx + 1)} از {toFa(queue.length)}</span><span>امتیاز: {toFa(score)}</span></div>
       <div className={card}>
         {/* بنر بالای هر تمرین: «۳ کلمه اضافی برای آزمایش شما اضافه شده» (درخواست کاربر) */}
         <div className="rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 px-3 py-2 text-xs md:text-sm font-bold text-amber-800 dark:text-amber-300">
           ⚠️ {toFa(3)} کلمهٔ اضافی برای آزمایش شما اضافه شده — مجموع کلمه‌های پایین: {toFa(blanks + 3)} ({toFa(blanks)} اصلی + {toFa(3)} گمراه‌کننده)
         </div>
-        <div className="text-xs font-bold text-[#1f5fbf] dark:text-[#7fb0ff]">🧩 کلمه‌ها را به ترتیب درست آلمانی بچین</div>
+        <div className="text-xs font-bold text-primary">🧩 کلمه‌ها را به ترتیب درست آلمانی بچین</div>
         {cur.fa && cur.src !== 'tat' && <div className="text-base font-bold leading-8">{cur.fa}</div>}
         {cur.src === 'tat' && <TatoebaMeta id={cur.tid} text={cur.de} fa={cur.fa} onTranslated={fa => setQueue(q => q.map((x, i) => (i === idx ? { ...x, fa } : x)))} onShowToast={onShowToast} />}
         {/* جعبهٔ پاسخ با ابعاد ثابت — درخواست کاربر: با اضافه‌شدن کلمه‌ها بزرگ‌نمایی نمی‌شود
@@ -468,7 +468,7 @@ Antworte NUR mit einem JSON-Array: [{"de":"...","fa":"...","distractors":["...",
           dir="ltr"
           onDragOver={e => e.preventDefault()}
           onDrop={e => onAnswerDrop(e)}
-          className="min-h-[88px] min-w-[260px] p-2 rounded-xl border-2 border-dashed border-[#1f5fbf]/50 flex flex-wrap gap-2 items-start bg-slate-50/40 dark:bg-slate-800/20"
+          className="min-h-[88px] min-w-[260px] p-2 rounded-xl border-2 border-dashed border-primary/50 flex flex-wrap gap-2 items-start bg-slate-50/40 dark:bg-slate-800/20"
         >
           {ans.length === 0 && (
             <span className="text-xs text-slate-400 p-1">{toFa(blanks)} جای خالی — کلمه‌ها را اینجا بگذار…</span>
@@ -482,7 +482,7 @@ Antworte NUR mit einem JSON-Array: [{"de":"...","fa":"...","distractors":["...",
               onDragEnd={onTileDragEnd}
               onDragOver={e => e.preventDefault()}
               onDrop={e => { e.stopPropagation(); onAnswerDrop(e, t); }}
-              className={`px-3 py-2 rounded-xl bg-gradient-to-br from-blue-100 to-indigo-100 dark:from-blue-900/60 dark:to-indigo-900/60 text-blue-900 dark:text-blue-100 border border-blue-200 dark:border-blue-800 font-bold text-base font-sans ${dragId === t.id ? 'opacity-50' : ''}`}
+              className={`px-3 py-2 rounded-xl bg-primary-100 dark:bg-primary-900/60 text-primary-900 dark:text-primary-100 border border-primary-200 dark:border-primary-800 font-bold text-base font-sans ${dragId === t.id ? 'opacity-50' : ''}`}
             >{t.text}</button>
           ))}
         </div>
@@ -508,7 +508,7 @@ Antworte NUR mit einem JSON-Array: [{"de":"...","fa":"...","distractors":["...",
               draggable
               onDragStart={e => onTileDragStart(e, t, true)}
               onDragEnd={onTileDragEnd}
-              className={`px-3 py-2 rounded-xl bg-gradient-to-br from-blue-100 to-indigo-100 dark:from-blue-900/60 dark:to-indigo-900/60 text-blue-900 dark:text-blue-100 border border-blue-200 dark:border-blue-800 font-bold text-base font-sans active:scale-95 ${dragId === t.id ? 'opacity-50' : ''}`}
+              className={`px-3 py-2 rounded-xl bg-primary-100 dark:bg-primary-900/60 text-primary-900 dark:text-primary-100 border border-primary-200 dark:border-primary-800 font-bold text-base font-sans active:scale-95 ${dragId === t.id ? 'opacity-50' : ''}`}
             >{t.text}</button>
           ))}
         </div>
@@ -523,8 +523,8 @@ Antworte NUR mit einem JSON-Array: [{"de":"...","fa":"...","distractors":["...",
             <div className="p-3 md:p-4 rounded-xl text-sm md:text-base font-bold leading-7 md:leading-8 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-200">✅ درست!</div>
             <div dir="ltr" className="font-sans font-bold text-base md:text-lg leading-8 md:leading-9"><ClickableWords text={cur.de} onWord={setLookup} /></div>
             <div className="flex gap-2">
-              <button onClick={say} className="px-4 h-11 rounded-xl bg-[#1f5fbf] text-white text-sm font-bold">🔊</button>
-              <button onClick={next} className="flex-1 h-11 rounded-xl bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white font-bold text-sm">{idx + 1 >= queue.length ? 'پایان' : 'بعدی ←'}</button>
+              <button onClick={say} className="px-4 h-11 rounded-xl bg-primary-solid text-white text-sm font-bold">🔊</button>
+              <button onClick={next} className="flex-1 h-11 rounded-xl bg-primary-solid text-white font-bold text-sm">{idx + 1 >= queue.length ? 'پایان' : 'بعدی ←'}</button>
             </div>
           </div>
         ) : (
@@ -541,25 +541,25 @@ Antworte NUR mit einem JSON-Array: [{"de":"...","fa":"...","distractors":["...",
               <button onClick={check} disabled={ans.length === 0} className="h-11 rounded-xl bg-emerald-600 text-white font-bold text-sm disabled:opacity-40">✅ بررسی دوباره</button>
             </div>
             <div className="flex gap-2">
-              <button onClick={say} className="px-4 h-11 rounded-xl bg-[#1f5fbf] text-white text-sm font-bold">🔊</button>
+              <button onClick={say} className="px-4 h-11 rounded-xl bg-primary-solid text-white text-sm font-bold">🔊</button>
               <button onClick={() => { setScore(s => s + 1); setRes(true); }} className="flex-1 h-11 rounded-xl border border-slate-300 dark:border-slate-600 text-xs font-bold">ترتیب من هم درست است</button>
-              <button onClick={next} className="flex-1 h-11 rounded-xl bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white font-bold text-sm">{idx + 1 >= queue.length ? 'پایان' : 'بعدی ←'}</button>
+              <button onClick={next} className="flex-1 h-11 rounded-xl bg-primary-solid text-white font-bold text-sm">{idx + 1 >= queue.length ? 'پایان' : 'بعدی ←'}</button>
             </div>
           </div>
         )}
       </div>
 
       {/* چت با معلم (مینیمال) — پایین هر تمرین (درخواست کاربر) */}
-      <div className="rounded-xl border border-[#1f5fbf]/40 bg-blue-50/40 dark:bg-blue-950/20 dark:border-[#7fb0ff]/30 p-2.5 space-y-2" dir="rtl">
-        <div className="flex items-center justify-between text-[11px] font-bold text-[#5d6676]">
+      <div className="rounded-xl border border-primary/40 bg-primary-50/40 dark:bg-primary-950/20 dark:border-primary/30 p-2.5 space-y-2" dir="rtl">
+        <div className="flex items-center justify-between text-2xs font-bold text-muted">
           <span>💬 گفتگو با معلم دربارهٔ همین جمله</span>
         </div>
         <div className="max-h-48 overflow-y-auto space-y-2">
-          {chatMsgs.length === 0 && <p className="text-[11px] text-[#5d6676]">دربارهٔ ترتیب کلمه‌ها یا قواعد این جمله بپرس.</p>}
+          {chatMsgs.length === 0 && <p className="text-2xs text-muted">دربارهٔ ترتیب کلمه‌ها یا قواعد این جمله بپرس.</p>}
           {chatMsgs.map((m, i) => (
-            <div key={i} className={`text-xs leading-6 rounded-lg px-2.5 py-1.5 max-w-[88%] whitespace-pre-wrap ${m.role === 'user' ? 'bg-[#1f5fbf] text-white ml-auto' : 'bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a]'}`}>{m.text}</div>
+            <div key={i} className={`text-xs leading-6 rounded-lg px-2.5 py-1.5 max-w-[88%] whitespace-pre-wrap ${m.role === 'user' ? 'bg-primary-solid text-white ml-auto' : 'bg-card dark:bg-sunken border border-line dark:border-line'}`}>{m.text}</div>
           ))}
-          {chatBusy && <div className="text-[11px] text-[#5d6676] animate-pulse">معلم دارد می‌نویسد…</div>}
+          {chatBusy && <div className="text-2xs text-muted animate-pulse">معلم دارد می‌نویسد…</div>}
           <div ref={chatEndRef} />
         </div>
         <div className="flex items-center gap-1.5">
@@ -568,12 +568,12 @@ Antworte NUR mit einem JSON-Array: [{"de":"...","fa":"...","distractors":["...",
             onChange={e => setChatDraft(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') sendChat(); }}
             placeholder="پرسشت را بنویس…"
-            className="flex-1 min-w-0 border-2 border-[#1f5fbf]/50 dark:border-[#7fb0ff]/40 rounded-lg px-3 py-2 text-base bg-white dark:bg-[#141923] outline-none"
+            className="flex-1 min-w-0 border-2 border-primary/50 dark:border-primary/40 rounded-lg px-3 py-2 text-base bg-card dark:bg-sunken outline-none"
           />
           <button
             onClick={() => sendChat()}
             disabled={chatBusy || !chatDraft.trim()}
-            className="w-10 h-10 rounded-lg bg-[#1f5fbf] text-white flex items-center justify-center flex-shrink-0 disabled:opacity-40"
+            className="w-10 h-10 rounded-lg bg-primary-solid text-white flex items-center justify-center flex-shrink-0 disabled:opacity-40"
             aria-label="ارسال"
           >↑</button>
         </div>
@@ -618,10 +618,10 @@ export const Diktat: React.FC<DrillProps> = (props) => {
     })();
     return () => { alive = false; };
   }, [src, lvl, round]);
-  const srcBtn = (on: boolean) => `py-2 px-2 rounded-xl text-xs font-bold border transition ${on ? 'bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white border-transparent' : 'bg-slate-50 dark:bg-[#141923] border-[#dde1ea] dark:border-[#333b4a]'}`;
+  const srcBtn = (on: boolean) => `py-2 px-2 rounded-xl text-xs font-bold border transition ${on ? 'bg-primary-solid text-white border-transparent' : 'bg-slate-50 dark:bg-sunken border-line dark:border-line'}`;
   return (
     <div className="space-y-3">
-      <div className="max-w-xl mx-auto bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-3 space-y-2 text-right">
+      <div className="max-w-xl mx-auto bg-card border border-line rounded-2xl p-3 space-y-2 text-right">
         <div className="grid grid-cols-2 gap-2">
           <button onClick={() => setSrc('own')} className={srcBtn(src === 'own')}>📚 مثال‌های من</button>
           <button onClick={() => setSrc('tat')} className={srcBtn(src === 'tat')}>🌍 جمله‌های واقعی</button>
@@ -643,7 +643,7 @@ export const Diktat: React.FC<DrillProps> = (props) => {
         <DiktatCore key={`tat-${lvl}-${round}`} {...props} itemsOverride={tat} />
       )}
       {src === 'tat' && (
-        <p className="max-w-xl mx-auto text-[11px] text-[#5d6676] dark:text-[#a3adbd] text-center">جمله‌ها از Tatoeba.org — CC BY 2.0 FR</p>
+        <p className="max-w-xl mx-auto text-2xs text-muted text-center">جمله‌ها از Tatoeba.org — CC BY 2.0 FR</p>
       )}
     </div>
   );
@@ -690,27 +690,27 @@ const DiktatCore: React.FC<DrillProps & { itemsOverride?: Item[] }> = ({ words, 
   if (done) return <Done score={Math.round(total / queue.length)} total={100} onAgain={restart} />;
   return (
     <div className="space-y-3 text-right max-w-xl mx-auto">
-      <div className="flex justify-between text-xs font-bold text-[#5d6676] dark:text-[#a3adbd]"><span>جمله {toFa(idx + 1)} از {toFa(queue.length)}</span><span>میانگین دقت: {idx + (res ? 1 : 0) ? Math.round(total / (idx + (res ? 1 : 0))) : 0}٪</span></div>
+      <div className="flex justify-between text-xs font-bold text-muted"><span>جمله {toFa(idx + 1)} از {toFa(queue.length)}</span><span>میانگین دقت: {idx + (res ? 1 : 0) ? Math.round(total / (idx + (res ? 1 : 0))) : 0}٪</span></div>
       <div className={card}>
-        <div className="text-xs font-bold text-[#1f5fbf] dark:text-[#7fb0ff]">🎧 جمله را بشنو و دقیقاً بنویس (با حروف بزرگ اسم‌ها و نشانه‌گذاری)</div>
+        <div className="text-xs font-bold text-primary">🎧 جمله را بشنو و دقیقاً بنویس (با حروف بزرگ اسم‌ها و نشانه‌گذاری)</div>
         <div className="flex gap-2">
           <button onClick={() => play()} className="flex-1 h-14 rounded-xl bg-rose-600 text-white font-bold text-base">🔊 پخش</button>
           <button onClick={() => { setSlow(true); play(true); }} className="px-4 h-14 rounded-xl border border-slate-300 dark:border-slate-600 text-sm font-bold">🐢 آهسته</button>
         </div>
         <textarea dir="ltr" value={text} onChange={e => setText(e.target.value)} disabled={res !== null} rows={3} placeholder="Schreibe, was du hörst …"
-          className="w-full bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl p-3 text-base font-sans leading-8 outline-none focus:border-[#1f5fbf]" />
+          className="w-full bg-slate-50 dark:bg-sunken border border-line rounded-xl p-3 text-base font-sans leading-8 outline-none focus:border-primary" />
         {res === null ? (
           <button onClick={check} disabled={!text.trim()} className="w-full h-12 rounded-xl bg-emerald-600 text-white font-bold text-sm disabled:opacity-40">✅ بررسی</button>
         ) : (
           <div className="space-y-2">
             <div className="font-extrabold text-sm md:text-base">دقت: <span className={res.pct >= 80 ? 'text-emerald-600' : res.pct >= 50 ? 'text-amber-600' : 'text-rose-600'} dir="ltr">{res.pct}%</span></div>
             <div dir="ltr" className="font-sans text-base md:text-lg leading-9 md:leading-10 flex flex-wrap gap-x-1.5">
-              {res.cells.map((c, i) => <span key={i} onClick={() => setLookup(clean(c.t) || c.t)} className={`cursor-pointer rounded px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition ${c.ok ? 'text-emerald-700 dark:text-emerald-300 font-bold' : 'text-rose-600 dark:text-rose-400 font-bold underline decoration-wavy'}`}>{c.t}</span>)}
+              {res.cells.map((c, i) => <span key={i} onClick={() => setLookup(clean(c.t) || c.t)} className={`cursor-pointer rounded-lg px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition ${c.ok ? 'text-emerald-700 dark:text-emerald-300 font-bold' : 'text-rose-600 dark:text-rose-400 font-bold underline decoration-wavy'}`}>{c.t}</span>)}
             </div>
             {res.extra.length > 0 && <div className="text-xs md:text-sm text-rose-600 dark:text-rose-400" dir="ltr">✗ {res.extra.join(' · ')}</div>}
-            {cur.fa && cur.src !== 'tat' && <div className="text-sm md:text-base leading-7 md:leading-8 text-[#5d6676] dark:text-[#a3adbd]">{cur.fa}</div>}
+            {cur.fa && cur.src !== 'tat' && <div className="text-sm md:text-base leading-7 md:leading-8 text-muted">{cur.fa}</div>}
             {cur.src === 'tat' && <TatoebaMeta id={cur.tid} text={cur.de} fa={cur.fa} onTranslated={fa => setQueue(q => q.map((x, i) => (i === idx ? { ...x, fa } : x)))} onShowToast={onShowToast} />}
-            <button onClick={next} className="w-full h-11 rounded-xl bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white font-bold text-sm">{idx + 1 >= queue.length ? 'پایان' : 'بعدی ←'}</button>
+            <button onClick={next} className="w-full h-11 rounded-xl bg-primary-solid text-white font-bold text-sm">{idx + 1 >= queue.length ? 'پایان' : 'بعدی ←'}</button>
           </div>
         )}
       </div>

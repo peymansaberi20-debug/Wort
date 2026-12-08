@@ -79,8 +79,8 @@ const AuxWord: React.FC<{ aux: 'haben' | 'sein' }> = ({ aux }) => (
 /** یک خط مقایسه («پاسخ تو» / «شکل درست») — bad قرمزِ موج‌دار، fix سبز */
 const AnsLine: React.FC<{ label: string; segs: AnsSeg[] }> = ({ label, segs }) => (
   <div className="flex items-baseline gap-2 flex-wrap">
-    <span className="text-[11px] font-bold text-[#5d6676] dark:text-[#a3adbd] w-[68px] flex-shrink-0">{label}</span>
-    <span dir="ltr" className="font-sans font-bold text-[15px] tracking-wide text-slate-900 dark:text-slate-100">
+    <span className="text-2xs font-bold text-muted w-[68px] flex-shrink-0">{label}</span>
+    <span dir="ltr" className="font-sans font-bold text-base tracking-wide text-slate-900 dark:text-slate-100">
       {segs.map((s, i) =>
         s.state === 'same' ? (
           <span key={i}>{s.text}</span>
@@ -377,11 +377,11 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
       <>
         {irrPrintPreview}
         <div className="space-y-4">
-        <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4 space-y-2.5">
-          <p className="text-[13px] font-bold text-slate-900 dark:text-slate-100 leading-6">
+        <div className="bg-card border border-line rounded-2xl p-4 space-y-2.5">
+          <p className="text-sm font-bold text-slate-900 dark:text-slate-100 leading-6">
             🎢 زنجیرهٔ سه زمان را کامل کن: مصدر ← Präteritum ← Perfekt
           </p>
-          <p className="text-[12px] text-[#5d6676] dark:text-[#a3adbd] leading-6">
+          <p className="text-xs text-muted leading-6">
             هر فعل دو قدم دارد: اول شکل <b>Präteritum</b> (er/sie/es) را می‌نویسی، بعد <b>Perfekt</b> با فعل کمکی
             (<AuxWord aux="sein" /> یا <AuxWord aux="haben" /> + Partizip II). بعد از هر پاسخ، زنجیره تا جای پاسخ‌داده‌شده
             نشان داده می‌شود و <span className="text-red-600 dark:text-red-400 font-bold">قسمت‌هایی که تغییر کرده‌اند قرمز</span> هستند.
@@ -389,13 +389,13 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
         </div>
 
         <LevelChips value={lvl} onChange={l => setLvl(l as IrrLvl)} levels={IRR_LVL_ORDER as unknown as string[]} />
-        <p className="text-xs text-[#5d6676] dark:text-[#8b95a7] -mt-1 leading-5">{IRR_LVL_INFO[lvl].label}</p>
+        <p className="text-xs text-muted dark:text-subtle -mt-1 leading-5">{IRR_LVL_INFO[lvl].label}</p>
 
-        <div className="flex items-center justify-between gap-2 bg-slate-50 dark:bg-[#141923] rounded-xl px-3.5 py-2.5 border border-[#dde1ea] dark:border-[#333b4a]">
-          <span className="text-[13px] font-bold text-[#1f2a3d] dark:text-[#e7ecf5]">
+        <div className="flex items-center justify-between gap-2 bg-slate-50 dark:bg-sunken rounded-xl px-3.5 py-2.5 border border-line">
+          <span className="text-sm font-bold text-ink">
             🎯 {toFa(levelVerbs.length)} فعل بی‌قاعده در سطح {lvl}
             {useLib && libForLevel.length > 0 && (
-              <span className="text-xs font-bold text-[#5d6676] dark:text-[#a3adbd]">
+              <span className="text-xs font-bold text-muted">
                 {' '}(بانک: {toFa(bankVerbs.length)} + واژگان تو: {toFa(libForLevel.length)})
               </span>
             )}
@@ -403,7 +403,7 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
           <div className="flex gap-1.5 flex-shrink-0">
             <button
               onClick={() => setPhase('table')}
-              className="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-[#5d6676] dark:text-[#a3adbd]"
+              className="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-muted"
             >
               🗂 جدول مرور
             </button>
@@ -411,7 +411,7 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
               onClick={() => setPrintOpen(true)}
               title={`برگهٔ A4 فعل‌های بی‌قاعدهٔ سطح ${lvl}`}
               aria-label="برگهٔ A4"
-              className="px-2.5 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-[#5d6676] dark:text-[#a3adbd] flex items-center justify-center"
+              className="px-2.5 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-muted flex items-center justify-center"
             >
               <Printer size={14} />
             </button>
@@ -421,15 +421,15 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
         {libVerbs.length > 0 && (
           <button
             onClick={() => setUseLib(x => !x)}
-            className="w-full flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 border transition bg-white dark:bg-[#1b2029] border-[#dde1ea] dark:border-[#333b4a]"
+            className="w-full flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 border transition bg-card border-line"
           >
-            <span className="text-[13px] font-bold text-[#1f2a3d] dark:text-[#e7ecf5] text-right">
+            <span className="text-sm font-bold text-ink text-right">
               📖 فعل‌های بی‌قاعدهٔ کتاب واژگان خودت
-              <span className="block text-xs font-bold text-[#5d6676] dark:text-[#a3adbd] leading-4 mt-0.5">
+              <span className="block text-xs font-bold text-muted leading-4 mt-0.5">
                 {toFa(libVerbs.length)} فعل از واژگان تو شناسایی شده — فعل جدیدی هم که اضافه کنی خودکار می‌آید
               </span>
             </span>
-            <span className={`px-2.5 py-1 rounded-lg text-xs font-extrabold flex-shrink-0 ${useLib ? 'bg-green-100 dark:bg-green-950/40 text-green-700 dark:text-green-400' : 'bg-slate-100 dark:bg-slate-800 text-[#5d6676] dark:text-[#a3adbd]'}`}>
+            <span className={`px-2.5 py-1 rounded-lg text-xs font-extrabold flex-shrink-0 ${useLib ? 'bg-green-100 dark:bg-green-950/40 text-green-700 dark:text-green-400' : 'bg-slate-100 dark:bg-slate-800 text-muted dark:text-muted'}`}>
               {useLib ? '✓ اضافه می‌شوند' : 'خاموش'}
             </span>
           </button>
@@ -438,7 +438,7 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
         <button
           onClick={() => start(levelVerbs)}
           disabled={!levelVerbs.length}
-          className="w-full py-3 rounded-2xl bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white text-sm font-extrabold shadow disabled:opacity-50"
+          className="w-full py-3 rounded-2xl bg-primary-solid text-white text-sm font-extrabold shadow-sm disabled:opacity-50"
         >
           🎮 شروع بازی ({toFa(levelVerbs.length * 2)} امتیاز)
         </button>
@@ -456,21 +456,21 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
         <div className="space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex gap-1.5">
-            <button onClick={() => setPhase('setup')} className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-[13px] font-bold">→ انتخاب سطح</button>
-            <button onClick={() => setPrintOpen(true)} title={`برگهٔ A4 فعل‌های بی‌قاعدهٔ سطح ${lvl}`} aria-label="برگهٔ A4" className="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-[13px] font-bold flex items-center justify-center"><Printer size={15} /></button>
+            <button onClick={() => setPhase('setup')} className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">→ انتخاب سطح</button>
+            <button onClick={() => setPrintOpen(true)} title={`برگهٔ A4 فعل‌های بی‌قاعدهٔ سطح ${lvl}`} aria-label="برگهٔ A4" className="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold flex items-center justify-center"><Printer size={15} /></button>
           </div>
-          <b className="text-xs text-[#5d6676] dark:text-[#a3adbd]">🗂 فعل‌های بی‌قاعدهٔ سطح {lvl} — {toFa(levelVerbs.length)} فعل</b>
+          <b className="text-xs text-muted">🗂 فعل‌های بی‌قاعدهٔ سطح {lvl} — {toFa(levelVerbs.length)} فعل</b>
         </div>
-        <p className="text-[11px] text-[#5d6676] dark:text-[#8b95a7] leading-5">
+        <p className="text-2xs text-muted dark:text-subtle leading-5">
           <span className="text-red-600 dark:text-red-400 font-bold">قرمز</span> = بخشی که نسبت به مصدر تغییر می‌کند •
           فعل کمکی <span dir="ltr" className="font-sans font-bold text-sky-600 dark:text-sky-400">ist</span> (sein) و{' '}
           <span dir="ltr" className="font-sans font-bold text-amber-600 dark:text-amber-400">hat</span> (haben) باید همراه فعل حفظ شود •
-          <span className="text-[#1f5fbf] font-bold">📖</span> = از کتاب واژگان تو.
+          <span className="text-primary font-bold">📖</span> = از کتاب واژگان تو.
         </p>
-        <div className="overflow-x-auto bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl">
-          <table className="w-full text-[13px]" dir="ltr">
+        <div className="overflow-x-auto bg-card border border-line rounded-2xl">
+          <table className="w-full text-sm" dir="ltr">
             <thead>
-              <tr className="text-[11px] text-[#5d6676] dark:text-[#a3adbd] border-b border-[#dde1ea] dark:border-[#333b4a]">
+              <tr className="text-2xs text-muted border-b border-line">
                 <th className="px-2.5 py-2 text-left font-bold">Infinitiv</th>
                 <th className="px-2.5 py-2 text-left font-bold">Präteritum</th>
                 <th className="px-2.5 py-2 text-left font-bold">Perfekt</th>
@@ -480,14 +480,14 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
             </thead>
             <tbody>
               {levelVerbs.map(v => (
-                <tr key={v.inf} className="border-b border-[#eef0f5] dark:border-[#232a37] last:border-0">
+                <tr key={v.inf} className="border-b border-line dark:border-line last:border-0">
                   <td className="px-2.5 py-1.5 font-sans font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
-                    <span className="cursor-pointer rounded px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" onClick={() => setLookup(v.inf)}>{v.inf}</span>
-                    {v.src === 'lib' && <span className="mr-1 text-[9px] font-extrabold text-[#1f5fbf]">📖</span>}
+                    <span className="cursor-pointer rounded-lg px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" onClick={() => setLookup(v.inf)}>{v.inf}</span>
+                    {v.src === 'lib' && <span className="mr-1 text-2xs font-extrabold text-primary">📖</span>}
                   </td>
-                  <td className="px-2.5 py-1.5 whitespace-nowrap"><span className="cursor-pointer rounded px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" onClick={() => setLookup(v.prt)}><MarkedForm form={v.prt} verb={v} kind="prt" /></span></td>
-                  <td className="px-2.5 py-1.5 whitespace-nowrap"><span className="cursor-pointer rounded px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" onClick={() => setLookup(v.pp)}><PerfektForm verb={v} /></span></td>
-                  <td className="px-2.5 py-1.5 text-right text-[11px] text-[#5d6676] dark:text-[#a3adbd]" dir="rtl">{v.fa}</td>
+                  <td className="px-2.5 py-1.5 whitespace-nowrap"><span className="cursor-pointer rounded-lg px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" onClick={() => setLookup(v.prt)}><MarkedForm form={v.prt} verb={v} kind="prt" /></span></td>
+                  <td className="px-2.5 py-1.5 whitespace-nowrap"><span className="cursor-pointer rounded-lg px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" onClick={() => setLookup(v.pp)}><PerfektForm verb={v} /></span></td>
+                  <td className="px-2.5 py-1.5 text-right text-2xs text-muted" dir="rtl">{v.fa}</td>
                   <td className="px-1 py-1.5">
                     <button onClick={() => speakChain(v)} title="خواندن سه زمان" className="text-sm opacity-70 hover:opacity-100">🔊</button>
                   </td>
@@ -498,7 +498,7 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
         </div>
         <button
           onClick={() => start(levelVerbs)}
-          className="w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white text-sm font-extrabold shadow"
+          className="w-full py-2.5 rounded-2xl bg-primary-solid text-white text-sm font-extrabold shadow-sm"
         >
           🎮 با همین سطح بازی کن
         </button>
@@ -516,27 +516,27 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
       <>
         {irrPrintPreview}
         <div className="space-y-4">
-        <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4 text-center space-y-1.5">
+        <div className="bg-card border border-line rounded-2xl p-4 text-center space-y-1.5">
           <div className="text-3xl">{pct >= 90 ? '🏆' : pct >= 60 ? '👏' : '💪'}</div>
           <p className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
             {toFa(score)} از {toFa(max)} امتیاز — {toFa(pct)}٪
           </p>
-          <p className="text-[12px] text-[#5d6676] dark:text-[#a3adbd]">
+          <p className="text-xs text-muted">
             سطح {lvl} • بهترین زنجیره: {toFa(bestStreak)} • {mistakes.length ? `${toFa(mistakes.length)} فعل برای تکرار` : 'بدون اشتباه!'}
           </p>
         </div>
 
         {mistakesVerbs.length > 0 && (
           <div className="space-y-1.5">
-            <p className="text-[12px] font-bold text-[#5d6676] dark:text-[#a3adbd] px-1">📋 زنجیره‌هایی که باید تکرار کنی:</p>
+            <p className="text-xs font-bold text-muted px-1">📋 زنجیره‌هایی که باید تکرار کنی:</p>
             {mistakesVerbs.map(v => (
-              <div key={v.inf} className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 flex items-center gap-2 flex-wrap" dir="ltr">
-                <span className="font-sans font-bold text-slate-900 dark:text-slate-100 cursor-pointer rounded px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" onClick={() => setLookup(v.inf)}>{v.inf}</span>
-                <span className="text-[#8b95a7]">→</span>
-                <span className="cursor-pointer rounded px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" onClick={() => setLookup(v.prt)}><MarkedForm form={v.prt} verb={v} kind="prt" /></span>
-                <span className="text-[#8b95a7]">→</span>
-                <span className="cursor-pointer rounded px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" onClick={() => setLookup(v.pp)}><PerfektForm verb={v} /></span>
-                <span className="text-[10px] text-[#5d6676] dark:text-[#a3adbd] mr-auto" dir="rtl">{v.fa}</span>
+              <div key={v.inf} className="bg-card border border-line rounded-xl px-3 py-2 flex items-center gap-2 flex-wrap" dir="ltr">
+                <span className="font-sans font-bold text-slate-900 dark:text-slate-100 cursor-pointer rounded-lg px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" onClick={() => setLookup(v.inf)}>{v.inf}</span>
+                <span className="text-subtle">→</span>
+                <span className="cursor-pointer rounded-lg px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" onClick={() => setLookup(v.prt)}><MarkedForm form={v.prt} verb={v} kind="prt" /></span>
+                <span className="text-subtle">→</span>
+                <span className="cursor-pointer rounded-lg px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" onClick={() => setLookup(v.pp)}><PerfektForm verb={v} /></span>
+                <span className="text-2xs text-muted mr-auto" dir="rtl">{v.fa}</span>
                 <button onClick={() => speakChain(v)} className="text-sm opacity-70 hover:opacity-100">🔊</button>
               </div>
             ))}
@@ -545,17 +545,17 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
 
         <div className="grid grid-cols-2 gap-2">
           {mistakesVerbs.length > 0 && (
-            <button onClick={() => start(mistakesVerbs)} className="py-2.5 rounded-2xl bg-amber-500 text-white text-[13px] font-extrabold shadow">
+            <button onClick={() => start(mistakesVerbs)} className="py-2.5 rounded-2xl bg-amber-500 text-white text-sm font-extrabold shadow-sm">
               🔁 فقط اشتباه‌ها
             </button>
           )}
-          <button onClick={() => start(levelVerbs)} className="py-2.5 rounded-2xl bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white text-[13px] font-extrabold shadow">
+          <button onClick={() => start(levelVerbs)} className="py-2.5 rounded-2xl bg-primary-solid text-white text-sm font-extrabold shadow-sm">
             ↺ دوبارهٔ همین سطح
           </button>
-          <button onClick={() => setPhase('table')} className="py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-[13px] font-bold text-[#1f2a3d] dark:text-[#e7ecf5]">
+          <button onClick={() => setPhase('table')} className="py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm font-bold text-ink">
             🗂 جدول مرور سطح
           </button>
-          <button onClick={() => setPhase('setup')} className="py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-[13px] font-bold text-[#1f2a3d] dark:text-[#e7ecf5]">
+          <button onClick={() => setPhase('setup')} className="py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm font-bold text-ink">
             🎯 سطح دیگر
           </button>
         </div>
@@ -582,50 +582,50 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
         {streak >= 2 && <MiniChip tone="green">🔥 زنجیره {toFa(streak)}</MiniChip>}
         <button
           onClick={() => setPhase('table')}
-          className="mr-auto px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-[#5d6676] dark:text-[#a3adbd]"
+          className="mr-auto px-2.5 py-1 rounded-lg text-2xs font-bold bg-slate-100 dark:bg-slate-800 text-muted"
         >
           🗂 جدول سطح
         </button>
         <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
           <div
-            className="h-full bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] transition-all"
+            className="h-full bg-primary-solid transition-all"
             style={{ width: `${((prtDone ? 1 : 0.5) + qi) / queue.length * 100}%` }}
           />
         </div>
       </div>
 
       {/* زنجیرهٔ سه زمان — قدم‌به‌قدم پر می‌شود */}
-      <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-3 flex items-center justify-center gap-2 flex-wrap" dir="ltr">
-        <span className="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-[#141923] font-sans font-extrabold text-slate-900 dark:text-slate-100 text-lg cursor-pointer rounded px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" onClick={() => setLookup(current.inf)}>{current.inf}</span>
-        <span className="text-[#8b95a7] font-bold">→</span>
+      <div className="bg-card border border-line rounded-2xl p-3 flex items-center justify-center gap-2 flex-wrap" dir="ltr">
+        <span className="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-sunken font-sans font-extrabold text-slate-900 dark:text-slate-100 text-lg cursor-pointer rounded-lg px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" onClick={() => setLookup(current.inf)}>{current.inf}</span>
+        <span className="text-subtle font-bold">→</span>
         {prtDone ? (
-          <span className="px-3 py-1.5 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200/70 dark:border-red-900/40 cursor-pointer rounded px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" onClick={() => setLookup(current.prt)}><MarkedForm form={current.prt} verb={current} kind="prt" size="lg" /></span>
+          <span className="px-3 py-1.5 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200/70 dark:border-red-900/40 cursor-pointer rounded-lg px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" onClick={() => setLookup(current.prt)}><MarkedForm form={current.prt} verb={current} kind="prt" size="lg" /></span>
         ) : (
-          <span className="px-4 py-1.5 rounded-xl border-2 border-dashed border-[#c6cbd8] dark:border-[#3a4354] text-[#8b95a7] font-bold">؟</span>
+          <span className="px-4 py-1.5 rounded-xl border-2 border-dashed border-line text-subtle font-bold">؟</span>
         )}
-        <span className="text-[#8b95a7] font-bold">→</span>
+        <span className="text-subtle font-bold">→</span>
         {/* Perfekt فقط بعد از پاسخ به قدم دوم نشان داده می‌شود — وگرنه جواب قدم بعدی لو می‌رود */}
         {verdict && step === 'pp' ? (
-          <span className="px-3 py-1.5 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200/70 dark:border-red-900/40 cursor-pointer rounded px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" onClick={() => setLookup(current.pp)}><PerfektForm verb={current} size="lg" /></span>
+          <span className="px-3 py-1.5 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200/70 dark:border-red-900/40 cursor-pointer rounded-lg px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" onClick={() => setLookup(current.pp)}><PerfektForm verb={current} size="lg" /></span>
         ) : (
-          <span className="px-4 py-1.5 rounded-xl border-2 border-dashed border-[#c6cbd8] dark:border-[#3a4354] text-[#8b95a7] font-bold">؟</span>
+          <span className="px-4 py-1.5 rounded-xl border-2 border-dashed border-line text-subtle font-bold">؟</span>
         )}
       </div>
 
       {/* کارت فعل */}
-      <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4 space-y-3">
+      <div className="bg-card border border-line rounded-2xl p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 flex-wrap">
             <MiniChip>{verdict ? irrChipLabel(current) : 'قدم ' + (step === 'prt' ? '۱ از ۲' : '۲ از ۲')}</MiniChip>
             {current.src === 'lib' && <MiniChip tone="blue">📖 از واژگان تو</MiniChip>}
-            <span className="text-[11px] text-[#5d6676] dark:text-[#a3adbd]" dir="rtl">{current.fa}</span>
+            <span className="text-2xs text-muted" dir="rtl">{current.fa}</span>
           </div>
           <button onClick={() => speakChain(current)} title="خواندن زنجیره" className="text-base opacity-70 hover:opacity-100">🔊</button>
         </div>
 
         {!verdict ? (
           <>
-            <p className="text-[13px] font-bold text-slate-900 dark:text-slate-100">
+            <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
               {step === 'prt' ? 'شکل Präteritum (er/sie/es) را بنویس:' : <>Perfekt را کامل بنویس (<AuxWord aux="sein" /> یا <AuxWord aux="haben" /> + Partizip II):</>}
             </p>
             <input
@@ -636,19 +636,19 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
               autoFocus
               dir="ltr"
               placeholder={step === 'prt' ? 'Präteritum …' : 'ist/hat + Partizip II …'}
-              className="w-full px-3.5 py-3 rounded-xl border border-[#dde1ea] dark:border-[#333b4a] bg-slate-50 dark:bg-[#141923] text-slate-900 dark:text-slate-100 font-sans font-bold text-lg outline-none focus:border-[#1f5fbf]"
+              className="w-full px-3.5 py-3 rounded-xl border border-line bg-slate-50 dark:bg-sunken text-slate-900 dark:text-slate-100 font-sans font-bold text-lg outline-none focus:border-primary"
             />
             <div className="flex gap-2">
-              <button onClick={check} disabled={!input.trim()} className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white text-sm font-extrabold shadow disabled:opacity-40">
+              <button onClick={check} disabled={!input.trim()} className="flex-1 py-2.5 rounded-xl bg-primary-solid text-white text-sm font-extrabold shadow-sm disabled:opacity-40">
                 بررسی ✓
               </button>
-              <button onClick={reveal} className="px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-[12px] font-bold text-[#5d6676] dark:text-[#a3adbd]">
+              <button onClick={reveal} className="px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-muted">
                 نمی‌دونم 👁
               </button>
             </div>
           </>
         ) : verdict.ok ? (
-          <div className={`rounded-xl px-3.5 py-2.5 text-[13px] font-bold leading-6 border ${
+          <div className={`rounded-xl px-3.5 py-2.5 text-sm font-bold leading-6 border ${
             step === 'pp' && prtOk === false
               ? 'bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400 border-amber-200/70 dark:border-amber-900/40'
               : 'bg-green-50 dark:bg-green-950/30 text-green-700 dark:text-green-400 border-green-200/70 dark:border-green-900/40'
@@ -660,7 +660,7 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
                 : '✅ عالی! هر دو قدم درست — زنجیرهٔ این فعل کامل شد 🎉'}
           </div>
         ) : !input.trim() ? (
-          <div className="rounded-xl px-3.5 py-2.5 text-[13px] font-bold leading-6 bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-400 border border-red-200/70 dark:border-red-900/40">
+          <div className="rounded-xl px-3.5 py-2.5 text-sm font-bold leading-6 bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-400 border border-red-200/70 dark:border-red-900/40">
             👀 شکل درست: <span dir="ltr" className="font-sans">{step === 'prt' ? current.prt : `${aux} ${current.pp}`}</span>
           </div>
         ) : (() => {
@@ -668,20 +668,20 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
           const cmp = answerDiff(input, exp);
           return (
             <div className="rounded-xl border border-red-200/70 dark:border-red-900/40 bg-red-50 dark:bg-red-950/30 px-3.5 py-3 space-y-2" dir="rtl">
-              <p className="text-[13px] font-extrabold text-red-700 dark:text-red-400 leading-6">
+              <p className="text-sm font-extrabold text-red-700 dark:text-red-400 leading-6">
                 {verdict.note === 'shown'
                   ? '👀 شکل درست — مقایسه با پاسخ تو:'
                   : `❌ ${step === 'prt' ? 'Präteritum' : 'Perfekt'} اشتباه بود — مقایسهٔ حرف‌به‌حرف:`}
               </p>
               {step === 'pp' && verdict.note !== 'shown' && (
-                <p className={`text-[11.5px] font-bold leading-5 ${prtOk === false ? 'text-red-700 dark:text-red-400' : 'text-amber-700 dark:text-amber-400'}`}>
+                <p className={`text-2xs font-bold leading-5 ${prtOk === false ? 'text-red-700 dark:text-red-400' : 'text-amber-700 dark:text-amber-400'}`}>
                   {prtOk === false ? 'هر دو قدم این فعل اشتباه شد.' : 'Präteritum را درست گفتی، ولی Perfekt را اشتباه.'}
                 </p>
               )}
               <AnsLine label="پاسخ تو" segs={cmp.g} />
               <AnsLine label="شکل درست" segs={cmp.e} />
               {verdict.note === 'aux' && (
-                <p className="text-[11px] font-bold text-[#5d6676] dark:text-[#a3adbd] leading-5">
+                <p className="text-2xs font-bold text-muted leading-5">
                   Partizip II را درست نوشتی، ولی فعل کمکی غلط است — <AuxWord aux={current.aux} /> باید همراه فعل حفظ شود.
                 </p>
               )}
@@ -689,7 +689,7 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
           );
         })()}
         {verdict && !verdict.ok && verdict.note !== 'aux' && (
-          <p className="text-[11px] text-[#5d6676] dark:text-[#a3adbd] px-1 leading-5">
+          <p className="text-2xs text-muted px-1 leading-5">
             {step === 'prt'
               ? 'در Präteritum، ریشهٔ فعل (حروف صدادار) عوض می‌شود — قسمت قرمز را ببین.'
               : 'در Perfekt، فعل کمکی (آبی ist / نارنجی hat) + Partizip II (معمولاً با ge- و پایان -en) می‌آید — قسمت‌های قرمز را ببین.'}
@@ -698,7 +698,7 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
         {verdict && (
           <button
             onClick={advance}
-            className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white text-sm font-extrabold shadow"
+            className="w-full py-2.5 rounded-xl bg-primary-solid text-white text-sm font-extrabold shadow-sm"
           >
             {step === 'prt' ? 'قدم بعد: Perfekt ←' : qi + 1 >= queue.length ? 'دیدن نتیجه 🏁' : 'فعل بعدی ←'}
           </button>
@@ -706,7 +706,7 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
       </div>
 
       {/* راهنمای کوتاه رنگ‌ها */}
-      <p className="text-[10.5px] text-[#8b95a7] px-1 leading-5">
+      <p className="text-2xs text-subtle px-1 leading-5">
         قرمز = تغییر نسبت به مصدر • <span dir="ltr" className="font-bold text-sky-600 dark:text-sky-400">ist</span> آبی /{' '}
         <span dir="ltr" className="font-bold text-amber-600 dark:text-amber-400">hat</span> نارنجی •
         شکل ضعیفِ قاعده‌مند (مثل backte/gemacht) قرمز نمی‌شود • جداشدنی‌ها: ذرهٔ جداشدنی ثابت می‌ماند.

@@ -18,7 +18,7 @@ export const ClickableText: React.FC<{ text: string; onWord: (w: string) => void
           if (/^\s+$/.test(tok) || disabled) return <span key={ti}>{tok}</span>;
           return (
             <span key={ti} onClick={() => { const w = cleanToken(tok); if (w.length >= 2) onWord(w); }}
-              className="cursor-pointer rounded px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition">{tok}</span>
+              className="cursor-pointer rounded-lg px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition">{tok}</span>
           );
         })}
       </p>
@@ -43,7 +43,7 @@ export const ClickableWords: React.FC<{ text: string; onWord: (w: string) => voi
           <span
             key={ti}
             onClick={e => { e.stopPropagation(); const w = cleanToken(tok); if (w.length >= 2) onWord(w); }}
-            className={`cursor-pointer rounded px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition ${className || ''}`}
+            className={`cursor-pointer rounded-lg px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition ${className || ''}`}
           >{tok}</span>
         );
       })}
@@ -123,7 +123,7 @@ export const WordLookupModal: React.FC<Props> = ({ word, level, cat, paused, onQ
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="w-full max-w-md bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl p-5 space-y-4 shadow-xl text-right" dir="rtl" onClick={e => e.stopPropagation()}>
+      <div className="w-full max-w-md bg-card border border-line rounded-2xl p-5 space-y-4 shadow-lg text-right" dir="rtl" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
           <span className="text-xs font-bold text-rose-600 dark:text-rose-400 flex items-center gap-1">
             {paused && <><PauseCircle size={14} /> زمان آزمون متوقف شد</>}
@@ -135,9 +135,9 @@ export const WordLookupModal: React.FC<Props> = ({ word, level, cat, paused, onQ
         <div className="text-center space-y-2 py-2">
           <div className="flex items-center justify-center gap-2" dir="ltr">
             <span className="text-2xl font-extrabold font-sans">{word}</span>
-            <button onClick={() => speak(word)} className="w-8 h-8 rounded-full bg-blue-50 dark:bg-slate-800 text-sm">🔊</button>
+            <button onClick={() => speak(word)} className="w-8 h-8 rounded-full bg-primary-50 dark:bg-slate-800 text-sm">🔊</button>
           </div>
-          <div className="text-sm font-semibold text-[#1f5fbf] dark:text-[#7fb0ff]">
+          <div className="text-sm font-semibold text-primary">
             {loading ? 'در حال دریافت معنی...' : err ? err : libHit
               ? `${libHit.art ? libHit.art + ' ' : ''}${libHit.de} — ${libHit.fa}`
               : `${f.art ? f.art + ' ' : ''}${f.de} — ${f.fa}`}
@@ -147,11 +147,11 @@ export const WordLookupModal: React.FC<Props> = ({ word, level, cat, paused, onQ
 
         <div className="flex gap-2">
           {onQuickAddWord && (libHit && onViewWord ? (
-            <button onClick={viewLib} className="flex-1 bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
+            <button onClick={viewLib} className="flex-1 bg-primary-solid text-white py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
               این واژه در کتابخانه است — مشاهده
             </button>
           ) : (
-            <button onClick={openAddForm} disabled={loading} className="flex-1 bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] disabled:opacity-50 text-white py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
+            <button onClick={openAddForm} disabled={loading} className="flex-1 bg-primary-solid disabled:opacity-50 text-white py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
               <PlusCircle size={15} /> افزودن به واژه‌نامه
             </button>
           ))}

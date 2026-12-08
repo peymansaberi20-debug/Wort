@@ -27,9 +27,9 @@ import { hasApiKey } from '../utils/aiProvider';
 import { CountChips, LevelChips, PrimaryBtn, PrintPreview, Section, toFa, useConfirm, prG, prFa } from './trainerUI';
 import { PhraseEditor, type PhraseDraft } from './PhraseEditor';
 
-const card = 'bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4';
-const chip = (on: boolean) => `px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border transition ${on ? 'bg-[#1f5fbf] text-white border-[#1f5fbf]' : 'bg-white dark:bg-[#141923] border-[#dde1ea] dark:border-[#333b4a] text-slate-700 dark:text-slate-300'}`;
-const inp = 'w-full bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 text-sm outline-none focus:border-[#1f5fbf]';
+const card = 'bg-card border border-line rounded-2xl p-4';
+const chip = (on: boolean) => `px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border transition ${on ? 'bg-primary-solid text-white border-primary' : 'bg-card dark:bg-sunken border-line text-slate-700 dark:text-slate-300'}`;
+const inp = 'w-full bg-slate-50 dark:bg-sunken border border-line rounded-xl px-3 py-2 text-sm outline-none focus:border-primary';
 const USE_FA: Record<string, string> = { S: '✍️ نوشتاری', M: '🗣️ گفتاری', SM: '✍️🗣️ نوشتاری و گفتاری' };
 const smallBtn = 'w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 text-sm flex items-center justify-center';
 const shuffle = <T,>(a: T[]): T[] => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
@@ -110,32 +110,32 @@ const PhrasePractice: React.FC<{
   return (
     <div className={card + ' space-y-4'}>
       {queue.length === 0 ? (
-        <div className="text-center space-y-2 py-6"><div className="text-4xl">✅</div><div className="font-bold">برای این بخش چیزی سررسید نیست.</div><div className="text-xs text-[#5d6676]">فردا برگرد یا دستهٔ دیگری را انتخاب کن.</div>
+        <div className="text-center space-y-2 py-6"><div className="text-4xl">✅</div><div className="font-bold">برای این بخش چیزی سررسید نیست.</div><div className="text-xs text-muted">فردا برگرد یا دستهٔ دیگری را انتخاب کن.</div>
           <button onClick={onBack} className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">بازگشت</button></div>
       ) : !cur ? (
         <div className="text-center space-y-3 py-4">
           <div className="text-4xl">🎉</div>
           <div className="font-bold">جلسه تمام شد: {sess.ok} درست · {sess.bad} اشتباه</div>
-          <div className="flex gap-2 justify-center"><button onClick={restart} className="px-4 py-2 rounded-xl bg-[#1f5fbf] text-white text-sm font-bold">ده کارت دیگر</button><button onClick={onBack} className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">بازگشت</button></div>
+          <div className="flex gap-2 justify-center"><button onClick={restart} className="px-4 py-2 rounded-xl bg-primary-solid text-white text-sm font-bold">ده کارت دیگر</button><button onClick={onBack} className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">بازگشت</button></div>
         </div>
       ) : (
         <>
-          <div className="flex items-center justify-between text-[11px] font-bold text-[#5d6676] dark:text-[#a3adbd]">
+          <div className="flex items-center justify-between text-2xs font-bold text-muted">
             <span dir="ltr">{Math.min(idx + 1, queue.length)} / {queue.length}</span>
             <span>{catLabel(cur)}{cur.use ? ` · ${USE_FA[cur.use]}` : ''}</span>
             <button onClick={() => { setFull(f => !f); setInput(''); }} className={chip(full)}>{full ? 'تایپ کامل' : 'جای‌خالی'}</button>
           </div>
-          <div className="text-center text-[17px] font-bold leading-8">{cur.fa}</div>
+          <div className="text-center text-lg font-bold leading-8">{cur.fa}</div>
           <div className="text-lg leading-10 text-left" dir="ltr">
             {full || !cloze ? (
               <input ref={inputRef} value={input} disabled={!!verdict} onChange={e => setInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && (verdict ? next() : check())} placeholder="…" autoCapitalize="off" autoCorrect="off" spellCheck={false}
-                className="w-full bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 text-base" />
+                className="w-full bg-slate-50 dark:bg-sunken border border-line rounded-xl px-3 py-2 text-base" />
             ) : (
               <>
                 <span>{cloze.before}</span>
                 <input ref={inputRef} value={input} disabled={!!verdict} onChange={e => setInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && (verdict ? next() : check())} placeholder={cloze.hint} autoCapitalize="off" autoCorrect="off" spellCheck={false}
                   style={{ width: `${Math.max(7, cloze.answer.length + 2)}ch` }}
-                  className="inline-block mx-1 bg-slate-50 dark:bg-[#141923] border-b-2 border-[#1f5fbf] rounded px-1 text-center text-base" />
+                  className="inline-block mx-1 bg-slate-50 dark:bg-sunken border-b-2 border-primary rounded-lg px-1 text-center text-base" />
                 <span>{cloze.after}</span>
               </>
             )}
@@ -145,13 +145,13 @@ const PhrasePractice: React.FC<{
               <div className={`p-3 rounded-xl text-sm font-bold ${verdict === 'ok' ? 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700' : verdict === 'close' ? 'bg-amber-50 dark:bg-amber-950/30 text-amber-700' : 'bg-rose-50 dark:bg-rose-950/30 text-rose-700'}`}>
                 {verdict === 'ok' ? '✅ درست' : verdict === 'close' ? '🟡 تقریباً درست (غلط املایی)' : '❌ اشتباه'}
                 <div className="mt-1 text-left font-bold text-slate-900 dark:text-slate-100" dir="ltr">{plain(cur.de)}</div>
-                {cur.ex && <div className="mt-1 text-left text-[12px] font-normal text-[#5d6676] dark:text-[#a3adbd]" dir="ltr">„{cur.ex}“</div>}
-                {cur.exFa && <div className="mt-1 text-[12px] font-normal text-[#5d6676] dark:text-[#a3adbd]">{cur.exFa}</div>}
+                {cur.ex && <div className="mt-1 text-left text-xs font-normal text-muted" dir="ltr">„{cur.ex}“</div>}
+                {cur.exFa && <div className="mt-1 text-xs font-normal text-muted">{cur.exFa}</div>}
               </div>
-              <div className="flex gap-2"><button onClick={() => say(cur.de)} className="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">🔊</button><button onClick={next} className="flex-1 py-2.5 rounded-xl bg-[#1f5fbf] text-white text-sm font-bold">بعدی ▶</button></div>
+              <div className="flex gap-2"><button onClick={() => say(cur.de)} className="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">🔊</button><button onClick={next} className="flex-1 py-2.5 rounded-xl bg-primary-solid text-white text-sm font-bold">بعدی ▶</button></div>
             </div>
           ) : (
-            <div className="flex gap-2"><button onClick={giveUp} className="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">نمی‌دانم</button><button onClick={check} disabled={!input.trim()} className="flex-1 py-2.5 rounded-xl bg-[#1f5fbf] disabled:opacity-40 text-white text-sm font-bold">بررسی</button></div>
+            <div className="flex gap-2"><button onClick={giveUp} className="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">نمی‌دانم</button><button onClick={check} disabled={!input.trim()} className="flex-1 py-2.5 rounded-xl bg-primary-solid disabled:opacity-40 text-white text-sm font-bold">بررسی</button></div>
           )}
         </>
       )}
@@ -238,21 +238,21 @@ const IdiomPractice: React.FC<{
     <>
       <div className={card + ' space-y-3'}>
         <div className="grid grid-cols-3 gap-2 text-center mb-1">
-          <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 py-2"><div className="font-extrabold text-lg" dir="ltr">{toFa(filtered.length)}</div><div className="text-[11px]">اصطلاح در فیلتر</div></div>
-          <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/30 py-2"><div className="font-extrabold text-lg text-emerald-700" dir="ltr">{toFa(learned.length)}</div><div className="text-[11px]">یاد گرفته</div></div>
-          <div className="rounded-xl bg-amber-50 dark:bg-amber-950/30 py-2"><div className="font-extrabold text-lg text-amber-700" dir="ltr">{toFa(dueList.length)}</div><div className="text-[11px]">نوبت مرور</div></div>
+          <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 py-2"><div className="font-extrabold text-lg" dir="ltr">{toFa(filtered.length)}</div><div className="text-2xs">اصطلاح در فیلتر</div></div>
+          <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/30 py-2"><div className="font-extrabold text-lg text-emerald-700" dir="ltr">{toFa(learned.length)}</div><div className="text-2xs">یاد گرفته</div></div>
+          <div className="rounded-xl bg-amber-50 dark:bg-amber-950/30 py-2"><div className="font-extrabold text-lg text-amber-700" dir="ltr">{toFa(dueList.length)}</div><div className="text-2xs">نوبت مرور</div></div>
         </div>
         <Section n="۱" label="سطح"><LevelChips value={fLvl} onChange={setFLvl} levels={IDIOM_LEVELS} /></Section>
         <Section n="۲" label="دسته">
           <div className="flex flex-wrap gap-1.5">
-            <button onClick={() => setFCat('')} className={`text-[11px] rounded-full px-2.5 py-1 border ${!fCat ? 'bg-[#1f5fbf] text-white border-transparent' : 'bg-slate-50 dark:bg-[#141923] border-[#dde1ea]'}`}>همه</button>
-            {cats.map(c => <button key={c} onClick={() => setFCat(c)} className={`text-[11px] rounded-full px-2.5 py-1 border ${fCat === c ? 'bg-[#1f5fbf] text-white border-transparent' : 'bg-slate-50 dark:bg-[#141923] border-[#dde1ea]'}`}>{c}</button>)}
+            <button onClick={() => setFCat('')} className={`text-2xs rounded-full px-2.5 py-1 border ${!fCat ? 'bg-primary-solid text-white border-transparent' : 'bg-slate-50 dark:bg-sunken border-line'}`}>همه</button>
+            {cats.map(c => <button key={c} onClick={() => setFCat(c)} className={`text-2xs rounded-full px-2.5 py-1 border ${fCat === c ? 'bg-primary-solid text-white border-transparent' : 'bg-slate-50 dark:bg-sunken border-line'}`}>{c}</button>)}
           </div>
         </Section>
         <Section n="۳" label="نوع تمرین">
           <div className="grid grid-cols-2 gap-2">
-            <button onClick={() => setPMode('mc')} className={`py-2 rounded-xl text-xs font-bold border ${pMode === 'mc' ? 'bg-[#1f5fbf] text-white border-transparent' : 'bg-slate-50 dark:bg-[#141923] border-[#dde1ea]'}`}>انتخاب از ۴ گزینه</button>
-            <button onClick={() => setPMode('type')} className={`py-2 rounded-xl text-xs font-bold border ${pMode === 'type' ? 'bg-[#1f5fbf] text-white border-transparent' : 'bg-slate-50 dark:bg-[#141923] border-[#dde1ea]'}`}>تایپ معنی فارسی</button>
+            <button onClick={() => setPMode('mc')} className={`py-2 rounded-xl text-xs font-bold border ${pMode === 'mc' ? 'bg-primary-solid text-white border-transparent' : 'bg-slate-50 dark:bg-sunken border-line'}`}>انتخاب از ۴ گزینه</button>
+            <button onClick={() => setPMode('type')} className={`py-2 rounded-xl text-xs font-bold border ${pMode === 'type' ? 'bg-primary-solid text-white border-transparent' : 'bg-slate-50 dark:bg-sunken border-line'}`}>تایپ معنی فارسی</button>
           </div>
         </Section>
         <Section n="۴" label="تعداد"><CountChips value={count} onChange={setCount} counts={[5, 8, 10, 12]} /></Section>
@@ -261,14 +261,14 @@ const IdiomPractice: React.FC<{
 
       {cur && sess && (
         <div className={card + ' space-y-3'}>
-          <div className="flex justify-between text-xs font-bold text-[#5d6676]"><span>سؤال {toFa(idx + 1)} از {toFa(queue.length)}</span><span>درست: {toFa(sess.ok)} • غلط: {toFa(sess.bad)}</span></div>
+          <div className="flex justify-between text-xs font-bold text-muted"><span>سؤال {toFa(idx + 1)} از {toFa(queue.length)}</span><span>درست: {toFa(sess.ok)} • غلط: {toFa(sess.bad)}</span></div>
           <div dir="ltr" className="text-xl md:text-2xl font-extrabold font-sans text-center py-4">{cur.de}</div>
           {cur.ex && <button onClick={() => say(cur.ex || cur.de)} className="mx-auto block text-base mb-3">🔊 پخش مثال</button>}
           {pMode === 'mc' ? (
             <div className="grid grid-cols-1 gap-2">
               {mcOptions.map(opt => (
                 <button key={opt} onClick={() => checkMc(opt)} disabled={phase === 'res'}
-                  className={`py-3 px-3 rounded-xl text-sm font-bold border text-right ${phase === 'res' && opt === cur.fa ? 'bg-emerald-100 border-emerald-300 text-emerald-800' : phase === 'res' && opt === mcPick ? 'bg-rose-100 border-rose-300 text-rose-800' : 'bg-slate-50 dark:bg-[#141923] border-[#dde1ea] hover:border-[#1f5fbf]'}`}>
+                  className={`py-3 px-3 rounded-xl text-sm font-bold border text-right ${phase === 'res' && opt === cur.fa ? 'bg-emerald-100 border-emerald-300 text-emerald-800' : phase === 'res' && opt === mcPick ? 'bg-rose-100 border-rose-300 text-rose-800' : 'bg-slate-50 dark:bg-sunken border-line hover:border-primary'}`}>
                   {opt}
                 </button>
               ))}
@@ -284,9 +284,9 @@ const IdiomPractice: React.FC<{
               <div className={`p-3 md:p-4 rounded-xl text-sm md:text-base font-bold leading-7 ${good ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'}`}>
                 {good ? '✅ درست!' : `❌ پاسخ درست: ${cur.fa}`}
               </div>
-              {cur.ex && <div dir="ltr" className="text-sm leading-7 font-sans bg-slate-50 dark:bg-[#141923] p-2 rounded-xl">{cur.ex}</div>}
-              {cur.exFa && <div className="text-xs text-[#5d6676] dark:text-[#a3adbd]">{cur.exFa}</div>}
-              <button onClick={nextQ} className="w-full h-11 rounded-xl bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white font-bold text-sm">{idx + 1 >= queue.length ? 'پایان' : 'بعدی ←'}</button>
+              {cur.ex && <div dir="ltr" className="text-sm leading-7 font-sans bg-slate-50 dark:bg-sunken p-2 rounded-xl">{cur.ex}</div>}
+              {cur.exFa && <div className="text-xs text-muted">{cur.exFa}</div>}
+              <button onClick={nextQ} className="w-full h-11 rounded-xl bg-primary-solid text-white font-bold text-sm">{idx + 1 >= queue.length ? 'پایان' : 'بعدی ←'}</button>
             </div>
           )}
         </div>
@@ -461,10 +461,10 @@ export const PhraseTrainer: React.FC<PhraseTrainerProps> = ({ onShowToast, initi
   return (
     <div className="space-y-3 text-right" dir="rtl">
       {/* انتخاب نوع */}
-      <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] p-1 bg-slate-100 dark:bg-[#141923] rounded-xl border border-[#dde1ea] dark:border-[#333b4a]">
+      <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] p-1 bg-slate-100 dark:bg-sunken rounded-xl border border-line">
         {(Object.keys(KIND_LABEL) as PhraseKind[]).map(k => (
           <button key={k} onClick={() => { setKind(k); setCat('all'); setLvl(''); setSearch(''); setListFilter('all'); setView('learn'); }}
-            className={`flex-1 min-w-[96px] py-2 rounded-lg text-xs font-bold transition ${kind === k ? 'bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white shadow' : 'text-slate-700 dark:text-slate-300'}`}>
+            className={`flex-1 min-w-[96px] py-2 rounded-lg text-xs font-bold transition ${kind === k ? 'bg-primary-solid text-white shadow-sm' : 'text-slate-700 dark:text-slate-300'}`}>
             {KIND_LABEL[k]}
           </button>
         ))}
@@ -472,7 +472,7 @@ export const PhraseTrainer: React.FC<PhraseTrainerProps> = ({ onShowToast, initi
 
       <div className={card + ' space-y-3'}>
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div className="text-[12px] text-[#5d6676] dark:text-[#a3adbd] font-bold" dir="ltr">
+          <div className="text-xs text-muted font-bold" dir="ltr">
             {toFa(kindItems.length)} · ✅ {toFa(kindItems.filter(learnedOf).length)} · 🔁 {toFa(kindItems.filter(dueOf).length)} due
           </div>
           <div className="flex gap-1.5">
@@ -498,10 +498,10 @@ export const PhraseTrainer: React.FC<PhraseTrainerProps> = ({ onShowToast, initi
               { id: 'due' as const, label: 'نوبت مرور', icon: '🔁', count: dueList.length }
             ]).map(opt => (
               <button key={opt.id} onClick={() => setListFilter(opt.id)}
-                className={`py-2.5 px-2 rounded-xl text-xs font-bold border transition flex flex-col items-center gap-0.5 ${listFilter === opt.id ? 'bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white border-transparent shadow' : 'bg-white dark:bg-[#1b2029] border-[#dde1ea] dark:border-[#333b4a] text-[#5d6676] dark:text-[#a3adbd]'}`}>
+                className={`py-2.5 px-2 rounded-xl text-xs font-bold border transition flex flex-col items-center gap-0.5 ${listFilter === opt.id ? 'bg-primary-solid text-white border-transparent shadow-sm' : 'bg-card dark:bg-card border-line text-muted dark:text-muted'}`}>
                 <span className="text-base leading-none">{opt.icon}</span>
                 <span>{opt.label}</span>
-                <span className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded-full ${listFilter === opt.id ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-800 text-[#5d6676]'}`}>{toFa(opt.count)}</span>
+                <span className={`text-2xs font-extrabold px-1.5 py-0.5 rounded-full ${listFilter === opt.id ? 'bg-card/20 text-white' : 'bg-slate-100 dark:bg-slate-800 text-muted'}`}>{toFa(opt.count)}</span>
               </button>
             ))}
           </div>
@@ -519,21 +519,21 @@ export const PhraseTrainer: React.FC<PhraseTrainerProps> = ({ onShowToast, initi
               <div className="flex items-center gap-1.5">
                 <button onClick={() => { setHideMeaning(h => !h); setRevealed(new Set()); }}
                   title={hideMeaning ? 'نمایش معنی‌ها' : 'پنهان‌کردن معنی‌ها (برای مرور)'}
-                  className={`h-9 px-2.5 rounded-lg border text-xs font-bold flex items-center gap-1 ${hideMeaning ? 'bg-amber-50 dark:bg-amber-950/30 border-amber-300 text-amber-700' : 'border-[#dde1ea] dark:border-[#333b4a]'}`}>
+                  className={`h-9 px-2.5 rounded-lg border text-xs font-bold flex items-center gap-1 ${hideMeaning ? 'bg-amber-50 dark:bg-amber-950/30 border-amber-300 text-amber-700' : 'border-line dark:border-line'}`}>
                   {hideMeaning ? <EyeOff size={14} /> : <Eye size={14} />} معنی
                 </button>
                 <button onClick={() => setEditor({})} title="افزودن عبارت تازه" className="h-9 px-2.5 rounded-lg bg-emerald-600 text-white text-xs font-bold flex items-center gap-1"><Plus size={14} /> افزودن</button>
-                <button onClick={() => setPrintOpen(true)} disabled={!displayList.length} title="برگهٔ A4" className="w-9 h-9 rounded-lg bg-[#1f5fbf] text-white flex items-center justify-center disabled:opacity-40"><Printer size={15} /></button>
+                <button onClick={() => setPrintOpen(true)} disabled={!displayList.length} title="برگهٔ A4" className="w-9 h-9 rounded-lg bg-primary-solid text-white flex items-center justify-center disabled:opacity-40"><Printer size={15} /></button>
               </div>
             </div>
             {gone > 0 && (
-              <button onClick={restoreDeleted} className="text-[11px] font-bold text-[#1f5fbf] dark:text-[#7fb0ff] underline">↩ بازگردانی {toFa(gone)} عبارت حذف‌شده</button>
+              <button onClick={restoreDeleted} className="text-2xs font-bold text-primary underline">↩ بازگردانی {toFa(gone)} عبارت حذف‌شده</button>
             )}
           </div>
 
           <div className="space-y-2">
             {displayList.length === 0 ? (
-              <div className={card + ' text-center text-xs text-[#5d6676] py-6'}>موردی با این فیلتر پیدا نشد.</div>
+              <div className={card + ' text-center text-xs text-muted py-6'}>موردی با این فیلتر پیدا نشد.</div>
             ) : displayList.map(p => {
               const shown = !hideMeaning || revealed.has(p.id);
               const learned = learnedOf(p);
@@ -541,23 +541,23 @@ export const PhraseTrainer: React.FC<PhraseTrainerProps> = ({ onShowToast, initi
               const custom = isCustom(p.id);
               return (
                 <div key={p.id} className={card + ' !p-3 space-y-1'}>
-                  <div className="font-bold text-[15px] leading-7 text-left" dir="ltr">{plain(p.de)}</div>
+                  <div className="font-bold text-base leading-7 text-left" dir="ltr">{plain(p.de)}</div>
                   {shown && (
                     <>
-                      <div className="text-[13px] leading-6 text-slate-700 dark:text-slate-300">{p.fa}</div>
-                      {p.literal && p.literal !== p.fa && <div className="text-[11px] text-[#5d6676] dark:text-[#a3adbd]">ترجمهٔ تحت‌اللفظی: {p.literal}</div>}
-                      {p.ex && <div className="text-[12px] leading-6 text-[#5d6676] dark:text-[#a3adbd] text-left" dir="ltr">„{p.ex}“</div>}
-                      {p.exFa && <div className="text-[11px] text-[#5d6676] dark:text-[#a3adbd]">{p.exFa}</div>}
+                      <div className="text-sm leading-6 text-slate-700 dark:text-slate-300">{p.fa}</div>
+                      {p.literal && p.literal !== p.fa && <div className="text-2xs text-muted">ترجمهٔ تحت‌اللفظی: {p.literal}</div>}
+                      {p.ex && <div className="text-xs leading-6 text-muted text-left" dir="ltr">„{p.ex}“</div>}
+                      {p.exFa && <div className="text-2xs text-muted">{p.exFa}</div>}
                     </>
                   )}
                   <div className="flex items-center justify-between gap-2 pt-0.5">
-                    <div className="flex gap-1.5 flex-wrap text-[10px] font-bold text-[#5d6676] dark:text-[#a3adbd]">
+                    <div className="flex gap-1.5 flex-wrap text-2xs font-bold text-muted">
                       {p.use && <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800">{USE_FA[p.use]}</span>}
-                      {p.level && <span className={`px-2 py-0.5 rounded-full ${p.level === 'C1' ? 'bg-purple-100 text-purple-800' : p.level === 'B2' ? 'bg-violet-100 text-violet-800' : 'bg-blue-100 text-blue-800'}`}>{p.level}</span>}
+                      {p.level && <span className={`px-2 py-0.5 rounded-full ${p.level === 'C1' ? 'bg-primary-100 text-primary-800' : p.level === 'B2' ? 'bg-primary-100 text-primary-800' : 'bg-primary-100 text-primary-800'}`}>{p.level}</span>}
                       {isIdiom && catLabel(p) && <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800">{catLabel(p)}</span>}
                       {learned && <span className="px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700">✅ یاد گرفته</span>}
                       {!learned && !isIdiom && dueOf(p) && <span className="px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-700">🔁 سررسید</span>}
-                      {custom && <span className="px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700">✍️ من</span>}
+                      {custom && <span className="px-2 py-0.5 rounded-full bg-primary-50 dark:bg-primary-950/40 text-primary-700">✍️ من</span>}
                       {edited && <span className="px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-700">ویرایش‌شده</span>}
                     </div>
                     <div className="flex items-center gap-1 flex-shrink-0">
@@ -570,9 +570,9 @@ export const PhraseTrainer: React.FC<PhraseTrainerProps> = ({ onShowToast, initi
                       <button onClick={() => { setChatId(p.id); setChatMsgs([]); setChatDraft(''); }} aria-label="چت با معلم" className={smallBtn}>💬</button>
                       <button onClick={() => setEditor({ phrase: p })} aria-label="ویرایش" className={smallBtn}><Pencil size={14} /></button>
                       <button onClick={() => void remove(p)} aria-label="حذف" className={smallBtn + ' text-red-600'}><Trash2 size={14} /></button>
-                      {edited && <button onClick={() => restoreOne(p)} aria-label="بازگشت به اصل" title="بازگشت به حالت اصلی" className={smallBtn + ' text-[11px] font-bold'}>↩</button>}
+                      {edited && <button onClick={() => restoreOne(p)} aria-label="بازگشت به اصل" title="بازگشت به حالت اصلی" className={smallBtn + ' text-2xs font-bold'}>↩</button>}
                       {isIdiom && learned && (
-                        <button onClick={() => { setIdSrs(resetIdSrs(p.id)); toast(`«${p.de}» به صف تمرین بازگشت.`); }} className="text-[10px] font-bold px-2 h-8 rounded-lg border border-[#1f5fbf]/40 text-[#1f5fbf]" title="بازگشت به صف تمرین">🔁</button>
+                        <button onClick={() => { setIdSrs(resetIdSrs(p.id)); toast(`«${p.de}» به صف تمرین بازگشت.`); }} className="text-2xs font-bold px-2 h-8 rounded-lg border border-primary/40 text-primary" title="بازگشت به صف تمرین">🔁</button>
                       )}
                     </div>
                   </div>
@@ -606,19 +606,19 @@ export const PhraseTrainer: React.FC<PhraseTrainerProps> = ({ onShowToast, initi
       {/* چت با معلم */}
       {chatPhrase && (
         <div className="fixed inset-0 z-[1000] bg-black/50 flex items-center justify-center p-3" onClick={e => { if (e.target === e.currentTarget) setChatId(null); }}>
-          <div className="bg-white dark:bg-[#1b2029] rounded-2xl border border-[#dde1ea] dark:border-[#333b4a] w-full max-w-md max-h-[80vh] flex flex-col">
-            <div className="flex items-center justify-between p-3 border-b border-[#dde1ea] dark:border-[#333b4a]">
+          <div className="bg-card rounded-2xl border border-line w-full max-w-md max-h-[80vh] flex flex-col">
+            <div className="flex items-center justify-between p-3 border-b border-line">
               <b className="text-sm" dir="ltr">💬 {plain(chatPhrase.de)}</b>
               <button onClick={() => setChatId(null)} className="text-red-500" aria-label="بستن"><X size={18} /></button>
             </div>
             <div className="flex-1 overflow-y-auto p-3 space-y-2 text-sm">
-              {chatMsgs.length === 0 && <p className="text-xs text-[#5d6676]">پرسشت را دربارهٔ این عبارت بنویس — معلم تو پاسخ می‌دهد.</p>}
-              {chatMsgs.map((m, i) => <div key={i} className={`p-2 rounded-xl text-xs leading-6 ${m.role === 'user' ? 'bg-[#1f5fbf] text-white' : 'bg-slate-100 dark:bg-slate-800'}`}>{m.text}</div>)}
-              {chatBusy && <div className="text-xs text-[#5d6676]">🤖 در حال پاسخ…</div>}
+              {chatMsgs.length === 0 && <p className="text-xs text-muted">پرسشت را دربارهٔ این عبارت بنویس — معلم تو پاسخ می‌دهد.</p>}
+              {chatMsgs.map((m, i) => <div key={i} className={`p-2 rounded-xl text-xs leading-6 ${m.role === 'user' ? 'bg-primary-solid text-white' : 'bg-slate-100 dark:bg-slate-800'}`}>{m.text}</div>)}
+              {chatBusy && <div className="text-xs text-muted">🤖 در حال پاسخ…</div>}
             </div>
-            <div className="p-3 border-t border-[#dde1ea] dark:border-[#333b4a] flex gap-2">
+            <div className="p-3 border-t border-line flex gap-2">
               <input dir="rtl" value={chatDraft} onChange={e => setChatDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void sendChat(); }} placeholder="پرسش…" className={inp + ' flex-1'} />
-              <button onClick={() => void sendChat()} disabled={chatBusy || !chatDraft.trim()} className="px-4 rounded-xl bg-[#1f5fbf] text-white text-sm font-bold disabled:opacity-40">ارسال</button>
+              <button onClick={() => void sendChat()} disabled={chatBusy || !chatDraft.trim()} className="px-4 rounded-xl bg-primary-solid text-white text-sm font-bold disabled:opacity-40">ارسال</button>
             </div>
           </div>
         </div>

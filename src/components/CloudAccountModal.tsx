@@ -91,17 +91,17 @@ export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
     onShowToast?.('داده‌ها از فضای ابری بازیابی شد.', false);
   });
 
-  const input = 'w-full bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 text-sm outline-none';
+  const input = 'w-full bg-card dark:bg-sunken border border-line rounded-xl px-3 py-2 text-sm outline-none';
 
   return (
     <div
       className="fixed inset-0 z-[80] bg-black/60 backdrop-blur-xs flex items-start sm:items-center justify-center p-3 md:p-6 overflow-y-auto"
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl w-full max-w-md max-h-[92vh] overflow-y-auto shadow-2xl flex flex-col" dir="rtl">
-        <div dir="ltr" className="sticky top-0 z-10 bg-white/95 dark:bg-[#1b2029]/95 backdrop-blur-md px-4 py-3 border-b border-[#dde1ea] dark:border-[#333b4a] flex items-center gap-2">
+      <div className="bg-card border border-line rounded-2xl w-full max-w-md max-h-[92vh] overflow-y-auto shadow-lg flex flex-col" dir="rtl">
+        <div dir="ltr" className="sticky top-0 z-10 bg-card/95 backdrop-blur-md px-4 py-3 border-b border-line flex items-center gap-2">
           <IconBtn onClick={onClose} title="بستن"><X size={18} className="text-red-500" /></IconBtn>
-          <IconBtn onClick={() => setHelpOpen(v => !v)} title="این بخش چیست؟"><HelpCircle size={18} className="text-[#1f5fbf]" /></IconBtn>
+          <IconBtn onClick={() => setHelpOpen(v => !v)} title="این بخش چیست؟"><HelpCircle size={18} className="text-primary" /></IconBtn>
           <h3 className="flex-1 text-right font-bold text-base text-slate-900 dark:text-slate-100">☁️ حساب ابری</h3>
         </div>
 
@@ -116,7 +116,7 @@ export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
                 <li>• <b>حریم خصوصی:</b> هر حساب فقط به دیتای خودش دسترسی دارد — هیچ‌کس دیگر، حتی ما.</li>
                 <li>• <b>بدون اینترنت / بدون حساب:</b> برنامه کامل کار می‌کند؛ ابر فقط یک کپی امنِ اضافه است.</li>
               </ul>
-              <button type="button" onClick={() => setHelpOpen(false)} className="text-[11px] font-bold text-sky-700 dark:text-sky-300 underline">
+              <button type="button" onClick={() => setHelpOpen(false)} className="text-2xs font-bold text-sky-700 dark:text-sky-300 underline">
                    فهمیدم، بستن    
               </button>
             </div>
@@ -135,7 +135,7 @@ export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
                 type="button"
                 onClick={doGoogle}
                 disabled={!!busy}
-                className="w-full h-11 bg-white dark:bg-white border border-slate-300 rounded-xl font-bold text-slate-800 shadow-sm hover:bg-slate-50 transition flex items-center justify-center gap-2 disabled:opacity-50"
+                className="w-full h-11 bg-card dark:bg-white border border-slate-300 rounded-xl font-bold text-slate-800 shadow-sm hover:bg-slate-50 transition flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 {busy === 'google'
                   ? <span className="inline-block animate-spin">⏳</span>
@@ -143,7 +143,7 @@ export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
                 <span>ورود با Google</span>
               </button>
 
-              <div className="flex items-center gap-2 text-[11px] text-[#5d6676] dark:text-[#a3adbd]">
+              <div className="flex items-center gap-2 text-2xs text-muted">
                 <span className="flex-1 border-t border-slate-200 dark:border-slate-800" /> یا با ایمیل <span className="flex-1 border-t border-slate-200 dark:border-slate-800" />
               </div>
 
@@ -155,24 +155,24 @@ export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
                   type="button"
                   onClick={doEmail}
                   disabled={!!busy}
-                  className={`h-11 rounded-xl text-xs font-bold text-white transition flex items-center justify-center gap-1.5 disabled:opacity-50 ${mode === 'signin' ? 'bg-[#1f5fbf] hover:bg-[#194ea0]' : 'border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'}`}
+                  className={`h-11 rounded-xl text-xs font-bold text-white transition flex items-center justify-center gap-1.5 disabled:opacity-50 ${mode === 'signin' ? 'bg-primary-solid hover:bg-primary-strong' : 'border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'}`}
                 >
                   {busy === 'signin' ? <span className="inline-block animate-spin">⏳</span> : '📥 ورود'}
                 </button>
                 <button
                   type="button"
                   onClick={() => { setMode(mode === 'signin' ? 'register' : 'signin'); }}
-                  className={`h-11 rounded-xl text-xs font-bold transition border ${mode === 'register' ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700'}`}
+                  className={`h-11 rounded-xl text-xs font-bold transition border ${mode === 'register' ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-300 dark:border-slate-700 bg-card dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700'}`}
                 >
                   🆕 ساخت حساب جدید
                 </button>
               </div>
               {mode === 'register' && (
-                <p className="text-[11px] text-amber-600 dark:text-amber-400">
+                <p className="text-2xs text-amber-600 dark:text-amber-400">
                   بعد از ساخت حساب، «ثبت‌نام» را دوباره نزن؛ حساب ساخته می‌شود و وارد می‌شوی.
                 </p>
               )}
-              <p className="text-[11px] text-[#5d6676] dark:text-[#a3adbd] leading-6">
+              <p className="text-2xs text-muted leading-6">
                 داده‌های تو فقط با این حساب به فضای ابری وصل می‌شوند و هیچ‌کس جز خودت به آن‌ها دسترسی ندارد. بدون ورود هم برنامه کاملاً کار می‌کند.
               </p>
             </>
@@ -183,14 +183,14 @@ export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
                 <span className="text-sm font-bold text-emerald-800 dark:text-emerald-200 flex-1 truncate" dir="ltr">{user.email}</span>
               </div>
 
-              <div className="rounded-xl border border-[#dde1ea] dark:border-[#333b4a] p-3 text-sm space-y-1">
+              <div className="rounded-xl border border-line p-3 text-sm space-y-1">
                 <div className="flex justify-between"><span>📚 واژه‌های محلی:</span><b>{state.words.length}</b></div>
                 <div className="flex justify-between">
                   <span>☁️ واژه‌های ابری:</span>
                   <b>{metaLoading ? '…' : meta ? meta.words : 'ابر خالی'}</b>
                 </div>
                 {meta && (
-                  <div className="text-[11px] text-[#5d6676] dark:text-[#a3adbd]">
+                  <div className="text-2xs text-muted">
                     آخرین همگام‌سازی ابر: {new Date(meta.updatedAt).toLocaleString('de-AT')}
                   </div>
                 )}
@@ -216,7 +216,7 @@ export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
                       type="button"
                       onClick={() => { setConfirmUpload(false); setConfirmDownload(false); }}
                       disabled={!!busy}
-                      className="h-11 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-bold transition"
+                      className="h-11 rounded-xl border border-slate-300 dark:border-slate-700 bg-card dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-bold transition"
                     >
                       انصراف
                     </button>
@@ -225,7 +225,7 @@ export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
               ) : (
                 <>
                   <button type="button" onClick={() => { setConfirmDownload(false); setConfirmUpload(true); }} disabled={!!busy}
-                    className="w-full h-11 rounded-xl bg-[#1f5fbf] hover:bg-[#194ea0] text-white text-sm font-bold transition flex items-center justify-center gap-2 disabled:opacity-50">
+                    className="w-full h-11 rounded-xl bg-primary-solid hover:bg-primary-strong text-white text-sm font-bold transition flex items-center justify-center gap-2 disabled:opacity-50">
                     <Upload size={16} /> آپلود کتابخانهٔ این دستگاه به ابر
                   </button>
                   <button type="button" onClick={() => { setConfirmUpload(false); setConfirmDownload(true); }} disabled={!!busy}
@@ -253,7 +253,7 @@ export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
                       type="button"
                       onClick={() => setConfirmSignOut(false)}
                       disabled={!!busy}
-                      className="h-10 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-bold transition"
+                      className="h-10 rounded-xl border border-slate-300 dark:border-slate-700 bg-card dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-bold transition"
                     >
                       انصراف
                     </button>

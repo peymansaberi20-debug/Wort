@@ -450,7 +450,7 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
           <button
             key={`${keyBase}-w${i}`}
             onClick={e => tapWord(e, p, sentence)}
-            className="hover:bg-[#1f5fbf]/10 dark:hover:bg-[#7fb0ff]/15 rounded px-0.5 transition-colors"
+            className="hover:bg-primary/10 dark:hover:bg-primary/15 rounded-lg px-0.5 transition-colors"
             title="ترجمهٔ فارسی"
           >
             {p}
@@ -466,25 +466,25 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
   const renderChatBox = (no: number): React.ReactElement => {
     const msgs = ex?.chats[no] || [];
     return (
-      <div className="rounded-xl border border-[#1f5fbf]/40 bg-blue-50/40 dark:bg-blue-950/20 dark:border-[#7fb0ff]/30 p-2.5 space-y-2" dir="rtl">
-        <div className="flex items-center justify-between text-xs font-bold text-[#5d6676]">
+      <div className="rounded-xl border border-primary/40 bg-primary-50/40 dark:bg-primary-950/20 dark:border-primary/30 p-2.5 space-y-2" dir="rtl">
+        <div className="flex items-center justify-between text-xs font-bold text-muted">
           <span>💬 گفتگو با معلم دربارهٔ جملهٔ {toFa(no)}</span>
-          <button onClick={() => setChatOpen(null)} className="w-7 h-7 rounded bg-white/70 dark:bg-[#141923] flex items-center justify-center">✕</button>
+          <button onClick={() => setChatOpen(null)} className="w-7 h-7 rounded-lg bg-card/70 dark:bg-sunken flex items-center justify-center">✕</button>
         </div>
         <div className="max-h-56 overflow-y-auto space-y-2">
-          {msgs.length === 0 && <p className="text-xs text-[#5d6676]">هر سؤالی دربارهٔ همین جمله داری بپرس — معلم با تصحیحِ همین جمله در گفتگو جواب می‌دهد.</p>}
+          {msgs.length === 0 && <p className="text-xs text-muted">هر سؤالی دربارهٔ همین جمله داری بپرس — معلم با تصحیحِ همین جمله در گفتگو جواب می‌دهد.</p>}
           {msgs.map((m, i) => (
             <div
               key={i}
-              className={`text-[13px] leading-6 rounded-lg px-2.5 py-1.5 max-w-[88%] ${m.role === 'user'
-                ? 'bg-[#1f5fbf] text-white ml-auto'
-                : 'bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a]'}`}
+              className={`text-sm leading-6 rounded-lg px-2.5 py-1.5 max-w-[88%] ${m.role === 'user'
+                ? 'bg-primary-solid text-white ml-auto'
+                : 'bg-card dark:bg-sunken border border-line'}`}
               style={{ whiteSpace: 'pre-wrap' }}
             >
               {m.text}
             </div>
           ))}
-          {chatBusy === no && <div className="text-xs text-[#5d6676] animate-pulse">معلم دارد می‌نویسد…</div>}
+          {chatBusy === no && <div className="text-xs text-muted animate-pulse">معلم دارد می‌نویسد…</div>}
         </div>
         <div className="flex flex-wrap gap-1.5">
           {QUICK_QS.map(q => (
@@ -492,7 +492,7 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
               key={q}
               onClick={() => sendChat(no, q)}
               disabled={chatBusy === no}
-              className="text-xs bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-full px-3 py-1.5 transition disabled:opacity-40"
+              className="text-xs bg-card dark:bg-sunken border border-line rounded-full px-3 py-1.5 transition disabled:opacity-40"
             >
               {q}
             </button>
@@ -504,12 +504,12 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
             onChange={e => setChatInput(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') sendChat(no, chatInput); }}
             placeholder="دربارهٔ همین جمله بپرس…"
-            className="flex-1 min-w-0 border-2 border-[#1f5fbf]/50 dark:border-[#7fb0ff]/40 rounded-lg px-3 py-2 text-base bg-white dark:bg-[#141923] outline-none"
+            className="flex-1 min-w-0 border-2 border-primary/50 dark:border-primary/40 rounded-lg px-3 py-2 text-base bg-card dark:bg-sunken outline-none"
           />
           <button
             onClick={() => sendChat(no, chatInput)}
             disabled={chatBusy === no || !chatInput.trim()}
-            className="w-10 h-10 rounded-lg bg-[#1f5fbf] text-white flex items-center justify-center flex-shrink-0 disabled:opacity-40"
+            className="w-10 h-10 rounded-lg bg-primary-solid text-white flex items-center justify-center flex-shrink-0 disabled:opacity-40"
             aria-label="ارسال"
           >
             ↑
@@ -601,40 +601,40 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
       {/* ═════════ پیکربندی ═════════ */}
       {screen === 'config' && (
         <div className="space-y-3">
-          <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4 space-y-4 shadow-xs">
+          <div className="bg-card border border-line rounded-2xl p-4 space-y-4 shadow-sm">
             {/* ۱. حروف ربط (اختیاری) — لیست کشویی همهٔ سطوح */}
             <Section n="۱" label="حروف ربط (اختیاری)" hint="انتخاب نکنی = حروف ربطِ سطح">
               <button
                 onClick={() => setKonsOpen(o => !o)}
-                className="w-full flex items-center justify-between gap-2 border-2 border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2.5 text-sm bg-white dark:bg-[#141923]"
+                className="w-full flex items-center justify-between gap-2 border-2 border-line rounded-xl px-3 py-2.5 text-sm bg-card dark:bg-sunken"
               >
                 <span className="font-bold">
                   {selKons.length === 0
-                    ? <span className="text-[#5d6676] dark:text-[#a3adbd]">همهٔ حروف ربط سطح انتخابی (لیست کشویی)</span>
+                    ? <span className="text-muted">همهٔ حروف ربط سطح انتخابی (لیست کشویی)</span>
                     : <span>انتخاب شده: {toFa(selKons.length)} حرف ربط</span>}
                 </span>
-                <span className="text-[#5d6676]">{konsOpen ? '▲' : '▼'}</span>
+                <span className="text-muted">{konsOpen ? '▲' : '▼'}</span>
               </button>
 
               {selKons.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 mt-2">
                   {selKons.map(k => (
-                    <button key={k.w} onClick={() => toggleKons(k)} dir="ltr" className="text-[11px] font-bold font-sans bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded-full px-2 py-0.5">
+                    <button key={k.w} onClick={() => toggleKons(k)} dir="ltr" className="text-2xs font-bold font-sans bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded-full px-2 py-0.5">
                       {k.w} ✕
                     </button>
                   ))}
-                  <button onClick={() => setSelKons([])} className="text-[11px] font-bold text-red-500 px-2">پاک کردن انتخاب‌ها</button>
+                  <button onClick={() => setSelKons([])} className="text-2xs font-bold text-red-500 px-2">پاک کردن انتخاب‌ها</button>
                 </div>
               )}
 
               {konsOpen && (
-                <div className="mt-2 rounded-xl border border-[#dde1ea] dark:border-[#333b4a] overflow-hidden">
-                  <div className="p-2 border-b border-[#dde1ea] dark:border-[#333b4a] bg-slate-50 dark:bg-[#141923]">
+                <div className="mt-2 rounded-xl border border-line overflow-hidden">
+                  <div className="p-2 border-b border-line bg-slate-50 dark:bg-sunken">
                     <input
                       value={konsSearch}
                       onChange={e => setKonsSearch(e.target.value)}
                       placeholder="جستجو بین همهٔ حروف ربط (آلمانی یا فارسی)…"
-                      className="w-full border border-[#dde1ea] dark:border-[#333b4a] rounded-lg px-3 py-2 text-sm bg-white dark:bg-[#1b2029] outline-none focus:border-[#1f5fbf]"
+                      className="w-full border border-line rounded-lg px-3 py-2 text-sm bg-card outline-none focus:border-primary"
                     />
                   </div>
                   <div className="max-h-72 overflow-y-auto">
@@ -646,17 +646,17 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
                           <button
                             key={k.lvl + k.w}
                             onClick={() => toggleKons(k)}
-                            className={`w-full flex items-center gap-2 px-3 py-2 text-right border-b border-slate-100 dark:border-slate-800 last:border-0 transition ${on ? 'bg-emerald-50/70 dark:bg-emerald-950/30' : 'hover:bg-slate-50 dark:hover:bg-[#141923]'}`}
+                            className={`w-full flex items-center gap-2 px-3 py-2 text-right border-b border-slate-100 dark:border-slate-800 last:border-0 transition ${on ? 'bg-emerald-50/70 dark:bg-emerald-950/30' : 'hover:bg-slate-50 dark:hover:bg-sunken'}`}
                           >
-                            <span className={`w-5 h-5 rounded-md border flex items-center justify-center text-[11px] flex-shrink-0 ${on ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-300 dark:border-slate-600'}`}>{on ? '✓' : ''}</span>
+                            <span className={`w-5 h-5 rounded-lg border flex items-center justify-center text-2xs flex-shrink-0 ${on ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-300 dark:border-slate-600'}`}>{on ? '✓' : ''}</span>
                             <span dir="ltr" className="font-sans font-bold text-sm text-slate-800 dark:text-slate-100 whitespace-nowrap">{k.w}</span>
-                            <span className="text-[11px] text-[#5d6676] dark:text-[#a3adbd] truncate flex-1">{k.fa}{k.note ? ` — ${k.note}` : ''}</span>
-                            <span className="text-[10px] font-bold bg-slate-100 dark:bg-slate-800 rounded px-1.5 py-0.5 text-[#5d6676] flex-shrink-0">{k.lvl}</span>
+                            <span className="text-2xs text-muted truncate flex-1">{k.fa}{k.note ? ` — ${k.note}` : ''}</span>
+                            <span className="text-2xs font-bold bg-slate-100 dark:bg-slate-800 rounded-lg px-1.5 py-0.5 text-muted flex-shrink-0">{k.lvl}</span>
                           </button>
                         );
                       })}
                     {ALL_KONNS.filter(k => !konsSearch.trim() || k.w.toLowerCase().includes(konsSearch.toLowerCase()) || (k.fa || '').includes(konsSearch.trim())).length === 0 && (
-                      <p className="text-xs text-[#5d6676] p-3 text-center">حرف ربطی با این نام پیدا نشد.</p>
+                      <p className="text-xs text-muted p-3 text-center">حرف ربطی با این نام پیدا نشد.</p>
                     )}
                   </div>
                 </div>
@@ -679,27 +679,27 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
             </Section>
 
             {/* راهنمای حروف ربط سطح */}
-            <div className="rounded-xl border border-[#dde1ea] dark:border-[#333b4a] overflow-hidden">
+            <div className="rounded-xl border border-line overflow-hidden">
               <button onClick={() => setGuideOpen(o => !o)} className="w-full flex items-center justify-between px-3 py-2 text-xs font-bold">
                 <span>📚 راهنمای حروف ربط سطح {level} ({connectorsFor(level).length} مورد)</span>
-                <span className="text-[#5d6676]">{guideOpen ? '▲' : '▼'}</span>
+                <span className="text-muted">{guideOpen ? '▲' : '▼'}</span>
               </button>
               {guideOpen && (
                 <div className="px-3 pb-3 max-h-72 overflow-y-auto space-y-2">
                   {[...byCat.entries()].map(([cat, items]) => (
                     <div key={cat}>
-                      <div className="text-[11px] font-extrabold text-[#1f5fbf] dark:text-[#7fb0ff] mb-1">{KAT_LABEL[cat]}</div>
+                      <div className="text-2xs font-extrabold text-primary mb-1">{KAT_LABEL[cat]}</div>
                       <div className="space-y-1">
                         {items.map(k => (
-                          <div key={k.w} className="flex items-start gap-1.5 text-[11px] leading-5">
+                          <div key={k.w} className="flex items-start gap-1.5 text-2xs leading-5">
                             <button
                               onClick={e => tapKonnektor(e, k.w)}
                               dir="ltr"
-                              className="font-sans font-bold bg-slate-100 dark:bg-slate-800 rounded px-1.5 text-left hover:bg-[#1f5fbf]/10 transition whitespace-nowrap"
+                              className="font-sans font-bold bg-slate-100 dark:bg-slate-800 rounded-lg px-1.5 text-left hover:bg-primary/10 transition whitespace-nowrap"
                             >
                               {k.w}
                             </button>
-                            <span className="text-[#5d6676]">{k.fa}{k.note ? ` — ${k.note}` : ''}</span>
+                            <span className="text-muted">{k.fa}{k.note ? ` — ${k.note}` : ''}</span>
                           </div>
                         ))}
                       </div>
@@ -771,41 +771,41 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
         const pct = Math.round((curNo / ex.items.length) * 100);
         return (
           <div className="space-y-3">
-            <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4 shadow-xs">
+            <div className="bg-card border border-line rounded-2xl p-4 shadow-sm">
               <div className="flex items-center justify-between gap-2 text-xs mb-1.5">
                 <div className="flex flex-wrap gap-1.5">
-                  <span className="bg-blue-50 dark:bg-blue-950/40 text-[#1f5fbf] dark:text-[#7fb0ff] rounded-full px-2 py-0.5 font-bold">سطح {ex.level}</span>
+                  <span className="bg-primary-50 dark:bg-primary-950/40 text-primary rounded-full px-2 py-0.5 font-bold">سطح {ex.level}</span>
                   {ex.topic && <span className="bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 rounded-full px-2 py-0.5 font-bold">{ex.topic}</span>}
                 </div>
-                <div className="flex items-center gap-2 text-[#5d6676] font-bold">
+                <div className="flex items-center gap-2 text-muted font-bold">
                   <span>جملهٔ {toFa(curNo)} از {toFa(ex.items.length)}</span>
                   {/* شمارندهٔ زندهٔ امتیاز (ادغام از «تکمیل جمله») */}
-                  <span className="text-[11px] text-emerald-600 dark:text-emerald-400">✓ {toFa(okCount)} قابل قبول</span>
+                  <span className="text-2xs text-emerald-600 dark:text-emerald-400">✓ {toFa(okCount)} قابل قبول</span>
                 </div>
               </div>
               <div className="h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden mb-3">
-                <div className="h-full bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] transition-all duration-300" style={{ width: `${pct}%` }} />
+                <div className="h-full bg-primary-solid transition-all duration-300" style={{ width: `${pct}%` }} />
               </div>
-              <p className="text-[11px] text-[#5d6676] leading-5 mb-3">
+              <p className="text-2xs text-muted leading-5 mb-3">
                 جمله را کامل کن و «بررسی همین جمله» را بزن — همان‌جا تصحیح و بازخورد سه‌لایه می‌گیری
                 (ترجمهٔ جملهٔ تو، برداشت یک آلمانی، چیزهایی که درست نوشتی و ایرادها آیتم‌به‌آیتم)؛
                 با 💬 همان‌جا از معلم بپرس، با «پاسخ نمونه 💡» جواب نمونه را ببین و بعد با «بعدی» برو سراغ جملهٔ بعد.
                 روی حرف ربط سبز بزنی نکتهٔ گرامری‌اش را می‌بینی و روی هر کلمه بزنی ترجمهٔ فارسی می‌آید.
               </p>
 
-              <div className="rounded-xl border border-[#dde1ea] dark:border-[#333b4a] p-3 space-y-2">
+              <div className="rounded-xl border border-line p-3 space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="text-[11px] font-bold bg-slate-100 dark:bg-slate-800 rounded-full w-6 h-6 flex items-center justify-center flex-shrink-0">{toFa(it.no)}</span>
+                    <span className="text-2xs font-bold bg-slate-100 dark:bg-slate-800 rounded-full w-6 h-6 flex items-center justify-center flex-shrink-0">{toFa(it.no)}</span>
                     <button
                       onClick={e => tapKonnektor(e, it.connector)}
                       dir="ltr"
-                      className="text-[11px] font-bold font-sans bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded-full px-2 py-0.5 transition"
+                      className="text-2xs font-bold font-sans bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded-full px-2 py-0.5 transition"
                       title="نکتهٔ این حرف ربط"
                     >
                       {it.connector}
                     </button>
-                    {it.hint && <span className="text-[11px] text-orange-600 dark:text-orange-400 font-bold">({it.hint})</span>}
+                    {it.hint && <span className="text-2xs text-orange-600 dark:text-orange-400 font-bold">({it.hint})</span>}
                   </div>
                   <div className="flex items-center gap-1 flex-shrink-0">
                     <button
@@ -819,7 +819,7 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
                     <button
                       onClick={() => setChatOpen(chatOpen === it.no ? null : it.no)}
                       className={`w-8 h-8 rounded-lg flex items-center justify-center text-sm transition ${(ex.chats[it.no] || []).length || chatOpen === it.no
-                        ? 'bg-[#1f5fbf] text-white'
+                        ? 'bg-primary-solid text-white'
                         : 'bg-slate-100 dark:bg-slate-800'}`}
                       title="گفتگو دربارهٔ این جمله"
                       aria-label="گفتگو دربارهٔ این جمله"
@@ -828,9 +828,9 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
                     </button>
                   </div>
                 </div>
-                <p dir="ltr" className="font-sans text-[15px] md:text-base leading-[2] text-slate-800 dark:text-slate-100" style={{ textAlign: 'left' }}>
+                <p dir="ltr" className="font-sans text-base md:text-base leading-[2] text-slate-800 dark:text-slate-100" style={{ textAlign: 'left' }}>
                   {renderGermanWords(it.first, `it${it.no}`, it.first)}
-                  <span className="inline-block border-b-2 border-dashed border-[#1f5fbf] dark:border-[#7fb0ff] w-10 mx-1 align-baseline" />
+                  <span className="inline-block border-b-2 border-dashed border-primary w-10 mx-1 align-baseline" />
                 </p>
                 <textarea
                   rows={2}
@@ -839,7 +839,7 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
                   value={ans}
                   onChange={e => setEx({ ...ex, answers: { ...ex.answers, [it.no]: e.target.value } })}
                   placeholder="ادامهٔ جمله را آلمانی بنویس…"
-                  className="w-full border-2 border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 text-base font-sans bg-white dark:bg-[#141923] outline-none focus:border-[#1f5fbf] dark:focus:border-[#7fb0ff] transition text-left"
+                  className="w-full border-2 border-line rounded-xl px-3 py-2 text-base font-sans bg-card dark:bg-sunken outline-none focus:border-primary transition text-left"
                 />
 
                 {/* «پاسخ نمونه 💡» قبل از بررسی — ادغام از «تکمیل جمله» */}
@@ -852,9 +852,9 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
                       {modelOpen === it.no ? '▲ پنهان‌کردن پاسخ نمونه' : 'پاسخ نمونه 💡'}
                     </button>
                     {modelOpen === it.no && (
-                      <div className="rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] leading-7 space-y-1">
+                      <div className="rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-sunken border border-line leading-7 space-y-1">
                         <div dir="ltr" style={{ textAlign: 'left' }}>
-                          <span className="text-[#5d6676] font-sans"><ClickableWords text={it.first} onWord={t => tapTok(t, it.first)} /> </span>
+                          <span className="text-muted font-sans"><ClickableWords text={it.first} onWord={t => tapTok(t, it.first)} /> </span>
                           <b className="font-sans text-emerald-700 dark:text-emerald-300"><ClickableWords text={`${it.connector} ${it.model}`} onWord={t => tapTok(t, `${it.first} ${it.connector} ${it.model}`)} /></b>
                         </div>
                         {it.fa && <div className="text-xs text-sky-700 dark:text-sky-300">🇮🇷 ترجمهٔ جملهٔ نمونه: {it.fa}</div>}
@@ -872,7 +872,7 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
                     </div>
                     {!c.ok && ans.trim() && (
                       <div dir="ltr" className="text-sm md:text-base leading-7 md:leading-8" style={{ textAlign: 'left' }}>
-                        <span className="text-[#5d6676] font-sans"><ClickableWords text={it.first} onWord={t => tapTok(t, it.first)} /> </span>
+                        <span className="text-muted font-sans"><ClickableWords text={it.first} onWord={t => tapTok(t, it.first)} /> </span>
                         <b className="text-red-500 line-through decoration-1 font-sans">{ans}</b>
                       </div>
                     )}
@@ -881,8 +881,8 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
                     )}
                     {/* برداشت یک آلمانی از جملهٔ کاربر — ادغام از «تکمیل جمله» */}
                     {c.understanding && (
-                      <div className="text-xs leading-6 rounded-lg bg-white/70 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] p-2.5">
-                        <b className="text-[#1f5fbf] dark:text-[#7fb0ff]">🧠 برداشت یک آلمانی از این جمله:</b> {c.understanding}
+                      <div className="text-xs leading-6 rounded-lg bg-card/70 dark:bg-sunken border border-line p-2.5">
+                        <b className="text-primary">🧠 برداشت یک آلمانی از این جمله:</b> {c.understanding}
                       </div>
                     )}
                     {/* ترجمهٔ جملهٔ کاربر — اول از همه (درخواست کاربر) */}
@@ -898,18 +898,18 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
                       </div>
                     )}
                     {c.grammar && (
-                      <div className="text-xs leading-6 rounded-lg bg-white/70 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] p-2.5">
-                        <b className="text-[#1f5fbf] dark:text-[#7fb0ff]">📐 گرامری:</b> {c.grammar}
+                      <div className="text-xs leading-6 rounded-lg bg-card/70 dark:bg-sunken border border-line p-2.5">
+                        <b className="text-primary">📐 گرامری:</b> {c.grammar}
                       </div>
                     )}
                     {c.meaning && (
-                      <div className="text-xs leading-6 rounded-lg bg-white/70 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] p-2.5">
-                        <b className="text-[#1f5fbf] dark:text-[#7fb0ff]">🧭 مفهومی:</b> {c.meaning}
+                      <div className="text-xs leading-6 rounded-lg bg-card/70 dark:bg-sunken border border-line p-2.5">
+                        <b className="text-primary">🧭 مفهومی:</b> {c.meaning}
                       </div>
                     )}
                     {c.thinking && (
-                      <div className="text-xs leading-6 rounded-lg bg-white/70 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] p-2.5">
-                        <b className="text-[#1f5fbf] dark:text-[#7fb0ff]">🇩🇪 تفکر آلمانی:</b> {c.thinking}
+                      <div className="text-xs leading-6 rounded-lg bg-card/70 dark:bg-sunken border border-line p-2.5">
+                        <b className="text-primary">🇩🇪 تفکر آلمانی:</b> {c.thinking}
                       </div>
                     )}
                     {/* باکس سبز: چیزهایی که درست نوشتی — ادغام از «تکمیل جمله» */}
@@ -940,7 +940,7 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
                         ))}
                       </div>
                     )}
-                    <p className="text-[11px] text-[#5d6676]">سؤال داری؟ با 💬 همین‌جا از معلم بپرس، بعد «بعدی» را بزن.</p>
+                    <p className="text-2xs text-muted">سؤال داری؟ با 💬 همین‌جا از معلم بپرس، بعد «بعدی» را بزن.</p>
                   </div>
                 )}
                 {/* خودارزیابی وقتی معلم در دسترس نیست — ادغام از «تکمیل جمله» */}
@@ -949,7 +949,7 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
                     <div>{c.grammar}</div>
                     {it.model && (
                       <div dir="ltr" className="leading-7" style={{ textAlign: 'left' }}>
-                        <span className="text-[#5d6676] font-sans"><ClickableWords text={it.first} onWord={t => tapTok(t, it.first)} /> </span>
+                        <span className="text-muted font-sans"><ClickableWords text={it.first} onWord={t => tapTok(t, it.first)} /> </span>
                         <b className="font-sans text-emerald-700 dark:text-emerald-300"><ClickableWords text={`${it.connector} ${it.model}`} onWord={t => tapTok(t, `${it.first} ${it.connector} ${it.model}`)} /></b>
                       </div>
                     )}
@@ -965,10 +965,10 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
 
               {c ? (
                 <div className="grid grid-cols-2 gap-2 mt-3">
-                  <button onClick={nextItem} className="bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white py-3 rounded-xl text-sm font-bold transition">
+                  <button onClick={nextItem} className="bg-primary-solid text-white py-3 rounded-xl text-sm font-bold transition">
                     {isLast ? '🏁 پایان و دیدن نتیجه' : 'بعدی ←'}
                   </button>
-                  <button onClick={() => setChatOpen(chatOpen === it.no ? null : it.no)} className="border-2 border-[#1f5fbf]/40 text-[#1f5fbf] dark:text-[#7fb0ff] py-3 rounded-xl text-sm font-bold transition">
+                  <button onClick={() => setChatOpen(chatOpen === it.no ? null : it.no)} className="border-2 border-primary/40 text-primary py-3 rounded-xl text-sm font-bold transition">
                     💬 چت با معلم{(ex.chats[it.no] || []).length ? ` (${(ex.chats[it.no] || []).length})` : ''}
                   </button>
                 </div>
@@ -977,11 +977,11 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
                   <button
                     onClick={checkOne}
                     disabled={correcting || !ans.trim()}
-                    className="w-full bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white py-3 rounded-xl text-sm font-bold transition disabled:opacity-60"
+                    className="w-full bg-primary-solid text-white py-3 rounded-xl text-sm font-bold transition disabled:opacity-60"
                   >
                     {correcting ? '⏳ معلم دارد همین جمله را بررسی می‌کند…' : '✅ بررسی همین جمله'}
                   </button>
-                  <button onClick={skipItem} disabled={correcting} className="w-full text-[11px] text-[#5d6676] dark:text-[#a3adbd] py-1">
+                  <button onClick={skipItem} disabled={correcting} className="w-full text-2xs text-muted py-1">
                     {isLast ? 'رد کردن و رفتن به نتیجه' : 'رد کردن بدون بررسی ←'}
                   </button>
                 </div>
@@ -997,15 +997,15 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
 
       {/* ═════════ نتیجهٔ جلسه و مرور — حتی وقتی هیچ جمله‌ای بررسی نشده (تصویر ۱۴) ═════════ */}
       {screen === 'review' && ex && Object.keys(ex.corrections).length === 0 && (
-        <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-6 text-center space-y-3 shadow-xs">
+        <div className="bg-card border border-line rounded-2xl p-6 text-center space-y-3 shadow-sm">
           <div className="text-5xl">🤷</div>
           <div className="text-lg font-extrabold">هیچ جمله‌ای را بررسی نکردی!</div>
-          <p className="text-xs text-[#5d6676] leading-6">
+          <p className="text-xs text-muted leading-6">
             هر {toFa(ex.items.length)} جمله را بدون جواب رد کردی — نتیجه‌ای برای نمایش نیست.
             برای تصحیح معلم، جمله‌ها را کامل کن و «بررسی همین جمله» را بزن؛ یا یک تمرین تازه بساز.
           </p>
           <div className="grid grid-cols-2 gap-2 pt-1">
-            <button onClick={continueRemaining} className="bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white py-2.5 rounded-xl text-xs font-bold">
+            <button onClick={continueRemaining} className="bg-primary-solid text-white py-2.5 rounded-xl text-xs font-bold">
               ✏️ شروع از جملهٔ اول
             </button>
             <button onClick={generate} disabled={generating} className="bg-slate-100 dark:bg-slate-800 py-2.5 rounded-xl text-xs font-bold disabled:opacity-60">
@@ -1019,21 +1019,21 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
       )}
       {screen === 'review' && ex && Object.keys(ex.corrections).length > 0 && (
         <div className="space-y-3">
-          <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-5 text-center shadow-xs">
+          <div className="bg-card border border-line rounded-2xl p-5 text-center shadow-sm">
             <div className="text-4xl">{okCount === checkedCount && checkedCount === ex.items.length ? '🏆' : okCount >= ex.items.length * 0.7 ? '🎉' : '💪'}</div>
             <div className="text-2xl font-extrabold mt-2">{okCount} / {checkedCount} قابل قبول</div>
-            <p className="text-xs text-[#5d6676] mt-1">
+            <p className="text-xs text-muted mt-1">
               {uncheckedCount > 0 && <>{uncheckedCount} جمله بررسی‌نشده ماند. </>}
               زیر هر جمله: تصحیح معلم + سه لایهٔ بازخورد (گرامری / مفهومی / تفکر آلمانی).
               با 💬 دربارهٔ هر جمله سؤال بپرس — معلم با همان تصحیح در گفتگو جواب می‌دهد.
             </p>
             <div className="grid grid-cols-2 gap-2 mt-4">
-              <button onClick={generate} disabled={generating} className="bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white py-2.5 rounded-xl text-xs font-bold disabled:opacity-60">
+              <button onClick={generate} disabled={generating} className="bg-primary-solid text-white py-2.5 rounded-xl text-xs font-bold disabled:opacity-60">
                 {generating ? '⏳ …' : '✨ تمرین جدید (همین سطح)'}
               </button>
               {uncheckedCount > 0
-                ? <button onClick={continueRemaining} className="bg-[#1f5fbf] text-white py-2.5 rounded-xl text-xs font-bold">✏️ ادامهٔ {uncheckedCount} جملهٔ باقی‌مانده</button>
-                : <button onClick={() => { setScreen('play'); setChatOpen(null); }} className="bg-[#1f5fbf] text-white py-2.5 rounded-xl text-xs font-bold">✏️ مرور جمله‌ها</button>}
+                ? <button onClick={continueRemaining} className="bg-primary-solid text-white py-2.5 rounded-xl text-xs font-bold">✏️ ادامهٔ {uncheckedCount} جملهٔ باقی‌مانده</button>
+                : <button onClick={() => { setScreen('play'); setChatOpen(null); }} className="bg-primary-solid text-white py-2.5 rounded-xl text-xs font-bold">✏️ مرور جمله‌ها</button>}
               <button onClick={() => { setPrintHist(null); setPrintOpen(true); }} disabled={!ex}
                 title="برگهٔ A4 — سؤال‌ها + پاسخنامه" aria-label="برگهٔ A4"
                 className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold flex items-center justify-center disabled:opacity-40"><Printer size={15} /></button>
@@ -1047,23 +1047,23 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
               const userAns = (ex.answers[it.no] || '').trim();
               if (!c) {
                 return (
-                  <div key={it.no} className="bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-700 rounded-2xl p-3.5 shadow-xs">
+                  <div key={it.no} className="bg-card border border-slate-200 dark:border-slate-700 rounded-2xl p-3.5 shadow-sm">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="text-[11px] font-bold bg-slate-100 dark:bg-slate-800 rounded-full w-6 h-6 flex items-center justify-center flex-shrink-0">{toFa(it.no)}</span>
-                        <span className="text-xs font-bold text-[#5d6676]">بدون بررسی</span>
+                        <span className="text-2xs font-bold bg-slate-100 dark:bg-slate-800 rounded-full w-6 h-6 flex items-center justify-center flex-shrink-0">{toFa(it.no)}</span>
+                        <span className="text-xs font-bold text-muted">بدون بررسی</span>
                       </div>
-                      <button onClick={() => { setCurNo(it.no); setScreen('play'); setChatOpen(null); }} className="text-[11px] px-3 py-1.5 rounded-lg bg-[#1f5fbf] text-white font-bold">
+                      <button onClick={() => { setCurNo(it.no); setScreen('play'); setChatOpen(null); }} className="text-2xs px-3 py-1.5 rounded-lg bg-primary-solid text-white font-bold">
                         بررسی کن
                       </button>
                     </div>
                     <div dir="ltr" className="text-sm leading-7 mt-2 font-sans" style={{ textAlign: 'left' }}>
-                      <span className="text-[#5d6676]"><ClickableWords text={it.first} onWord={t => tapTok(t, it.first)} /> </span><b><ClickableWords text={userAns || '—'} onWord={t => tapTok(t, it.first + ' ' + userAns)} /></b>
+                      <span className="text-muted"><ClickableWords text={it.first} onWord={t => tapTok(t, it.first)} /> </span><b><ClickableWords text={userAns || '—'} onWord={t => tapTok(t, it.first + ' ' + userAns)} /></b>
                     </div>
                     {/* پاسخ نمونه برای موارد بررسی‌نشده — ادغام از «تکمیل جمله» */}
                     {it.model && (
                       <div dir="ltr" className="text-sm leading-7 mt-2 rounded-xl p-2.5 bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800" style={{ textAlign: 'left' }}>
-                        <span className="text-[11px] text-[#5d6676]">پاسخ نمونه: </span>
+                        <span className="text-2xs text-muted">پاسخ نمونه: </span>
                         <b className="font-sans"><ClickableWords text={`${it.first} ${it.connector} ${it.model}`} onWord={t => tapTok(t, `${it.first} ${it.connector} ${it.model}`)} /></b>
                       </div>
                     )}
@@ -1071,14 +1071,14 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
                 );
               }
               return (
-                <div key={it.no} className={`bg-white dark:bg-[#1b2029] border rounded-2xl p-4 space-y-2.5 shadow-xs ${c.ok ? 'border-emerald-300 dark:border-emerald-800' : 'border-red-300 dark:border-red-800'}`}>
+                <div key={it.no} className={`bg-card border rounded-2xl p-4 space-y-2.5 shadow-sm ${c.ok ? 'border-emerald-300 dark:border-emerald-800' : 'border-red-300 dark:border-red-800'}`}>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold bg-slate-100 dark:bg-slate-800 rounded-full w-6 h-6 flex items-center justify-center flex-shrink-0">{toFa(it.no)}</span>
+                    <span className="text-2xs font-bold bg-slate-100 dark:bg-slate-800 rounded-full w-6 h-6 flex items-center justify-center flex-shrink-0">{toFa(it.no)}</span>
                     <span className={`text-xs font-bold ${c.ok ? 'text-emerald-600' : 'text-red-500'}`}>{c.ok ? '✓ قابل قبول' : '✗ نیاز به اصلاح'}</span>
                     <button
                       onClick={() => setChatOpen(chatOpen === it.no ? null : it.no)}
                       className={`w-8 h-8 rounded-lg flex items-center justify-center text-sm transition ${(ex.chats[it.no] || []).length || chatOpen === it.no
-                        ? 'bg-[#1f5fbf] text-white'
+                        ? 'bg-primary-solid text-white'
                         : 'bg-slate-100 dark:bg-slate-800'}`}
                       aria-label="گفتگو"
                     >
@@ -1086,8 +1086,8 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
                     </button>
                   </div>
 
-                  <div dir="ltr" className="text-sm leading-7 rounded-xl p-3 bg-slate-50 dark:bg-[#141923]" style={{ textAlign: 'left' }}>
-                    <span className="text-[#5d6676]">{renderGermanWords(it.first, `r${it.no}-f`, it.first)} </span>
+                  <div dir="ltr" className="text-sm leading-7 rounded-xl p-3 bg-slate-50 dark:bg-sunken" style={{ textAlign: 'left' }}>
+                    <span className="text-muted">{renderGermanWords(it.first, `r${it.no}-f`, it.first)} </span>
                     <b className="text-red-500 line-through decoration-1">{userAns || '(بدون پاسخ)'}</b>
                   </div>
 
@@ -1112,24 +1112,24 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
 
                   {/* برداشت یک آلمانی از جملهٔ کاربر — ادغام از «تکمیل جمله» */}
                   {c.understanding && (
-                    <div className="text-xs leading-6 rounded-lg border border-[#dde1ea] dark:border-[#333b4a] p-2.5">
-                      <b className="text-[#1f5fbf] dark:text-[#7fb0ff]">🧠 برداشت یک آلمانی از این جمله:</b> {c.understanding}
+                    <div className="text-xs leading-6 rounded-lg border border-line p-2.5">
+                      <b className="text-primary">🧠 برداشت یک آلمانی از این جمله:</b> {c.understanding}
                     </div>
                   )}
 
                   {c.grammar && (
-                    <div className="text-xs leading-6 rounded-lg border border-[#dde1ea] dark:border-[#333b4a] p-2.5">
-                      <b className="text-[#1f5fbf] dark:text-[#7fb0ff]">📐 گرامری:</b> {c.grammar}
+                    <div className="text-xs leading-6 rounded-lg border border-line p-2.5">
+                      <b className="text-primary">📐 گرامری:</b> {c.grammar}
                     </div>
                   )}
                   {c.meaning && (
-                    <div className="text-xs leading-6 rounded-lg border border-[#dde1ea] dark:border-[#333b4a] p-2.5">
-                      <b className="text-[#1f5fbf] dark:text-[#7fb0ff]">🧭 مفهومی:</b> {c.meaning}
+                    <div className="text-xs leading-6 rounded-lg border border-line p-2.5">
+                      <b className="text-primary">🧭 مفهومی:</b> {c.meaning}
                     </div>
                   )}
                   {c.thinking && (
-                    <div className="text-xs leading-6 rounded-lg border border-[#dde1ea] dark:border-[#333b4a] p-2.5">
-                      <b className="text-[#1f5fbf] dark:text-[#7fb0ff]">🇩🇪 تفکر آلمانی:</b> {c.thinking}
+                    <div className="text-xs leading-6 rounded-lg border border-line p-2.5">
+                      <b className="text-primary">🇩🇪 تفکر آلمانی:</b> {c.thinking}
                     </div>
                   )}
 
@@ -1179,14 +1179,14 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
           <div
             role="dialog"
             aria-modal="true"
-            className="w-full sm:max-w-sm max-h-[80vh] overflow-y-auto bg-white dark:bg-[#1b2029] rounded-3xl p-4 shadow-2xl space-y-3"
+            className="w-full sm:max-w-sm max-h-[80vh] overflow-y-auto bg-card rounded-2xl p-4 shadow-lg space-y-3"
           >
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="text-xl font-extrabold font-sans" dir="ltr">{wCard.info?.lemma || wCard.word}</div>
-                {wCard.info?.art && <span className="text-[11px] text-[#5d6676]" dir="ltr">{wCard.info.art}</span>}
+                {wCard.info?.art && <span className="text-2xs text-muted" dir="ltr">{wCard.info.art}</span>}
                 {wCard.word !== (wCard.info?.lemma || '') && (
-                  <div className="text-[11px] text-[#5d6676]" dir="ltr">در متن: {wCard.word}</div>
+                  <div className="text-2xs text-muted" dir="ltr">در متن: {wCard.word}</div>
                 )}
               </div>
               <div className="flex items-center gap-1.5 flex-shrink-0">
@@ -1196,23 +1196,23 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
             </div>
 
             {wCard.loading ? (
-              <div className="py-6 text-center text-sm text-[#5d6676] animate-pulse">⏳ معلم دارد ترجمه می‌کند…</div>
+              <div className="py-6 text-center text-sm text-muted animate-pulse">⏳ معلم دارد ترجمه می‌کند…</div>
             ) : (
               <>
-                <div className="text-sm font-bold text-[#1f5fbf] dark:text-[#7fb0ff]">{wCard.info?.fa}</div>
+                <div className="text-sm font-bold text-primary">{wCard.info?.fa}</div>
                 {wCard.info?.ex && (
-                  <div className="bg-slate-50 dark:bg-[#141923] rounded-xl p-3 text-xs space-y-1">
+                  <div className="bg-slate-50 dark:bg-sunken rounded-xl p-3 text-xs space-y-1">
                     <div className="flex items-center justify-between gap-2" dir="ltr">
                       <span className="font-sans font-bold">{wCard.info.ex}</span>
                       <button onClick={() => doSpeak(wCard.info?.ex || '')} className="text-sm flex-shrink-0">🔊</button>
                     </div>
-                    {wCard.info.exFa && <div className="text-[#5d6676]" dir="rtl">{wCard.info.exFa}</div>}
+                    {wCard.info.exFa && <div className="text-muted" dir="rtl">{wCard.info.exFa}</div>}
                   </div>
                 )}
                 <button
                   onClick={addWord}
                   disabled={!wCard.info || !wCard.info.lemma}
-                  className="w-full bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] disabled:opacity-40 text-white py-2.5 rounded-xl text-sm font-bold transition"
+                  className="w-full bg-primary-solid disabled:opacity-40 text-white py-2.5 rounded-xl text-sm font-bold transition"
                 >
                   ➕ افزودن به واژگان{added.has(wCard.info?.lemma || '') ? ' (اضافه شده ✓)' : ''}
                 </button>

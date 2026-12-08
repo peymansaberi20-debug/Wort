@@ -670,7 +670,7 @@ const buildAnkiText = (ws: Word[]): string => {
     <div className="space-y-5 text-right">
       {/* Pending Import Preview Card */}
       {pendingImport && (
-        <div className="bg-white dark:bg-[#1b2029] border-2 border-emerald-400 dark:border-emerald-700 rounded-3xl p-5 shadow-md space-y-4 animate-fadeIn">
+        <div className="bg-card border-2 border-emerald-400 dark:border-emerald-700 rounded-2xl p-5 shadow-md space-y-4 animate-fadeIn">
           <div className="flex items-center justify-between border-b pb-3">
             <h3 className="font-bold text-base md:text-lg text-emerald-800 dark:text-emerald-300 flex items-center gap-2">
               <span>📋</span> پیش‌نمایش داده‌های آمادهٔ ورود
@@ -683,7 +683,7 @@ const buildAnkiText = (ws: Word[]): string => {
             </button>
           </div>
 
-          <div className="text-xs text-[#5d6676] space-y-1">
+          <div className="text-xs text-muted space-y-1">
             <p>
               تعداد واژگان معتبر: <b className="text-emerald-600 text-sm">{pendingImport.words.length}</b> واژه
               {pendingImport.errors.length > 0 && (
@@ -701,15 +701,15 @@ const buildAnkiText = (ws: Word[]): string => {
               <b className="text-xs text-amber-900 dark:text-amber-200 block">
                 💡 پیشنهاد دسته‌بندی جدید توسط هوش مصنوعی:
               </b>
-              <p className="text-[11px] text-[#5d6676] dark:text-[#a3adbd]">
+              <p className="text-2xs text-muted">
                 واژه‌های زیر به صورت پیش‌فرض در دسته‌های موجود قرار داده شده‌اند. اگر مایلید، می‌توانید ساخت دستهٔ پیشنهادی را تأیید کنید:
               </p>
               <div className="space-y-2 pt-1">
                 {pendingImport.words.filter(w => w.suggestedNewCat).map((w, idx) => (
-                  <div key={idx} className="flex flex-wrap items-center justify-between gap-2 text-xs bg-white dark:bg-[#1a202c] p-2.5 rounded-xl border border-amber-200 dark:border-amber-900 shadow-2xs">
+                  <div key={idx} className="flex flex-wrap items-center justify-between gap-2 text-xs bg-card dark:bg-sunken p-2.5 rounded-xl border border-amber-200 dark:border-amber-900 shadow-sm">
                     <div>
                       <span>آیا واژهٔ <b>«{w.de}»</b> در دستهٔ جدید <b>«{w.suggestedNewCat}»</b> ذخیره شود؟</span>
-                      <span className="text-[10px] text-slate-500 block mt-0.5">
+                      <span className="text-2xs text-slate-500 block mt-0.5">
                         (دسته فعلی در نظر گرفته شده: {w.cat})
                       </span>
                     </div>
@@ -727,7 +727,7 @@ const buildAnkiText = (ws: Word[]): string => {
                           });
                           onShowToast(`دسته جدید «${w.suggestedNewCat}» تایید شد.`);
                         }}
-                        className="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg font-bold text-[11px]"
+                        className="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg font-bold text-2xs"
                       >
                         ✅ بله، ایجاد دسته جدید
                       </button>
@@ -744,7 +744,7 @@ const buildAnkiText = (ws: Word[]): string => {
                           });
                           onShowToast(`در دسته موجود (${w.cat}) ماند.`);
                         }}
-                        className="bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 text-slate-800 dark:text-slate-200 px-2.5 py-1 rounded-lg text-[11px]"
+                        className="bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 text-slate-800 dark:text-slate-200 px-2.5 py-1 rounded-lg text-2xs"
                       >
                         ❌ خیر، در دسته فعلی بماند
                       </button>
@@ -759,7 +759,7 @@ const buildAnkiText = (ws: Word[]): string => {
           {(() => {
             const c = classifyImport(pendingImport.words, words);
             return (
-              <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] text-xs space-y-1.5">
+              <div className="p-3 rounded-2xl bg-slate-50 dark:bg-sunken border border-line text-xs space-y-1.5">
                 <div className="flex flex-wrap gap-x-4 gap-y-1 font-bold">
                   <span className="text-emerald-700 dark:text-emerald-400">🆕 جدید: {c.fresh.length}</span>
                   <span className="text-amber-700 dark:text-amber-400">♻️ از قبل موجود: {c.conflicts.length}</span>
@@ -767,13 +767,13 @@ const buildAnkiText = (ws: Word[]): string => {
                   {c.invalid.length > 0 && <span className="text-red-600">نامعتبر: {c.invalid.length}</span>}
                 </div>
                 {c.conflicts.length > 0 && (
-                  <p className="text-[#5d6676] dark:text-[#a3adbd] leading-6" dir="ltr">
+                  <p className="text-muted leading-6" dir="ltr">
                     {c.conflicts.slice(0, 8).map(x => (x.existing.art ? `${x.existing.art} ` : '') + x.existing.de).join(', ')}
                     {c.conflicts.length > 8 ? ` … +${c.conflicts.length - 8}` : ''}
                   </p>
                 )}
                 {c.conflicts.length > 0 && (
-                  <p className="text-[#5d6676] dark:text-[#a3adbd] leading-6">
+                  <p className="text-muted leading-6">
                     «افزودن» فقط واژه‌های جدید را ثبت می‌کند و موجودها را دست‌نخورده می‌گذارد. «به‌روزرسانی» اطلاعات تازه را با واژهٔ موجود ادغام می‌کند (شناسه، دسته و پیشرفت یادگیری حفظ می‌شود و مقدار خالی چیزی را پاک نمی‌کند).
                   </p>
                 )}
@@ -782,7 +782,7 @@ const buildAnkiText = (ws: Word[]): string => {
           })()}
 
           {/* Quick list preview */}
-          <div className="max-h-44 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 text-xs bg-slate-50 dark:bg-[#141923] p-3 rounded-2xl border">
+          <div className="max-h-44 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 text-xs bg-slate-50 dark:bg-sunken p-3 rounded-2xl border">
             {pendingImport.words.slice(0, 8).map((w, i) => (
               <div key={i} className="py-1.5 flex items-center justify-between" dir="ltr">
                 <span className="font-bold">{w.art ? `${w.art} ${w.de}` : w.de}</span>
@@ -790,7 +790,7 @@ const buildAnkiText = (ws: Word[]): string => {
               </div>
             ))}
             {pendingImport.words.length > 8 && (
-              <div className="pt-2 text-center text-[#5d6676]">
+              <div className="pt-2 text-center text-muted">
                 ... و {pendingImport.words.length - 8} واژه دیگر
               </div>
             )}
@@ -802,7 +802,7 @@ const buildAnkiText = (ws: Word[]): string => {
                 onImportWords(pendingImport.words, false);
                 setPendingImport(null);
               }}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs md:text-sm font-bold shadow-xs transition"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs md:text-sm font-bold shadow-sm transition"
             >
               ➕ افزودن (بدون بازنویسی تکراری‌ها)
             </button>
@@ -813,7 +813,7 @@ const buildAnkiText = (ws: Word[]): string => {
                   setPendingImport(null);
                 }
               }}
-              className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-xs md:text-sm font-bold shadow-xs transition"
+              className="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-xl text-xs md:text-sm font-bold shadow-sm transition"
             >
               🔄 به‌روزرسانی و بازنویسی تکراری‌ها
             </button>
@@ -825,7 +825,7 @@ const buildAnkiText = (ws: Word[]): string => {
                     setPendingImport(null);
                   }
                 }}
-                className="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-xl text-xs md:text-sm font-bold shadow-xs transition"
+                className="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-xl text-xs md:text-sm font-bold shadow-sm transition"
               >
                 ♻️ جایگزینی کامل با پشتیبان
               </button>
@@ -842,14 +842,14 @@ const buildAnkiText = (ws: Word[]): string => {
       */}
 
       {/* FIRST CARD — moved to VocabularyView → 📦 افزودن واژگان گروهی (kept as hidden fallback) */}
-      <div className="hidden bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl p-5 shadow-xs space-y-4">
+      <div className="hidden bg-card border border-line rounded-2xl p-5 shadow-sm space-y-4">
         {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
           <div className="flex items-start gap-2.5 min-w-0">
             <span className="text-2xl leading-none mt-0.5">🤖</span>
             <div className="min-w-0">
               <b className="block text-sm md:text-base text-slate-900 dark:text-slate-100">افزودن گروهی با هوش مصنوعی</b>
-              <p className="text-[11px] md:text-xs text-[#5d6676] dark:text-[#a3adbd] leading-relaxed mt-0.5">
+              <p className="text-2xs md:text-xs text-muted leading-relaxed mt-0.5">
                 کلمات آلمانی را بنویسید تا ترجمه، مثال، آرتیکل، صرف و یادداشت‌ها خودکار تولید شوند.
               </p>
             </div>
@@ -858,7 +858,7 @@ const buildAnkiText = (ws: Word[]): string => {
             onClick={() => onOpenHelp('bulk_ai')}
             aria-label="راهنما"
             title="راهنما"
-            className="flex-shrink-0 w-8 h-8 rounded-full bg-blue-50 text-[#1f5fbf] hover:bg-blue-100 dark:bg-blue-950/60 dark:text-blue-300 text-base font-extrabold transition flex items-center justify-center"
+            className="flex-shrink-0 w-8 h-8 rounded-full bg-primary-50 text-primary hover:bg-primary-100 dark:bg-primary-950/60 dark:text-primary-300 text-base font-extrabold transition flex items-center justify-center"
           >
             !
           </button>
@@ -870,7 +870,7 @@ const buildAnkiText = (ws: Word[]): string => {
             <label className="text-xs font-bold text-slate-800 dark:text-slate-200">کلمات (هر کلمه در یک خط)</label>
             <button
               onClick={onOpenImageExtract}
-              className="bg-blue-50 hover:bg-blue-100 text-[#1f5fbf] dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-900 px-3 py-1.5 rounded-xl text-[11px] md:text-xs font-bold transition flex items-center gap-1"
+              className="bg-primary-50 hover:bg-primary-100 text-primary dark:bg-primary-950/60 dark:text-primary-300 border border-primary-200 dark:border-primary-900 px-3 py-1.5 rounded-xl text-2xs md:text-xs font-bold transition flex items-center gap-1"
             >
               <span>📷 استخراج از تصویر</span>
             </button>
@@ -881,7 +881,7 @@ const buildAnkiText = (ws: Word[]): string => {
             placeholder="z.B.&#10;Entscheidung&#10;[B2] zur Verfügung stehen&#10;nachhaltig"
             value={bulkText}
             onChange={e => setBulkText(e.target.value)}
-            className="w-full bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2.5 text-sm leading-relaxed outline-none font-sans focus:border-[#1f5fbf]"
+            className="w-full bg-slate-50 dark:bg-sunken border border-line rounded-xl px-3 py-2.5 text-sm leading-relaxed outline-none font-sans focus:border-primary"
           />
         </div>
 
@@ -891,7 +891,7 @@ const buildAnkiText = (ws: Word[]): string => {
           <select
             value={bulkCategory}
             onChange={e => setBulkCategory(e.target.value)}
-            className="w-full bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2.5 text-sm outline-none font-medium focus:border-[#1f5fbf]"
+            className="w-full bg-slate-50 dark:bg-sunken border border-line rounded-xl px-3 py-2.5 text-sm outline-none font-medium focus:border-primary"
           >
             <option value="">📁 به تشخیص هوش مصنوعی</option>
             {categories.map(([c, n]) => (
@@ -907,7 +907,7 @@ const buildAnkiText = (ws: Word[]): string => {
               placeholder="نام دستهٔ جدید..."
               value={bulkNewCatName}
               onChange={e => setBulkNewCatName(e.target.value)}
-              className="w-full bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2.5 text-sm outline-none focus:border-[#1f5fbf]"
+              className="w-full bg-slate-50 dark:bg-sunken border border-line rounded-xl px-3 py-2.5 text-sm outline-none focus:border-primary"
             />
           )}
         </div>
@@ -917,26 +917,26 @@ const buildAnkiText = (ws: Word[]): string => {
           <button
             onClick={handleBulkAutoFill}
             disabled={bulkLoading || !bulkText.trim()}
-            className="bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white px-4 py-2.5 rounded-xl text-sm font-bold shadow-xs hover:opacity-95 disabled:opacity-40 transition"
+            className="bg-primary-solid text-white px-4 py-2.5 rounded-xl text-sm font-bold shadow-sm hover:opacity-95 disabled:opacity-40 transition"
           >
             {bulkLoading ? '⏳ در حال تکمیل...' : '✨ تکمیل خودکار همهٔ کلمات'}
           </button>
           <button
             onClick={handleCopyBulkPrompt}
             disabled={!bulkText.trim()}
-            className="bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-[#dde1ea] dark:border-[#333b4a] px-3 py-2.5 rounded-xl text-sm font-semibold disabled:opacity-40 transition"
+            className="bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-line px-3 py-2.5 rounded-xl text-sm font-semibold disabled:opacity-40 transition"
           >
             📋 کپی دستور گروهی
           </button>
         </div>
 
         {bulkStatus && (
-          <p className="text-xs text-[#1f5fbf] dark:text-[#7fb0ff] bg-blue-50/60 dark:bg-blue-950/20 rounded-xl px-3 py-2">{bulkStatus}</p>
+          <p className="text-xs text-primary bg-primary-50/60 dark:bg-primary-950/20 rounded-xl px-3 py-2">{bulkStatus}</p>
         )}
 
         {/* Collapsible Manual JSON Paste */}
-        <details className="text-xs border border-[#dde1ea] dark:border-[#333b4a] rounded-xl bg-slate-50/60 dark:bg-[#141923]/60">
-          <summary className="cursor-pointer px-3 py-2.5 text-[#5d6676] dark:text-[#a3adbd] hover:text-[#1f5fbf] font-semibold">
+        <details className="text-xs border border-line rounded-xl bg-slate-50/60 dark:bg-sunken/60">
+          <summary className="cursor-pointer px-3 py-2.5 text-muted hover:text-primary font-semibold">
             یا خروجی JSON هوش مصنوعی را دستی اینجا بچسبانید
           </summary>
           <div className="px-3 pb-3 space-y-2">
@@ -946,12 +946,12 @@ const buildAnkiText = (ws: Word[]): string => {
               placeholder="JSON خروجی هوش مصنوعی را اینجا بچسبانید..."
               value={pastedJson}
               onChange={e => setPastedJson(e.target.value)}
-              className="w-full bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl p-2.5 text-xs outline-none font-mono focus:border-[#1f5fbf]"
+              className="w-full bg-card border border-line rounded-xl p-2.5 text-xs outline-none font-mono focus:border-primary"
             />
             <button
               onClick={handleApplyPastedBulkJson}
               disabled={!pastedJson.trim()}
-              className="w-full bg-[#1f5fbf] text-white px-3.5 py-2 rounded-xl text-sm font-bold disabled:opacity-40"
+              className="w-full bg-primary-solid text-white px-3.5 py-2 rounded-xl text-sm font-bold disabled:opacity-40"
             >
               وارد کردن متن چسبانده‌شده
             </button>
@@ -960,7 +960,7 @@ const buildAnkiText = (ws: Word[]): string => {
       </div>
 
       {/* 2. SECOND CARD: ورود (Excel, CSV یا JSON) - Fulfills Task 3 */}
-      <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl p-5 shadow-xs space-y-4">
+      <div className="bg-card border border-line rounded-2xl p-5 shadow-sm space-y-4">
         <div className="rounded-xl border border-sky-200 dark:border-sky-900 bg-sky-50/60 dark:bg-sky-950/30 px-3.5 py-2.5 text-xs leading-6 text-slate-700 dark:text-slate-200">
           💡 افزودن گروهی (استخراج از <b>تصویر/PDF/متن</b> با تنظیمات سه‌وضعیتی سبک/نیمه/کامل، دستهٔ گروهی و فیلتر سطح) → واژگان ← <b>📦 افزودن واژگان گروهی</b>. این کارت فقط برای ورود مستقیم فایل‌های اکسل/CSV/JSON و پشتیبان‌ها است.
         </div>
@@ -969,7 +969,7 @@ const buildAnkiText = (ws: Word[]): string => {
             <span className="text-2xl">📥</span>
             <div>
               <b className="text-base text-slate-900 dark:text-slate-100">ورود فایل (Excel, CSV یا JSON)</b>
-              <p className="text-xs text-[#5d6676] dark:text-[#a3adbd]">
+              <p className="text-xs text-muted">
                 پشتیبان‌های قبلی برنامه، فایل‌های اکسل (.xlsx) یا فایل‌های واژگان CSV استاندارد را وارد کنید
               </p>
             </div>
@@ -979,7 +979,7 @@ const buildAnkiText = (ws: Word[]): string => {
           <button
             type="button"
             onClick={() => setIsHelpModalOpen(true)}
-            className="bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900 text-[#1f5fbf] dark:text-[#7fb0ff] border border-blue-200 dark:border-blue-800 px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
+            className="bg-primary-50 dark:bg-primary-950/40 hover:bg-primary-100 dark:hover:bg-primary-900 text-primary border border-primary-200 dark:border-primary-800 px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-sm"
             title="مشاهده راهنمای قالب فایل و ستون‌های استاندارد"
           >
             <span>ℹ️ راهنمای ورود فایل</span>
@@ -996,7 +996,7 @@ const buildAnkiText = (ws: Word[]): string => {
             <button
               type="button"
               onClick={generateExcelTemplate}
-              className="bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
+              className="bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-sm"
               title="دانلود فایل اکسل نمونه با ستون‌های استاندارد و نمونه‌های کاربردی"
             >
               <span>📗 دانلود قالب نمونه اکسل (.xlsx)</span>
@@ -1007,7 +1007,7 @@ const buildAnkiText = (ws: Word[]): string => {
             type="file"
             accept=".xlsx,.xls,.csv,.json"
             onChange={handleFileUpload}
-            className="w-full text-xs file:bg-slate-100 dark:file:bg-slate-800 file:border-0 file:rounded-xl file:px-4 file:py-2.5 file:text-xs file:font-bold file:mr-2 cursor-pointer border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-2 bg-slate-50/50 dark:bg-[#141923]"
+            className="w-full text-xs file:bg-slate-100 dark:file:bg-slate-800 file:border-0 file:rounded-xl file:px-4 file:py-2.5 file:text-xs file:font-bold file:mr-2 cursor-pointer border border-line rounded-2xl p-2 bg-slate-50/50 dark:bg-sunken"
           />
         </div>
       </div>

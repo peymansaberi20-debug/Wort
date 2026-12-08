@@ -2,6 +2,14 @@
 <html lang="fa" dir="rtl" data-theme="light">
   <head>
     <script>
+      // Apply saved palette + dark mode before first paint (avoids a colour flash)
+      try {
+        var wp = (localStorage.getItem('wort_palette') || '').split('|');
+        if (wp[0]) document.documentElement.setAttribute('data-palette', wp[0]);
+        if (wp[1] === 'dark') document.documentElement.classList.add('dark');
+      } catch (e) {}
+    </script>
+    <script>
       // Ignore WebSocket errors from Vite HMR in iframe
       window.addEventListener('unhandledrejection', function(e) {
         var msg = (e.reason && (e.reason.message || String(e.reason))) || '';
@@ -41,7 +49,7 @@
     <link rel="manifest" href="./manifest.webmanifest" />
 
     <!-- Browser theme and app icons -->
-    <meta name="theme-color" content="#2563eb" />
+    <meta name="theme-color" content="#1F5F5B" />
     <link rel="icon" type="image/png" href="./IMG_9113.png" />
     <link rel="apple-touch-icon" href="./IMG_9113.png" />
 
@@ -74,7 +82,7 @@
     />
   </head>
 
-  <body class="bg-[#f6f7fb] text-[#1d2330] font-sans antialiased min-h-screen">
+  <body class="bg-page text-ink font-sans antialiased min-h-screen">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

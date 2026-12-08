@@ -517,9 +517,9 @@ Rules:
         if (!enriching && e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl w-full max-w-2xl max-h-[92vh] overflow-hidden shadow-2xl flex flex-col text-right">
+      <div className="bg-card border border-line rounded-2xl w-full max-w-2xl max-h-[92vh] overflow-hidden shadow-lg flex flex-col text-right">
         {/* Header */}
-        <div className="px-5 py-3.5 border-b border-[#dde1ea] dark:border-[#333b4a] flex items-center justify-between gap-2 bg-slate-50 dark:bg-[#141923]">
+        <div className="px-5 py-3.5 border-b border-line flex items-center justify-between gap-2 bg-slate-50 dark:bg-sunken">
           <div className="flex items-center gap-2">
             <span className="text-xl">📷</span>
             <h3 className="font-bold text-base md:text-lg text-slate-900 dark:text-slate-100">
@@ -536,7 +536,7 @@ Rules:
         </div>
 
         {/* Source Section Header with Collapse Toggle */}
-        <div className="px-5 py-2.5 border-b border-[#dde1ea] dark:border-[#333b4a] bg-slate-100/70 dark:bg-[#141923] flex items-center justify-between text-xs">
+        <div className="px-5 py-2.5 border-b border-line bg-slate-100/70 dark:bg-sunken flex items-center justify-between text-xs">
           <span className="font-bold text-slate-800 dark:text-slate-200">
             {sourceCollapsed
               ? `🖼 منبع تصویر (${files.length} فایل انتخاب‌شده) — بخش منبع برای تمرکز روی لغات جمع شده است`
@@ -546,7 +546,7 @@ Rules:
             <button
               onClick={() => setSourceCollapsed(prev => !prev)}
               disabled={enriching}
-              className="text-[#1f5fbf] dark:text-[#7fb0ff] hover:underline font-bold px-2 py-0.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 transition cursor-pointer disabled:opacity-50"
+              className="text-primary hover:underline font-bold px-2 py-0.5 rounded-lg bg-card dark:bg-slate-800 border border-slate-200 dark:border-slate-700 transition cursor-pointer disabled:opacity-50"
             >
               {sourceCollapsed ? '🔽 نمایش و ویرایش تصویر' : '🔼 جمع کردن بخش تصویر'}
             </button>
@@ -555,7 +555,7 @@ Rules:
 
         {/* Upload Controls (collapsible) */}
         {!sourceCollapsed && (
-          <div className="p-4 border-b border-[#dde1ea] dark:border-[#333b4a] space-y-3 bg-slate-50/50 dark:bg-slate-900/20 text-xs">
+          <div className="p-4 border-b border-line space-y-3 bg-slate-50/50 dark:bg-slate-900/20 text-xs">
             <div className="grid grid-cols-3 gap-1.5" role="tablist" aria-label="روش استخراج">
               {([
                 ['ai', '🤖 هوش مصنوعی'],
@@ -568,10 +568,10 @@ Rules:
                   aria-selected={method === k}
                   onClick={() => setMethod(k)}
                   disabled={loading || enriching}
-                  className={`px-2 py-2 rounded-xl text-[11px] md:text-xs font-bold border transition ${
+                  className={`px-2 py-2 rounded-xl text-2xs md:text-xs font-bold border transition ${
                     method === k
-                      ? 'bg-[#1f5fbf] text-white border-[#1f5fbf]'
-                      : 'bg-white dark:bg-[#141923] text-slate-700 dark:text-slate-300 border-[#dde1ea] dark:border-[#333b4a]'
+                      ? 'bg-primary-solid text-white border-primary'
+                      : 'bg-card dark:bg-sunken text-slate-700 dark:text-slate-300 border-line'
                   }`}
                 >
                   {label}
@@ -580,17 +580,17 @@ Rules:
             </div>
 
             {method === 'ai' && (
-              <p className="text-[#5d6676] dark:text-[#a3adbd] leading-6">
+              <p className="text-muted leading-6">
                 تصویر به <b>{PROVIDERS[getActiveProvider()].label}</b> (ارائه‌دهندهٔ فعال شما) فرستاده می‌شود. اگر سهمیه تمام شد یا کلید نداشتید، از «OCR بدون هوش مصنوعی» یا «ورود متن دستی» استفاده کنید؛ تصویر هرگز خودکار به ارائه‌دهندهٔ دیگری نمی‌رود.
               </p>
             )}
             {method === 'ocr' && (
-              <p className="text-[#5d6676] dark:text-[#a3adbd] leading-6">
+              <p className="text-muted leading-6">
                 متن تصویر داخل مرورگر شما خوانده می‌شود و به هیچ هوش مصنوعی فرستاده نمی‌شود. OCR فقط متن را تشخیص می‌دهد و مثل هوش مصنوعی معنی را نمی‌فهمد. بار اول موتور OCR و داده‌های زبان آلمانی از اینترنت دانلود می‌شود (به‌صورت کاملاً آفلاین تضمین نمی‌شود).
               </p>
             )}
             {method === 'manual' && (
-              <p className="text-[#5d6676] dark:text-[#a3adbd] leading-6">
+              <p className="text-muted leading-6">
                 متن را که از جای دیگری (دوربین گوشی، برنامهٔ OCR دیگر و...) گرفته‌اید اینجا بچسبانید. فهرست واژه‌ها بدون هیچ هوش مصنوعی و فقط با قواعد ساده ساخته می‌شود.
               </p>
             )}
@@ -622,7 +622,7 @@ Rules:
                 onChange={e => setManualText(e.target.value)}
                 placeholder={'Schule\nsich freuen auf\nHausaufgabe'}
                 rows={5}
-                className="w-full bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 text-sm outline-none font-sans"
+                className="w-full bg-card dark:bg-sunken border border-line rounded-xl px-3 py-2 text-sm outline-none font-sans"
               />
             )}
 
@@ -637,7 +637,7 @@ Rules:
               <button
                 onClick={method === 'ai' ? handleExtract : method === 'ocr' ? handleOcr : handleManualText}
                 disabled={loading || enriching || (method !== 'manual' && files.length === 0) || (method === 'manual' && !manualText.trim())}
-                className="bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] hover:from-[#194ea0] hover:to-[#573db7] text-white px-4 py-2 rounded-xl font-bold disabled:opacity-40 transition flex items-center gap-2"
+                className="bg-primary-solid hover:bg-primary-strong text-white px-4 py-2 rounded-xl font-bold disabled:opacity-40 transition flex items-center gap-2"
               >
                 {loading ? (
                   <>
@@ -648,7 +648,7 @@ Rules:
                   <span>{method === 'ai' ? '⚡ شروع استخراج سریع لغات' : method === 'ocr' ? '🔎 خواندن متن با OCR' : '📝 ساخت فهرست از متن'}</span>
                 )}
               </button>
-              <span className="text-[#5d6676] dark:text-[#a3adbd] truncate max-w-xs">{ocrMsg || statusMsg}</span>
+              <span className="text-muted truncate max-w-xs">{ocrMsg || statusMsg}</span>
             </div>
           </div>
         )}
@@ -669,7 +669,7 @@ Rules:
                 style={{ width: `${progressPercent}%` }}
               ></div>
             </div>
-            <p className="text-[11px] text-emerald-800 dark:text-emerald-300 truncate">{progressMsg}</p>
+            <p className="text-2xs text-emerald-800 dark:text-emerald-300 truncate">{progressMsg}</p>
           </div>
         )}
 
@@ -682,19 +682,19 @@ Rules:
                 <select
                   value={ext.batchSize}
                   onChange={e => { setExt(setBatchSize(ext, Number(e.target.value) as BatchSize)); setPasted(''); setProblems([]); setCopyFallback(''); }}
-                  className="bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-lg px-2 py-1"
+                  className="bg-card dark:bg-sunken border border-line rounded-lg px-2 py-1"
                 >
                   {BATCH_SIZES.map(n => <option key={n} value={n}>{n}</option>)}
                 </select>
               </label>
             </div>
 
-            <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] space-y-1.5">
+            <div className="p-3 rounded-2xl bg-slate-50 dark:bg-sunken border border-line space-y-1.5">
               <div className="font-bold text-sm">
                 گروه فعلی: {prog.current} از {prog.batches}
                 {prog.currentDone && <span className="text-emerald-600"> ✔ ثبت شده</span>}
               </div>
-              <div className="text-[#5d6676] dark:text-[#a3adbd]">
+              <div className="text-muted">
                 کل واژه‌های انتخاب‌شده: {prog.total} • تکمیل‌شده: {prog.doneWords} • مانده: {prog.remaining}
               </div>
               <div className="w-full bg-slate-200 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
@@ -702,7 +702,7 @@ Rules:
               </div>
               <div className="flex flex-wrap gap-1.5 pt-1" dir="ltr">
                 {prog.currentWords.map(c => (
-                  <span key={c.cid} className={`px-2 py-0.5 rounded-full border font-sans ${ext.completed.includes(c.cid) ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-white dark:bg-[#1b2029] border-[#dde1ea] dark:border-[#333b4a]'}`}>
+                  <span key={c.cid} className={`px-2 py-0.5 rounded-full border font-sans ${ext.completed.includes(c.cid) ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-card dark:bg-card border-line dark:border-line'}`}>
                     {c.de}
                   </span>
                 ))}
@@ -716,14 +716,14 @@ Rules:
               </div>
             ) : (
               <>
-                <ol className="list-decimal pr-5 space-y-0.5 text-[#5d6676] dark:text-[#a3adbd] leading-6">
+                <ol className="list-decimal pr-5 space-y-0.5 text-muted leading-6">
                   <li>«کپی دستور این گروه» را بزنید و آن را در یک هوش مصنوعی خارجی (ChatGPT، Claude و...) بچسبانید.</li>
                   <li>پاسخ JSON را کپی کنید و در کادر زیر بچسبانید.</li>
                   <li>«ثبت پاسخ و ادامه» را بزنید؛ بعد از ثبت، گروه بعدی نشان داده می‌شود.</li>
                 </ol>
 
                 <div className="flex flex-wrap gap-2">
-                  <button onClick={copyBatch} className="bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white px-4 py-2 rounded-xl font-bold">📋 کپی دستور این گروه</button>
+                  <button onClick={copyBatch} className="bg-primary-solid text-white px-4 py-2 rounded-xl font-bold">📋 کپی دستور این گروه</button>
                   <button onClick={() => { setExt(gotoBatch(ext, ext.current - 1)); setPasted(''); setProblems([]); setCopyFallback(''); }} disabled={prog.current <= 1} className="px-3 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 font-bold disabled:opacity-40">گروه قبلی</button>
                   <button onClick={() => { setExt(gotoBatch(ext, ext.current + 1)); setPasted(''); setProblems([]); setCopyFallback(''); }} disabled={prog.current >= prog.batches} className="px-3 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 font-bold disabled:opacity-40">گروه بعدی</button>
                 </div>
@@ -731,7 +731,7 @@ Rules:
                 {copyFallback && (
                   <div className="space-y-1">
                     <p className="font-bold text-amber-700 dark:text-amber-400">کپی خودکار ممکن نشد؛ متن زیر را انتخاب و دستی کپی کنید:</p>
-                    <textarea readOnly dir="ltr" value={copyFallback} rows={5} onFocus={e => e.currentTarget.select()} className="w-full bg-white dark:bg-[#141923] border border-amber-300 rounded-xl px-3 py-2 font-mono text-[11px]" />
+                    <textarea readOnly dir="ltr" value={copyFallback} rows={5} onFocus={e => e.currentTarget.select()} className="w-full bg-card dark:bg-sunken border border-amber-300 rounded-xl px-3 py-2 font-mono text-2xs" />
                   </div>
                 )}
 
@@ -741,7 +741,7 @@ Rules:
                   onChange={e => setPasted(e.target.value)}
                   placeholder="پاسخ JSON هوش مصنوعی را اینجا بچسبانید..."
                   rows={6}
-                  className="w-full bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 text-xs outline-none font-mono"
+                  className="w-full bg-card dark:bg-sunken border border-line rounded-xl px-3 py-2 text-xs outline-none font-mono"
                 />
 
                 {problems.length > 0 && (
@@ -752,7 +752,7 @@ Rules:
                   </div>
                 )}
 
-                <button onClick={submitBatch} disabled={!pasted.trim()} className="bg-gradient-to-r from-emerald-600 to-teal-700 text-white px-4 py-2 rounded-xl font-bold disabled:opacity-40">
+                <button onClick={submitBatch} disabled={!pasted.trim()} className="bg-emerald-600 text-white px-4 py-2 rounded-xl font-bold disabled:opacity-40">
                   ✅ ثبت پاسخ و ادامه
                 </button>
               </>
@@ -766,7 +766,7 @@ Rules:
             <div className="text-center py-12 text-slate-400 text-xs space-y-1">
               {loading ? (
                 <div className="flex flex-col items-center gap-2">
-                  <span className="w-6 h-6 border-2 border-[#1f5fbf] border-t-transparent rounded-full animate-spin"></span>
+                  <span className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin"></span>
                   <span className="font-semibold text-slate-600 dark:text-slate-300">در حال خواندن تصویر و فهرست‌کردن لغات آلمانی...</span>
                 </div>
               ) : (
@@ -791,7 +791,7 @@ Rules:
                 value={enrichDepth}
                 onChange={e => setEnrichDepth(e.target.value as 'light' | 'mid' | 'full')}
                 disabled={enriching}
-                className="bg-white dark:bg-slate-800 border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-2.5 py-1.5 text-xs font-bold outline-none"
+                className="bg-card dark:bg-slate-800 border border-line rounded-xl px-2.5 py-1.5 text-xs font-bold outline-none"
               >
                 <option value="light">⚡ سبک (سریع — fa+en+lvl)</option>
                 <option value="mid">⚙️ نیمه (+pl+pos)</option>
@@ -801,7 +801,7 @@ Rules:
                 value={bulkCat}
                 onChange={e => setBulkCat(e.target.value)}
                 disabled={enriching}
-                className="bg-white dark:bg-slate-800 border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-2.5 py-1.5 text-xs font-bold outline-none max-w-[200px] truncate"
+                className="bg-card dark:bg-slate-800 border border-line rounded-xl px-2.5 py-1.5 text-xs font-bold outline-none max-w-[200px] truncate"
               >
                 <option value="">📁 دستهٔ واژه‌های بی‌دسته: خودکار AI</option>
                 {existingCategories.map(([c]) => (
@@ -812,7 +812,7 @@ Rules:
                 value={minLevelFilter}
                 onChange={e => setMinLevelFilter(e.target.value)}
                 disabled={enriching}
-                className="bg-white dark:bg-slate-800 border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-2.5 py-1.5 text-xs font-bold outline-none"
+                className="bg-card dark:bg-slate-800 border border-line rounded-xl px-2.5 py-1.5 text-xs font-bold outline-none"
               >
                 <option value="">فیلتر سطح: هیچ</option>
                 <option value="A1">حذف A1 و پایین‌تر</option>
@@ -823,7 +823,7 @@ Rules:
                 type="button"
                 onClick={toggleAllCandidates}
                 disabled={candidates.length === 0 || enriching}
-                className="bg-blue-50 text-[#1f5fbf] hover:bg-blue-100 dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200 dark:border-blue-900 px-3 py-1.5 rounded-xl text-xs font-bold transition disabled:opacity-40"
+                className="bg-primary-50 text-primary hover:bg-primary-100 dark:bg-primary-950/40 dark:text-primary-300 border border-primary-200 dark:border-primary-900 px-3 py-1.5 rounded-xl text-xs font-bold transition disabled:opacity-40"
               >
                 {allSelected ? '☐ عدم انتخاب همه' : '☑ انتخاب همه'}
               </button>
@@ -844,8 +844,8 @@ Rules:
                   key={idx}
                   className={`p-2.5 rounded-2xl border transition space-y-1.5 ${
                     cand.on
-                      ? 'bg-blue-50/60 dark:bg-blue-950/30 border-blue-200 dark:border-blue-900'
-                      : 'bg-white dark:bg-[#1b2029] border-[#dde1ea] dark:border-[#333b4a] opacity-75'
+                      ? 'bg-primary-50/60 dark:bg-primary-950/30 border-primary-200 dark:border-primary-900'
+                      : 'bg-card border-line opacity-75'
                   }`}
                 >
                   <div className={`flex items-center justify-between gap-2 text-xs ${minLevelFilter && cand.cefr && isBelowLevel(cand.cefr, minLevelFilter) ? 'opacity-40' : ''}`}>
@@ -855,7 +855,7 @@ Rules:
                         checked={cand.on}
                         disabled={enriching}
                         onChange={() => toggleCandidate(idx)}
-                        className="w-4 h-4 rounded text-[#1f5fbf] flex-shrink-0 cursor-pointer"
+                        className="w-4 h-4 rounded-lg text-primary flex-shrink-0 cursor-pointer"
                       />
                       <span className="font-extrabold text-sm text-slate-900 dark:text-slate-100" dir="ltr">
                         {cand.de}
@@ -863,7 +863,7 @@ Rules:
                     </label>
 
                     {cand.have && (
-                      <span className="text-[10px] text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full flex-shrink-0">
+                      <span className="text-2xs text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full flex-shrink-0">
                         در کتابخانه هست
                       </span>
                     )}
@@ -882,7 +882,7 @@ Rules:
                         onKeyDown={e => {
                           if (e.key === 'Enter' && canConfirmSpell) confirmSpelling(idx);
                         }}
-                        className="bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-lg px-2 py-1 text-xs flex-1 outline-none font-sans"
+                        className="bg-card dark:bg-sunken border border-line rounded-lg px-2 py-1 text-xs flex-1 outline-none font-sans"
                       />
                       <button
                         type="button"
@@ -891,7 +891,7 @@ Rules:
                         title="تأیید املای جدید"
                         className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs transition ${
                           canConfirmSpell
-                            ? 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-xs cursor-pointer'
+                            ? 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm cursor-pointer'
                             : 'bg-slate-200 text-slate-400 dark:bg-slate-800 dark:text-slate-600 cursor-not-allowed'
                         }`}
                       >
@@ -904,7 +904,7 @@ Rules:
                         value={cand.cat}
                         disabled={enriching}
                         onChange={e => updateCandidateCategory(idx, e.target.value)}
-                        className="w-full bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] rounded-lg px-2 py-1 text-xs outline-none"
+                        className="w-full bg-card dark:bg-sunken border border-line rounded-lg px-2 py-1 text-xs outline-none"
                       >
                         <option value="">📁 دسته‌بندی خودکار با هوش مصنوعی</option>
                         {existingCategories.map(([c]) => (
@@ -923,7 +923,7 @@ Rules:
 
         {/* Footer actions with explicit AI Completion Workflow (Task 1) */}
         {candidates.length > 0 && (
-          <div className="p-3.5 border-t border-[#dde1ea] dark:border-[#333b4a] bg-slate-50 dark:bg-[#141923] flex flex-wrap items-center justify-between gap-2.5 text-xs">
+          <div className="p-3.5 border-t border-line bg-slate-50 dark:bg-sunken flex flex-wrap items-center justify-between gap-2.5 text-xs">
             <div className="flex items-center gap-1.5">
               <button
                 onClick={() => setCandidates(prev => prev.map(c => ({ ...c, on: true })))}
@@ -944,7 +944,7 @@ Rules:
             <button
               onClick={startExternal}
               disabled={enriching || selectedCount === 0}
-              className="bg-white dark:bg-[#1b2029] border border-[#1f5fbf] text-[#1f5fbf] dark:text-[#7fb0ff] px-3 py-2 rounded-xl font-bold disabled:opacity-40 transition"
+              className="bg-card border border-primary text-primary px-3 py-2 rounded-xl font-bold disabled:opacity-40 transition"
               title="بدون استفاده از هیچ سهمیه یا کلید API"
             >
               📋 کپی دستور برای هوش مصنوعی خارجی ({selectedCount})
@@ -953,7 +953,7 @@ Rules:
             <button
               onClick={handleStartEnrichmentAndImport}
               disabled={enriching || selectedCount === 0}
-              className="bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white px-4 py-2 rounded-xl font-bold disabled:opacity-40 transition shadow-xs flex items-center gap-2 cursor-pointer"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl font-bold disabled:opacity-40 transition shadow-sm flex items-center gap-2 cursor-pointer"
             >
               {enriching ? (
                 <>

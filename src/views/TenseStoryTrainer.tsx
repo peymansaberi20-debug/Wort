@@ -673,32 +673,32 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
       {/* کارت واژه (لمس کلمه) */}
       {dictCard && createPortal(
         <div className="fixed inset-0 z-[75] flex items-center justify-center bg-black/40 px-4" onClick={() => setDictCard(null)}>
-          <div dir="rtl" className="w-full max-w-sm rounded-2xl bg-white dark:bg-[#141923] shadow-2xl border border-[#dde1ea] dark:border-[#333b4a] p-4" onClick={e => e.stopPropagation()}>
+          <div dir="rtl" className="w-full max-w-sm rounded-2xl bg-card dark:bg-sunken shadow-lg border border-line p-4" onClick={e => e.stopPropagation()}>
           {(() => {
             const LK = dictCard.ai || dictCard.lk || { fa: 'ترجمه‌ای برای این واژه پیدا نشد.', pos: 'other' } as Lookup;
               const chain = LK.inf && VERBS[LK.inf];
               return (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <div dir="ltr" className="text-lg font-extrabold text-[#1f2a3d] dark:text-[#e7ecf5]">{dictCard.word}</div>
+                    <div dir="ltr" className="text-lg font-extrabold text-ink">{dictCard.word}</div>
                     <div className="flex gap-1.5">
-                      <button onClick={() => doSpeak(dictCard.word)} className="px-2 py-1 rounded-lg border border-[#dde1ea] dark:border-[#333b4a] text-xs">🔊</button>
-                      <button onClick={() => setDictCard(null)} className="px-2 py-1 rounded-lg text-xs font-bold text-[#5d6676] dark:text-[#8b95a7]">✕</button>
+                      <button onClick={() => doSpeak(dictCard.word)} className="px-2 py-1 rounded-lg border border-line text-xs">🔊</button>
+                      <button onClick={() => setDictCard(null)} className="px-2 py-1 rounded-lg text-xs font-bold text-muted dark:text-subtle">✕</button>
                     </div>
                   </div>
-                  {LK.art && <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#6b4fd8]/10 text-[#6b4fd8]" dir="ltr">{LK.art}</span>}
-                  {LK.pos && <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-[#0f141d] text-[#5d6676] dark:text-[#8b95a7] ml-1">{LK.pos}</span>}
-                  <p className="text-sm font-bold text-[#1f5fbf] dark:text-[#7fb0ff]">{LK.fa}</p>
+                  {LK.art && <span className="inline-block px-2 py-0.5 rounded-full text-2xs font-bold bg-primary/10 text-primary" dir="ltr">{LK.art}</span>}
+                  {LK.pos && <span className="inline-block px-2 py-0.5 rounded-full text-2xs font-bold bg-slate-100 dark:bg-page text-muted dark:text-subtle ml-1">{LK.pos}</span>}
+                  <p className="text-sm font-bold text-primary">{LK.fa}</p>
                   {chain && (
-                    <div dir="ltr" className="text-left text-xs font-bold text-[#1f2a3d] dark:text-[#e7ecf5] bg-slate-50 dark:bg-[#0f141d] rounded-lg px-2.5 py-1.5">
+                    <div dir="ltr" className="text-left text-xs font-bold text-ink bg-slate-50 dark:bg-page rounded-lg px-2.5 py-1.5">
                       {LK.inf} → {chain.prt3} → {chain.pp}
-                      <span className="text-[#5d6676] dark:text-[#8b95a7]"> (Perfekt mit {chain.aux})</span>
+                      <span className="text-muted dark:text-subtle"> (Perfekt mit {chain.aux})</span>
                     </div>
                   )}
                   {LK.ex && (
-                    <div className="rounded-lg bg-slate-50 dark:bg-[#0f141d] px-2.5 py-2">
-                      <p dir="ltr" className="text-left text-[13px] font-bold text-[#1f2a3d] dark:text-[#e7ecf5]">{LK.ex}</p>
-                      {LK.exFa && <p className="text-xs text-[#5d6676] dark:text-[#8b95a7] mt-0.5">{LK.exFa}</p>}
+                    <div className="rounded-lg bg-slate-50 dark:bg-page px-2.5 py-2">
+                      <p dir="ltr" className="text-left text-sm font-bold text-ink">{LK.ex}</p>
+                      {LK.exFa && <p className="text-xs text-muted dark:text-subtle mt-0.5">{LK.exFa}</p>}
                     </div>
                   )}
                   {onQuickAddWord && LK.fa && LK.fa !== 'این کلمه در واژه‌نامهٔ این تمرین نیست.' && (
@@ -711,7 +711,7 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
                     </button>
                   )}
                   {!dictCard.ai && (!LK.fa || LK.fa === 'این کلمه در واژه‌نامهٔ این تمرین نیست.') && (
-                    <p className="text-xs text-[#5d6676] dark:text-[#8b95a7]">{aiReady() ? 'واژه‌نامهٔ آفلاین پاسخی نداشت و پرسش از معلم هم ناموفق بود.' : 'در واژه‌نامهٔ آفلاین نیست؛ برای ترجمه، معلم را در تنظیمات برنامه فعال کن.'}</p>
+                    <p className="text-xs text-muted dark:text-subtle">{aiReady() ? 'واژه‌نامهٔ آفلاین پاسخی نداشت و پرسش از معلم هم ناموفق بود.' : 'در واژه‌نامهٔ آفلاین نیست؛ برای ترجمه، معلم را در تنظیمات برنامه فعال کن.'}</p>
                   )}
                 </div>
               );
@@ -724,35 +724,35 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
       {/* چت با معلم */}
       {chatGap !== null && createPortal(
         <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-black/40" onClick={() => setChatGap(null)}>
-          <div dir="rtl" className="w-full sm:max-w-md bg-white dark:bg-[#141923] rounded-t-2xl sm:rounded-2xl shadow-2xl border border-[#dde1ea] dark:border-[#333b4a] max-h-[78vh] flex flex-col" onClick={e => e.stopPropagation()}>
+          <div dir="rtl" className="w-full sm:max-w-md bg-card dark:bg-sunken rounded-t-2xl sm:rounded-2xl shadow-lg border border-line max-h-[78vh] flex flex-col" onClick={e => e.stopPropagation()}>
             {(() => {
               const g = gaps.find(x => x.no === chatGap);
               if (!g) return null;
               const msgs = chats[g.no] || [];
               return (
                 <>
-                  <div className="px-4 py-2.5 border-b border-[#dde1ea] dark:border-[#333b4a] flex items-center justify-between gap-2">
+                  <div className="px-4 py-2.5 border-b border-line flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-[13px] font-extrabold text-[#1f2a3d] dark:text-[#e7ecf5]">
+                      <p className="text-sm font-extrabold text-ink">
                         💬 معلم — جای خالی {g.no}: <span dir="ltr">{g.inf}</span>
                       </p>
-                      <p dir="ltr" className="text-left text-[11px] text-[#5d6676] dark:text-[#8b95a7] truncate">{sentOf(ex.segs, g.no)}</p>
+                      <p dir="ltr" className="text-left text-2xs text-muted dark:text-subtle truncate">{sentOf(ex.segs, g.no)}</p>
                     </div>
-                    <button onClick={() => setChatGap(null)} className="px-2 py-1 rounded-lg text-xs font-bold text-[#5d6676] dark:text-[#8b95a7] shrink-0">✕</button>
+                    <button onClick={() => setChatGap(null)} className="px-2 py-1 rounded-lg text-xs font-bold text-muted dark:text-subtle shrink-0">✕</button>
                   </div>
                   <div className="flex-1 overflow-y-auto px-3 py-2 space-y-2 min-h-[180px]">
-                    {msgs.length === 0 && <p className="text-xs text-[#5d6676] dark:text-[#8b95a7] py-3 text-center">دربارهٔ همین جای خالی بپرس: «چرا این‌طور؟»، «مثال بده»، …</p>}
+                    {msgs.length === 0 && <p className="text-xs text-muted dark:text-subtle py-3 text-center">دربارهٔ همین جای خالی بپرس: «چرا این‌طور؟»، «مثال بده»، …</p>}
                     {msgs.map((m, i) => (
-                      <div key={i} className={`max-w-[88%] rounded-2xl px-3 py-2 text-[13px] leading-6 whitespace-pre-wrap ${m.role === 'user' ? 'bg-[#1f5fbf] text-white ml-auto' : 'bg-slate-50 dark:bg-[#0f141d] text-[#1f2a3d] dark:text-[#e7ecf5] border border-[#dde1ea] dark:border-[#333b4a]'}`}>
+                      <div key={i} className={`max-w-[88%] rounded-2xl px-3 py-2 text-sm leading-6 whitespace-pre-wrap ${m.role === 'user' ? 'bg-primary-solid text-white ml-auto' : 'bg-slate-50 dark:bg-page text-ink border border-line dark:border-line'}`}>
                         {m.text}
                       </div>
                     ))}
-                    {chatBusy && <p className="text-xs text-[#5d6676] dark:text-[#8b95a7]">معلم در حال نوشتن…</p>}
+                    {chatBusy && <p className="text-xs text-muted dark:text-subtle">معلم در حال نوشتن…</p>}
                     <div ref={chatEndRef} />
                   </div>
                   <div className="px-3 pb-2 flex flex-wrap gap-1.5">
                     {QUICK_QS.map(q => (
-                      <button key={q} onClick={() => sendChat(q)} disabled={chatBusy} className="px-3 py-1.5 rounded-full text-xs font-bold border border-[#dde1ea] dark:border-[#333b4a] text-[#5d6676] dark:text-[#8b95a7] disabled:opacity-50">
+                      <button key={q} onClick={() => sendChat(q)} disabled={chatBusy} className="px-3 py-1.5 rounded-full text-xs font-bold border border-line text-muted dark:text-subtle disabled:opacity-50">
                         {q}
                       </button>
                     ))}
@@ -763,9 +763,9 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
                       onChange={e => setChatDraft(e.target.value)}
                       onKeyDown={e => { if (e.key === 'Enter') sendChat(); }}
                       placeholder="پرسشت را بنویس…"
-                      className="flex-1 border-2 border-[#dde1ea] dark:border-[#333b4a] rounded-lg px-3 py-2 text-sm bg-white dark:bg-[#141923] outline-none"
+                      className="flex-1 border-2 border-line rounded-lg px-3 py-2 text-sm bg-card dark:bg-sunken outline-none"
                     />
-                    <button onClick={() => sendChat()} disabled={chatBusy || !chatDraft.trim()} className="px-4 rounded-lg text-sm font-extrabold text-white bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] disabled:opacity-50">فرستادن</button>
+                    <button onClick={() => sendChat()} disabled={chatBusy || !chatDraft.trim()} className="px-4 rounded-lg text-sm font-extrabold text-white bg-primary-solid disabled:opacity-50">فرستادن</button>
                   </div>
                 </>
               );
@@ -782,11 +782,11 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
     return (
       <div dir="rtl" className="space-y-3">
         {printPreview}
-        <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4 space-y-4 shadow-xs">
+        <div className="bg-card border border-line rounded-2xl p-4 space-y-4 shadow-sm">
           {/* ۱. سطح — چیپ‌های قابل کلیک در یک خط */}
           <Section n="۱" label="سطح">
             <LevelChips value={lvl} onChange={l => { setLvl(l as TLvl); setVerbCard(null); }} levels={TLVL_ORDER as unknown as string[]} />
-            <p className="text-xs text-[#5d6676] dark:text-[#8b95a7] mt-2 leading-5">{TLVL_INFO[lvl].label}</p>
+            <p className="text-xs text-muted dark:text-subtle mt-2 leading-5">{TLVL_INFO[lvl].label}</p>
           </Section>
 
           {/* ۲. زمان دستوری — چیپ‌ها در یک خط (کشیدنی افقی) */}
@@ -799,16 +799,16 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
                   title={TENSE_INFO[t].expl}
                   className={`flex-shrink-0 min-w-[80px] py-2.5 rounded-xl text-xs font-bold border transition leading-4 ${
                     tense === t
-                      ? 'bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white border-transparent shadow'
-                      : 'bg-slate-50 dark:bg-[#141923] border-[#dde1ea] dark:border-[#333b4a] text-[#1f2a3d] dark:text-[#e7ecf5]'
+                      ? 'bg-primary-solid text-white border-transparent shadow-sm'
+                      : 'bg-slate-50 dark:bg-sunken border-line text-ink'
                   }`}
                 >
                   {TENSE_INFO[t].de}
-                  <span className="block text-[10px] font-medium opacity-80">{TENSE_INFO[t].fa}</span>
+                  <span className="block text-2xs font-medium opacity-80">{TENSE_INFO[t].fa}</span>
                 </button>
               ))}
             </div>
-            <p className="text-xs text-[#5d6676] dark:text-[#8b95a7] mt-2 leading-5">{TENSE_INFO[tense].expl}</p>
+            <p className="text-xs text-muted dark:text-subtle mt-2 leading-5">{TENSE_INFO[tense].expl}</p>
           </Section>
 
           {/* ۳. تعداد جاهای خالی — فقط عدد، در یک خط */}
@@ -826,14 +826,14 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
             <button
               onClick={generateAI}
               disabled={busy !== null}
-              className="w-full py-3 rounded-xl text-sm font-extrabold text-white bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] shadow disabled:opacity-50"
+              className="w-full py-3 rounded-xl text-sm font-extrabold text-white bg-primary-solid shadow-sm disabled:opacity-50"
             >
               {busy === 'gen' ? 'در حال ساختن داستان…' : '✨ ساخت داستان با معلم'}
             </button>
             <button
               onClick={generateBank}
               disabled={busy !== null}
-              className="w-full py-3 rounded-xl text-sm font-extrabold border-2 border-[#1f5fbf] text-[#1f5fbf] dark:text-[#7fb0ff] bg-white dark:bg-[#141923] disabled:opacity-50"
+              className="w-full py-3 rounded-xl text-sm font-extrabold border-2 border-primary text-primary bg-card dark:bg-sunken disabled:opacity-50"
             >
               📖 داستان آمادهٔ آفلاین ({BAND_INFO[bandOf(lvl)].label})
             </button>
@@ -841,17 +841,17 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
         </div>
 
         {/* راهنمای فعل‌ها و حروف اضافهٔ سطح */}
-        <div className="border border-[#dde1ea] dark:border-[#333b4a] rounded-xl overflow-hidden">
+        <div className="border border-line rounded-xl overflow-hidden">
           <button
             onClick={() => setGuideOpen(o => !o)}
-            className="w-full px-3 py-3 flex items-center justify-between text-[13px] font-bold text-[#1f2a3d] dark:text-[#e7ecf5] bg-slate-50 dark:bg-[#0f141d]"
+            className="w-full px-3 py-3 flex items-center justify-between text-sm font-bold text-ink bg-slate-50 dark:bg-page"
           >
             <span>📚 راهنمای فعل‌ها و حروف اضافهٔ سطح {lvl}</span>
             <span className={`transition-transform text-xs ${guideOpen ? 'rotate-180' : ''}`}>▼</span>
           </button>
           {guideOpen && (
             <div className="px-3 pb-3 pt-2 space-y-2">
-              <div className="text-xs text-[#5d6676] dark:text-[#8b95a7] leading-5">
+              <div className="text-xs text-muted dark:text-subtle leading-5">
                 داستانِ این سطح عمدتاً با این فعل‌ها ساخته می‌شود. روی هر فعل بزن تا صرفش را ببینی.
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -861,8 +861,8 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
                     onClick={() => setVerbCard(v === verbCard ? null : v)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${
                       verbCard === v
-                        ? 'bg-[#1f5fbf] text-white border-transparent'
-                        : 'bg-white dark:bg-[#141923] border-[#dde1ea] dark:border-[#333b4a] text-[#1f2a3d] dark:text-[#e7ecf5]'
+                        ? 'bg-primary-solid text-white border-transparent'
+                        : 'bg-card dark:bg-sunken border-line text-ink'
                     }`}
                   >
                     {v}
@@ -870,19 +870,19 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
                 ))}
               </div>
               {verbCard && VERBS[verbCard] && (
-                <div className="rounded-lg bg-slate-50 dark:bg-[#0f141d] border border-[#dde1ea] dark:border-[#333b4a] px-3 py-2 text-[13px] leading-6">
-                  <b className="text-[#1f5fbf] dark:text-[#7fb0ff]">{verbCard}</b>
-                  <span className="text-[#5d6676] dark:text-[#8b95a7]"> — {VERBS[verbCard].fa}</span>
-                  <div dir="ltr" className="text-left font-bold text-[#1f2a3d] dark:text-[#e7ecf5] mt-1">
+                <div className="rounded-lg bg-slate-50 dark:bg-page border border-line px-3 py-2 text-sm leading-6">
+                  <b className="text-primary">{verbCard}</b>
+                  <span className="text-muted dark:text-subtle"> — {VERBS[verbCard].fa}</span>
+                  <div dir="ltr" className="text-left font-bold text-ink mt-1">
                     {verbCard} → {VERBS[verbCard].prt3} → {VERBS[verbCard].pp}
-                    <span className="text-[#5d6676] dark:text-[#8b95a7] font-medium"> (Perfekt mit {VERBS[verbCard].aux})</span>
+                    <span className="text-muted dark:text-subtle font-medium"> (Perfekt mit {VERBS[verbCard].aux})</span>
                   </div>
                 </div>
               )}
-              <div className="text-xs text-[#5d6676] dark:text-[#8b95a7] pt-1">حروف اضافهٔ این سطح:</div>
+              <div className="text-xs text-muted dark:text-subtle pt-1">حروف اضافهٔ این سطح:</div>
               <div className="flex flex-wrap gap-1.5">
                 {LEVEL_PREPS[lvl].map(p => (
-                  <span key={p} dir="ltr" className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-50 dark:bg-[#0f141d] border border-[#dde1ea] dark:border-[#333b4a] text-[#5d6676] dark:text-[#8b95a7]">{p}</span>
+                  <span key={p} dir="ltr" className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-50 dark:bg-page border border-line text-muted dark:text-subtle">{p}</span>
                 ))}
               </div>
             </div>
@@ -901,7 +901,7 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
             return (
               <ArchiveRow
                 key={a.id}
-                title={<button onClick={() => reopen(a)} className="text-right w-full text-[13px] font-bold text-[#1f2a3d] dark:text-[#e7ecf5] truncate">{a.title}</button>}
+                title={<button onClick={() => reopen(a)} className="text-right w-full text-sm font-bold text-ink truncate">{a.title}</button>}
                 chips={<>
                   <MiniChip tone="blue">{a.lvl}</MiniChip>
                   <MiniChip>{TENSE_INFO[a.tense].fa}</MiniChip>
@@ -937,39 +937,39 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
       <div dir="rtl" className="space-y-3">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="min-w-0">
-            <h2 className="text-base font-extrabold text-[#1f2a3d] dark:text-[#e7ecf5] truncate">{ex.title}</h2>
-            {ex.titleFa && <p className="text-xs text-[#5d6676] dark:text-[#8b95a7] mt-0.5">{ex.titleFa}</p>}
+            <h2 className="text-base font-extrabold text-ink truncate">{ex.title}</h2>
+            {ex.titleFa && <p className="text-xs text-muted dark:text-subtle mt-0.5">{ex.titleFa}</p>}
             <div className="flex gap-1.5 mt-1 flex-wrap">
-              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#1f5fbf]/10 text-[#1f5fbf] dark:text-[#7fb0ff]">{ex.lvl}</span>
-              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#6b4fd8]/10 text-[#6b4fd8]">{TENSE_INFO[ex.tense].de}</span>
-              {ex.topic && <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-[#0f141d] text-[#5d6676] dark:text-[#8b95a7]">{ex.topic}</span>}
-              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-[#0f141d] text-[#5d6676] dark:text-[#8b95a7]">{ex.src === 'ai' ? '🎓 معلم' : '📖 بانک داستان'}</span>
+              <span className="px-2 py-0.5 rounded-full text-2xs font-bold bg-primary/10 text-primary">{ex.lvl}</span>
+              <span className="px-2 py-0.5 rounded-full text-2xs font-bold bg-primary/10 text-primary">{TENSE_INFO[ex.tense].de}</span>
+              {ex.topic && <span className="px-2 py-0.5 rounded-full text-2xs font-bold bg-slate-100 dark:bg-page text-muted dark:text-subtle">{ex.topic}</span>}
+              <span className="px-2 py-0.5 rounded-full text-2xs font-bold bg-slate-100 dark:bg-page text-muted dark:text-subtle">{ex.src === 'ai' ? '🎓 معلم' : '📖 بانک داستان'}</span>
             </div>
           </div>
           <div className="flex gap-1.5">
-            <button onClick={() => doSpeak(storyPlain(ex.segs, false))} title="خواندن داستان" className="px-2.5 py-1.5 rounded-lg text-xs font-bold border border-[#dde1ea] dark:border-[#333b4a] text-[#5d6676] dark:text-[#8b95a7]">🔊</button>
-            <button onClick={() => setScreen('config')} className="px-3 py-1.5 rounded-lg text-xs font-bold border border-[#dde1ea] dark:border-[#333b4a] text-[#5d6676] dark:text-[#8b95a7]">تمرین جدید</button>
+            <button onClick={() => doSpeak(storyPlain(ex.segs, false))} title="خواندن داستان" className="px-2.5 py-1.5 rounded-lg text-xs font-bold border border-line text-muted dark:text-subtle">🔊</button>
+            <button onClick={() => setScreen('config')} className="px-3 py-1.5 rounded-lg text-xs font-bold border border-line text-muted dark:text-subtle">تمرین جدید</button>
           </div>
         </div>
 
         {/* نوار پیشرفت */}
-        <div className="rounded-xl border border-[#dde1ea] dark:border-[#333b4a] bg-white dark:bg-[#141923] px-3 py-2 flex items-center justify-between text-[13px]">
-          <span className="text-[#5d6676] dark:text-[#8b95a7] font-bold">
+        <div className="rounded-xl border border-line bg-card dark:bg-sunken px-3 py-2 flex items-center justify-between text-sm">
+          <span className="text-muted dark:text-subtle font-bold">
             {checked && score ? `نتیجه: ${score.ok} از ${score.total} درست ${score.ok === score.total ? '🎉' : ''}` : `پاسخ داده‌شده: ${answered} از ${gaps.length}`}
           </span>
           {!checked && (
-            <span className="text-xs text-[#5d6676] dark:text-[#8b95a7]">فعل مصدر داخل پرانتز است؛ شکل درست زمان را بنویس</span>
+            <span className="text-xs text-muted dark:text-subtle">فعل مصدر داخل پرانتز است؛ شکل درست زمان را بنویس</span>
           )}
           {checked && score && (
-            <div className="h-2 w-28 rounded-full bg-slate-100 dark:bg-[#0f141d] overflow-hidden">
-              <div className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-emerald-400" style={{ width: `${Math.round((score.ok / Math.max(1, score.total)) * 100)}%` }} />
+            <div className="h-2 w-28 rounded-full bg-slate-100 dark:bg-page overflow-hidden">
+              <div className="h-full rounded-full bg-emerald-500" style={{ width: `${Math.round((score.ok / Math.max(1, score.total)) * 100)}%` }} />
             </div>
           )}
         </div>
 
         {/* متن داستان — آلمانی: چپ‌به‌راست (درخواست کاربر، تصویر ۵) */}
-        <div className="rounded-2xl border border-[#dde1ea] dark:border-[#333b4a] bg-white dark:bg-[#141923] px-4 py-4 shadow-sm" dir="ltr" style={{ textAlign: 'left' }}>
-          <p className="text-[17px] leading-[2.4] text-[#1f2a3d] dark:text-[#e7ecf5]" style={{ textAlign: 'left' }}>
+        <div className="rounded-2xl border border-line bg-card dark:bg-sunken px-4 py-4 shadow-sm" dir="ltr" style={{ textAlign: 'left' }}>
+          <p className="text-lg leading-[2.4] text-ink" style={{ textAlign: 'left' }}>
             {ex.segs.map((s, i) => {
               if (s.t === 'txt') {
                 return tokenize(s.x).map((tk, j) =>
@@ -977,7 +977,7 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
                     <button
                       key={`${i}-${j}`}
                       onClick={() => tapWord(tk.w)}
-                      className="cursor-pointer rounded px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition-colors"
+                      className="cursor-pointer rounded-lg px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition-colors"
                     >
                       {tk.w}
                     </button>
@@ -990,7 +990,7 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
               const r = results[g.no];
               const val = (answers[g.no] || '').trim();
               const stateCls = !checked
-                ? 'border-[#1f5fbf]/40 bg-[#1f5fbf]/5 text-[#1f5fbf] dark:text-[#7fb0ff]'
+                ? 'border-primary/40 bg-primary/5 text-primary'
                 : r && r.ok
                   ? 'border-emerald-500/50 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
                   : r && r.revealed
@@ -1007,25 +1007,25 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
                       onKeyDown={e => { if (e.key === 'Enter') { submitGap(g.no, gapDraft); } if (e.key === 'Escape') { setOpenGap(null); setGapDraft(''); } }}
                       onBlur={() => { if (gapDraft.trim()) submitGap(g.no, gapDraft); else { setOpenGap(null); setGapDraft(''); } }}
                       placeholder="…"
-                      className="w-32 border-2 border-[#1f5fbf] rounded-md px-1.5 py-1 text-base bg-white dark:bg-[#0f141d] text-left outline-none mx-1"
+                      className="w-32 border-2 border-primary rounded-lg px-1.5 py-1 text-base bg-card dark:bg-page text-left outline-none mx-1"
                     />
                   ) : (
                     <button
                       onClick={() => { setOpenGap(g.no); setGapDraft(val); }}
-                      className={`inline-block min-w-[86px] px-2 rounded-md border-b-2 text-base font-bold text-center transition ${stateCls}`}
+                      className={`inline-block min-w-[86px] px-2 rounded-lg border-b-2 text-base font-bold text-center transition ${stateCls}`}
                       dir="ltr"
                     >
                       {val || '…'}
                     </button>
                   )}
-                  <span className="text-xs text-[#5d6676] dark:text-[#8b95a7]" dir="ltr">(<button onClick={() => tapWord(g.inf)} className="cursor-pointer rounded px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition-colors">{g.inf}</button>)</span>
+                  <span className="text-xs text-muted dark:text-subtle" dir="ltr">(<button onClick={() => tapWord(g.inf)} className="cursor-pointer rounded-lg px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition-colors">{g.inf}</button>)</span>
                 </span>
               );
             })}
           </p>
-          <div className="flex justify-between items-center mt-3 pt-2 border-t border-[#dde1ea] dark:border-[#333b4a]" dir="rtl" style={{ direction: 'rtl' }}>
-            <span className="text-xs text-[#5d6676] dark:text-[#8b95a7]">💡 هر کلمهٔ متن را لمس کن: ترجمه + مثال + افزودن به واژگان</span>
-            <button onClick={() => doSpeak(storyPlain(ex.segs, false))} className="text-xs font-bold text-[#1f5fbf] dark:text-[#7fb0ff]">🔊 خواندن داستان</button>
+          <div className="flex justify-between items-center mt-3 pt-2 border-t border-line" dir="rtl" style={{ direction: 'rtl' }}>
+            <span className="text-xs text-muted dark:text-subtle">💡 هر کلمهٔ متن را لمس کن: ترجمه + مثال + افزودن به واژگان</span>
+            <button onClick={() => doSpeak(storyPlain(ex.segs, false))} className="text-xs font-bold text-primary">🔊 خواندن داستان</button>
           </div>
         </div>
 
@@ -1034,23 +1034,23 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
           <button
             onClick={checkAll}
             disabled={busy !== null}
-            className="py-3 rounded-xl text-[13px] font-extrabold text-white bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] shadow disabled:opacity-50"
+            className="py-3 rounded-xl text-sm font-extrabold text-white bg-primary-solid shadow-sm disabled:opacity-50"
           >
             {busy === 'check' ? 'در حال تصحیح…' : '✅ تصحیح'}
           </button>
-          <button onClick={revealAll} className="py-3 rounded-xl text-[13px] font-extrabold border-2 border-amber-400 text-amber-600 dark:text-amber-400 bg-white dark:bg-[#141923]">
+          <button onClick={revealAll} className="py-3 rounded-xl text-sm font-extrabold border-2 border-amber-400 text-amber-600 dark:text-amber-400 bg-card dark:bg-sunken">
             👀 نمایش پاسخ‌ها
           </button>
           <button
             onClick={() => setScreen('review')}
             disabled={!checked}
-            className="py-3 rounded-xl text-[13px] font-extrabold border-2 border-[#dde1ea] dark:border-[#333b4a] text-[#5d6676] dark:text-[#8b95a7] bg-white dark:bg-[#141923] disabled:opacity-40"
+            className="py-3 rounded-xl text-sm font-extrabold border-2 border-line text-muted dark:text-subtle bg-card dark:bg-sunken disabled:opacity-40"
           >
             📋 پاسخنامهٔ کامل
           </button>
           <button onClick={() => { setPrintStory(null); setPrintOpen(true); }}
             title="برگهٔ A4 — سؤال‌ها + پاسخنامه" aria-label="برگهٔ A4"
-            className="w-12 py-3 rounded-xl text-[13px] font-extrabold border-2 border-[#dde1ea] dark:border-[#333b4a] text-[#5d6676] dark:text-[#8b95a7] bg-white dark:bg-[#141923] flex items-center justify-center">
+            className="w-12 py-3 rounded-xl text-sm font-extrabold border-2 border-line text-muted dark:text-subtle bg-card dark:bg-sunken flex items-center justify-center">
             <Printer size={16} />
           </button>
         </div>
@@ -1069,34 +1069,34 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
                   className={`rounded-xl border px-3 md:px-4 py-2.5 md:py-3 ${r.ok ? 'border-emerald-200 dark:border-emerald-900 bg-emerald-50/60 dark:bg-emerald-950/30' : 'border-red-200 dark:border-red-900 bg-red-50/60 dark:bg-red-950/30'}`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <div className="text-[13px] md:text-sm font-bold flex items-center gap-1.5 flex-wrap">
+                    <div className="text-sm md:text-sm font-bold flex items-center gap-1.5 flex-wrap">
                       <span className={r.ok ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-700 dark:text-red-300'}>{r.ok ? '✓' : '✗'} جای خالی {g.no}</span>
-                      <span dir="ltr" className="font-extrabold text-[#1f2a3d] dark:text-[#e7ecf5]">{g.inf}</span>
-                      <span className="text-[#5d6676] dark:text-[#8b95a7] font-medium">→</span>
-                      <span dir="ltr" className="font-extrabold text-[#1f5fbf] dark:text-[#7fb0ff]">{shown}</span>
-                      {!r.ok && r.given && <span className="text-[11px] md:text-xs text-[#b91c1c] dark:text-red-400">(پاسخ تو: {r.given})</span>}
+                      <span dir="ltr" className="font-extrabold text-ink">{g.inf}</span>
+                      <span className="text-muted dark:text-subtle font-medium">→</span>
+                      <span dir="ltr" className="font-extrabold text-primary">{shown}</span>
+                      {!r.ok && r.given && <span className="text-2xs md:text-xs text-danger dark:text-red-400">(پاسخ تو: {r.given})</span>}
                     </div>
                     <button
                       onClick={() => { setChatGap(g.no); }}
-                      className="px-3 py-1.5 rounded-lg text-xs font-bold border border-[#1f5fbf]/30 text-[#1f5fbf] dark:text-[#7fb0ff] bg-white dark:bg-[#141923] shrink-0"
+                      className="px-3 py-1.5 rounded-lg text-xs font-bold border border-primary/30 text-primary bg-card dark:bg-sunken shrink-0"
                     >
                       💬 معلم{chatCount ? ` (${chatCount})` : ''}
                     </button>
                   </div>
                   {!r.ok && (r.grammar || r.meaning || r.thinking || r.tip) && (
                     <div className="mt-1.5 space-y-1 text-xs leading-6">
-                      {r.grammar && <p className="text-[#1f2a3d] dark:text-[#e7ecf5]"><b className="text-[#1f5fbf] dark:text-[#7fb0ff]">گرامر:</b> {r.grammar}</p>}
-                      {r.meaning && <p className="text-[#1f2a3d] dark:text-[#e7ecf5]"><b className="text-[#1f5fbf] dark:text-[#7fb0ff]">معنا:</b> {r.meaning}</p>}
-                      {r.thinking && <p className="text-[#1f2a3d] dark:text-[#e7ecf5]"><b className="text-[#6b4fd8]">تفکر آلمانی:</b> {r.thinking}</p>}
-                      {r.tip && <p className="text-[#5d6676] dark:text-[#8b95a7]"><b>💡</b> {r.tip}</p>}
-                      {r.offline && <p className="text-xs text-[#5d6676] dark:text-[#8b95a7]">تصحیح آفلاین (بانک داستان) — برای توضیح کامل، با معلم گفتگو کن یا تصحیح هوشمند را فعال کن.</p>}
+                      {r.grammar && <p className="text-ink"><b className="text-primary">گرامر:</b> {r.grammar}</p>}
+                      {r.meaning && <p className="text-ink"><b className="text-primary">معنا:</b> {r.meaning}</p>}
+                      {r.thinking && <p className="text-ink"><b className="text-primary">تفکر آلمانی:</b> {r.thinking}</p>}
+                      {r.tip && <p className="text-muted dark:text-subtle"><b>💡</b> {r.tip}</p>}
+                      {r.offline && <p className="text-xs text-muted dark:text-subtle">تصحیح آفلاین (بانک داستان) — برای توضیح کامل، با معلم گفتگو کن یا تصحیح هوشمند را فعال کن.</p>}
                     </div>
                   )}
                   {r.ok && r.thinking && (
-                    <p className="mt-1 text-xs leading-6 text-[#1f2a3d] dark:text-[#e7ecf5]"><b className="text-[#6b4fd8]">تفکر آلمانی:</b> {r.thinking}</p>
+                    <p className="mt-1 text-xs leading-6 text-ink"><b className="text-primary">تفکر آلمانی:</b> {r.thinking}</p>
                   )}
                   {!r.ok && !r.offline && !r.grammar && !r.tip && (
-                    <button onClick={() => setChatGap(g.no)} className="mt-1 text-xs font-bold text-[#1f5fbf] dark:text-[#7fb0ff]">چرا نادرست بود؟ از معلم بپرس 💬</button>
+                    <button onClick={() => setChatGap(g.no)} className="mt-1 text-xs font-bold text-primary">چرا نادرست بود؟ از معلم بپرس 💬</button>
                   )}
                 </div>
               );
@@ -1116,23 +1116,23 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
     return (
       <div dir="rtl" className="space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-base font-extrabold text-[#1f2a3d] dark:text-[#e7ecf5]">📋 پاسخنامه — {ex.title}</h2>
+          <h2 className="text-base font-extrabold text-ink">📋 پاسخنامه — {ex.title}</h2>
           <div className="flex gap-1.5">
-            <button onClick={() => setScreen('play')} className="px-3 py-1.5 rounded-lg text-xs font-bold border border-[#dde1ea] dark:border-[#333b4a] text-[#5d6676] dark:text-[#8b95a7]">بازگشت به متن</button>
-            <button onClick={() => setScreen('config')} className="px-3 py-1.5 rounded-lg text-xs font-extrabold text-white bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8]">تمرین جدید ✨</button>
+            <button onClick={() => setScreen('play')} className="px-3 py-1.5 rounded-lg text-xs font-bold border border-line text-muted dark:text-subtle">بازگشت به متن</button>
+            <button onClick={() => setScreen('config')} className="px-3 py-1.5 rounded-lg text-xs font-extrabold text-white bg-primary-solid">تمرین جدید ✨</button>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#dde1ea] dark:border-[#333b4a] bg-white dark:bg-[#141923] px-4 py-4 flex items-center gap-4">
-          <div className="w-16 h-16 rounded-full flex items-center justify-center text-lg font-extrabold text-white bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] shrink-0">
+        <div className="rounded-2xl border border-line bg-card dark:bg-sunken px-4 py-4 flex items-center gap-4">
+          <div className="w-16 h-16 rounded-full flex items-center justify-center text-lg font-extrabold text-white bg-primary-solid shrink-0">
             {Math.round((okN / Math.max(1, tot)) * 100)}٪
           </div>
           <div className="text-xs leading-6">
-            <p className="font-extrabold text-[#1f2a3d] dark:text-[#e7ecf5]">{okN} از {tot} جای خالی درست</p>
-            <p className="text-[#5d6676] dark:text-[#8b95a7]">{ex.lvl} · {TENSE_INFO[ex.tense].de} ({TENSE_INFO[ex.tense].fa}){ex.topic ? ` · ${ex.topic}` : ''}</p>
-            <p className="text-[#5d6676] dark:text-[#8b95a7]">{okN === tot ? 'بی‌نقص! 🎉' : okN >= tot * 0.7 ? 'خوب بود — موارد قرمز را با معلم مرور کن.' : 'با حوصله موارد قرمز را بخوان و دوباره تمرین کن.'}</p>
+            <p className="font-extrabold text-ink">{okN} از {tot} جای خالی درست</p>
+            <p className="text-muted dark:text-subtle">{ex.lvl} · {TENSE_INFO[ex.tense].de} ({TENSE_INFO[ex.tense].fa}){ex.topic ? ` · ${ex.topic}` : ''}</p>
+            <p className="text-muted dark:text-subtle">{okN === tot ? 'بی‌نقص! 🎉' : okN >= tot * 0.7 ? 'خوب بود — موارد قرمز را با معلم مرور کن.' : 'با حوصله موارد قرمز را بخوان و دوباره تمرین کن.'}</p>
           </div>
-          <button onClick={() => { setPrintStory(null); setPrintOpen(true); }} title="برگهٔ A4 — سؤال‌ها + پاسخنامه" aria-label="برگهٔ A4" className="mr-auto w-9 h-9 rounded-lg text-xs font-bold border border-[#dde1ea] dark:border-[#333b4a] text-[#5d6676] dark:text-[#8b95a7] shrink-0 flex items-center justify-center"><Printer size={15} /></button>
+          <button onClick={() => { setPrintStory(null); setPrintOpen(true); }} title="برگهٔ A4 — سؤال‌ها + پاسخنامه" aria-label="برگهٔ A4" className="mr-auto w-9 h-9 rounded-lg text-xs font-bold border border-line text-muted dark:text-subtle shrink-0 flex items-center justify-center"><Printer size={15} /></button>
         </div>
 
         <div className="space-y-2">
@@ -1142,39 +1142,39 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
             const chain = VERBS[g.inf];
             const offlineNote = explainBlank({ inf: g.inf, ans: g.ans, kind: g.kind, tense: g.tense }, !!chain);
             return (
-              <div key={g.no} className={`rounded-xl border px-3 py-2.5 ${r && r.ok ? 'border-emerald-200 dark:border-emerald-900' : 'border-red-200 dark:border-red-900'} bg-white dark:bg-[#141923]`}>
+              <div key={g.no} className={`rounded-xl border px-3 py-2.5 ${r && r.ok ? 'border-emerald-200 dark:border-emerald-900' : 'border-red-200 dark:border-red-900'} bg-card dark:bg-sunken`}>
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div className="text-[13px] font-bold text-[#1f2a3d] dark:text-[#e7ecf5]">
+                  <div className="text-sm font-bold text-ink">
                     <span className={r && r.ok ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-700 dark:text-red-300'}>{r && r.ok ? '✓' : '✗'}</span>
-                    {' '}جای خالی {g.no}: <span dir="ltr" className="font-extrabold text-[#1f5fbf] dark:text-[#7fb0ff]">{g.inf} → {shown}</span>
-                    {r && !r.ok && r.given && <span className="text-[11px] text-[#b91c1c] dark:text-red-400"> (پاسخ تو: {r.given})</span>}
+                    {' '}جای خالی {g.no}: <span dir="ltr" className="font-extrabold text-primary">{g.inf} → {shown}</span>
+                    {r && !r.ok && r.given && <span className="text-2xs text-danger dark:text-red-400"> (پاسخ تو: {r.given})</span>}
                   </div>
                   <div className="flex gap-1.5">
-                    <button onClick={() => doSpeak(sentOf(ex.segs, g.no))} className="px-2.5 py-1.5 rounded-md text-xs border border-[#dde1ea] dark:border-[#333b4a]">🔊 جمله</button>
-                    <button onClick={() => { setChatGap(g.no); }} className="px-2.5 py-1.5 rounded-md text-xs font-bold border border-[#1f5fbf]/30 text-[#1f5fbf] dark:text-[#7fb0ff]">💬 معلم</button>
+                    <button onClick={() => doSpeak(sentOf(ex.segs, g.no))} className="px-2.5 py-1.5 rounded-lg text-xs border border-line">🔊 جمله</button>
+                    <button onClick={() => { setChatGap(g.no); }} className="px-2.5 py-1.5 rounded-lg text-xs font-bold border border-primary/30 text-primary">💬 معلم</button>
                   </div>
                 </div>
-                <p dir="ltr" className="text-left text-xs text-[#5d6676] dark:text-[#8b95a7] mt-1 leading-6"><ClickableWords text={sentOf(ex.segs, g.no)} onWord={tapWord} /></p>
+                <p dir="ltr" className="text-left text-xs text-muted dark:text-subtle mt-1 leading-6"><ClickableWords text={sentOf(ex.segs, g.no)} onWord={tapWord} /></p>
                 {(r && (r.grammar || r.meaning || r.thinking || r.tip)) ? (
                   <div className="mt-1.5 space-y-1 text-xs leading-6">
-                    {r.grammar && <p><b className="text-[#1f5fbf] dark:text-[#7fb0ff]">گرامر:</b> <span className="text-[#1f2a3d] dark:text-[#e7ecf5]">{r.grammar}</span></p>}
-                    {r.meaning && <p><b className="text-[#1f5fbf] dark:text-[#7fb0ff]">معنا:</b> <span className="text-[#1f2a3d] dark:text-[#e7ecf5]">{r.meaning}</span></p>}
-                    {r.thinking && <p><b className="text-[#6b4fd8]">تفکر آلمانی:</b> <span className="text-[#1f2a3d] dark:text-[#e7ecf5]">{r.thinking}</span></p>}
-                    {r.tip && <p className="text-[#5d6676] dark:text-[#8b95a7]"><b>💡</b> {r.tip}</p>}
+                    {r.grammar && <p><b className="text-primary">گرامر:</b> <span className="text-ink">{r.grammar}</span></p>}
+                    {r.meaning && <p><b className="text-primary">معنا:</b> <span className="text-ink">{r.meaning}</span></p>}
+                    {r.thinking && <p><b className="text-primary">تفکر آلمانی:</b> <span className="text-ink">{r.thinking}</span></p>}
+                    {r.tip && <p className="text-muted dark:text-subtle"><b>💡</b> {r.tip}</p>}
                   </div>
                 ) : (
-                  <p className="mt-1.5 text-xs leading-6 text-[#5d6676] dark:text-[#8b95a7]">{offlineNote}{r && r.offline ? ' (تصحیح آفلاین)' : ''}</p>
+                  <p className="mt-1.5 text-xs leading-6 text-muted dark:text-subtle">{offlineNote}{r && r.offline ? ' (تصحیح آفلاین)' : ''}</p>
                 )}
               </div>
             );
           })}
         </div>
 
-        <div className="rounded-2xl border border-[#dde1ea] dark:border-[#333b4a] bg-white dark:bg-[#141923] px-4 py-4">
-          <p className="text-[13px] font-bold text-[#1f2a3d] dark:text-[#e7ecf5] mb-2">متن کامل و درست:</p>
-          <p dir="ltr" className="text-left text-[15px] leading-7 text-[#1f2a3d] dark:text-[#e7ecf5]"><ClickableWords text={storyPlain(ex.segs, true)} onWord={tapWord} /></p>
+        <div className="rounded-2xl border border-line bg-card dark:bg-sunken px-4 py-4">
+          <p className="text-sm font-bold text-ink mb-2">متن کامل و درست:</p>
+          <p dir="ltr" className="text-left text-base leading-7 text-ink"><ClickableWords text={storyPlain(ex.segs, true)} onWord={tapWord} /></p>
           <div className="flex justify-end mt-2">
-            <button onClick={() => doSpeak(storyPlain(ex.segs, true))} className="text-xs font-bold text-[#1f5fbf] dark:text-[#7fb0ff]">🔊 خواندن متن کامل</button>
+            <button onClick={() => doSpeak(storyPlain(ex.segs, true))} className="text-xs font-bold text-primary">🔊 خواندن متن کامل</button>
           </div>
         </div>
         {PORTALS}

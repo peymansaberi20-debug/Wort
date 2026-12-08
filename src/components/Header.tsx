@@ -34,10 +34,10 @@ export const Header: React.FC<HeaderProps> = ({
   const handleCloudClick = onOpenCloudModal || onOpenCloud;
 
   return (
-    <header className="sticky top-0 z-20 bg-gradient-to-l from-[#6b4fd8] via-[#4a5ac9] to-[#1f5fbf] text-white shadow-lg flex items-center justify-between gap-2 px-3 md:px-5 h-16 md:h-[4.5rem]">
+    <header className="sticky top-0 z-20 bg-primary-solid text-white shadow-lg flex items-center justify-between gap-2 px-3 md:px-5 h-16 md:h-[4.5rem]">
       <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
         <div className="absolute -top-10 -left-6 w-36 h-36 rounded-full bg-white/10 blur-2xl" />
-        <div className="absolute -bottom-12 right-10 w-40 h-40 rounded-full bg-fuchsia-300/15 blur-2xl" />
+        <div className="absolute -bottom-12 right-10 w-40 h-40 rounded-full bg-primary-300/15 blur-2xl" />
       </div>
 
       {/* ── بخش راست: دکمه بازگشت و نام برنامه (بدون W) ── */}
@@ -45,7 +45,7 @@ export const Header: React.FC<HeaderProps> = ({
         {canGoBack && (
           <button
             onClick={onBack}
-            className="w-10 h-10 rounded-xl bg-white/15 hover:bg-white/25 transition flex items-center justify-center flex-shrink-0"
+            className="w-10 h-10 rounded-xl bg-white/15 hover:bg-card/25 transition flex items-center justify-center flex-shrink-0"
             title="بازگشت"
             aria-label="بازگشت"
           >
@@ -57,11 +57,11 @@ export const Header: React.FC<HeaderProps> = ({
             <span dir="ltr" className="font-sans font-extrabold text-base md:text-lg tracking-tight truncate">
               WörterBuch
             </span>
-            <span className="hidden md:inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-white/15 border border-white/25 text-white/90">
+            <span className="hidden md:inline-flex items-center gap-1 text-2xs font-bold px-1.5 py-0.5 rounded-lg bg-white/15 border border-white/25 text-white/90">
               <Sparkles size={10} /> AI-Powered
             </span>
           </div>
-          <span className="text-[11px] md:text-xs text-white/85 truncate leading-tight font-medium">
+          <span className="text-2xs md:text-xs text-white/85 truncate leading-tight font-medium">
             <span>مربی هوشمند واژگان و گرامر آلمانی</span>
           </span>
         </div>
@@ -70,7 +70,7 @@ export const Header: React.FC<HeaderProps> = ({
       {/* ── بخش چپ: شمارنده‌های کسری و آیکن ابردر کنار هم ── */}
       <div className="relative z-10 flex items-center gap-2 flex-shrink-0">
         {/* باکس شمارنده‌های کسری */}
-        <div className="flex items-center gap-2.5 bg-white/10 border border-white/20 px-3 py-1 rounded-2xl text-[11px] font-bold">
+        <div className="flex items-center gap-2.5 bg-white/10 border border-white/20 px-3 py-1 rounded-2xl text-2xs font-bold">
           
           {/* کسر واژه‌های جدید امروز (انجام‌شده بالا / سهمیه پایین) */}
           <div className="flex items-center gap-1.5" title="واژه‌های جدید امروز">
@@ -78,7 +78,7 @@ export const Header: React.FC<HeaderProps> = ({
             <div className="flex flex-col items-center leading-none" dir="ltr">
               <span className="pb-0.5">{newWordsToday}</span>
               <span className="w-full min-w-[16px] h-[1px] bg-white/50 my-[1px]" />
-              <span className="pt-0.5 text-white/75 text-[10px]">{newWordsTarget}</span>
+              <span className="pt-0.5 text-white/75 text-2xs">{newWordsTarget}</span>
             </div>
           </div>
 
@@ -90,7 +90,7 @@ export const Header: React.FC<HeaderProps> = ({
             <div className="flex flex-col items-center leading-none" dir="ltr">
               <span className="pb-0.5">{dueReviewsToday}</span>
               <span className="w-full min-w-[16px] h-[1px] bg-white/50 my-[1px]" />
-              <span className="pt-0.5 text-white/75 text-[10px]">{totalReviewsToday}</span>
+              <span className="pt-0.5 text-white/75 text-2xs">{totalReviewsToday}</span>
             </div>
           </div>
 
@@ -108,7 +108,7 @@ export const Header: React.FC<HeaderProps> = ({
         {/* دکمه ابر هوشمند با ایموجی ☁️ */}
         <button
           onClick={handleCloudClick}
-          className="relative group flex items-center justify-center w-10 h-10 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/20 transition text-lg"
+          className="relative group flex items-center justify-center w-10 h-10 rounded-2xl bg-white/15 hover:bg-card/25 border border-white/20 transition text-lg"
           title={isLoggedIn ? 'همگام‌سازی ابری (متصل)' : 'حساب ابری متصل نیست'}
           aria-label="وضعیت ابری"
         >
@@ -117,14 +117,14 @@ export const Header: React.FC<HeaderProps> = ({
           )}
 
           {backupDue && (
-            <span className="absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-amber-400 border-2 border-[#4a5ac9] z-10" />
+            <span className="absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-amber-400 border-2 border-primary z-10" />
           )}
 
           {isLoggedIn ? (
             <div className="relative flex items-center justify-center">
               <span>☁️</span>
               {cloudSyncStatus === 'success' && (
-                <span className="absolute -bottom-1 -right-1 bg-emerald-500 text-white rounded-full text-[9px] w-3.5 h-3.5 flex items-center justify-center font-black shadow-xs">
+                <span className="absolute -bottom-1 -right-1 bg-emerald-500 text-white rounded-full text-2xs w-3.5 h-3.5 flex items-center justify-center font-black shadow-sm">
                   ✓
                 </span>
               )}
@@ -133,7 +133,7 @@ export const Header: React.FC<HeaderProps> = ({
             <div className="relative flex items-center justify-center opacity-70">
               <span>☁️</span>
               <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                <div className="w-full h-0.5 bg-red-400 rotate-45 rounded-full shadow-xs" />
+                <div className="w-full h-0.5 bg-red-400 rotate-45 rounded-full shadow-sm" />
               </div>
             </div>
           )}

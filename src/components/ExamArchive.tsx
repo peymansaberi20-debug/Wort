@@ -62,10 +62,10 @@ export function findPrevious(all: ArchiveEntry[], cur: ArchiveEntry): ArchiveEnt
 }
 
 const DeltaChip: React.FC<{ d: number | null }> = ({ d }) => {
-  if (d === null) return <span className="text-[10px] text-slate-400">—</span>;
-  if (d === 0) return <span className="text-[10px] font-bold text-slate-500" dir="ltr">= 0</span>;
+  if (d === null) return <span className="text-2xs text-slate-400">—</span>;
+  if (d === 0) return <span className="text-2xs font-bold text-slate-500" dir="ltr">= 0</span>;
   return (
-    <span className={`text-[10px] font-extrabold ${d > 0 ? 'text-emerald-600' : 'text-rose-600'}`} dir="ltr">
+    <span className={`text-2xs font-extrabold ${d > 0 ? 'text-emerald-600' : 'text-rose-600'}`} dir="ltr">
       {d > 0 ? '▲ +' : '▼ −'}{Math.abs(d)}
     </span>
   );
@@ -79,7 +79,7 @@ const Spark: React.FC<{ values: number[] }> = ({ values }) => {
   const pts = values.map((v, i) => `${(p + i * step).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
   const lx = p + (values.length - 1) * step;
   return (
-    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="text-[#1f5fbf] dark:text-[#7fb0ff] flex-shrink-0" aria-hidden>
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="text-primary flex-shrink-0" aria-hidden>
       <polyline points={pts} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
       <circle cx={lx} cy={y(values[values.length - 1])} r="3" fill="currentColor" />
     </svg>
@@ -92,11 +92,11 @@ export const ComparePanel: React.FC<{ older: ArchiveEntry; newer: ArchiveEntry; 
   const d = diffEntries(older, newer);
   const names = (rs: PartDiff[]) => rs.map(r => `${r.icon} ${r.label}`).join('، ');
   return (
-    <div className="rounded-xl border border-[#c9d6f2] dark:border-[#2b3a5c] bg-blue-50/60 dark:bg-[#141b2b] p-3 space-y-2 text-right" dir="rtl">
+    <div className="rounded-xl border border-line bg-primary-50/60 dark:bg-sunken p-3 space-y-2 text-right" dir="rtl">
       <div className="text-xs font-extrabold leading-6">⚖️ {title || 'مقایسه'}: {faDate(older.ts)} ← {faDate(newer.ts)}</div>
       <div className="space-y-1">
         {d.rows.map(r => (
-          <div key={r.id} className="flex items-center justify-between gap-2 text-xs rounded-lg bg-white dark:bg-slate-800/60 px-2.5 py-1.5">
+          <div key={r.id} className="flex items-center justify-between gap-2 text-xs rounded-lg bg-card dark:bg-slate-800/60 px-2.5 py-1.5">
             <span className="font-bold">{r.icon} {r.label}</span>
             <span className="flex items-center gap-2" dir="ltr">
               <span className="text-slate-500">{r.from ? `${r.from.pct}%` : '—'}</span>
@@ -106,7 +106,7 @@ export const ComparePanel: React.FC<{ older: ArchiveEntry; newer: ArchiveEntry; 
             </span>
           </div>
         ))}
-        <div className="flex items-center justify-between gap-2 text-xs rounded-lg bg-white dark:bg-slate-800/60 px-2.5 py-1.5 border border-[#1f5fbf]/30">
+        <div className="flex items-center justify-between gap-2 text-xs rounded-lg bg-card dark:bg-slate-800/60 px-2.5 py-1.5 border border-primary/30">
           <span className="font-extrabold">نمرهٔ کل</span>
           <span className="flex items-center gap-2" dir="ltr">
             <span className="text-slate-500">{older.avg}%</span>
@@ -116,11 +116,11 @@ export const ComparePanel: React.FC<{ older: ArchiveEntry; newer: ArchiveEntry; 
           </span>
         </div>
       </div>
-      <div className="text-[11px] leading-6 space-y-0.5">
+      <div className="text-2xs leading-6 space-y-0.5">
         {d.better.length > 0 && <div className="text-emerald-700 dark:text-emerald-300">✅ بهتر شده: {names(d.better)}</div>}
         {d.worse.length > 0 && <div className="text-rose-700 dark:text-rose-300">⚠️ بدتر شده: {names(d.worse)}</div>}
         {d.same.length > 0 && <div className="text-slate-600 dark:text-slate-300">➖ بدون تغییر: {names(d.same)}</div>}
-        {d.worse.length > 0 && <div className="text-[#5d6676] dark:text-[#a3adbd]">💡 برای آزمون بعدی روی «{d.worse.map(r => r.label).join('، ')}» بیشتر کار کن.</div>}
+        {d.worse.length > 0 && <div className="text-muted">💡 برای آزمون بعدی روی «{d.worse.map(r => r.label).join('، ')}» بیشتر کار کن.</div>}
       </div>
     </div>
   );
@@ -194,7 +194,7 @@ const GroupBody: React.FC<{ list: ArchiveEntry[] } & Handlers> = ({ list, onPrin
     <div className="space-y-2">
       {pair && <ComparePanel older={pair.older} newer={pair.newer} title={pair.title} />}
       {list.length >= 2 && (
-        <p className="text-[10px] text-[#5d6676] dark:text-[#a3adbd] leading-5">
+        <p className="text-2xs text-muted leading-5">
           {sel.length === 1 ? 'یک آزمون دیگر هم برای مقایسه انتخاب کن.' : 'برای مقایسهٔ هر دو آزمون دلخواه، روی «⚖️ مقایسه» دو ردیف بزن.'}
         </p>
       )}
@@ -203,14 +203,14 @@ const GroupBody: React.FC<{ list: ArchiveEntry[] } & Handlers> = ({ list, onPrin
         return (
           <ArchiveRow
             key={e.id}
-            title={<span>{faDate(e.ts)} <span className="font-normal text-[10px] text-[#5d6676] dark:text-[#a3adbd]" dir="ltr">{fmtTime(e.ts)}</span></span>}
+            title={<span>{faDate(e.ts)} <span className="font-normal text-2xs text-muted" dir="ltr">{fmtTime(e.ts)}</span></span>}
             chips={<>
               <MiniChip tone={e.avg >= PASS_PCT ? 'green' : 'plain'}><span dir="ltr">{e.avg}%</span></MiniChip>
               {e.strict && <MiniChip>بدون کمک</MiniChip>}
               {prev && <DeltaChip d={e.avg - prev.avg} />}
               <button
                 onClick={() => toggle(e.id)}
-                className={`rounded px-1.5 py-0.5 font-bold whitespace-nowrap ${sel.includes(e.id) ? 'bg-[#1f5fbf] text-white' : 'bg-blue-50 dark:bg-blue-950/40 text-[#1f5fbf] dark:text-[#7fb0ff]'}`}
+                className={`rounded-lg px-1.5 py-0.5 font-bold whitespace-nowrap ${sel.includes(e.id) ? 'bg-primary-solid text-white' : 'bg-primary-50 dark:bg-primary-950/40 text-primary dark:text-primary'}`}
               >
                 {sel.includes(e.id) ? '✓ انتخاب شد' : '⚖️ مقایسه'}
               </button>
@@ -242,14 +242,14 @@ export const ExamArchive: React.FC<{ title: string; entries: ArchiveEntry[] } & 
   if (!entries.length) return null;
   const open = openKey === null ? groups[0]?.key : openKey; // پیش‌فرض: گروه آخرین آزمون باز است
   return (
-    <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4 space-y-2 text-right" dir="rtl">
+    <div className="bg-card border border-line rounded-2xl p-4 space-y-2 text-right" dir="rtl">
       <div className="font-bold text-sm">🗂 {title} ({entries.length})</div>
       {groups.map(g => {
         const isOpen = open === g.key;
         const best = Math.max(...g.list.map(e => e.avg));
         const trend = [...g.list].reverse().map(e => e.avg);
         return (
-          <div key={g.key} className="rounded-xl border border-[#dde1ea] dark:border-[#333b4a] overflow-hidden">
+          <div key={g.key} className="rounded-xl border border-line overflow-hidden">
             <button
               onClick={() => setOpenKey(isOpen ? '' : g.key)}
               className="w-full flex items-center justify-between gap-2 p-3 bg-slate-50 dark:bg-slate-800/60 text-xs font-bold"
@@ -262,7 +262,7 @@ export const ExamArchive: React.FC<{ title: string; entries: ArchiveEntry[] } & 
               </span>
               <span className="flex items-center gap-2">
                 <Spark values={trend} />
-                <span className="text-[#5d6676]">{isOpen ? '▲' : '▼'}</span>
+                <span className="text-muted">{isOpen ? '▲' : '▼'}</span>
               </span>
             </button>
             {isOpen && (
@@ -306,16 +306,16 @@ export const DetailBlocks: React.FC<{ detail: SkillDetail; print?: boolean }> = 
   return (
     <div className="space-y-2" dir="ltr">
       {detail.blocks.map((b, bi) => (
-        <details key={bi} className="rounded-xl border border-[#dde1ea] dark:border-[#333b4a] bg-white dark:bg-[#141923]">
+        <details key={bi} className="rounded-xl border border-line bg-card dark:bg-sunken">
           <summary className="cursor-pointer select-none px-3 py-2 text-xs font-extrabold">{b.h || `Teil ${bi + 1}`}{b.items?.length ? ` (${b.items.length})` : ''}</summary>
           <div className="px-3 pb-3 space-y-2">
             {b.text && <div className="text-xs leading-6 whitespace-pre-wrap rounded-lg bg-slate-50 dark:bg-slate-800/60 p-2.5">{b.text}</div>}
             {(b.items || []).map((it, ii) => (
-              <div key={ii} className={`rounded-lg border p-2.5 text-xs leading-6 space-y-0.5 ${it.ok === undefined ? 'border-[#dde1ea] dark:border-[#333b4a]' : it.ok ? 'border-emerald-200 bg-emerald-50/60 dark:border-emerald-900 dark:bg-emerald-950/20' : 'border-rose-200 bg-rose-50/60 dark:border-rose-900 dark:bg-rose-950/20'}`}>
+              <div key={ii} className={`rounded-lg border p-2.5 text-xs leading-6 space-y-0.5 ${it.ok === undefined ? 'border-line dark:border-line' : it.ok ? 'border-emerald-200 bg-emerald-50/60 dark:border-emerald-900 dark:bg-emerald-950/20' : 'border-rose-200 bg-rose-50/60 dark:border-rose-900 dark:bg-rose-950/20'}`}>
                 <div className="font-bold whitespace-pre-wrap">{it.q}</div>
                 {it.user !== undefined && <div>Deine Antwort: <b className={it.ok === false ? 'text-rose-600' : 'text-emerald-700 dark:text-emerald-300'}>{it.user || '—'}</b> {mark(it.ok)}</div>}
                 {it.correct && it.ok !== true && <div>Richtig: <b className="text-emerald-700 dark:text-emerald-300">{it.correct}</b></div>}
-                {it.note && <div dir="auto" className="text-[11px] text-[#5d6676] dark:text-[#a3adbd] whitespace-pre-wrap">{it.note}</div>}
+                {it.note && <div dir="auto" className="text-2xs text-muted whitespace-pre-wrap">{it.note}</div>}
               </div>
             ))}
           </div>

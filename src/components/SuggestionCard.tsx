@@ -28,7 +28,7 @@ export const SuggestionCard: React.FC<Props> = ({ state, onAction }) => {
   // اگر حالت اضطراری است، یک انیمیشن پیوسته «بزرگ‌نمایی-کوچک‌نمایی-چرخش» + ویبره
   useEffect(() => {
     if (urgent) {
-      setAnimClass('animate-pulse ring-4 ring-rose-400 dark:ring-rose-500 scale-105');
+      setAnimClass('animate-pulse ring-4 ring-accent/50 scale-105');
       // ویبره (در صورت پشتیبانی)
       if (typeof navigator !== 'undefined' && (navigator as any).vibrate) {
         try { (navigator as any).vibrate([400, 200, 400, 200, 400]); } catch { /* ignore */ }
@@ -41,7 +41,7 @@ export const SuggestionCard: React.FC<Props> = ({ state, onAction }) => {
   const handleClick = () => {
     // وقتی کلیک شد: یک انیمیشن بزرگ‌نمایی سریع + ویبره کوتاه → سپس اجرا
     setClicked(true);
-    setAnimClass('scale-150 ring-8 ring-rose-400');
+    setAnimClass('scale-150 ring-8 ring-accent/50');
     if (typeof navigator !== 'undefined' && (navigator as any).vibrate) {
       try { (navigator as any).vibrate(200); } catch { /* ignore */ }
     }
@@ -53,10 +53,10 @@ export const SuggestionCard: React.FC<Props> = ({ state, onAction }) => {
   };
 
   const colorClass = urgent
-    ? 'bg-gradient-to-br from-rose-500 to-orange-500 text-white border-rose-700'
+    ? 'bg-accent-solid text-on-accent border-accent-solid'
     : suggestion.kind === 'all-done'
-      ? 'bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-950/40 dark:to-teal-950/40 border-emerald-300 dark:border-emerald-700'
-      : 'bg-white dark:bg-[#1b2029] border-[#dde1ea] dark:border-[#333b4a]';
+      ? 'bg-emerald-100 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-700'
+      : 'bg-card border-line';
 
   return (
     <button
@@ -68,12 +68,12 @@ export const SuggestionCard: React.FC<Props> = ({ state, onAction }) => {
     >
       {/* درخواست کاربر ۱: ارتفاع نصف، حذف توضیحات غیرضروری — فقط آیکن + عنوان */}
       <span className={`text-base flex-shrink-0 ${urgent ? 'animate-bounce' : ''}`}>{suggestion.icon}</span>
-      <b className={`text-[11px] font-bold truncate flex-1 ${urgent ? 'text-white' : 'text-slate-900 dark:text-slate-100'}`}>{suggestion.title}</b>
+      <b className={`text-2xs font-bold truncate flex-1 ${urgent ? 'text-on-accent' : 'text-ink'}`}>{suggestion.title}</b>
       {suggestion.action !== 'none' && (
-        <span className={`text-[10px] font-bold flex-shrink-0 ${urgent ? 'text-white' : 'text-[#1f5fbf] dark:text-[#7fb0ff]'}`}>→</span>
+        <span className={`text-2xs font-bold flex-shrink-0 ${urgent ? 'text-on-accent' : 'text-primary'}`}>→</span>
       )}
       {urgent && (
-        <span className="px-1 py-0.5 rounded bg-rose-700 text-white text-[9px] font-extrabold animate-pulse flex-shrink-0">
+        <span className="px-1 py-0.5 rounded-lg bg-black/25 text-on-accent text-2xs font-extrabold animate-pulse flex-shrink-0">
           🚨 فوری
         </span>
       )}

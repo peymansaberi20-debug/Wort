@@ -108,6 +108,7 @@ const FILL: (keyof Word)[] = ['syn', 'synFa', 'ant', 'antFa', 'cat', 'ex2', 'ex2
 
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'light',
+  palette: 'paper',
   dir: 'de',
   nw: 10,
   rv: 20,

@@ -34,7 +34,7 @@ const LEVELS = ['A2', 'B1', 'B2', 'C1'] as const;
 type Lvl = typeof LEVELS[number];
 type Mode = 'simplified' | 'original';
 
-const card = 'bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a]';
+const card = 'bg-card border border-line';
 
 /** fetch با مهلت؛ خطای شبکه/HTTP به پیام فارسی */
 const getJson = async (url: string, ms = 15000): Promise<any> => {
@@ -233,16 +233,16 @@ export const WikiLesenLibrary: React.FC<WikiLesenLibraryProps> = ({ onBack, onEx
     } finally { setBuilding(false); }
   };
 
-  const chip = (on: boolean) => `text-[12px] rounded-full px-3 py-1.5 border font-bold transition ${on ? 'bg-[#1f5fbf] text-white border-transparent' : 'bg-slate-50 dark:bg-[#141923] border-[#dde1ea] dark:border-[#333b4a] text-slate-700 dark:text-slate-200'}`;
+  const chip = (on: boolean) => `text-xs rounded-full px-3 py-1.5 border font-bold transition ${on ? 'bg-primary-solid text-white border-transparent' : 'bg-slate-50 dark:bg-sunken border-line text-slate-700 dark:text-slate-200'}`;
 
   return (
-    <div className={`${card} rounded-3xl p-5 md:p-6 shadow-sm space-y-4 text-right`}>
+    <div className={`${card} rounded-2xl p-5 md:p-6 shadow-sm space-y-4 text-right`}>
       <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
         <h2 className="font-extrabold text-base text-slate-900 dark:text-slate-100">📚 Lesen با متن واقعی (ویکی‌پدیا)</h2>
         <button onClick={onBack} className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">بازگشت</button>
       </div>
 
-      <p className="text-[12px] leading-6 text-[#5d6676] dark:text-[#a3adbd]">
+      <p className="text-xs leading-6 text-muted">
         متن‌ها زنده از ویکی‌پدیای آلمانی گرفته می‌شوند (مجوز CC BY-SA 4.0) و منبعشان روی آزمون نوشته می‌شود. این آزمون‌ها فقط روی دستگاه خودت ذخیره می‌شوند.
       </p>
 
@@ -254,12 +254,12 @@ export const WikiLesenLibrary: React.FC<WikiLesenLibraryProps> = ({ onBack, onEx
           onKeyDown={e => { if (e.key === 'Enter') void doSearch(query); }}
           dir="ltr"
           placeholder="موضوع را بنویس… مثلاً Klimawandel"
-          className="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl border border-[#dde1ea] dark:border-[#333b4a] bg-white dark:bg-[#141923] text-sm outline-none focus:ring-2 focus:ring-[#4385e8]"
+          className="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl border border-line bg-card dark:bg-sunken text-sm outline-none focus:ring-2 focus:ring-primary"
         />
         <button
           onClick={() => void doSearch(query)}
           disabled={searching || !query.trim()}
-          className="px-4 rounded-xl bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white text-sm font-bold disabled:opacity-40"
+          className="px-4 rounded-xl bg-primary-solid text-white text-sm font-bold disabled:opacity-40"
         >{searching ? '…' : '🔍'}</button>
       </div>
       <div className="flex flex-wrap gap-1.5" dir="ltr">
@@ -272,41 +272,41 @@ export const WikiLesenLibrary: React.FC<WikiLesenLibraryProps> = ({ onBack, onEx
 
       {/* نتایج */}
       {!picked && hits && hits.length > 0 && (
-        <div className="rounded-2xl border border-[#dde1ea] dark:border-[#333b4a] divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
+        <div className="rounded-2xl border border-line divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
           {hits.map(h => (
             <button key={h.title} onClick={() => void pickArticle(h.title)} disabled={loadingArticle}
-              className="w-full text-left px-3.5 py-3 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition disabled:opacity-50" dir="ltr">
+              className="w-full text-left px-3.5 py-3 hover:bg-primary-50 dark:hover:bg-primary-950/30 transition disabled:opacity-50" dir="ltr">
               <b className="block text-sm text-slate-900 dark:text-slate-100">{h.title}</b>
-              <span className="block text-[12px] text-[#5d6676] dark:text-[#a3adbd] leading-5 line-clamp-2">{h.snippet}</span>
+              <span className="block text-xs text-muted leading-5 line-clamp-2">{h.snippet}</span>
             </button>
           ))}
         </div>
       )}
-      {loadingArticle && <div className="text-sm text-[#5d6676] animate-pulse">⏳ در حال دریافت مقاله…</div>}
+      {loadingArticle && <div className="text-sm text-muted animate-pulse">⏳ در حال دریافت مقاله…</div>}
 
       {/* تنظیمات آزمون برای مقالهٔ انتخاب‌شده */}
       {picked && (
-        <div className="rounded-2xl border border-[#1f5fbf]/40 bg-blue-50/40 dark:bg-blue-950/20 dark:border-[#7fb0ff]/30 p-4 space-y-3">
+        <div className="rounded-2xl border border-primary/40 bg-primary-50/40 dark:bg-primary-950/20 dark:border-primary/30 p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
               <b className="block text-sm text-slate-900 dark:text-slate-100 truncate" dir="ltr">{picked.title}</b>
-              <a href={wikiUrl(picked.title)} target="_blank" rel="noopener noreferrer" className="text-[11px] text-[#1f5fbf] dark:text-[#7fb0ff] underline" dir="ltr">de.wikipedia.org · CC BY-SA 4.0</a>
+              <a href={wikiUrl(picked.title)} target="_blank" rel="noopener noreferrer" className="text-2xs text-primary underline" dir="ltr">de.wikipedia.org · CC BY-SA 4.0</a>
             </div>
             <button onClick={() => setPicked(null)} className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold flex-shrink-0">مقالهٔ دیگر</button>
           </div>
 
           <div>
-            <div className="text-[13px] font-bold mb-1.5">سطح:</div>
+            <div className="text-sm font-bold mb-1.5">سطح:</div>
             <LevelChips value={level} onChange={l => setLevel(l as Lvl)} levels={LEVELS as unknown as string[]} />
           </div>
 
           <div>
-            <div className="text-[13px] font-bold mb-1.5">حالت متن:</div>
+            <div className="text-sm font-bold mb-1.5">حالت متن:</div>
             <div className="flex flex-wrap gap-1.5">
               <button onClick={() => setMode('simplified')} className={chip(mode === 'simplified')}>✍️ ساده‌شده به سطح من</button>
               <button onClick={() => setMode('original')} className={chip(mode === 'original')}>📄 متن اصلی (بدون تغییر)</button>
             </div>
-            <p className="text-[11px] text-[#5d6676] dark:text-[#a3adbd] mt-1.5 leading-5">
+            <p className="text-2xs text-muted mt-1.5 leading-5">
               {mode === 'original'
                 ? 'بخش‌هایی از خودِ مقاله بدون هیچ دستکاری؛ فقط سؤال‌ها را معلم می‌سازد. برای B1 به بالا مناسب‌تر است.'
                 : 'معلم همان محتوا را با واژگان و جملات سطح انتخابی بازنویسی می‌کند و فقط از حقایق مقاله استفاده می‌کند.'}
@@ -314,7 +314,7 @@ export const WikiLesenLibrary: React.FC<WikiLesenLibraryProps> = ({ onBack, onEx
           </div>
 
           <div>
-            <div className="text-[13px] font-bold mb-1.5">طول:</div>
+            <div className="text-sm font-bold mb-1.5">طول:</div>
             <div className="flex gap-1.5">
               {[1, 2, 3].map(n => (
                 <button key={n} onClick={() => setNParts(n)} className={chip(nParts === n)}>{n === 1 ? 'کوتاه (۱ بخش)' : n === 2 ? 'متوسط (۲ بخش)' : 'بلند (۳ بخش)'}</button>
@@ -325,7 +325,7 @@ export const WikiLesenLibrary: React.FC<WikiLesenLibraryProps> = ({ onBack, onEx
           <button
             onClick={() => void build()}
             disabled={building}
-            className="w-full bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white py-3 rounded-xl font-bold text-sm shadow-md disabled:opacity-50"
+            className="w-full bg-primary-solid text-white py-3 rounded-xl font-bold text-sm shadow-md disabled:opacity-50"
           >
             {building ? '⏳ معلم در حال ساخت آزمون…' : '🚀 ساخت و شروع آزمون'}
           </button>

@@ -8,6 +8,7 @@ import { PROVIDERS, describeAiError, getActiveProvider, getApiKey, getModel, tes
 import { loadNotificationSettings, enableNotifications, disableNotifications, updateNotificationTime, notificationsSupported, notificationPermission, nextReminderText, formatTime } from '../utils/notifications';
 // نسخهٔ schema برای نمایش در فوتر تنظیمات
 import { CURRENT_SCHEMA_VERSION } from '../utils/migrations';
+import { PALETTES, DEFAULT_PALETTE } from '../utils/palettes';
 
 /** کارت منوی تنظیمات — هم برای بخش‌های اصلی و هم آیتم‌های منتقل‌شده از منوی سه‌نقطهٔ هدر */
 const MenuCard: React.FC<{ icon: string; title: string; desc?: string; badge?: string; danger?: boolean; onClick: () => void }> = ({ icon, title, desc, badge, danger, onClick }) => (
@@ -16,17 +17,17 @@ const MenuCard: React.FC<{ icon: string; title: string; desc?: string; badge?: s
     onClick={onClick}
     className={`w-full flex items-center gap-3 rounded-2xl border p-4 text-right shadow-sm transition active:scale-[0.99] ${
       danger
-        ? 'border-red-200 dark:border-red-900/60 bg-white dark:bg-[#1b2029] hover:border-red-300 hover:bg-red-50/60 dark:hover:bg-red-950/30'
-        : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-[#1b2029] hover:border-blue-300 hover:bg-blue-50/60 dark:hover:bg-[#202a3a]'
+        ? 'border-red-200 dark:border-red-900/60 bg-card hover:border-red-300 hover:bg-red-50/60 dark:hover:bg-red-950/30'
+        : 'border-slate-200 dark:border-slate-800 bg-card hover:border-primary-300 hover:bg-primary-50/60 dark:hover:bg-sunken'
     }`}
   >
-    <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-2xl ${danger ? 'bg-red-50 dark:bg-red-950/50' : 'bg-blue-50 dark:bg-blue-950/50'}`}>{icon}</span>
+    <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-2xl ${danger ? 'bg-red-50 dark:bg-red-950/50' : 'bg-primary-50 dark:bg-primary-950/50'}`}>{icon}</span>
     <span className="min-w-0 flex-1">
       <span className={`block text-sm font-extrabold ${danger ? 'text-red-700 dark:text-red-300' : 'text-slate-900 dark:text-slate-100'}`}>{title}</span>
       {desc && <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">{desc}</span>}
     </span>
     {badge && (
-      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200 flex-shrink-0 shadow-xs">{badge}</span>
+      <span className="text-2xs font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200 flex-shrink-0 shadow-sm">{badge}</span>
     )}
     {!badge && <span className="text-slate-400" aria-hidden="true">‹</span>}
   </button>
@@ -196,7 +197,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <button
           type="button"
           onClick={() => onNavigateSection('menu')}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#202a3a] transition shadow-xs"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-card border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-sunken transition shadow-sm"
         >
           <span aria-hidden="true">→</span>
           بازگشت به منوی تنظیمات
@@ -223,7 +224,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
           {/* درخواست کاربر: بخش‌های باقی‌ماندهٔ منوی سه‌نقطهٔ هدر — حالا همه در تب تنظیمات */}
           <div className="px-1 pt-2">
-            <h3 className="text-[11px] font-extrabold text-slate-400 dark:text-slate-500 tracking-wider">حساب و داده‌ها</h3>
+            <h3 className="text-2xs font-extrabold text-slate-400 dark:text-slate-500 tracking-wider">حساب و داده‌ها</h3>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <MenuCard icon="☁️" title="فضای ابری" desc={cloudEmail || 'ورود و همگام‌سازی'} onClick={() => onOpenCloud?.()} />
@@ -233,7 +234,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
 
           <div className="px-1 pt-2">
-            <h3 className="text-[11px] font-extrabold text-slate-400 dark:text-slate-500 tracking-wider">برنامه</h3>
+            <h3 className="text-2xs font-extrabold text-slate-400 dark:text-slate-500 tracking-wider">برنامه</h3>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <MenuCard icon="ℹ️" title="درباره برنامه" desc="نسخه و سازنده" onClick={() => onAbout?.()} />
@@ -242,9 +243,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
       )}
       {show('appearance') && (
-        <div className="bg-white dark:bg-[#1b2029] border border-slate-200/90 dark:border-slate-800 rounded-3xl p-6 shadow-sm space-y-5 transition-all">
+        <div className="bg-card border border-slate-200/90 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-5 transition-all">
           <div className="flex items-center gap-3.5 border-b border-slate-100 dark:border-slate-800 pb-4">
-            <div className="w-10 h-10 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-xl shadow-inner">🎨</div>
+            <div className="w-10 h-10 rounded-2xl bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 flex items-center justify-center text-xl shadow-inner">🎨</div>
             <div>
               <h3 className="font-extrabold text-base md:text-lg text-slate-900 dark:text-slate-100">پوسته و جهت فلش‌کارت‌ها</h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">شخصی‌سازی ظاهر برنامه و نحوه نمایش کارت‌های یادگیری</p>
@@ -252,14 +253,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-[#141923]/70 border border-slate-100 dark:border-slate-800 space-y-2">
+            <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-sunken/70 border border-slate-100 dark:border-slate-800 space-y-2">
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                 پوستهٔ برنامه:
               </label>
               <select
                 value={settings.theme || 'light'}
                 onChange={e => onUpdateSettings({ theme: e.target.value as 'light' | 'dark' | 'green' })}
-                className="w-full bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs md:text-sm outline-none font-medium transition focus:ring-2 focus:ring-blue-500/20"
+                className="w-full bg-card border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs md:text-sm outline-none font-medium transition focus:ring-2 focus:ring-primary-500/20"
               >
                 <option value="light">☀️ روشن (پیش‌فرض)</option>
                 <option value="dark">🌙 تیره (Dark Mode)</option>
@@ -267,14 +268,54 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </select>
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-[#141923]/70 border border-slate-100 dark:border-slate-800 space-y-2">
+            {/* انتخابگر پالت رنگی — مقادیر رنگ فقط در src/styles/tokens.css تعریف شده‌اند */}
+            <div className="sm:col-span-2 p-4 rounded-2xl bg-slate-50/80 dark:bg-sunken/70 border border-slate-100 dark:border-slate-800 space-y-3">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                تم رنگی برنامه:
+              </label>
+              <div role="radiogroup" aria-label="تم رنگی" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {PALETTES.map(pal => {
+                  const active = (settings.palette || DEFAULT_PALETTE) === pal.id;
+                  return (
+                    <button
+                      key={pal.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => onUpdateSettings({ palette: pal.id })}
+                      className={`text-right rounded-xl border-2 p-2.5 transition flex items-center gap-3 ${active ? 'border-primary bg-primary-soft' : 'border-line bg-card hover:border-primary/50'}`}
+                    >
+                      {/* پیش‌نمایش زنده: با data-palette همان توکن‌های واقعی پالت را می‌گیرد */}
+                      <span data-palette={pal.id} dir="ltr" className="shrink-0 w-20 h-14 rounded-lg bg-page border border-line p-1.5 flex flex-col justify-between">
+                        <span className="block h-6 rounded-lg bg-card border border-line shadow-sm px-1.5 flex items-center gap-1">
+                          <span className="w-3 h-3 rounded-full bg-primary-solid" />
+                          <span className="w-3 h-3 rounded-full bg-accent-solid" />
+                          <span className="flex-1 h-1 rounded-full bg-line" />
+                        </span>
+                        <span className="block h-1.5 w-10 rounded-full bg-ink/70" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center gap-1.5 text-sm font-extrabold text-ink">
+                          {pal.fa}
+                          {active && <span className="text-2xs font-bold text-primary">✓ فعال</span>}
+                        </span>
+                        <span dir="ltr" className="block text-xs text-subtle font-sans text-right">{pal.de}</span>
+                        <span className="block text-xs text-muted leading-5 mt-0.5">{pal.desc}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-sunken/70 border border-slate-100 dark:border-slate-800 space-y-2">
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                 جهت پیش‌فرض نمایش فلش‌کارت‌ها:
               </label>
               <select
                 value={settings.dir || 'de'}
                 onChange={e => onUpdateSettings({ dir: e.target.value as 'de' | 'fa' | 'rand' })}
-                className="w-full bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs md:text-sm outline-none font-medium transition focus:ring-2 focus:ring-blue-500/20"
+                className="w-full bg-card border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs md:text-sm outline-none font-medium transition focus:ring-2 focus:ring-primary-500/20"
               >
                 <option value="de">🇩🇪 آلمانی ← فارسی</option>
                 <option value="fa">🇮🇷 فارسی ← آلمانی</option>
@@ -287,9 +328,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
       {show('learning') && (
         <>
-          <div className="bg-white dark:bg-[#1b2029] border border-slate-200/90 dark:border-slate-800 rounded-3xl p-6 shadow-sm space-y-5 transition-all">
+          <div className="bg-card border border-slate-200/90 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-5 transition-all">
             <div className="flex items-center gap-3.5 border-b border-slate-100 dark:border-slate-800 pb-4">
-              <div className="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center text-xl shadow-inner">📊</div>
+              <div className="w-10 h-10 rounded-2xl bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 flex items-center justify-center text-xl shadow-inner">📊</div>
               <div>
                 <h3 className="font-extrabold text-base md:text-lg text-slate-900 dark:text-slate-100">محدودیت‌های روزانه و ترتیب جلسه</h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">تنظیم سهمیه لغات جدید، سقف مرور و چینش کارت‌ها</p>
@@ -297,7 +338,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-[#141923]/70 border border-slate-100 dark:border-slate-800 space-y-2">
+              <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-sunken/70 border border-slate-100 dark:border-slate-800 space-y-2">
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                   سهمیه کلمه جدید در روز:
                 </label>
@@ -307,12 +348,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   max={500}
                   value={settings.nw ?? 10}
                   onChange={e => onUpdateSettings({ nw: Math.max(0, Math.min(500, parseInt(e.target.value) || 0)) })}
-                  className="w-full bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs md:text-sm outline-none font-medium text-center transition focus:ring-2 focus:ring-blue-500/20"
+                  className="w-full bg-card border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs md:text-sm outline-none font-medium text-center transition focus:ring-2 focus:ring-primary-500/20"
                 />
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 block text-center mt-1">۰ تا ۵۰۰ (۰ = بدون لغت جدید)</span>
+                <span className="text-2xs text-slate-500 dark:text-slate-400 block text-center mt-1">۰ تا ۵۰۰ (۰ = بدون لغت جدید)</span>
               </div>
 
-              <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-[#141923]/70 border border-slate-100 dark:border-slate-800 space-y-2">
+              <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-sunken/70 border border-slate-100 dark:border-slate-800 space-y-2">
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                   حداکثر مرور در روز:
                 </label>
@@ -322,19 +363,19 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   max={500}
                   value={settings.rv ?? 20}
                   onChange={e => onUpdateSettings({ rv: Math.max(0, Math.min(500, parseInt(e.target.value) || 0)) })}
-                  className="w-full bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs md:text-sm outline-none font-medium text-center transition focus:ring-2 focus:ring-blue-500/20"
+                  className="w-full bg-card border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs md:text-sm outline-none font-medium text-center transition focus:ring-2 focus:ring-primary-500/20"
                 />
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 block text-center mt-1">۰ تا ۵۰۰ (۰ = بدون محدودیت مرور)</span>
+                <span className="text-2xs text-slate-500 dark:text-slate-400 block text-center mt-1">۰ تا ۵۰۰ (۰ = بدون محدودیت مرور)</span>
               </div>
 
-              <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-[#141923]/70 border border-slate-100 dark:border-slate-800 space-y-2">
+              <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-sunken/70 border border-slate-100 dark:border-slate-800 space-y-2">
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                   ترتیب چینش کارت‌ها:
                 </label>
                 <select
                   value={settings.order || 'due'}
                   onChange={e => onUpdateSettings({ order: e.target.value as any })}
-                  className="w-full bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs md:text-sm outline-none font-medium transition focus:ring-2 focus:ring-blue-500/20"
+                  className="w-full bg-card border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs md:text-sm outline-none font-medium transition focus:ring-2 focus:ring-primary-500/20"
                 >
                   <option value="due">🔁 اول سررسیدها، سپس جدیدها</option>
                   <option value="new">🌟 اول واژگان جدید</option>
@@ -351,12 +392,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <label className="block text-xs md:text-sm font-bold text-slate-800 dark:text-slate-200">
                   فیلتر دسته‌های فعال در جلسات روزانه:
                 </label>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                <p className="text-2xs text-slate-500 dark:text-slate-400 mt-0.5">
                   در صورت عدم انتخاب، واژگان تمامی دسته‌ها در مطالعه روزانه شرکت می‌کنند.
                 </p>
               </div>
 
-              <div className="flex flex-wrap gap-2 max-h-44 overflow-y-auto p-3.5 bg-slate-50/80 dark:bg-[#141923]/70 border border-slate-100 dark:border-slate-800 rounded-2xl">
+              <div className="flex flex-wrap gap-2 max-h-44 overflow-y-auto p-3.5 bg-slate-50/80 dark:bg-sunken/70 border border-slate-100 dark:border-slate-800 rounded-2xl">
                 {categories.length === 0 ? (
                   <span className="text-xs text-slate-400">هنوز دسته‌ای ایجاد نشده است.</span>
                 ) : (
@@ -367,15 +408,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                         key={catName}
                         type="button"
                         onClick={() => toggleCategory(catName)}
-                        className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 shadow-xs ${
+                        className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 shadow-sm ${
                           isSelected
-                            ? 'bg-blue-600 text-white hover:bg-blue-700'
-                            : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
+                            ? 'bg-primary-600 text-white hover:bg-primary-700'
+                            : 'bg-card dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
                         }`}
                       >
-                        <span className="text-[10px]">{isSelected ? '✓' : '+'}</span>
+                        <span className="text-2xs">{isSelected ? '✓' : '+'}</span>
                         <span>{catName}</span>
-                        <span className="opacity-70 text-[10px]">({count})</span>
+                        <span className="opacity-70 text-2xs">({count})</span>
                       </button>
                     );
                   })
@@ -385,7 +426,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
 
           {/* Review Algorithm & Difficult Words */}
-          <div className="bg-white dark:bg-[#1b2029] border border-slate-200/90 dark:border-slate-800 rounded-3xl p-6 shadow-sm space-y-5 transition-all">
+          <div className="bg-card border border-slate-200/90 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-5 transition-all">
             <div className="flex items-center gap-3.5 border-b border-slate-100 dark:border-slate-800 pb-4">
               <div className="w-10 h-10 rounded-2xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xl shadow-inner">🧠</div>
               <div>
@@ -395,14 +436,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-[#141923]/70 border border-slate-100 dark:border-slate-800 space-y-2">
+              <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-sunken/70 border border-slate-100 dark:border-slate-800 space-y-2">
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                   ضریب فاصلهٔ مرور (ivlMod):
                 </label>
                 <select
                   value={settings.ivlMod ?? 1}
                   onChange={e => onUpdateSettings({ ivlMod: parseFloat(e.target.value) || 1 })}
-                  className="w-full bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs md:text-sm outline-none font-medium transition focus:ring-2 focus:ring-blue-500/20"
+                  className="w-full bg-card border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs md:text-sm outline-none font-medium transition focus:ring-2 focus:ring-primary-500/20"
                 >
                   <option value="0.8">0.8 (حالت سخت‌گیرانه - فواصل کوتاه‌تر)</option>
                   <option value="1">1.0 (حالت عادی استاندارد)</option>
@@ -410,7 +451,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </select>
               </div>
 
-              <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-[#141923]/70 border border-slate-100 dark:border-slate-800 space-y-2">
+              <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-sunken/70 border border-slate-100 dark:border-slate-800 space-y-2">
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                   آستانهٔ خطای واژهٔ دشوار (leechN):
                 </label>
@@ -420,31 +461,31 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   max={20}
                   value={settings.leechN ?? 4}
                   onChange={e => onUpdateSettings({ leechN: Math.max(2, Math.min(20, parseInt(e.target.value) || 4)) })}
-                  className="w-full bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs md:text-sm outline-none font-medium text-center transition focus:ring-2 focus:ring-blue-500/20"
+                  className="w-full bg-card border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs md:text-sm outline-none font-medium text-center transition focus:ring-2 focus:ring-primary-500/20"
                 />
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 block text-center mt-1">تعداد خطاهای مکرر (۲ تا ۲۰)</span>
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 block text-center mt-0.5">خروج از لیست سخت: ۳ پاسخ درستِ پیاپی + دقت اخیر ≥ ۷۰٪، یا افت نرخ خطای کل زیر ۴۰٪</span>
+                <span className="text-2xs text-slate-500 dark:text-slate-400 block text-center mt-1">تعداد خطاهای مکرر (۲ تا ۲۰)</span>
+                <span className="text-2xs text-slate-500 dark:text-slate-400 block text-center mt-0.5">خروج از لیست سخت: ۳ پاسخ درستِ پیاپی + دقت اخیر ≥ ۷۰٪، یا افت نرخ خطای کل زیر ۴۰٪</span>
               </div>
 
-              <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-[#141923]/70 border border-slate-100 dark:border-slate-800 space-y-2">
+              <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-sunken/70 border border-slate-100 dark:border-slate-800 space-y-2">
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                   واکنش به واژه‌های دشوار:
                 </label>
                 <select
                   value={settings.leechAct || 'mark'}
                   onChange={e => onUpdateSettings({ leechAct: e.target.value as 'mark' | 'suspend' })}
-                  className="w-full bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs md:text-sm outline-none font-medium transition focus:ring-2 focus:ring-blue-500/20"
+                  className="w-full bg-card border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs md:text-sm outline-none font-medium transition focus:ring-2 focus:ring-primary-500/20"
                 >
                   <option value="mark">فقط نشانه‌گذاری با 🩸 (بدون تعلیق)</option>
                   <option value="suspend">نشانه‌گذاری و تعلیق از جلسات روزانه</option>
                 </select>
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 block text-center mt-1">واژهٔ تعلیق‌شده با «تمرین ترکیبی واژه‌های سخت» در داشبورد قابل بازیابی است و پس از خروج از لیست 🩸 به جلسه‌ها برمی‌گردد</span>
+                <span className="text-2xs text-slate-500 dark:text-slate-400 block text-center mt-1">واژهٔ تعلیق‌شده با «تمرین ترکیبی واژه‌های سخت» در داشبورد قابل بازیابی است و پس از خروج از لیست 🩸 به جلسه‌ها برمی‌گردد</span>
               </div>
             </div>
           </div>
 
           {/* Flashcard Timer */}
-          <div className="bg-white dark:bg-[#1b2029] border border-slate-200/90 dark:border-slate-800 rounded-3xl p-6 shadow-sm space-y-4 transition-all">
+          <div className="bg-card border border-slate-200/90 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-4 transition-all">
             <div className="flex items-center gap-3.5 border-b border-slate-100 dark:border-slate-800 pb-4">
               <div className="w-10 h-10 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xl shadow-inner">⏱️</div>
               <div>
@@ -453,12 +494,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </div>
             </div>
 
-            <p className="text-xs md:text-sm leading-8 text-slate-600 dark:text-slate-300 bg-slate-50/80 dark:bg-[#141923]/70 p-4.5 rounded-2xl border border-slate-100 dark:border-slate-800">
+            <p className="text-xs md:text-sm leading-8 text-slate-600 dark:text-slate-300 bg-slate-50/80 dark:bg-sunken/70 p-4.5 rounded-2xl border border-slate-100 dark:border-slate-800">
               تایمر هر تمرین جداگانه تنظیم می‌شود: داخل هر تمرین، آیکن ⏱ را در نوار بالا (قبل از آیکن شناسنامهٔ واژه) بزنید، تایمر را روشن یا خاموش کنید و مدت آن را تعیین کنید. تنظیم هر تمرین ذخیره می‌ماند. «تمرین ترکیبی واژه‌های سخت» از تایمر همان تمرین اصلی هر سؤال پیروی می‌کند.
             </p>
 
             {/* نمایش خودکار ترجمه پس از X ثانیه (revealSec) */}
-            <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-[#141923]/70 border border-slate-100 dark:border-slate-800 space-y-2">
+            <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-sunken/70 border border-slate-100 dark:border-slate-800 space-y-2">
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                 نمایش خودکار ترجمه پس از: {(settings.revealSec ?? 0) === 0 ? 'غیرفعال' : `${settings.revealSec ?? 0} ثانیه`}
               </label>
@@ -471,22 +512,22 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 onChange={e => onUpdateSettings({ revealSec: parseInt(e.target.value) || 0 })}
                 className="w-full accent-emerald-600 cursor-pointer pt-2"
               />
-              <div className="flex justify-between text-[10px] text-slate-400">
+              <div className="flex justify-between text-2xs text-slate-400">
                 <span>۰ (غیرفعال)</span>
                 <span>۳۰s</span>
                 <span>۶۰s</span>
                 <span>۱۲۰s</span>
               </div>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400 block text-center mt-1">در فلش‌کارت، پس از این مدت ترجمه خودکار نمایش داده می‌شود (۰ = فقط با کلیک)</span>
+              <span className="text-2xs text-slate-500 dark:text-slate-400 block text-center mt-1">در فلش‌کارت، پس از این مدت ترجمه خودکار نمایش داده می‌شود (۰ = فقط با کلیک)</span>
             </div>
 
             {/* نمایش تایمر به‌صورت پیش‌فرض در تمرین‌ها */}
-            <label className="flex items-center gap-3 cursor-pointer text-xs md:text-sm font-semibold select-none p-3.5 rounded-2xl bg-slate-50/80 dark:bg-[#141923]/70 border border-slate-100 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition">
+            <label className="flex items-center gap-3 cursor-pointer text-xs md:text-sm font-semibold select-none p-3.5 rounded-2xl bg-slate-50/80 dark:bg-sunken/70 border border-slate-100 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition">
               <input
                 type="checkbox"
                 checked={!!settings.showTimer}
                 onChange={e => onUpdateSettings({ showTimer: e.target.checked })}
-                className="w-4 h-4 rounded text-emerald-600 accent-emerald-600 cursor-pointer"
+                className="w-4 h-4 rounded-lg text-emerald-600 accent-emerald-600 cursor-pointer"
               />
               <span className="text-slate-800 dark:text-slate-200">نمایش تایمر به‌صورت پیش‌فرض در تمرین‌ها (می‌توانی داخل هر تمرین جداگانه خاموش/روشن کنی)</span>
             </label>
@@ -495,7 +536,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       )}
 
       {show('audio') && (
-        <div className="bg-white dark:bg-[#1b2029] border border-slate-200/90 dark:border-slate-800 rounded-3xl p-6 shadow-sm space-y-5 transition-all">
+        <div className="bg-card border border-slate-200/90 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-5 transition-all">
           <div className="flex items-center gap-3.5 border-b border-slate-100 dark:border-slate-800 pb-4">
             <div className="w-10 h-10 rounded-2xl bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 flex items-center justify-center text-xl shadow-inner">🔊</div>
             <div>
@@ -518,7 +559,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 placeholder="https://wort-tts.peymansaberi20.workers.dev"
                 value={ttsWorkerDraft}
                 onChange={e => setTtsWorkerDraft(e.target.value)}
-                className="flex-1 min-w-[240px] bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs outline-none font-mono transition focus:ring-2 focus:ring-blue-500/20"
+                className="flex-1 min-w-[240px] bg-card border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs outline-none font-mono transition focus:ring-2 focus:ring-primary-500/20"
               />
               <button
                 type="button"
@@ -526,7 +567,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   setTtsWorkerBase(ttsWorkerDraft);
                   onShowToast?.(ttsWorkerDraft.trim() ? 'آدرس صوت ابری ذخیره شد.' : 'صدای ابری خاموش شد؛ صدای مرورگر فعال است.');
                 }}
-                className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold transition shadow-xs"
+                className="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold transition shadow-sm"
               >
                 ذخیره
               </button>
@@ -542,25 +583,25 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               type="button"
               onClick={() => void handlePrewarmAll()}
               disabled={prewarmBusy || !getTtsWorkerBase()}
-              className="w-full bg-violet-50 hover:bg-violet-100 dark:bg-violet-950/40 dark:hover:bg-violet-900/60 text-violet-800 dark:text-violet-300 border border-violet-200 dark:border-violet-800/80 py-2.5 rounded-xl text-xs font-bold transition disabled:opacity-40 flex items-center justify-center gap-2 shadow-xs"
+              className="w-full bg-primary-50 hover:bg-primary-100 dark:bg-primary-950/40 dark:hover:bg-primary-900/60 text-primary-800 dark:text-primary-300 border border-primary-200 dark:border-primary-800/80 py-2.5 rounded-xl text-xs font-bold transition disabled:opacity-40 flex items-center justify-center gap-2 shadow-sm"
               title="تمام واژه‌ها و مثال‌ها را یک‌بار از Worker می‌گیرد تا کش CDN داغ شود"
             >
               {prewarmBusy
                 ? <span>⏳ پیش‌تولید… {prewarmDone}/{prewarmTotal}</span>
                 : <span>🎙 پیش‌تولید صدا برای همهٔ واژه‌ها (یک‌بار)</span>}
             </button>
-            {prewarmError && <div className="text-[11px] text-red-600 dark:text-red-400">{prewarmError}</div>}
+            {prewarmError && <div className="text-2xs text-red-600 dark:text-red-400">{prewarmError}</div>}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-[#141923]/70 border border-slate-100 dark:border-slate-800 space-y-2">
+            <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-sunken/70 border border-slate-100 dark:border-slate-800 space-y-2">
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                 لهجهٔ آلمانی (منطقه):
               </label>
               <select
                 value={settings.vreg || ''}
                 onChange={e => onUpdateSettings({ vreg: e.target.value })}
-                className="w-full bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs md:text-sm outline-none font-medium transition focus:ring-2 focus:ring-blue-500/20"
+                className="w-full bg-card border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs md:text-sm outline-none font-medium transition focus:ring-2 focus:ring-primary-500/20"
               >
                 <option value="">خودکار / پیش‌فرض سیستم</option>
                 <option value="de-DE">آلمانی آلمان (de-DE)</option>
@@ -569,14 +610,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </select>
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-[#141923]/70 border border-slate-100 dark:border-slate-800 space-y-2">
+            <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-sunken/70 border border-slate-100 dark:border-slate-800 space-y-2">
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                 صدای گوینده (Speech Voice):
               </label>
               <select
                 value={settings.voice || ''}
                 onChange={e => onUpdateSettings({ voice: e.target.value })}
-                className="w-full bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs md:text-sm outline-none font-medium transition focus:ring-2 focus:ring-blue-500/20"
+                className="w-full bg-card border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs md:text-sm outline-none font-medium transition focus:ring-2 focus:ring-primary-500/20"
               >
                 <option value="">انتخاب خودکار صدای آلمانی</option>
                 {availableVoices.map(v => (
@@ -587,7 +628,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </select>
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-[#141923]/70 border border-slate-100 dark:border-slate-800 space-y-2">
+            <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-sunken/70 border border-slate-100 dark:border-slate-800 space-y-2">
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                 سرعت گفتار: {settings.rate ?? 0.85}x
               </label>
@@ -598,9 +639,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 step={0.05}
                 value={settings.rate ?? 0.85}
                 onChange={e => onUpdateSettings({ rate: parseFloat(e.target.value) || 0.85 })}
-                className="w-full accent-blue-600 cursor-pointer pt-2"
+                className="w-full accent-primary-600 cursor-pointer pt-2"
               />
-              <div className="flex justify-between text-[10px] text-slate-400">
+              <div className="flex justify-between text-2xs text-slate-400">
                 <span>0.5x (آهسته)</span>
                 <span>0.85x</span>
                 <span>1.1x (سریع)</span>
@@ -609,22 +650,22 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
 
           <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-800">
-            <label className="flex items-center gap-3 cursor-pointer text-xs md:text-sm font-semibold select-none p-3.5 rounded-2xl bg-slate-50/80 dark:bg-[#141923]/70 border border-slate-100 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition">
+            <label className="flex items-center gap-3 cursor-pointer text-xs md:text-sm font-semibold select-none p-3.5 rounded-2xl bg-slate-50/80 dark:bg-sunken/70 border border-slate-100 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition">
               <input
                 type="checkbox"
                 checked={!!settings.auto}
                 onChange={e => onUpdateSettings({ auto: e.target.checked })}
-                className="w-4 h-4 rounded text-blue-600 accent-blue-600 cursor-pointer"
+                className="w-4 h-4 rounded-lg text-primary-600 accent-primary-600 cursor-pointer"
               />
               <span className="text-slate-800 dark:text-slate-200">پخش خودکار تلفظ کلمه هنگام باز شدن کارت</span>
             </label>
 
-            <label className="flex items-center gap-3 cursor-pointer text-xs md:text-sm font-semibold select-none p-3.5 rounded-2xl bg-slate-50/80 dark:bg-[#141923]/70 border border-slate-100 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition">
+            <label className="flex items-center gap-3 cursor-pointer text-xs md:text-sm font-semibold select-none p-3.5 rounded-2xl bg-slate-50/80 dark:bg-sunken/70 border border-slate-100 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition">
               <input
                 type="checkbox"
                 checked={!!settings.autoEx}
                 onChange={e => onUpdateSettings({ autoEx: e.target.checked })}
-                className="w-4 h-4 rounded text-blue-600 accent-blue-600 cursor-pointer"
+                className="w-4 h-4 rounded-lg text-primary-600 accent-primary-600 cursor-pointer"
               />
               <span className="text-slate-800 dark:text-slate-200">خواندن جملهٔ مثال پس از پایان تلفظ واژه (در صورت وجود مثال)</span>
             </label>
@@ -635,7 +676,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <button
                 type="button"
                 onClick={handleTestVoice}
-                className="bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 px-4 py-2.5 rounded-xl text-xs md:text-sm font-bold flex items-center gap-2 transition shadow-xs"
+                className="bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 px-4 py-2.5 rounded-xl text-xs md:text-sm font-bold flex items-center gap-2 transition shadow-sm"
               >
                 <span>🔊</span>
                 <span>تست صدا (Test Voice)</span>
@@ -643,12 +684,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <button
                 type="button"
                 onClick={() => setIsVoiceGuideOpen(true)}
-                className="bg-blue-50 hover:bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:hover:bg-blue-900/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800 px-4 py-2.5 rounded-xl text-xs md:text-sm font-bold transition shadow-xs"
+                className="bg-primary-50 hover:bg-primary-100 text-primary-700 dark:bg-primary-950/50 dark:hover:bg-primary-900/60 dark:text-primary-300 border border-primary-200 dark:border-primary-800 px-4 py-2.5 rounded-xl text-xs md:text-sm font-bold transition shadow-sm"
               >
                 راهنمای نصب و طبیعی کردن صدا
               </button>
             </div>
-            <span className="text-[11px] text-slate-500 dark:text-slate-400">
+            <span className="text-2xs text-slate-500 dark:text-slate-400">
               عبارت تستی: «Guten Tag! Ich lerne Deutsch in Wien.»
             </span>
           </div>
@@ -656,9 +697,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       )}
 
       {show('goal') && (
-        <div className="bg-white dark:bg-[#1b2029] border border-slate-200/90 dark:border-slate-800 rounded-3xl p-6 shadow-sm space-y-5 transition-all">
+        <div className="bg-card border border-slate-200/90 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-5 transition-all">
           <div className="flex items-center gap-3.5 border-b border-slate-100 dark:border-slate-800 pb-4">
-            <div className="w-10 h-10 rounded-2xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center text-xl shadow-inner">🎯</div>
+            <div className="w-10 h-10 rounded-2xl bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 flex items-center justify-center text-xl shadow-inner">🎯</div>
             <div>
               <h3 className="font-extrabold text-base md:text-lg text-slate-900 dark:text-slate-100">هدف روزانه و یادآوری پشتیبان‌گیری</h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">تنظیم تعداد کارت‌های هدف و دوره‌های پشتیبان‌گیری از داده‌ها</p>
@@ -666,7 +707,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-[#141923]/70 border border-slate-100 dark:border-slate-800 space-y-2">
+            <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-sunken/70 border border-slate-100 dark:border-slate-800 space-y-2">
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                 هدف مطالعه روزانه (تعداد کارت):
               </label>
@@ -676,19 +717,19 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 max={500}
                 value={settings.goal ?? 20}
                 onChange={e => onUpdateSettings({ goal: Math.max(0, Math.min(500, parseInt(e.target.value) || 0)) })}
-                className="w-full bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs md:text-sm outline-none font-medium text-center transition focus:ring-2 focus:ring-blue-500/20"
+                className="w-full bg-card border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs md:text-sm outline-none font-medium text-center transition focus:ring-2 focus:ring-primary-500/20"
               />
-              <span className="text-[11px] text-slate-500 dark:text-slate-400 block text-center mt-1">۰ تا ۵۰۰ (۰ = غیرفعال)</span>
+              <span className="text-2xs text-slate-500 dark:text-slate-400 block text-center mt-1">۰ تا ۵۰۰ (۰ = غیرفعال)</span>
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-[#141923]/70 border border-slate-100 dark:border-slate-800 space-y-2">
+            <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-sunken/70 border border-slate-100 dark:border-slate-800 space-y-2">
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                 دوره یادآوری پشتیبان‌گیری:
               </label>
               <select
                 value={settings.bkDays ?? 7}
                 onChange={e => onUpdateSettings({ bkDays: parseInt(e.target.value) || 0 })}
-                className="w-full bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs md:text-sm outline-none font-medium transition focus:ring-2 focus:ring-blue-500/20"
+                className="w-full bg-card border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs md:text-sm outline-none font-medium transition focus:ring-2 focus:ring-primary-500/20"
               >
                 <option value="0">غیرفعال</option>
                 <option value="3">هر ۳ روز یک‌بار</option>
@@ -705,17 +746,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <label className="block text-xs md:text-sm font-bold text-slate-800 dark:text-slate-200">
                 ⚙️ تنظیمات پیش‌فرض «تولید جملهٔ آزاد»:
               </label>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="text-2xs text-slate-500 dark:text-slate-400 mt-0.5">
                 این تنظیمات روی تمرین «تولید جملهٔ آزاد» (در بخش Wortschatz) اعمال می‌شود.
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="p-3 rounded-2xl bg-slate-50/80 dark:bg-[#141923]/70 border border-slate-100 dark:border-slate-800 space-y-1.5">
-                <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300">دستهٔ پیش‌فرض برای جملهٔ آزاد:</label>
+              <div className="p-3 rounded-2xl bg-slate-50/80 dark:bg-sunken/70 border border-slate-100 dark:border-slate-800 space-y-1.5">
+                <label className="block text-2xs font-bold text-slate-700 dark:text-slate-300">دستهٔ پیش‌فرض برای جملهٔ آزاد:</label>
                 <select
                   value={settings.freeCat ?? ''}
                   onChange={e => onUpdateSettings({ freeCat: e.target.value })}
-                  className="w-full bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-2 text-xs outline-none font-medium"
+                  className="w-full bg-card border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-2 text-xs outline-none font-medium"
                 >
                   <option value="">خودکار (واژهٔ روز)</option>
                   {categories.map(([catName]) => (
@@ -723,24 +764,24 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   ))}
                 </select>
               </div>
-              <div className="p-3 rounded-2xl bg-slate-50/80 dark:bg-[#141923]/70 border border-slate-100 dark:border-slate-800 space-y-1.5">
-                <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300">جهت پیش‌فرض:</label>
+              <div className="p-3 rounded-2xl bg-slate-50/80 dark:bg-sunken/70 border border-slate-100 dark:border-slate-800 space-y-1.5">
+                <label className="block text-2xs font-bold text-slate-700 dark:text-slate-300">جهت پیش‌فرض:</label>
                 <select
                   value={settings.freeDir ?? 'de'}
                   onChange={e => onUpdateSettings({ freeDir: e.target.value as 'de' | 'fa' })}
-                  className="w-full bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-2 text-xs outline-none font-medium"
+                  className="w-full bg-card border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-2 text-xs outline-none font-medium"
                 >
                   <option value="de">🇩🇪 آلمانی ← فارسی</option>
                   <option value="fa">🇮🇷 فارسی ← آلمانی</option>
                 </select>
               </div>
             </div>
-            <label className="flex items-center gap-3 cursor-pointer text-xs font-semibold select-none p-3 rounded-xl bg-slate-50/80 dark:bg-[#141923]/70 border border-slate-100 dark:border-slate-800">
+            <label className="flex items-center gap-3 cursor-pointer text-xs font-semibold select-none p-3 rounded-xl bg-slate-50/80 dark:bg-sunken/70 border border-slate-100 dark:border-slate-800">
               <input
                 type="checkbox"
                 checked={!!settings.freeRnd}
                 onChange={e => onUpdateSettings({ freeRnd: e.target.checked })}
-                className="w-4 h-4 rounded text-purple-600 accent-purple-600 cursor-pointer"
+                className="w-4 h-4 rounded-lg text-primary-600 accent-primary-600 cursor-pointer"
               />
               <span className="text-slate-800 dark:text-slate-200">انتخاب تصادفی واژه برای جملهٔ آزاد (هر بار یک واژهٔ متفاوت)</span>
             </label>
@@ -753,7 +794,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           className="fixed inset-0 z-[90] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
           onMouseDown={event => { if (event.target === event.currentTarget) setIsVoiceGuideOpen(false); }}
         >
-          <section role="dialog" aria-modal="true" aria-labelledby="voice-guide-title" dir="rtl" className="w-full max-w-2xl max-h-[85dvh] overflow-y-auto bg-white dark:bg-[#1b2029] text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-3xl p-6 shadow-2xl">
+          <section role="dialog" aria-modal="true" aria-labelledby="voice-guide-title" dir="rtl" className="w-full max-w-2xl max-h-[85dvh] overflow-y-auto bg-card text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-2xl p-6 shadow-lg">
             <div className="flex items-start justify-between gap-3 border-b border-slate-200 dark:border-slate-700 pb-3 mb-4">
               <div>
                 <h2 id="voice-guide-title" className="text-base sm:text-lg font-extrabold">راهنمای نصب و طبیعی کردن صدا</h2>
@@ -763,12 +804,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
             <p className="text-xs sm:text-sm leading-7 mb-4 text-slate-700 dark:text-slate-300">برنامه از صداهای آلمانی نصب‌شده روی دستگاه استفاده می‌کند. کیفیت و دسترسی به صداها به سیستم‌عامل، مرورگر و صداهایی که مرورگر در اختیار برنامه می‌گذارد بستگی دارد؛ برنامه نمی‌تواند صدایی را که مرورگر ارائه نمی‌کند مستقیماً انتخاب کند.</p>
             <div className="space-y-3 text-xs sm:text-sm leading-7">
-              <div className="rounded-2xl border border-slate-200 dark:border-slate-700/80 p-4 bg-slate-50/60 dark:bg-[#141923]/50"><b>📱 آیفون و آیپد</b><p className="text-slate-600 dark:text-slate-400 mt-1">Settings → Accessibility → Spoken Content → Voices → German. اگر گزینهٔ Enhanced یا Premium موجود بود، آن را دانلود کنید.</p></div>
-              <div className="rounded-2xl border border-slate-200 dark:border-slate-700/80 p-4 bg-slate-50/60 dark:bg-[#141923]/50"><b>🤖 اندروید</b><p className="text-slate-600 dark:text-slate-400 mt-1">Settings → System → Languages &amp; input → Text-to-speech output. موتور گفتار Google را انتخاب کنید و در تنظیمات آن، دادهٔ صدای آلمانی را نصب کنید.</p></div>
-              <div className="rounded-2xl border border-slate-200 dark:border-slate-700/80 p-4 bg-slate-50/60 dark:bg-[#141923]/50"><b>🪟 ویندوز</b><p className="text-slate-600 dark:text-slate-400 mt-1">Microsoft Edge ممکن است در صورت پشتیبانی، صداهای آنلاین با کیفیت بالاتر ارائه کند. در Windows 11 مسیر Settings → Time &amp; language → Speech → Manage voices → Add voices → German را بررسی کنید.</p></div>
-              <div className="rounded-2xl border border-slate-200 dark:border-slate-700/80 p-4 bg-slate-50/60 dark:bg-[#141923]/50"><b>🍎 macOS</b><p className="text-slate-600 dark:text-slate-400 mt-1">System Settings → Accessibility → Spoken Content → System voice → Manage Voices. در صورت وجود، صدای آلمانی با کیفیت بالاتر را دانلود کنید.</p></div>
+              <div className="rounded-2xl border border-slate-200 dark:border-slate-700/80 p-4 bg-slate-50/60 dark:bg-sunken/50"><b>📱 آیفون و آیپد</b><p className="text-slate-600 dark:text-slate-400 mt-1">Settings → Accessibility → Spoken Content → Voices → German. اگر گزینهٔ Enhanced یا Premium موجود بود، آن را دانلود کنید.</p></div>
+              <div className="rounded-2xl border border-slate-200 dark:border-slate-700/80 p-4 bg-slate-50/60 dark:bg-sunken/50"><b>🤖 اندروید</b><p className="text-slate-600 dark:text-slate-400 mt-1">Settings → System → Languages &amp; input → Text-to-speech output. موتور گفتار Google را انتخاب کنید و در تنظیمات آن، دادهٔ صدای آلمانی را نصب کنید.</p></div>
+              <div className="rounded-2xl border border-slate-200 dark:border-slate-700/80 p-4 bg-slate-50/60 dark:bg-sunken/50"><b>🪟 ویندوز</b><p className="text-slate-600 dark:text-slate-400 mt-1">Microsoft Edge ممکن است در صورت پشتیبانی، صداهای آنلاین با کیفیت بالاتر ارائه کند. در Windows 11 مسیر Settings → Time &amp; language → Speech → Manage voices → Add voices → German را بررسی کنید.</p></div>
+              <div className="rounded-2xl border border-slate-200 dark:border-slate-700/80 p-4 bg-slate-50/60 dark:bg-sunken/50"><b>🍎 macOS</b><p className="text-slate-600 dark:text-slate-400 mt-1">System Settings → Accessibility → Spoken Content → System voice → Manage Voices. در صورت وجود، صدای آلمانی با کیفیت بالاتر را دانلود کنید.</p></div>
             </div>
-            <div className="mt-5 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/60 p-4 text-xs sm:text-sm leading-7 text-blue-900 dark:text-blue-200">
+            <div className="mt-5 rounded-2xl bg-primary-50 dark:bg-primary-950/40 border border-primary-200 dark:border-primary-900/60 p-4 text-xs sm:text-sm leading-7 text-primary-900 dark:text-primary-200">
               برای صدای طبیعی‌تر، سرعت را حدود <b dir="ltr">0.8–0.9</b> تنظیم کنید، از دکمهٔ «تست صدا» استفاده کنید و پس از نصب صدای جدید، صفحهٔ برنامه را تازه‌سازی کنید. نام یا کیفیت مشخصی از صدا در همهٔ دستگاه‌ها تضمین‌شده نیست.
             </div>
           </section>
@@ -777,7 +818,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
       {/* درخواست کاربر ۱۸: یادآور روزانه با PWA Notifications */}
       {show('goal') && (
-        <div className="bg-white dark:bg-[#1b2029] border border-amber-200/90 dark:border-amber-900/50 rounded-3xl p-6 shadow-sm space-y-5 transition-all">
+        <div className="bg-card border border-amber-200/90 dark:border-amber-900/50 rounded-2xl p-6 shadow-sm space-y-5 transition-all">
           <div className="flex items-center gap-3.5 border-b border-amber-100 dark:border-amber-950 pb-4">
             <div className="w-10 h-10 rounded-2xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xl shadow-inner">🔔</div>
             <div>
@@ -792,7 +833,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {show('ai') && <GeminiKeyCard />}
 
       {show('data') && (
-        <div className="bg-white dark:bg-[#1b2029] border border-red-200/90 dark:border-red-900/50 rounded-3xl p-6 shadow-sm space-y-5 transition-all">
+        <div className="bg-card border border-red-200/90 dark:border-red-900/50 rounded-2xl p-6 shadow-sm space-y-5 transition-all">
           <div className="flex items-center gap-3.5 border-b border-red-100 dark:border-red-950 pb-4">
             <div className="w-10 h-10 rounded-2xl bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 flex items-center justify-center text-xl shadow-inner">⚠️</div>
             <div>
@@ -805,18 +846,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </p>
 
           <div className="space-y-3.5 pt-1">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-slate-50/80 dark:bg-[#141923]/70 border border-slate-100 dark:border-slate-800">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-slate-50/80 dark:bg-sunken/70 border border-slate-100 dark:border-slate-800">
               <div>
                 <b className="text-xs md:text-sm text-slate-900 dark:text-slate-100 block">
                   پاک کردن سابقهٔ مرور (Reset Review History)
                 </b>
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 block">
+                <span className="text-2xs text-slate-500 dark:text-slate-400 mt-0.5 block">
                   واژه‌ها حفظ می‌شوند؛ فواصل، آمار درست/غلط و مراحل یادگیری صفر می‌شوند.
                 </span>
               </div>
               <button
                 onClick={handleClearHistoryClick}
-                className="bg-amber-100 hover:bg-amber-200 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200 px-4 py-2.5 rounded-xl text-xs font-bold transition flex-shrink-0 shadow-xs"
+                className="bg-amber-100 hover:bg-amber-200 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200 px-4 py-2.5 rounded-xl text-xs font-bold transition flex-shrink-0 shadow-sm"
               >
                 🔄 پاک کردن سابقه مرور
               </button>
@@ -827,7 +868,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <b className="text-xs md:text-sm text-red-800 dark:text-red-300 block">
                   حذف کامل واژگان (Delete All Vocabulary)
                 </b>
-                <span className="text-[11px] text-red-600/80 dark:text-red-400/80 mt-0.5 block">
+                <span className="text-2xs text-red-600/80 dark:text-red-400/80 mt-0.5 block">
                   کلیه لغات، دسته‌ها و سوابق به طور برگشت‌ناپذیر حذف می‌شوند. نیازمند دو مرحله تأیید.
                 </span>
               </div>
@@ -843,7 +884,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 )}
                 <button
                   onClick={handleDeleteAllWordsClick}
-                  className="bg-red-600 hover:bg-red-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-xs transition"
+                  className="bg-red-600 hover:bg-red-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-sm transition"
                 >
                   {deleteStep === 0 ? '🗑 حذف کامل واژگان' : '⚠️ تأیید مرحله دوم: کاملاً مطمئنم'}
                 </button>
@@ -857,14 +898,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       )}
 
       {/* فوتر اطلاعات نسخه و راهنمای سریع */}
-      <div className="bg-white dark:bg-[#1b2029] border border-slate-200/90 dark:border-slate-800 rounded-3xl p-5 shadow-sm space-y-2 text-center">
+      <div className="bg-card border border-slate-200/90 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-2 text-center">
         <div className="text-xs text-slate-500 dark:text-slate-400">
           <b className="text-slate-700 dark:text-slate-200">WörterBuch</b> — پلتفرم هوشمند یادگیری آلمانی · نسخهٔ {CURRENT_SCHEMA_VERSION}.۰
         </div>
-        <div className="text-[10px] text-slate-400 dark:text-slate-500 leading-5">
+        <div className="text-2xs text-slate-400 dark:text-slate-500 leading-5">
           تمام داده‌ها روی مرورگر شما ذخیره می‌شود · کلیدهای هوش مصنوعی فقط روی دستگاه · طراحی: پیمان صابری
         </div>
-        <div className="text-[10px] text-slate-400 dark:text-slate-500 pt-1">
+        <div className="text-2xs text-slate-400 dark:text-slate-500 pt-1">
           برای دسترسی سریع به بخش‌های تنظیمات، از منوی ⚙️ در هدر استفاده کن: ظاهر · یادگیری · صدا · هدف · هوش مصنوعی · داده‌ها
         </div>
       </div>
@@ -906,11 +947,11 @@ const StorageInfoAndReset: React.FC<{ onShowToast: (m: string, e?: boolean) => v
   return (
     <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-800">
       {/* فضای ذخیره‌سازی */}
-      <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-[#141923]/70 border border-slate-100 dark:border-slate-800">
+      <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-sunken/70 border border-slate-100 dark:border-slate-800">
         <div className="flex items-center justify-between">
           <b className="text-xs md:text-sm text-slate-900 dark:text-slate-100">💾 فضای ذخیره‌سازی مرورگر</b>
           {usage && (
-            <span className="text-[11px] text-slate-500 dark:text-slate-400" dir="ltr">
+            <span className="text-2xs text-slate-500 dark:text-slate-400" dir="ltr">
               {(usage.bytes / 1024).toFixed(1)} KB{usage.quotaMB ? ` / ${usage.quotaMB} MB` : ''}
             </span>
           )}
@@ -920,7 +961,7 @@ const StorageInfoAndReset: React.FC<{ onShowToast: (m: string, e?: boolean) => v
             <div className={`h-full transition-all ${usage.percent > 80 ? 'bg-red-500' : usage.percent > 60 ? 'bg-amber-500' : 'bg-emerald-500'}`} style={{ width: `${usage.percent}%` }} />
           </div>
         )}
-        <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-1.5 leading-5">
+        <p className="text-2xs text-slate-400 dark:text-slate-500 mt-1.5 leading-5">
           {usage && usage.percent > 80
             ? '⚠️ فضای ذخیره‌سازی نزدیک به پر شده — یک پشتیبان بگیر و تاریخچه‌های قدیمی را پاک کن.'
             : 'این شامل همهٔ داده‌های localStorage است: واژگان، تاریخچه، تنظیمات، کلیدهای AI.'}
@@ -931,9 +972,9 @@ const StorageInfoAndReset: React.FC<{ onShowToast: (m: string, e?: boolean) => v
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/90 dark:border-amber-900/40">
         <div>
           <b className="text-xs md:text-sm text-amber-900 dark:text-amber-200 block">🔄 بازنشانی تنظیمات به حالت پیش‌فرض</b>
-          <span className="text-[11px] text-amber-700/80 dark:text-amber-400/80 mt-0.5 block">فقط تنظیمات ریست می‌شوند — واژگان و تاریخچهٔ مرور دست‌نخورده می‌مانند</span>
+          <span className="text-2xs text-amber-700/80 dark:text-amber-400/80 mt-0.5 block">فقط تنظیمات ریست می‌شوند — واژگان و تاریخچهٔ مرور دست‌نخورده می‌مانند</span>
         </div>
-        <button onClick={handleReset} className="bg-amber-100 hover:bg-amber-200 text-amber-900 dark:bg-amber-900/60 dark:text-amber-200 px-4 py-2.5 rounded-xl text-xs font-bold transition flex-shrink-0 shadow-xs">
+        <button onClick={handleReset} className="bg-amber-100 hover:bg-amber-200 text-amber-900 dark:bg-amber-900/60 dark:text-amber-200 px-4 py-2.5 rounded-xl text-xs font-bold transition flex-shrink-0 shadow-sm">
           🔄 بازنشانی تنظیمات
         </button>
       </div>
@@ -994,10 +1035,10 @@ const NotificationsSettingsCard: React.FC<{ onShowToast: (m: string, e?: boolean
         <input type="checkbox" checked={settings.enabled} onChange={() => void handleToggle()} className="w-5 h-5 accent-amber-600" />
         <div className="flex-1">
           <div className="text-sm font-bold text-slate-900 dark:text-slate-100">یادآور روزانه فعال</div>
-          <div className="text-[11px] text-slate-500 dark:text-slate-400">هر روز در ساعت زیر، یک نوتیفیکیشن نشان داده می‌شود</div>
+          <div className="text-2xs text-slate-500 dark:text-slate-400">هر روز در ساعت زیر، یک نوتیفیکیشن نشان داده می‌شود</div>
         </div>
         {perm === 'denied' && (
-          <span className="text-[11px] text-red-600 dark:text-red-400 font-bold">اجازه داده نشد</span>
+          <span className="text-2xs text-red-600 dark:text-red-400 font-bold">اجازه داده نشد</span>
         )}
       </label>
 
@@ -1005,12 +1046,12 @@ const NotificationsSettingsCard: React.FC<{ onShowToast: (m: string, e?: boolean
       <div className="flex items-center gap-2">
         <label className="text-xs font-bold text-slate-700 dark:text-slate-300">ساعت یادآور:</label>
         <select value={settings.hour} onChange={e => handleTime(Number(e.target.value), settings.minute)} disabled={!settings.enabled}
-          className="bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1.5 text-xs font-bold">
+          className="bg-card border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1.5 text-xs font-bold">
           {Array.from({ length: 24 }, (_, i) => <option key={i} value={i}>{String(i).padStart(2, '0')}</option>)}
         </select>
         <span>:</span>
         <select value={settings.minute} onChange={e => handleTime(settings.hour, Number(e.target.value))} disabled={!settings.enabled}
-          className="bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1.5 text-xs font-bold">
+          className="bg-card border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1.5 text-xs font-bold">
           {[0, 15, 30, 45].map(m => <option key={m} value={m}>{String(m).padStart(2, '0')}</option>)}
         </select>
         <span className="text-xs text-slate-500 dark:text-slate-400">({formatTime(settings.hour, settings.minute)})</span>
@@ -1018,13 +1059,13 @@ const NotificationsSettingsCard: React.FC<{ onShowToast: (m: string, e?: boolean
 
       {/* متن یادآور بعدی */}
       {settings.enabled && nextText && (
-        <div className="text-[11px] text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 p-2 rounded-lg flex items-center gap-1.5">
+        <div className="text-2xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 p-2 rounded-lg flex items-center gap-1.5">
           <span>⏰</span><span>{nextText}</span>
         </div>
       )}
 
       {/* توضیح */}
-      <p className="text-[10px] text-slate-400 dark:text-slate-500 leading-5">
+      <p className="text-2xs text-slate-400 dark:text-slate-500 leading-5">
         نوتیفیکیشن فقط وقتی برنامه باز است یا در background tab فعال است نشان داده می‌شود. برای یادآور همیشگی (حتی وقتی برنامه بسته)، باید برنامه را به‌عنوان PWA نصب کنی.
       </p>
     </div>

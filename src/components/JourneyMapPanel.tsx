@@ -93,20 +93,20 @@ export const JourneyMapPanel: React.FC<Props> = ({ state }) => {
   };
 
   return (
-    <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4 md:p-5 shadow-xs space-y-4 text-right">
+    <div className="bg-card border border-line rounded-2xl p-4 md:p-5 shadow-sm space-y-4 text-right">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="text-2xl">🗺️</span>
           <div>
             <b className="text-base text-slate-900 dark:text-slate-100">مسیر سفر از A1 تا C2</b>
-            <p className="text-xs text-[#5d6676] dark:text-[#a3adbd]">
+            <p className="text-xs text-muted">
               پیشرفت کلی: {map.overall}٪ • ایستگاه فعلی: {currentSt?.icon} {map.current}
             </p>
           </div>
         </div>
         <div className="flex items-center gap-2">
           {map.remaining > 0 && (
-            <div className="text-[11px] font-bold px-3 py-1 rounded-full bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white">
+            <div className="text-2xs font-bold px-3 py-1 rounded-full bg-primary-solid text-white">
               تا تکمیل {map.focus}: {map.remaining} واژه
               {map.etaState === 'ok' ? ` • ~${map.estimatedDays} روز` : ''}
             </div>
@@ -114,7 +114,7 @@ export const JourneyMapPanel: React.FC<Props> = ({ state }) => {
           <button
             type="button"
             onClick={() => (editing ? setEditing(false) : openEditor())}
-            className="text-[11px] font-bold px-2.5 py-1 rounded-full border border-[#dde1ea] dark:border-[#333b4a] text-[#5d6676] dark:text-[#a3adbd] hover:bg-slate-50 dark:hover:bg-[#141923]"
+            className="text-2xs font-bold px-2.5 py-1 rounded-full border border-line text-muted hover:bg-slate-50 dark:hover:bg-sunken"
             title="ویرایش هدف هر سطح"
           >
             ⚙️ اهداف
@@ -124,8 +124,8 @@ export const JourneyMapPanel: React.FC<Props> = ({ state }) => {
 
       {/* ویرایش اهداف */}
       {editing && (
-        <div className="rounded-xl border border-[#dde1ea] dark:border-[#333b4a] bg-slate-50 dark:bg-[#141923] p-3 space-y-3">
-          <p className="text-xs text-[#5d6676] dark:text-[#a3adbd]">
+        <div className="rounded-xl border border-line bg-slate-50 dark:bg-sunken p-3 space-y-3">
+          <p className="text-xs text-muted">
             برای هر سطح بنویس چند واژهٔ مسلط می‌خواهی. سطح تکمیل‌شده یعنی به این عدد برسی.
           </p>
           <div className="grid grid-cols-3 md:grid-cols-6 gap-2">
@@ -140,7 +140,7 @@ export const JourneyMapPanel: React.FC<Props> = ({ state }) => {
                   dir="ltr"
                   value={draft[l]}
                   onChange={e => setDraft(d => ({ ...d, [l]: e.target.value }))}
-                  className="w-full text-center rounded-lg border border-[#dde1ea] dark:border-[#333b4a] bg-white dark:bg-[#1b2029] px-2 py-1.5 text-sm"
+                  className="w-full text-center rounded-lg border border-line bg-card px-2 py-1.5 text-sm"
                 />
               </label>
             ))}
@@ -149,14 +149,14 @@ export const JourneyMapPanel: React.FC<Props> = ({ state }) => {
             <button
               type="button"
               onClick={resetTargets}
-              className="text-xs font-bold px-3 py-1.5 rounded-lg border border-[#dde1ea] dark:border-[#333b4a] text-[#5d6676] dark:text-[#a3adbd]"
+              className="text-xs font-bold px-3 py-1.5 rounded-lg border border-line text-muted"
             >
               بازگشت به پیش‌فرض
             </button>
             <button
               type="button"
               onClick={saveDraft}
-              className="text-xs font-bold px-4 py-1.5 rounded-lg bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white"
+              className="text-xs font-bold px-4 py-1.5 rounded-lg bg-primary-solid text-white"
             >
               ذخیره
             </button>
@@ -182,14 +182,14 @@ export const JourneyMapPanel: React.FC<Props> = ({ state }) => {
                             ? 'bg-gradient-to-br ' + s.color + ' text-white'
                             : s.partial
                               ? 'bg-gradient-to-br ' + s.color + ' text-white opacity-60'
-                              : 'bg-slate-100 dark:bg-[#141923] text-slate-400 dark:text-slate-500 border-2 border-slate-200 dark:border-slate-700'
+                              : 'bg-slate-100 dark:bg-sunken text-slate-400 dark:text-slate-500 border-2 border-slate-200 dark:border-slate-700'
                       }`}
                       title={`${s.level}: ${s.title}`}
                     >
                       {s.completed && !s.current ? '✓' : s.icon}
                     </div>
                     {s.current && (
-                      <div className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-amber-400 border-2 border-white dark:border-[#1b2029] flex items-center justify-center text-[8px] font-extrabold text-amber-900">
+                      <div className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-amber-400 border-2 border-white dark:border-card flex items-center justify-center text-2xs font-extrabold text-amber-900">
                         ★
                       </div>
                     )}
@@ -199,7 +199,7 @@ export const JourneyMapPanel: React.FC<Props> = ({ state }) => {
                     <div
                       className={`text-xs font-extrabold ${
                         s.current
-                          ? 'text-[#1f5fbf] dark:text-[#7fb0ff]'
+                          ? 'text-primary'
                           : s.completed
                             ? 'text-emerald-600 dark:text-emerald-400'
                             : 'text-slate-500 dark:text-slate-400'
@@ -207,14 +207,14 @@ export const JourneyMapPanel: React.FC<Props> = ({ state }) => {
                     >
                       {s.level}
                     </div>
-                    <div className="text-[10px] text-[#5d6676] dark:text-[#a3adbd]">{s.title}</div>
+                    <div className="text-2xs text-muted">{s.title}</div>
                   </div>
                   {/* نوار پیشرفت */}
                   <div className="mt-1 w-14 h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                     <div
                       className={`h-full transition-all duration-500 ${
                         s.current
-                          ? 'bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8]'
+                          ? 'bg-primary-solid'
                           : s.completed
                             ? 'bg-emerald-500'
                             : 'bg-slate-300 dark:bg-slate-600'
@@ -222,10 +222,10 @@ export const JourneyMapPanel: React.FC<Props> = ({ state }) => {
                       style={{ width: `${s.completed ? 100 : s.progress > 0 ? Math.max(4, s.progress) : 0}%` }}
                     />
                   </div>
-                  <div className="mt-0.5 text-[10px] text-[#5d6676] dark:text-[#a3adbd]" dir="ltr">
+                  <div className="mt-0.5 text-2xs text-muted" dir="ltr">
                     {s.mastered}/{s.target} • {s.progress}٪
                   </div>
-                  <div className="text-[10px] text-[#8b93a3] dark:text-[#7d8799]">بانک: {s.total}</div>
+                  <div className="text-2xs text-subtle">بانک: {s.total}</div>
                 </div>
                 {/* خط اتصال به ایستگاه بعدی */}
                 {!isLast && (
@@ -246,7 +246,7 @@ export const JourneyMapPanel: React.FC<Props> = ({ state }) => {
       </div>
 
       {/* اطلاعات ایستگاه هدف */}
-      <div className="rounded-xl border border-[#1f5fbf]/30 dark:border-[#7fb0ff]/30 bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-950/30 dark:to-indigo-950/30 p-3 space-y-1.5">
+      <div className="rounded-xl border border-primary/30 bg-primary-50 dark:bg-primary-950/30 p-3 space-y-1.5">
         <div className="flex items-center justify-between">
           <b className="text-sm">
             {focusSt?.icon} {map.focus}: {focusSt?.title}
@@ -258,12 +258,12 @@ export const JourneyMapPanel: React.FC<Props> = ({ state }) => {
           )}
         </div>
         {map.remaining > 0 ? (
-          <p className="text-xs text-[#5d6676] dark:text-[#a3adbd]">
+          <p className="text-xs text-muted">
             برای تکمیل {map.focus}، {map.remaining} واژهٔ دیگر باید مسلط شود.
             {map.etaState !== 'done' && ` ${etaText()}`}
           </p>
         ) : (
-          <p className="text-xs text-[#5d6676] dark:text-[#a3adbd]">🎉 این ایستگاه به هدفش رسیده است.</p>
+          <p className="text-xs text-muted">🎉 این ایستگاه به هدفش رسیده است.</p>
         )}
         {map.toAdd > 0 && (
           <p className="text-xs text-amber-700 dark:text-amber-300">
@@ -271,14 +271,14 @@ export const JourneyMapPanel: React.FC<Props> = ({ state }) => {
           </p>
         )}
         {map.unleveled > 0 && (
-          <p className="text-xs text-[#5d6676] dark:text-[#a3adbd]">
+          <p className="text-xs text-muted">
             ⚠️ {map.unleveled} واژه سطح (A1–C2) ندارد و در مسیر شمرده نمی‌شود.
           </p>
         )}
       </div>
 
       {/* توضیح */}
-      <div className="text-xs text-[#5d6676] dark:text-[#a3adbd] flex items-start gap-1.5">
+      <div className="text-xs text-muted flex items-start gap-1.5">
         <span>💡</span>
         <span>
           واژهٔ «مسلط» یعنی فاصلهٔ مرورش ۲۱ روز یا بیشتر باشد، دقتش حداقل ۷۵٪ باشد (از ۳ پاسخ به بالا) و لیچ نباشد. سطح‌ها مستقل‌اند؛ می‌توانی بدون تکمیل A1 در B1 پیش بروی.

@@ -48,7 +48,7 @@ export const FullExam: React.FC<Props> = ({ onShowToast, onQuickAddWord, onExit 
   const [viewRec, setViewRec] = useState<HistoryRec | null>(null);
   const { ask, dialog } = useConfirm();
   const levels = org === 'EPD' ? ['B2', 'C1'] : ['A1', 'A2', 'B1', 'B2', 'C1'];
-  const card = 'bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-2xl p-4';
+  const card = 'bg-card border border-line rounded-2xl p-4';
   const totalMin = ORDER.reduce((a, s) => a + minutesFor(level, s), 0);
   const entries = history.map(toEntry);
 
@@ -159,14 +159,14 @@ export const FullExam: React.FC<Props> = ({ onShowToast, onQuickAddWord, onExit 
         {ORDER.filter(s => viewRec.results[s]).map(s => {
           const m = SKILLS.find(x => x.id === s)!; const r = viewRec.results[s]!;
           return (
-            <details key={s} className="rounded-2xl border border-[#dde1ea] dark:border-[#333b4a]">
+            <details key={s} className="rounded-2xl border border-line">
               <summary className="cursor-pointer select-none p-3 text-sm font-extrabold flex items-center justify-between gap-2">
                 <span>{m.icon} {m.label}</span>
                 <span dir="ltr" className={pct(r) >= 60 ? 'text-emerald-600' : 'text-rose-600'}>{pct(r)}%</span>
               </summary>
               <div className="px-3 pb-3 space-y-2">
-                {r.note && <div className="text-xs leading-6 text-[#5d6676] dark:text-[#a3adbd]">{r.note}</div>}
-                {r.detail ? <DetailBlocks detail={r.detail} /> : <p className="text-[11px] text-[#5d6676]">برای این بخش، سؤال‌ها ذخیره نشده‌اند (آزمون قدیمی‌تر از این قابلیت است).</p>}
+                {r.note && <div className="text-xs leading-6 text-muted">{r.note}</div>}
+                {r.detail ? <DetailBlocks detail={r.detail} /> : <p className="text-2xs text-muted">برای این بخش، سؤال‌ها ذخیره نشده‌اند (آزمون قدیمی‌تر از این قابلیت است).</p>}
               </div>
             </details>
           );
@@ -185,22 +185,22 @@ export const FullExam: React.FC<Props> = ({ onShowToast, onQuickAddWord, onExit 
           </div>
           <div className="space-y-3">
             <div>
-              <label className="block text-[13px] font-bold mb-1">نوع آزمون</label>
-              <select value={org} onChange={e => { const o = e.target.value as Org; setOrg(o); if (o === 'EPD' && !['B2', 'C1'].includes(level)) setLevel('B2'); }} className="w-full bg-slate-50 dark:bg-[#141923] border rounded-xl px-3 py-2.5 text-sm font-bold">
+              <label className="block text-sm font-bold mb-1">نوع آزمون</label>
+              <select value={org} onChange={e => { const o = e.target.value as Org; setOrg(o); if (o === 'EPD' && !['B2', 'C1'].includes(level)) setLevel('B2'); }} className="w-full bg-slate-50 dark:bg-sunken border rounded-xl px-3 py-2.5 text-sm font-bold">
                 <option value="Goethe">Goethe-Zertifikat</option><option value="ÖSD">ÖSD</option><option value="telc">telc Deutsch</option><option value="EPD">EPD (دانشگاهی وین)</option>
               </select>
             </div>
             <div>
-              <label className="block text-[13px] font-bold mb-1">سطح</label>
+              <label className="block text-sm font-bold mb-1">سطح</label>
               <LevelChips value={level} onChange={l => setLevel(l)} levels={levels} />
             </div>
           </div>
-          <div className="grid grid-cols-4 gap-2 text-center text-[11px] font-bold">
+          <div className="grid grid-cols-4 gap-2 text-center text-2xs font-bold">
             {ORDER.map(s => { const m = SKILLS.find(x => x.id === s)!; return (
-              <div key={s} className="rounded-xl bg-slate-50 dark:bg-slate-800/60 py-2.5"><div className="text-xl">{m.icon}</div><div>{m.label}</div><div className="text-[#1f5fbf]" dir="ltr">{minutesFor(level, s)} min</div></div>
+              <div key={s} className="rounded-xl bg-slate-50 dark:bg-slate-800/60 py-2.5"><div className="text-xl">{m.icon}</div><div>{m.label}</div><div className="text-primary" dir="ltr">{minutesFor(level, s)} min</div></div>
             ); })}
           </div>
-          <ul className="text-xs leading-7 list-disc pr-5 text-[#5d6676] dark:text-[#a3adbd]">
+          <ul className="text-xs leading-7 list-disc pr-5 text-muted">
             <li>ترتیب مثل آزمون واقعی: Lesen ← Hören ← Schreiben ← Sprechen (جمعاً حدود {totalMin} دقیقه؛ زمان‌ها تقریبی و نزدیک به آزمون رسمی).</li>
             <li>هر بخش تایمر واقعی دارد و هیچ‌وقت متوقف نمی‌شود؛ با تمام‌شدن زمان، بخش خودکار ثبت می‌شود.</li>
             <li>بدون ترجمهٔ فارسی، بدون راهنما و بدون ترجمهٔ فوری واژه.</li>
@@ -209,7 +209,7 @@ export const FullExam: React.FC<Props> = ({ onShowToast, onQuickAddWord, onExit 
             <li>نتیجهٔ هر آزمون زیر همان نوع آزمون و سطح ذخیره می‌شود و بعداً می‌توانی با آزمون‌های قبلی مقایسه کنی.</li>
             <li>قبل از شروع اینترنت پایدار و میکروفون (برای Sprechen) را آماده کن.</li>
           </ul>
-          <button onClick={start} className="w-full bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white py-3.5 rounded-xl font-bold text-sm shadow-md">شروع آزمون 🚀</button>
+          <button onClick={start} className="w-full bg-primary-solid text-white py-3.5 rounded-xl font-bold text-sm shadow-md">شروع آزمون 🚀</button>
         </div>
 
         <ExamArchive
@@ -237,8 +237,8 @@ export const FullExam: React.FC<Props> = ({ onShowToast, onQuickAddWord, onExit 
       <div className={card + ' text-center space-y-4'} dir="rtl">
         <span className="text-4xl">✅</span>
         <h3 className="font-extrabold">بخش {SKILLS.find(s => s.id === prev)!.label} ثبت شد</h3>
-        <p className="text-sm text-[#5d6676]">کمی استراحت کن. تا دکمهٔ زیر را نزنی تایمر بخش بعد شروع نمی‌شود.</p>
-        <button onClick={() => { setStage(stage + 1); setPhase('running'); }} className="px-6 py-3 rounded-xl bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white font-bold text-sm">
+        <p className="text-sm text-muted">کمی استراحت کن. تا دکمهٔ زیر را نزنی تایمر بخش بعد شروع نمی‌شود.</p>
+        <button onClick={() => { setStage(stage + 1); setPhase('running'); }} className="px-6 py-3 rounded-xl bg-primary-solid text-white font-bold text-sm">
           شروع {nm.icon} {nm.label} ({minutesFor(level, next)} دقیقه) ▶
         </button>
       </div>
@@ -256,7 +256,7 @@ export const FullExam: React.FC<Props> = ({ onShowToast, onQuickAddWord, onExit 
           <span className="text-4xl">🏆</span>
           <h3 className="font-extrabold">کارنامهٔ آزمون {org} {level}</h3>
           <div className={`text-2xl font-black ${avg >= 60 ? 'text-emerald-600' : 'text-rose-600'}`} dir="ltr">{avg}% — {avg >= 60 ? 'قبول ✓' : 'نیاز به تلاش بیشتر'}</div>
-          <div className="text-[11px] text-[#5d6676]">معیار قبولی هر مهارت ۶۰٪ است.</div>
+          <div className="text-2xs text-muted">معیار قبولی هر مهارت ۶۰٪ است.</div>
         </div>
         <div className="space-y-2">
           {ORDER.map(s => {
@@ -268,13 +268,13 @@ export const FullExam: React.FC<Props> = ({ onShowToast, onQuickAddWord, onExit 
                   <span dir="ltr" className={p >= 60 ? 'text-emerald-600' : 'text-rose-600'}>{r ? `${Math.round(r.score * 10) / 10}/${r.max}` : '—'} ({p}%) {p >= 60 ? '✓' : '✗'}</span>
                 </div>
                 <div className="h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden"><div className={`h-full ${p >= 60 ? 'bg-emerald-500' : 'bg-rose-500'}`} style={{ width: `${p}%` }} /></div>
-                {r?.note && <div className="text-xs leading-6 text-[#5d6676] dark:text-[#a3adbd]">{r.note}</div>}
+                {r?.note && <div className="text-xs leading-6 text-muted">{r.note}</div>}
               </div>
             );
           })}
         </div>
         {ORDER.some(s => results[s]?.detail) && (
-          <details className="rounded-2xl border border-[#dde1ea] dark:border-[#333b4a]">
+          <details className="rounded-2xl border border-line">
             <summary className="cursor-pointer select-none p-3 text-sm font-extrabold">👁 سؤال‌ها و پاسخ‌های این آزمون (ذخیره شد)</summary>
             <div className="px-3 pb-3 space-y-3">
               {ORDER.filter(s => results[s]?.detail).map(s => {
@@ -285,11 +285,11 @@ export const FullExam: React.FC<Props> = ({ onShowToast, onQuickAddWord, onExit 
           </details>
         )}
         {lastEntry && prevEntry && <ComparePanel older={prevEntry} newer={lastEntry} title="مقایسه با آزمون قبلی همین سطح" />}
-        {lastEntry && !prevEntry && <p className="text-[11px] text-[#5d6676] dark:text-[#a3adbd] leading-6">این اولین آزمون {org} {level} است؛ از دفعهٔ بعد مقایسه با این نتیجه اینجا نمایش داده می‌شود.</p>}
-        <p className="text-[11px] text-[#5d6676]">این نتیجه در «آزمون‌های قبلی» ذخیره شد. خطاهای Hören، Schreiben و Sprechen به «دفتر خطاها» اضافه شد؛ از آنجا «مرور خطاهای این هفته» را بزن.</p>
+        {lastEntry && !prevEntry && <p className="text-2xs text-muted leading-6">این اولین آزمون {org} {level} است؛ از دفعهٔ بعد مقایسه با این نتیجه اینجا نمایش داده می‌شود.</p>}
+        <p className="text-2xs text-muted">این نتیجه در «آزمون‌های قبلی» ذخیره شد. خطاهای Hören، Schreiben و Sprechen به «دفتر خطاها» اضافه شد؛ از آنجا «مرور خطاهای این هفته» را بزن.</p>
         <div className="flex gap-2">
           {lastRec && (
-            <button onClick={() => setPrintRec(lastRec)} className="flex-1 h-12 rounded-xl bg-[#1f5fbf] text-white font-bold text-sm flex items-center justify-center gap-2" aria-label="چاپ کارنامه"><Printer size={16} /> کارنامه</button>
+            <button onClick={() => setPrintRec(lastRec)} className="flex-1 h-12 rounded-xl bg-primary-solid text-white font-bold text-sm flex items-center justify-center gap-2" aria-label="چاپ کارنامه"><Printer size={16} /> کارنامه</button>
           )}
           <button onClick={() => setPhase('setup')} className="flex-1 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-sm">بازگشت 🔄</button>
         </div>
@@ -303,7 +303,7 @@ export const FullExam: React.FC<Props> = ({ onShowToast, onQuickAddWord, onExit 
     <div className="space-y-3" dir="rtl">
       <div className="flex items-center justify-between p-3 rounded-2xl bg-slate-100 dark:bg-slate-800">
         <b className="text-sm">{meta.icon} بخش {stage + 1} از {ORDER.length} — {meta.label}</b>
-        <button onClick={abort} className="px-3 py-1 rounded-xl bg-white dark:bg-slate-700 text-xs font-bold text-rose-600">خروج</button>
+        <button onClick={abort} className="px-3 py-1 rounded-xl bg-card dark:bg-slate-700 text-xs font-bold text-rose-600">خروج</button>
       </div>
       {skill === 'lesen' && <LesenTrainer key="lesen" onClose={() => undefined} onShowToast={onShowToast} exam={run('lesen')} />}
       {skill === 'hoeren' && <HoerenTrainer key="hoeren" onClose={() => undefined} onQuickAddWord={onQuickAddWord} exam={run('hoeren')} />}

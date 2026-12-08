@@ -43,18 +43,18 @@ export const TatoebaMeta: React.FC<TatoebaMetaProps> = ({ id, text, fa, onTransl
 
   return (
     <div className="space-y-1.5 text-right">
-      {shown && <div className="text-sm md:text-base leading-7 text-[#5d6676] dark:text-[#a3adbd]">{shown}</div>}
-      <div className="flex items-center justify-between gap-2 text-[10px] text-[#5d6676] dark:text-[#a3adbd]">
+      {shown && <div className="text-sm md:text-base leading-7 text-muted">{shown}</div>}
+      <div className="flex items-center justify-between gap-2 text-2xs text-muted">
         <span dir="ltr">
           🌍{' '}
           {id ? (
-            <a href={`https://tatoeba.org/sentences/show/${id}`} target="_blank" rel="noopener noreferrer" className="underline text-[#1f5fbf] dark:text-[#7fb0ff]">Tatoeba #{id}</a>
+            <a href={`https://tatoeba.org/sentences/show/${id}`} target="_blank" rel="noopener noreferrer" className="underline text-primary">Tatoeba #{id}</a>
           ) : 'Tatoeba'}{' '}
           · CC BY 2.0 FR
         </span>
         {!shown && (
           <button type="button" onClick={() => void translate()} disabled={busy}
-            className="px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-600 font-bold text-[11px] disabled:opacity-50">
+            className="px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-600 font-bold text-2xs disabled:opacity-50">
             {busy ? '…' : '🌐 ترجمهٔ فارسی'}
           </button>
         )}

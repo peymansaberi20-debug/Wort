@@ -258,9 +258,9 @@ const saveSavedExercise = (e: SavedExercise): void => {
 const BANK_SKILL = 'schreiben';
 
 const ISSUE_BADGE: Record<string, string> = {
-  'گرامر': 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300',
+  'گرامر': 'bg-primary-100 text-primary-800 dark:bg-primary-950/60 dark:text-primary-300',
   'املا': 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300',
-  'حرف اضافه و حالت دستوری': 'bg-violet-100 text-violet-800 dark:bg-violet-950/60 dark:text-violet-300',
+  'حرف اضافه و حالت دستوری': 'bg-primary-100 text-primary-800 dark:bg-primary-950/60 dark:text-primary-300',
   'واژه‌گزینی': 'bg-teal-100 text-teal-800 dark:bg-teal-950/60 dark:text-teal-300',
   'حروف ربط و ترتیب جمله': 'bg-orange-100 text-orange-800 dark:bg-orange-950/60 dark:text-orange-300',
   'آرتیکل و صرف صفت': 'bg-pink-100 text-pink-800 dark:bg-pink-950/60 dark:text-pink-300',
@@ -826,17 +826,17 @@ Return ONLY a valid JSON array with one object:
   // بلوک لیست تمرین‌های قبلی — برای هر دو حالت آزاد/آزمون
   const savedListBlock = (arr: SavedExercise[], heading: string, hint: string, labelOf: (s: SavedExercise) => string) => (
     <div className="space-y-2 pt-1">
-      <div className="text-sm font-bold text-[#1f5fbf] dark:text-[#7fb0ff]">{heading}</div>
+      <div className="text-sm font-bold text-primary">{heading}</div>
       {arr.length === 0 ? (
-        <div className="text-xs text-slate-500 dark:text-slate-400 p-3 rounded-xl bg-slate-50 dark:bg-[#141923] border border-dashed border-slate-300 dark:border-slate-700">{hint}</div>
+        <div className="text-xs text-slate-500 dark:text-slate-400 p-3 rounded-xl bg-slate-50 dark:bg-sunken border border-dashed border-slate-300 dark:border-slate-700">{hint}</div>
       ) : (
         <div className="space-y-2">
           {arr.slice(0, 12).map(s => (
             <div key={s.id} className="flex items-stretch gap-2">
               <button onClick={() => openSaved(s)}
-                className="flex-1 min-w-0 block text-right p-3 rounded-xl bg-slate-50 dark:bg-[#141923] border border-slate-200 dark:border-slate-700 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 hover:border-indigo-300 dark:hover:border-indigo-800 transition">
+                className="flex-1 min-w-0 block text-right p-3 rounded-xl bg-slate-50 dark:bg-sunken border border-slate-200 dark:border-slate-700 hover:bg-primary-50 dark:hover:bg-primary-950/40 hover:border-primary-300 dark:hover:border-primary-800 transition">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="px-2 py-0.5 rounded-full bg-white dark:bg-[#1b2029] border border-slate-200 dark:border-slate-700 text-[10px] font-bold text-slate-600 dark:text-slate-300">{s.level}</span>
+                  <span className="px-2 py-0.5 rounded-full bg-card border border-slate-200 dark:border-slate-700 text-2xs font-bold text-slate-600 dark:text-slate-300">{s.level}</span>
                   <span className="text-xs font-bold text-slate-500 dark:text-slate-400">{faDate(s.ts)}</span>
                 </div>
                 <div dir="ltr" className="text-left text-xs font-semibold text-slate-700 dark:text-slate-200 mt-1.5 truncate">{labelOf(s)}</div>
@@ -846,13 +846,13 @@ Return ONLY a valid JSON array with one object:
                 onClick={() => printSaved(s)}
                 title="برگهٔ A4 این تمرین ذخیره‌شده — صورت سوال + خط‌کشی نوشتن"
                 aria-label="برگهٔ A4"
-                className="w-11 rounded-xl bg-[#1f5fbf] text-white flex items-center justify-center flex-shrink-0 hover:bg-[#194ea0] transition"
+                className="w-11 rounded-xl bg-primary-solid text-white flex items-center justify-center flex-shrink-0 hover:bg-primary-strong transition"
               >
                 <Printer size={16} />
               </button>
             </div>
           ))}
-          {arr.length > 12 && <div className="text-[11px] text-slate-400">{toFa(arr.length - 12)} تمرین قدیمی‌تر هم در بایگانی هست.</div>}
+          {arr.length > 12 && <div className="text-2xs text-slate-400">{toFa(arr.length - 12)} تمرین قدیمی‌تر هم در بایگانی هست.</div>}
         </div>
       )}
     </div>
@@ -920,16 +920,16 @@ Return ONLY a valid JSON array with one object:
       )}
 
       {isExamMode && (
-        <div className="p-4 rounded-2xl bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] space-y-3">
+        <div className="p-4 rounded-2xl bg-card border border-line space-y-3">
           {/* صفحهٔ انتخاب سطح/نوع آزمون — تا وقتی تمرینی باز نشده (خروج از تمرین به همین‌جا برمی‌گردد) */}
           {!exam && !promptData && (
             <>
-              <div className="text-sm font-bold text-[#1f5fbf] dark:text-[#7fb0ff]">🎯 انتخاب سطح و نوع آزمون Schreiben</div>
+              <div className="text-sm font-bold text-primary">🎯 انتخاب سطح و نوع آزمون Schreiben</div>
               {levelButtons}
               {/* نوع آزمون: کشویی بازشونده — گزینهٔ آخر «تمرین آزاد» با رفتار قبلی (درخواست کاربر) */}
               <div className="text-xs font-bold text-slate-600 dark:text-slate-300">🏫 نوع آزمون Schreiben:</div>
               <select value={examType} onChange={e => { setExamType(e.target.value); setSelectedTeil(''); }}
-                className="w-full bg-slate-50 dark:bg-[#141923] border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-semibold outline-none">
+                className="w-full bg-slate-50 dark:bg-sunken border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-semibold outline-none">
                 {EXAM_PROFILES.map(p => <option key={p.id} value={p.id}>{p.nameFa} — {p.nameDe}</option>)}
                 <option value="free">تمرین آزاد — انتخاب موضوع دلخواه</option>
               </select>
@@ -947,14 +947,14 @@ Return ONLY a valid JSON array with one object:
                           key={t.id}
                           onClick={() => setSelectedTopic(t.id)}
                           className={`text-right p-3 rounded-xl border-2 transition flex flex-col gap-1 ${active
-                            ? 'bg-indigo-50 dark:bg-indigo-950/40 border-indigo-400 dark:border-indigo-700 ring-2 ring-indigo-300 dark:ring-indigo-700'
-                            : 'bg-white dark:bg-[#141923] border-slate-200 dark:border-slate-700 hover:bg-indigo-50/60 dark:hover:bg-indigo-950/30'}`}
+                            ? 'bg-primary-50 dark:bg-primary-950/40 border-primary-400 dark:border-primary-700 ring-2 ring-primary-300 dark:ring-primary-700'
+                            : 'bg-card dark:bg-sunken border-slate-200 dark:border-slate-700 hover:bg-primary-50/60 dark:hover:bg-primary-950/30'}`}
                         >
                           <div className="flex items-center justify-between gap-2">
                             <b className="text-sm font-bold text-slate-800 dark:text-slate-100">{t.title}</b>
-                            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${lvlMatch ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}`} dir="ltr">{t.level}</span>
+                            <span className={`text-2xs font-bold px-1.5 py-0.5 rounded-lg ${lvlMatch ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}`} dir="ltr">{t.level}</span>
                           </div>
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-5 line-clamp-2">{t.desc}</p>
+                          <p className="text-2xs text-slate-500 dark:text-slate-400 leading-5 line-clamp-2">{t.desc}</p>
                         </button>
                       );
                     })}
@@ -970,9 +970,9 @@ Return ONLY a valid JSON array with one object:
                   <div className="space-y-2">
                     {teilList.map(t => (
                       <button key={t.id} onClick={() => setSelectedTeil(t.id)}
-                        className={`w-full text-right p-3 rounded-xl border transition ${selectedTeil === t.id ? 'bg-indigo-50 dark:bg-indigo-950/40 border-indigo-300 dark:border-indigo-700' : 'bg-slate-50 dark:bg-[#141923] border-slate-200 dark:border-slate-700 hover:bg-indigo-50/60 dark:hover:bg-indigo-950/30'}`}>
+                        className={`w-full text-right p-3 rounded-xl border transition ${selectedTeil === t.id ? 'bg-primary-50 dark:bg-primary-950/40 border-primary-300 dark:border-primary-700' : 'bg-slate-50 dark:bg-sunken border-slate-200 dark:border-slate-700 hover:bg-primary-50/60 dark:hover:bg-primary-950/30'}`}>
                         <div dir="ltr" className="text-left text-sm font-bold text-slate-800 dark:text-slate-100">{t.titleDe}</div>
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-2xs text-slate-500 dark:text-slate-400">
                           <span>{t.fa}</span>
                           <span>⏱ {toFa(t.minutes)} دقیقه</span>
                           <span dir="ltr">✍️ {t.wr} Wörter</span>
@@ -997,33 +997,33 @@ Return ONLY a valid JSON array with one object:
                   if (t) void fetchExamPrompt(examType, targetLevel, t);
                 }}
                   disabled={generatingPrompt || (examType === 'free' ? !selectedTopic : !selectedTeil)}
-                  className="py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:hover:bg-indigo-900/40 border border-indigo-200 dark:border-indigo-800 text-indigo-800 dark:text-indigo-200 font-bold text-sm transition disabled:opacity-40">
+                  className="py-2.5 rounded-xl bg-primary-50 hover:bg-primary-100 dark:bg-primary-950/40 dark:hover:bg-primary-900/40 border border-primary-200 dark:border-primary-800 text-primary-800 dark:text-primary-200 font-bold text-sm transition disabled:opacity-40">
                   🔄 ساخت سناریوی تازه
                 </button>
                 <button onClick={() => setNoHelp(!noHelp)}
-                  className={`py-2.5 rounded-xl border font-bold text-sm transition ${noHelp ? 'bg-rose-600 text-white border-rose-600' : 'bg-slate-50 hover:bg-slate-100 dark:bg-[#141923] dark:hover:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200'}`}>
+                  className={`py-2.5 rounded-xl border font-bold text-sm transition ${noHelp ? 'bg-rose-600 text-white border-rose-600' : 'bg-slate-50 hover:bg-slate-100 dark:bg-sunken dark:hover:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200'}`}>
                   🚫 حالت بدون کمک {noHelp ? '(روشن)' : ''}
                 </button>
               </div>
             </>
           )}
 
-          {generatingPrompt && <div className="text-sm text-indigo-600 dark:text-indigo-400 font-bold animate-pulse text-center py-2">⏳ در حال بارگذاری سناریو و نکات آزمون...</div>}
+          {generatingPrompt && <div className="text-sm text-primary-600 dark:text-primary-400 font-bold animate-pulse text-center py-2">⏳ در حال بارگذاری سناریو و نکات آزمون...</div>}
 
           {promptData && (
-            <div className="p-4 rounded-xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-900 space-y-3 text-sm leading-7">
+            <div className="p-4 rounded-xl bg-primary-50/80 dark:bg-primary-950/40 border border-primary-200 dark:border-primary-900 space-y-3 text-sm leading-7">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="font-bold text-indigo-900 dark:text-indigo-200">📋 صورت سوال (Aufgabenstellung)</div>
+                <div className="font-bold text-primary-900 dark:text-primary-200">📋 صورت سوال (Aufgabenstellung)</div>
                 <div className="flex items-center gap-1.5 shrink-0">
-                  <span className="px-2.5 py-0.5 rounded-full bg-white dark:bg-[#141923] border border-indigo-200 dark:border-indigo-800 text-xs font-bold text-indigo-700 dark:text-indigo-300">{targetLevel}</span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-white dark:bg-[#141923] border border-slate-200 dark:border-slate-700 text-[10px] font-bold text-slate-600 dark:text-slate-300 max-w-[180px] truncate">{activeExamLabel}</span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-card dark:bg-sunken border border-primary-200 dark:border-primary-800 text-xs font-bold text-primary-700 dark:text-primary-300">{targetLevel}</span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-card dark:bg-sunken border border-slate-200 dark:border-slate-700 text-2xs font-bold text-slate-600 dark:text-slate-300 max-w-[180px] truncate">{activeExamLabel}</span>
                   {/* برگهٔ A4 قبل از پاسخ‌دادن هم ممکن است + خروج به صفحهٔ انتخاب */}
                   {!exam && (
                     <>
                       <button onClick={() => setPrintOpen(true)}
                         title="برگهٔ A4 — صورت سوال + خط‌کشی نوشتن"
                         aria-label="برگهٔ A4"
-                        className="w-9 h-9 rounded-xl bg-[#1f5fbf] text-white flex items-center justify-center hover:bg-[#194ea0] transition"><Printer size={15} /></button>
+                        className="w-9 h-9 rounded-xl bg-primary-solid text-white flex items-center justify-center hover:bg-primary-strong transition"><Printer size={15} /></button>
                       <button onClick={exitExercise}
                         className="px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/40 transition">← خروج</button>
                     </>
@@ -1040,8 +1040,8 @@ Return ONLY a valid JSON array with one object:
                     promptData.structured.themes.map((th, ti) => (
                       <div key={ti} className="space-y-2 pt-1">
                         <div dir="ltr" className="text-left font-sans font-extrabold text-slate-900 dark:text-white">Thema {ti + 1}:</div>
-                        <div dir="ltr" className="text-left font-serif italic text-[15px] leading-8 text-slate-800 dark:text-slate-100 bg-white dark:bg-[#141923] p-3.5 rounded-xl border border-indigo-100 dark:border-indigo-900/50"><ClickableWords text={th.quote} onWord={setLookup} /></div>
-                        {th.gloss && <div dir="ltr" className="text-left font-sans text-[13px] text-slate-600 dark:text-slate-400"><ClickableWords text={th.gloss} onWord={setLookup} /></div>}
+                        <div dir="ltr" className="text-left font-serif italic text-base leading-8 text-slate-800 dark:text-slate-100 bg-card dark:bg-sunken p-3.5 rounded-xl border border-primary-100 dark:border-primary-900/50"><ClickableWords text={th.quote} onWord={setLookup} /></div>
+                        {th.gloss && <div dir="ltr" className="text-left font-sans text-sm text-slate-600 dark:text-slate-400"><ClickableWords text={th.gloss} onWord={setLookup} /></div>}
                         <ul dir="ltr" className="text-left font-sans list-disc pl-5 space-y-1.5 text-slate-800 dark:text-slate-100">
                           {th.bullets.map((b, bi) => <li key={bi}><ClickableWords text={b} onWord={setLookup} /></li>)}
                         </ul>
@@ -1050,19 +1050,19 @@ Return ONLY a valid JSON array with one object:
                   ) : (
                     <>
                       <div dir="ltr" className="text-left font-sans text-slate-700 dark:text-slate-300"><ClickableWords text={promptData.structured.intro} onWord={setLookup} /></div>
-                      <div dir="ltr" className="text-left font-serif italic text-[15px] leading-8 text-slate-800 dark:text-slate-100 bg-white dark:bg-[#141923] p-3.5 rounded-xl border border-indigo-100 dark:border-indigo-900/50"><ClickableWords text={promptData.structured.quote} onWord={setLookup} /></div>
+                      <div dir="ltr" className="text-left font-serif italic text-base leading-8 text-slate-800 dark:text-slate-100 bg-card dark:bg-sunken p-3.5 rounded-xl border border-primary-100 dark:border-primary-900/50"><ClickableWords text={promptData.structured.quote} onWord={setLookup} /></div>
                       <div dir="ltr" className="text-left font-sans font-bold text-slate-800 dark:text-slate-100"><ClickableWords text={promptData.structured.instrBold} onWord={setLookup} /></div>
                       {promptData.structured.instrRest.map((line, i) => <div key={i} dir="ltr" className="text-left font-sans text-slate-700 dark:text-slate-300"><ClickableWords text={line} onWord={setLookup} /></div>)}
                     </>
                   )}
                 </div>
               ) : (
-                <div dir="ltr" className="font-sans font-bold text-base text-slate-800 dark:text-slate-100 text-left bg-white dark:bg-[#141923] p-3 rounded-lg border border-indigo-100 dark:border-indigo-900/50 whitespace-pre-wrap"><ClickableWords text={promptData.taskDe} onWord={setLookup} /></div>
+                <div dir="ltr" className="font-sans font-bold text-base text-slate-800 dark:text-slate-100 text-left bg-card dark:bg-sunken p-3 rounded-lg border border-primary-100 dark:border-primary-900/50 whitespace-pre-wrap"><ClickableWords text={promptData.taskDe} onWord={setLookup} /></div>
               )}
               {promptData.sourceText && (
                 <div className="space-y-1">
-                  <div className="font-bold text-indigo-900 dark:text-indigo-200">📄 متن مبدأ (Ausgangstext):</div>
-                  <div dir="ltr" className="font-sans text-sm text-slate-800 dark:text-slate-100 text-left bg-white dark:bg-[#141923] p-3 rounded-lg border border-indigo-100 dark:border-indigo-900/50 whitespace-pre-wrap"><ClickableWords text={promptData.sourceText} onWord={setLookup} /></div>
+                  <div className="font-bold text-primary-900 dark:text-primary-200">📄 متن مبدأ (Ausgangstext):</div>
+                  <div dir="ltr" className="font-sans text-sm text-slate-800 dark:text-slate-100 text-left bg-card dark:bg-sunken p-3 rounded-lg border border-primary-100 dark:border-primary-900/50 whitespace-pre-wrap"><ClickableWords text={promptData.sourceText} onWord={setLookup} /></div>
                 </div>
               )}
               {!limited && (showFa ? (
@@ -1074,12 +1074,12 @@ Return ONLY a valid JSON array with one object:
                     </div>
                   )}
                 </>
-              ) : <button onClick={() => setShowFa(true)} className="text-xs font-bold text-[#1f5fbf]">👁 نمایش توضیح فارسی</button>)}
+              ) : <button onClick={() => setShowFa(true)} className="text-xs font-bold text-primary">👁 نمایش توضیح فارسی</button>)}
               {/* درخواست کاربر: ته کارت، دکمهٔ ایده برای وقتی چیزی برای گفتن ندارد */}
               {!exam && (
                 <div className="pt-1 space-y-3">
                   <button onClick={() => void fetchIdeas()} disabled={ideasBusy}
-                    className="w-full py-2.5 rounded-xl bg-white dark:bg-[#141923] hover:bg-amber-50 dark:hover:bg-amber-950/30 border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200 font-bold text-sm transition disabled:opacity-40">
+                    className="w-full py-2.5 rounded-xl bg-card dark:bg-sunken hover:bg-amber-50 dark:hover:bg-amber-950/30 border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200 font-bold text-sm transition disabled:opacity-40">
                     {ideasBusy ? '⏳ در حال گرفتن ایده‌ها...' : '💡 ایده نداری؟ چند ایده بده'}
                   </button>
                   {ideas && ideas.length > 0 && (
@@ -1104,13 +1104,13 @@ Return ONLY a valid JSON array with one object:
       )}
 
       {!exam && (!isExamMode || promptData) && (
-        <div className="p-4 rounded-2xl bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] space-y-3">
-          <div className="text-sm font-bold text-[#1f5fbf] dark:text-[#7fb0ff]">📸 ارسال عکس دست‌نویس یا فایل (چند صفحه)</div>
+        <div className="p-4 rounded-2xl bg-card border border-line space-y-3">
+          <div className="text-sm font-bold text-primary">📸 ارسال عکس دست‌نویس یا فایل (چند صفحه)</div>
           {!isExamMode && levelButtons}
-          <p className="text-sm text-[#5d6676] dark:text-[#a3adbd]">می‌توانی از متن دست‌نویس خودت عکس بگیری، تصویر از گالری/سیستم انتخاب کنی یا متن را پایین تایپ کنی.</p>
+          <p className="text-sm text-muted">می‌توانی از متن دست‌نویس خودت عکس بگیری، تصویر از گالری/سیستم انتخاب کنی یا متن را پایین تایپ کنی.</p>
           <div className="grid grid-cols-2 gap-2.5">
-            <button type="button" onClick={() => cameraInputRef.current?.click()} className="flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-200 border border-blue-200 dark:border-blue-800 font-bold text-sm transition"><Camera size={18} /><span>عکس با دوربین</span></button>
-            <button type="button" onClick={() => fileInputRef.current?.click()} className="flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/40 text-indigo-800 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-800 font-bold text-sm transition"><ImagePlus size={18} /><span>انتخاب عکس / فایل</span></button>
+            <button type="button" onClick={() => cameraInputRef.current?.click()} className="flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-primary-50 hover:bg-primary-100 dark:bg-primary-950/40 text-primary-800 dark:text-primary-200 border border-primary-200 dark:border-primary-800 font-bold text-sm transition"><Camera size={18} /><span>عکس با دوربین</span></button>
+            <button type="button" onClick={() => fileInputRef.current?.click()} className="flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-primary-50 hover:bg-primary-100 dark:bg-primary-950/40 text-primary-800 dark:text-primary-200 border border-primary-200 dark:border-primary-800 font-bold text-sm transition"><ImagePlus size={18} /><span>انتخاب عکس / فایل</span></button>
           </div>
           <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" onChange={handleFilesSelected} className="hidden" />
           <input ref={fileInputRef} type="file" accept="image/*" multiple onChange={handleFilesSelected} className="hidden" />
@@ -1128,7 +1128,7 @@ Return ONLY a valid JSON array with one object:
                 <div key={idx} className="relative rounded-xl overflow-hidden border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
                   <img src={img.dataUrl} alt={`صفحه ${idx + 1}`} className="w-full h-32 object-cover" />
                   <button type="button" onClick={() => setImages(prev => prev.filter((_, i) => i !== idx))} className="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-red-600 text-white flex items-center justify-center shadow-md" title="حذف تصویر"><Trash2 size={14} /></button>
-                  <span className="absolute bottom-1 left-1.5 bg-black/65 text-white text-xs px-2 py-0.5 rounded-md font-bold">صفحه {idx + 1}</span>
+                  <span className="absolute bottom-1 left-1.5 bg-black/65 text-white text-xs px-2 py-0.5 rounded-lg font-bold">صفحه {idx + 1}</span>
                 </div>
               ))}
             </div>
@@ -1140,7 +1140,7 @@ Return ONLY a valid JSON array with one object:
       {(!isExamMode || promptData) && (
         <textarea dir="ltr" rows={exam ? 12 : 6} value={text} onChange={e => setText(e.target.value)}
           placeholder={isExamMode ? 'Hier steht dein deutscher Text … (پاسخ آزمون را اینجا بنویسید)' : 'Hier steht dein deutscher Text … (در صورت تمایل متن را اینجا بنویسید یا فقط عکس بالا را بفرستید)'}
-          className="w-full bg-slate-50 dark:bg-[#141923] border-2 border-[#1f5fbf] dark:border-[#7fb0ff] rounded-2xl px-4 py-3 font-sans text-base outline-none leading-relaxed shadow-xs" />
+          className="w-full bg-slate-50 dark:bg-sunken border-2 border-primary rounded-2xl px-4 py-3 font-sans text-base outline-none leading-relaxed shadow-sm" />
       )}
 
       {isArg && promptData && (() => {
@@ -1152,14 +1152,14 @@ Return ONLY a valid JSON array with one object:
       <div className="flex flex-wrap items-center gap-2">
         {(!isExamMode || promptData) && (
           <button onClick={() => void runCheck()} disabled={busy || (!text.trim() && images.length === 0)}
-            className="bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] disabled:opacity-40 text-white px-6 py-3 rounded-xl text-sm font-bold flex items-center gap-2 shadow-md transition">
+            className="bg-primary-solid disabled:opacity-40 text-white px-6 py-3 rounded-xl text-sm font-bold flex items-center gap-2 shadow-md transition">
             {busy ? <><span className="inline-block animate-spin">⏳</span><span>در حال بررسی و تصحیح…</span></> : <span>{exam ? 'ثبت متن و ادامه ✓' : '🎓 تصحیح با معلم'}</span>}
           </button>
         )}
         {!exam && (report || images.length > 0 || text.trim()) && (
-          <button onClick={() => { setReport(null); setText(''); setImages([]); setChat([]); setChatQ(''); }} className="border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 px-4 py-3 rounded-xl text-sm font-bold transition">🔄 شروع مجدد</button>
+          <button onClick={() => { setReport(null); setText(''); setImages([]); setChat([]); setChatQ(''); }} className="border border-slate-300 dark:border-slate-600 bg-card dark:bg-slate-800 text-slate-700 dark:text-slate-200 px-4 py-3 rounded-xl text-sm font-bold transition">🔄 شروع مجدد</button>
         )}
-        {exam && wc(text) > 0 && <span className="text-xs text-[#5d6676]">{wc(text)} کلمه</span>}
+        {exam && wc(text) > 0 && <span className="text-xs text-muted">{wc(text)} کلمه</span>}
       </div>
 
       {errMsg && <div className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-sm text-red-700 dark:text-red-300">{errMsg}</div>}
@@ -1167,7 +1167,7 @@ Return ONLY a valid JSON array with one object:
       {report && !exam && (
         <div className="space-y-4 pt-2">
           <div className="flex items-center justify-between">
-            <span className={`px-4 py-1.5 rounded-xl text-sm font-extrabold shadow-xs ${report.score >= 80 ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300' : report.score >= 50 ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300' : 'bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-300'}`}>
+            <span className={`px-4 py-1.5 rounded-xl text-sm font-extrabold shadow-sm ${report.score >= 80 ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300' : report.score >= 50 ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300' : 'bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-300'}`}>
               نمره ارزیابی: {report.score}/100
             </span>
             {report.issues.length === 0 && report.score >= 80 && <span className="text-emerald-700 dark:text-emerald-300 text-sm font-bold">✅ متن کاملاً درست و استاندارد!</span>}
@@ -1187,16 +1187,16 @@ Return ONLY a valid JSON array with one object:
           )}
 
           {report.understood_fa && (
-            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] text-sm leading-7">
-              <b className="text-[#1f5fbf] dark:text-[#7fb0ff]">🧠 برداشت آلمانی‌زبان از متن شما: </b>{report.understood_fa}
+            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-sunken border border-line text-sm leading-7">
+              <b className="text-primary">🧠 برداشت آلمانی‌زبان از متن شما: </b>{report.understood_fa}
             </div>
           )}
 
           {report.issues.length > 0 && (
             <div className="space-y-2.5">
-              <div className="text-sm font-extrabold text-[#1f5fbf] dark:text-[#7fb0ff]">📝 اشکالات یافت‌شده و اصلاحات (به دفتر خطاها اضافه شد):</div>
+              <div className="text-sm font-extrabold text-primary">📝 اشکالات یافت‌شده و اصلاحات (به دفتر خطاها اضافه شد):</div>
               {report.issues.map((it, i) => (
-                <div key={i} className="p-3.5 rounded-2xl bg-white dark:bg-[#141923] border border-[#dde1ea] dark:border-[#333b4a] space-y-2 shadow-xs">
+                <div key={i} className="p-3.5 rounded-2xl bg-card dark:bg-sunken border border-line space-y-2 shadow-sm">
                   <span className={`inline-block px-2.5 py-0.5 rounded-lg text-xs font-bold ${ISSUE_BADGE[it.type] || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'}`}>{it.type}</span>
                   {(it.wrong || it.correct) && (
                     <div className="flex flex-wrap items-baseline gap-2 text-base" dir="ltr">
@@ -1205,15 +1205,15 @@ Return ONLY a valid JSON array with one object:
                       {it.correct && <span className="font-sans font-bold text-emerald-700 dark:text-emerald-300"><ClickableWords text={it.correct} onWord={setLookup} /></span>}
                     </div>
                   )}
-                  {it.why_fa && <div className="text-sm leading-7 text-[#5d6676] dark:text-[#a3adbd]">{it.why_fa}</div>}
+                  {it.why_fa && <div className="text-sm leading-7 text-muted">{it.why_fa}</div>}
                 </div>
               ))}
             </div>
           )}
 
           {report.tip_fa && (
-            <div className="p-3.5 rounded-2xl bg-indigo-50 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-900 text-sm leading-7">
-              <b className="text-indigo-700 dark:text-indigo-300">💡 پیشنهاد برای بهبود سبک و نمره: </b>{report.tip_fa}
+            <div className="p-3.5 rounded-2xl bg-primary-50 dark:bg-primary-950/30 border border-primary-200 dark:border-primary-900 text-sm leading-7">
+              <b className="text-primary-700 dark:text-primary-300">💡 پیشنهاد برای بهبود سبک و نمره: </b>{report.tip_fa}
             </div>
           )}
 
@@ -1221,7 +1221,7 @@ Return ONLY a valid JSON array with one object:
             <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 space-y-2">
               <div className="text-sm font-bold text-emerald-700 dark:text-emerald-300">✅ نسخه اصلاح‌شده و طبیعی:</div>
               <div dir="ltr" className="font-sans font-bold text-base text-slate-900 dark:text-slate-100 leading-relaxed whitespace-pre-wrap"><ClickableWords text={report.corrected_de} onWord={setLookup} /></div>
-              <button onClick={() => setShadowOpen(true)} className="mt-2 bg-rose-600 hover:bg-rose-700 text-white px-4 py-2.5 rounded-xl text-sm font-bold transition flex items-center gap-1.5 shadow-xs">🎙 تمرین تلفظ این متن</button>
+              <button onClick={() => setShadowOpen(true)} className="mt-2 bg-rose-600 hover:bg-rose-700 text-white px-4 py-2.5 rounded-xl text-sm font-bold transition flex items-center gap-1.5 shadow-sm">🎙 تمرین تلفظ این متن</button>
             </div>
           )}
 
@@ -1232,19 +1232,19 @@ Return ONLY a valid JSON array with one object:
           )}
 
           <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
-            <div className="text-sm font-bold text-[#1f5fbf] dark:text-[#7fb0ff]">💬 سوالی درباره ساختار این متن یا اصطلاحاتش داری؟ بپرس:</div>
+            <div className="text-sm font-bold text-primary">💬 سوالی درباره ساختار این متن یا اصطلاحاتش داری؟ بپرس:</div>
             {chat.map((m, i) => (
               <div key={i} className="space-y-1.5">
-                <div className="flex justify-start"><div className="max-w-[85%] bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900 rounded-2xl rounded-se-sm px-3.5 py-2.5 text-sm text-slate-800 dark:text-slate-100">{m.q}</div></div>
-                <div className="flex justify-end"><div className={`max-w-[92%] rounded-2xl rounded-ss-sm px-3.5 py-2.5 text-sm leading-7 whitespace-pre-wrap border ${m.err ? 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900 text-red-700 dark:text-red-300' : 'bg-white dark:bg-[#141923] border-[#dde1ea] dark:border-[#333b4a] text-slate-800 dark:text-slate-100'}`}>{m.a}</div></div>
+                <div className="flex justify-start"><div className="max-w-[85%] bg-primary-50 dark:bg-primary-950/40 border border-primary-200 dark:border-primary-900 rounded-2xl rounded-se-lg px-3.5 py-2.5 text-sm text-slate-800 dark:text-slate-100">{m.q}</div></div>
+                <div className="flex justify-end"><div className={`max-w-[92%] rounded-2xl rounded-ss-lg px-3.5 py-2.5 text-sm leading-7 whitespace-pre-wrap border ${m.err ? 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900 text-red-700 dark:text-red-300' : 'bg-card dark:bg-sunken border-line text-slate-800 dark:text-slate-100'}`}>{m.a}</div></div>
               </div>
             ))}
             <div className="flex items-end gap-2">
               <textarea dir="rtl" rows={2} value={chatQ} onChange={e => setChatQ(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && window.innerWidth >= 768) { e.preventDefault(); void askChat(); } }}
                 placeholder="سوالت را درباره گرامر یا واژگان بنویس…"
-                className="flex-1 bg-slate-50 dark:bg-[#141923] border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2 text-sm outline-none resize-none" />
-              <button onClick={() => void askChat()} disabled={chatBusy || !chatQ.trim()} className="bg-[#1f5fbf] hover:bg-[#194ea0] disabled:opacity-40 text-white px-4 py-2.5 rounded-xl text-sm font-bold transition">{chatBusy ? '⏳' : '➤ ارسال'}</button>
+                className="flex-1 bg-slate-50 dark:bg-sunken border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2 text-sm outline-none resize-none" />
+              <button onClick={() => void askChat()} disabled={chatBusy || !chatQ.trim()} className="bg-primary-solid hover:bg-primary-strong disabled:opacity-40 text-white px-4 py-2.5 rounded-xl text-sm font-bold transition">{chatBusy ? '⏳' : '➤ ارسال'}</button>
             </div>
           </div>
         </div>

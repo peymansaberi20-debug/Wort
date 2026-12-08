@@ -141,11 +141,11 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
       }}
     >
       <div className={embedded
-        ? 'bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl w-full overflow-hidden flex flex-col text-right'
-        : 'bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl w-full max-w-3xl max-h-[92vh] overflow-hidden shadow-2xl flex flex-col text-right'}>
+        ? 'bg-card border border-line rounded-2xl w-full overflow-hidden flex flex-col text-right'
+        : 'bg-card border border-line rounded-2xl w-full max-w-3xl max-h-[92vh] overflow-hidden shadow-lg flex flex-col text-right'}>
         {/* Header (standalone popup only — the vocabulary sub-tab provides its own uniform header; help lives in HelpModal 'manager') */}
         {!embedded && (
-          <div dir="ltr" className="px-4 py-3 border-b border-[#dde1ea] dark:border-[#333b4a] flex items-center gap-2 bg-slate-50 dark:bg-[#141923]">
+          <div dir="ltr" className="px-4 py-3 border-b border-line flex items-center gap-2 bg-slate-50 dark:bg-sunken">
             <IconBtn onClick={onClose} title="خروج"><X size={18} className="text-red-500" /></IconBtn>
             <h3 dir="rtl" className="flex-1 text-right font-bold text-base md:text-lg text-slate-900 dark:text-slate-100">
               🗂 مدیریت و انتقال گروهی واژه‌ها
@@ -154,16 +154,16 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
         )}
 
         {/* Filters and Search Bar */}
-        <div className="p-4 border-b border-[#dde1ea] dark:border-[#333b4a] space-y-3 bg-slate-50/40 dark:bg-slate-900/20">
+        <div className="p-4 border-b border-line space-y-3 bg-slate-50/40 dark:bg-slate-900/20">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-[#5d6676] dark:text-[#a3adbd] mb-1">
+              <label className="block text-xs font-bold text-muted mb-1">
                 فیلتر بر اساس دسته:
               </label>
               <select
                 value={srcCat}
                 onChange={e => setSrcCat(e.target.value)}
-                className="w-full bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 text-xs md:text-sm outline-none"
+                className="w-full bg-card border border-line rounded-xl px-3 py-2 text-xs md:text-sm outline-none"
               >
                 <option value="*">همهٔ واژه‌ها ({words.length} واژه)</option>
                 {categories.map(([c, n]) => (
@@ -178,14 +178,14 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#5d6676] dark:text-[#a3adbd] mb-1">
-                مرتب‌سازی: <span className="text-[#1f5fbf] dark:text-[#7fb0ff]">{SORT_LABELS[sortKey]}</span>
+              <label className="block text-xs font-bold text-muted mb-1">
+                مرتب‌سازی: <span className="text-primary">{SORT_LABELS[sortKey]}</span>
               </label>
               <select
                 value={sortKey}
                 onChange={e => setSortKey(e.target.value as SortKey)}
                 aria-label="مرتب‌سازی فهرست"
-                className="w-full bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 text-xs md:text-sm outline-none"
+                className="w-full bg-card border border-line rounded-xl px-3 py-2 text-xs md:text-sm outline-none"
               >
                 {(Object.keys(SORT_LABELS) as SortKey[])
                   .filter(k => anyTimestamp || (k !== 'newest' && k !== 'oldest'))
@@ -196,7 +196,7 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#5d6676] dark:text-[#a3adbd] mb-1">
+              <label className="block text-xs font-bold text-muted mb-1">
                 جستجوی واژه:
               </label>
               <input
@@ -204,7 +204,7 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
                 placeholder="جستجو به آلمانی یا فارسی..."
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                className="w-full bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-2 text-xs md:text-sm outline-none"
+                className="w-full bg-card border border-line rounded-xl px-3 py-2 text-xs md:text-sm outline-none"
               />
             </div>
           </div>
@@ -225,7 +225,7 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
                 ⬜ لغو انتخاب
               </button>
             </div>
-            <span className="font-bold text-[#1f5fbf] dark:text-[#7fb0ff]">
+            <span className="font-bold text-primary">
               {selectedIds.size} واژه انتخاب شده
             </span>
           </div>
@@ -243,7 +243,7 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
                   key={w.id}
                   className={`flex items-center justify-between gap-3 p-2.5 rounded-xl cursor-pointer transition select-none ${
                     isChecked
-                      ? 'bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900'
+                      ? 'bg-primary-50/80 dark:bg-primary-950/40 border border-primary-200 dark:border-primary-900'
                       : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
                   }`}
                 >
@@ -252,7 +252,7 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
                       type="checkbox"
                       checked={isChecked}
                       onChange={() => toggleSelect(w.id)}
-                      className="w-4 h-4 rounded text-[#1f5fbf] flex-shrink-0"
+                      className="w-4 h-4 rounded-lg text-primary flex-shrink-0"
                     />
                     <div className="flex items-baseline gap-2" dir="ltr">
                       {w.art && (
@@ -280,7 +280,7 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
                       </button>
                     )}
                     {w.fa && shownFa.has(w.id) && (
-                      <span className="text-xs text-[#5d6676] dark:text-[#a3adbd] truncate max-w-xs">
+                      <span className="text-xs text-muted truncate max-w-xs">
                         — {w.fa}
                       </span>
                     )}
@@ -288,9 +288,9 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
                   {(() => {
                     const c = splitCategoryName(w.cat || 'بدون دسته');
                     return (
-                      <span className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 text-[11px] leading-4 px-2 py-1 rounded-xl flex-shrink-0 max-w-[7.5rem] text-center">
+                      <span className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 text-2xs leading-4 px-2 py-1 rounded-xl flex-shrink-0 max-w-[7.5rem] text-center">
                         <span className="block" dir="rtl">{c.fa}</span>
-                        {c.de && <span className="block text-[10px] opacity-80" dir="ltr">{c.de}</span>}
+                        {c.de && <span className="block text-2xs opacity-80" dir="ltr">{c.de}</span>}
                       </span>
                     );
                   })()}
@@ -301,16 +301,16 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
         </div>
 
         {/* Action Bar at Bottom */}
-        <div className="p-4 border-t border-[#dde1ea] dark:border-[#333b4a] bg-slate-50 dark:bg-[#141923] space-y-3">
+        <div className="p-4 border-t border-line bg-slate-50 dark:bg-sunken space-y-3">
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
             <div className="flex-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-              <label className="text-xs font-bold text-[#5d6676] flex-shrink-0">
+              <label className="text-xs font-bold text-muted flex-shrink-0">
                 انتقال به دستهٔ:
               </label>
               <select
                 value={targetCat}
                 onChange={e => setTargetCat(e.target.value)}
-                className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-1.5 text-xs md:text-sm flex-1 outline-none"
+                className="bg-card border border-line rounded-xl px-3 py-1.5 text-xs md:text-sm flex-1 outline-none"
               >
                 <option value="">— انتخاب دسته مقصد —</option>
                 {categories.map(([c, n]) => (
@@ -328,14 +328,14 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
                   placeholder="نام دسته جدید..."
                   value={newCatName}
                   onChange={e => setNewCatName(e.target.value)}
-                  className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-xl px-3 py-1.5 text-xs md:text-sm flex-1 outline-none"
+                  className="bg-card border border-line rounded-xl px-3 py-1.5 text-xs md:text-sm flex-1 outline-none"
                 />
               )}
 
               <button
                 onClick={handleMove}
                 disabled={selectedIds.size === 0 || !targetCat}
-                className="bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white px-4 py-1.5 rounded-xl font-bold text-xs md:text-sm disabled:opacity-40 transition"
+                className="bg-primary-solid text-white px-4 py-1.5 rounded-xl font-bold text-xs md:text-sm disabled:opacity-40 transition"
               >
                 انتقال ({selectedIds.size})
               </button>
@@ -346,7 +346,7 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
                 <button
                   onClick={handleFull}
                   disabled={selectedIds.size === 0}
-                  className="bg-blue-50 text-blue-600 hover:bg-blue-100 dark:bg-blue-950/60 dark:text-blue-300 px-3 py-1.5 rounded-xl text-xs md:text-sm font-bold disabled:opacity-40 transition flex items-center justify-center gap-1"
+                  className="bg-primary-50 text-primary-600 hover:bg-primary-100 dark:bg-primary-950/60 dark:text-primary-300 px-3 py-1.5 rounded-xl text-xs md:text-sm font-bold disabled:opacity-40 transition flex items-center justify-center gap-1"
                 >
                   <span>✨ تکمیل کامل</span>
                 </button>
@@ -355,7 +355,7 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
                 <button
                   onClick={handleMid}
                   disabled={selectedIds.size === 0}
-                  className="bg-indigo-50 text-indigo-600 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-300 px-3 py-1.5 rounded-xl text-xs md:text-sm font-bold disabled:opacity-40 transition flex items-center justify-center gap-1"
+                  className="bg-primary-50 text-primary-600 hover:bg-primary-100 dark:bg-primary-950/60 dark:text-primary-300 px-3 py-1.5 rounded-xl text-xs md:text-sm font-bold disabled:opacity-40 transition flex items-center justify-center gap-1"
                 >
                   <span>⚡ تکمیل نیمه</span>
                 </button>

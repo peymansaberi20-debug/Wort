@@ -23,14 +23,14 @@ export const AboutModal: React.FC<AboutModalProps> = ({ onClose }) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl w-full max-w-md overflow-hidden shadow-2xl flex flex-col text-right">
+      <div className="bg-card border border-line rounded-2xl w-full max-w-md overflow-hidden shadow-lg flex flex-col text-right">
 
         {/* ─────────── Hero: لوگو + نام + نسخه ─────────── */}
-        <div className="relative px-6 pt-8 pb-6 bg-gradient-to-br from-[#1f5fbf] via-[#4a3dc7] to-[#6b4fd8] text-white text-center">
+        <div className="relative px-6 pt-8 pb-6 bg-primary-solid text-white text-center">
           <button
             onClick={onClose}
             aria-label="بستن"
-            className="absolute top-3 left-3 w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center transition"
+            className="absolute top-3 left-3 w-9 h-9 rounded-xl bg-white/10 hover:bg-card/20 flex items-center justify-center transition"
           >
             <X size={18} className="text-white/90" />
           </button>
@@ -41,10 +41,10 @@ export const AboutModal: React.FC<AboutModalProps> = ({ onClose }) => {
           </div>
 
           <h3 dir="ltr" className="font-extrabold text-2xl tracking-tight">WörterBuch</h3>
-          <p className="mt-1 text-[12px] text-white/80 leading-relaxed">
+          <p className="mt-1 text-xs text-white/80 leading-relaxed">
             پلتفرم هوشمند یادگیری زبان آلمانی
           </p>
-          <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-mono">
+          <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-2xs font-mono">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-300" />
             نسخهٔ ۶.۰ — {CURRENT_SCHEMA_VERSION}
           </div>
@@ -55,27 +55,27 @@ export const AboutModal: React.FC<AboutModalProps> = ({ onClose }) => {
           {PILLARS.map(p => (
             <div
               key={p.title}
-              className="p-3.5 rounded-2xl bg-slate-50/80 dark:bg-[#141923]/70 border border-slate-100 dark:border-slate-800 text-center"
+              className="p-3.5 rounded-2xl bg-slate-50/80 dark:bg-sunken/70 border border-slate-100 dark:border-slate-800 text-center"
             >
               <div className="text-2xl mb-1.5">{p.icon}</div>
-              <div className="text-[13px] font-bold text-slate-900 dark:text-slate-100 mb-1">{p.title}</div>
-              <div className="text-[11px] text-[#5d6676] dark:text-[#a3adbd] leading-relaxed">{p.desc}</div>
+              <div className="text-sm font-bold text-slate-900 dark:text-slate-100 mb-1">{p.title}</div>
+              <div className="text-2xs text-muted leading-relaxed">{p.desc}</div>
             </div>
           ))}
         </div>
 
         {/* ─────────── خلاصهٔ کوتاه ─────────── */}
         <div className="px-5 pb-4">
-          <p className="text-[12px] text-[#5d6676] dark:text-[#a3adbd] leading-relaxed text-center">
+          <p className="text-xs text-muted leading-relaxed text-center">
             طراحی‌شده برای دانش‌آموزانی که می‌خواهند در کوتاه‌ترین زمان به مدرک B2 برسند — با تمرکز روی نقاط ضعف و مسیر یادگیری شخصی‌سازی‌شده.
           </p>
         </div>
 
         {/* ─────────── طراح + ارتباط ─────────── */}
-        <div className="px-5 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/40 dark:bg-[#141923]/40">
+        <div className="px-5 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/40 dark:bg-sunken/40">
           <div className="flex items-center justify-between gap-3">
             <div className="text-right">
-              <div className="text-[11px] text-[#5d6676] dark:text-[#a3adbd] mb-0.5">طراحی و توسعه</div>
+              <div className="text-2xs text-muted mb-0.5">طراحی و توسعه</div>
               <div className="text-sm font-bold text-slate-900 dark:text-slate-100">
                 پیمان صابری
               </div>
@@ -83,7 +83,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ onClose }) => {
             <a
               href="mailto:peymansaberi20@gmail.com"
               dir="ltr"
-              className="text-[12px] font-semibold text-[#1f5fbf] dark:text-[#7fb0ff] hover:underline"
+              className="text-xs font-semibold text-primary hover:underline"
             >
               peymansaberi20@gmail.com
             </a>
@@ -91,11 +91,11 @@ export const AboutModal: React.FC<AboutModalProps> = ({ onClose }) => {
         </div>
 
         {/* ─────────── فوتر ─────────── */}
-        <div className="px-5 py-3 border-t border-[#dde1ea] dark:border-[#333b4a] flex items-center justify-between gap-2">
-          <span className="text-[10px] text-[#5d6676] dark:text-[#a3adbd]">© ۲۰۲۵ Peyman Saberi</span>
+        <div className="px-5 py-3 border-t border-line flex items-center justify-between gap-2">
+          <span className="text-2xs text-muted">© ۲۰۲۵ Peyman Saberi</span>
           <button
             onClick={onClose}
-            className="bg-gradient-to-r from-[#1f5fbf] to-[#6b4fd8] text-white px-5 py-1.5 rounded-xl font-bold text-xs shadow-xs transition active:scale-95"
+            className="bg-primary-solid text-white px-5 py-1.5 rounded-xl font-bold text-xs shadow-sm transition active:scale-95"
           >
             بستن
           </button>

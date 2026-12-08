@@ -25,9 +25,9 @@ export const ImportHelpModal: React.FC<ImportHelpModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-white dark:bg-[#1b2029] border border-[#dde1ea] dark:border-[#333b4a] rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-hidden shadow-2xl flex flex-col text-right">
+      <div className="bg-card border border-line rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden shadow-lg flex flex-col text-right">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-[#dde1ea] dark:border-[#333b4a] flex items-center justify-between gap-2 bg-slate-50 dark:bg-[#141923]">
+        <div className="px-5 py-4 border-b border-line flex items-center justify-between gap-2 bg-slate-50 dark:bg-sunken">
           <div className="flex items-center gap-2">
             <span className="text-xl">📖</span>
             <h3 className="font-bold text-base md:text-lg text-slate-900 dark:text-slate-100">
@@ -46,27 +46,27 @@ export const ImportHelpModal: React.FC<ImportHelpModalProps> = ({
         <div className="p-5 overflow-y-auto space-y-5 text-xs md:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
           {/* Section 1: Formats */}
           <div className="space-y-2">
-            <h4 className="font-bold text-sm text-slate-900 dark:text-slate-100 flex items-center gap-1.5 text-[#1f5fbf] dark:text-[#7fb0ff]">
+            <h4 className="font-bold text-sm text-slate-900 dark:text-slate-100 flex items-center gap-1.5 text-primary">
               <span>📌</span> فرمت‌های پشتیبانی‌شده:
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <div className="bg-slate-50 dark:bg-[#141923] p-3 rounded-2xl border border-slate-200 dark:border-slate-800">
+              <div className="bg-slate-50 dark:bg-sunken p-3 rounded-2xl border border-slate-200 dark:border-slate-800">
                 <b className="text-emerald-700 dark:text-emerald-400 block mb-1">📗 فایل Excel (.xlsx)</b>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-normal">
+                <p className="text-2xs text-slate-500 dark:text-slate-400 leading-normal">
                   ساده‌ترین و امن‌ترین فرمت بدون مشکل به هم ریختن کاما یا گیومه. قالب نمونه آماده مستقیماً قابل استفاده است.
                 </p>
               </div>
 
-              <div className="bg-slate-50 dark:bg-[#141923] p-3 rounded-2xl border border-slate-200 dark:border-slate-800">
-                <b className="text-blue-700 dark:text-blue-400 block mb-1">📄 فایل CSV (.csv)</b>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-normal">
+              <div className="bg-slate-50 dark:bg-sunken p-3 rounded-2xl border border-slate-200 dark:border-slate-800">
+                <b className="text-primary-700 dark:text-primary-400 block mb-1">📄 فایل CSV (.csv)</b>
+                <p className="text-2xs text-slate-500 dark:text-slate-400 leading-normal">
                   باید حتماً با انکودینگ <b>UTF-8</b> ذخیره شود تا حروف آلمانی (ä, ö, ü, ß) و متن‌های فارسی آسیب نبینند.
                 </p>
               </div>
 
-              <div className="bg-slate-50 dark:bg-[#141923] p-3 rounded-2xl border border-slate-200 dark:border-slate-800">
-                <b className="text-purple-700 dark:text-purple-400 block mb-1">📦 فایل JSON (.json)</b>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-normal">
+              <div className="bg-slate-50 dark:bg-sunken p-3 rounded-2xl border border-slate-200 dark:border-slate-800">
+                <b className="text-primary-700 dark:text-primary-400 block mb-1">📦 فایل JSON (.json)</b>
+                <p className="text-2xs text-slate-500 dark:text-slate-400 leading-normal">
                   شامل فایل پشتیبان کامل برنامه (با کلید <code>words</code>) یا آرایه‌ای از اشیاء واژگان آلمانی.
                 </p>
               </div>
@@ -75,7 +75,7 @@ export const ImportHelpModal: React.FC<ImportHelpModalProps> = ({
 
           {/* Section 2: Columns Specification */}
           <div className="space-y-2">
-            <h4 className="font-bold text-sm text-slate-900 dark:text-slate-100 flex items-center gap-1.5 text-[#1f5fbf] dark:text-[#7fb0ff]">
+            <h4 className="font-bold text-sm text-slate-900 dark:text-slate-100 flex items-center gap-1.5 text-primary">
               <span>📊</span> عناوین ستون‌ها و فیلدها:
             </h4>
             <p className="text-xs text-slate-600 dark:text-slate-300">
@@ -225,10 +225,10 @@ export const ImportHelpModal: React.FC<ImportHelpModalProps> = ({
 
           {/* Section 4: Template Download Callout */}
           {onDownloadTemplate && (
-            <div className="p-3.5 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 rounded-2xl flex flex-wrap items-center justify-between gap-3">
+            <div className="p-3.5 bg-primary-50 dark:bg-primary-950/40 border border-primary-200 dark:border-primary-800 rounded-2xl flex flex-wrap items-center justify-between gap-3">
               <div>
-                <b className="text-xs text-blue-900 dark:text-blue-200 block">دانلود قالب آماده و استاندارد اکسل:</b>
-                <span className="text-[11px] text-slate-600 dark:text-slate-300">
+                <b className="text-xs text-primary-900 dark:text-primary-200 block">دانلود قالب آماده و استاندارد اکسل:</b>
+                <span className="text-2xs text-slate-600 dark:text-slate-300">
                   می‌توانید فایل قالب را دانلود کرده، با اطلاعات خود پر کنید و مستقیماً وارد برنامه نمایید.
                 </span>
               </div>
@@ -237,7 +237,7 @@ export const ImportHelpModal: React.FC<ImportHelpModalProps> = ({
                   onDownloadTemplate();
                   onClose();
                 }}
-                className="bg-[#1f5fbf] hover:bg-[#184a96] text-white text-xs font-bold py-2 px-3.5 rounded-xl shadow-xs transition flex items-center gap-1.5 cursor-pointer"
+                className="bg-primary-solid hover:bg-primary-strong text-white text-xs font-bold py-2 px-3.5 rounded-xl shadow-sm transition flex items-center gap-1.5 cursor-pointer"
               >
                 <span>📥 دانلود قالب اکسل (.xlsx)</span>
               </button>
@@ -246,7 +246,7 @@ export const ImportHelpModal: React.FC<ImportHelpModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3 border-t border-[#dde1ea] dark:border-[#333b4a] bg-slate-50 dark:bg-[#141923] flex justify-end">
+        <div className="px-5 py-3 border-t border-line bg-slate-50 dark:bg-sunken flex justify-end">
           <button
             onClick={onClose}
             className="bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 px-5 py-2 rounded-xl text-xs font-bold transition cursor-pointer"
