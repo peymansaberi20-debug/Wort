@@ -15,7 +15,7 @@
  *
  * هیچ بخش دیگری از برنامه را تغییر نمی‌دهد؛ فقط از داده‌های موجود خانواده‌ها می‌خواند.
  */
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { WordFamily, FamilyMember } from '../utils/wordFamily';
 import { parseFamily } from '../utils/storage';
@@ -145,7 +145,7 @@ const buildRows = (f: WordFamily): PrintRow[] => {
 const PAPER_W = 1060;          // عرض محتوای جدول بر حسب px (≈ A4 افقی با حاشیه ۸mm)
 const PAPER_PAD = 16;          // حاشیهٔ داخلی کاغذ در پیش‌نمایش
 const CELL_PAD = 8;            // padding افقی هر خانه
-const COLS = { head: 0.17, verb: 0.21, noun: 0.31, adj: 0.31 };
+const COLS = { head: 0.16, verb: 0.24, noun: 0.30, adj: 0.30 };
 const innerW = (frac: number) => Math.floor(PAPER_W * frac) - 2 * CELL_PAD - 2;
 
 /* ───────────── جاکردن واژه در یک خط (بدون شکستن به خط دوم) ───────────── */
@@ -158,15 +158,18 @@ const measure = (text: string, weight: number, px: number, family: string): numb
     if (!_ctx) _ctx = document.createElement('canvas').getContext('2d');
     if (_ctx) {
       _ctx.font = `${weight} ${px}px ${family}`;
+      // اگر مرورگر رشتهٔ فونت را نپذیرفت، اندازه‌گیری معتبر نیست → تخمین محافظه‌کارانه
+      if (_ctx.font.indexOf(`${px}px`) === -1) return text.length * px * 0.66;
       return _ctx.measureText(text).width;
     }
   } catch { /* ignore */ }
-  return text.length * px * 0.6;
+  return text.length * px * 0.66;
 };
 
 /** بزرگ‌ترین اندازه (≤ base) که متن در maxW جا شود؛ حداقل 7px */
 const fitSize = (text: string, base: number, maxW: number, family: string): number => {
-  const w = measure(text, 700, base, family);
+  // ۸٪ حاشیهٔ ایمنی: تفاوت جزئی رندر فونت هرگز باعث بریده‌شدن واژه نشود
+  const w = measure(text, 700, base, family) * 1.08;
   if (w <= maxW) return base;
   return Math.max(7, Math.floor((base * maxW / w) * 10) / 10);
 };
@@ -193,7 +196,7 @@ const CloseIcon: React.FC = () => (
 const CSS = `
 @page { size: A4 landscape; margin: 8mm; }
 
-.wf-print-root{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2000;background:#fff;color:#111;color-scheme:light;overflow:auto;-webkit-overflow-scrolling:touch;font-family:inherit}
+.wf-print-root{-webkit-text-size-adjust:100%;text-size-adjust:100%;position:fixed;top:0;right:0;bottom:0;left:0;z-index:2000;background:#fff;color:#111;color-scheme:light;overflow:auto;-webkit-overflow-scrolling:touch;font-family:inherit}
 .wf-print-root *{box-sizing:border-box}
 .wf-bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top, 0px));background:#fff;color:#111;border-bottom:1px solid #cfcfcf}
 .wf-bar-title{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.4;text-align:right}
@@ -203,7 +206,8 @@ const CSS = `
 .wf-btn-primary{background:#111;border-color:#111;color:#fff}
 .wf-btn:disabled{opacity:.4}
 .wf-stage{padding:12px 8px 24px;background:#fff}
-.wf-paper{width:${PAPER_W + 2 * PAPER_PAD}px;margin:0 auto;padding:${PAPER_PAD}px;background:#fff;color:#111;border:1px solid #d9d9d9}
+.wf-scaler{margin:0 auto;overflow:visible}
+.wf-paper{width:${PAPER_W + 2 * PAPER_PAD}px;transform-origin:top left;margin:0;padding:${PAPER_PAD}px;background:#fff;color:#111;border:1px solid #d9d9d9}
 .wf-title{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px;font-size:15px;font-weight:800;color:#111}
 .wf-title small{font-weight:400;font-size:11px;color:#666}
 .wf-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:11px;direction:ltr;background:#fff}
@@ -225,7 +229,8 @@ const CSS = `
   .wf-print-root{position:static!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;overflow:visible!important;height:auto!important;background:#fff!important;z-index:auto!important}
   .wf-bar{display:none!important}
   .wf-stage{padding:0!important}
-  .wf-paper{zoom:1!important;width:100%!important;margin:0!important;padding:0!important;border:0!important}
+  .wf-scaler{width:auto!important;height:auto!important;margin:0!important}
+  .wf-paper{transform:none!important;width:100%!important;margin:0!important;padding:0!important;border:0!important}
   thead{display:table-header-group}
   tr,.wf-fam{break-inside:avoid;page-break-inside:avoid}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -290,6 +295,22 @@ export const FamilyPrintOverlay: React.FC<Props> = ({ families, subtitle, onClos
     };
   }, []);
 
+  // ارتفاع واقعی کاغذ (بدون اثر transform) تا ارتفاع قابِ مقیاس‌شده درست تنظیم شود
+  const paperRef = useRef<HTMLDivElement>(null);
+  const [paperH, setPaperH] = useState(0);
+  useEffect(() => {
+    const el = paperRef.current;
+    if (!el) return;
+    const update = () => setPaperH(el.offsetHeight);
+    update();
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(update);
+      ro.observe(el);
+    }
+    return () => { if (ro) ro.disconnect(); };
+  }, [items, scale]);
+
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -335,7 +356,11 @@ export const FamilyPrintOverlay: React.FC<Props> = ({ families, subtitle, onClos
 
       <div className="wf-stage">
         <FitCtx.Provider value={fontFamily}>
-          <div className="wf-paper" style={{ zoom: scale } as React.CSSProperties}>
+          <div
+            className="wf-scaler"
+            style={{ width: (PAPER_W + 2 * PAPER_PAD) * scale, height: paperH ? paperH * scale : undefined }}
+          >
+          <div className="wf-paper" ref={paperRef} style={{ transform: `scale(${scale})` }}>
             <div className="wf-title" dir="ltr">
               <span>Wortfamilien{subtitle ? ` · ${subtitle}` : ''}</span>
               <small>{items.length} · {today}</small>
@@ -384,6 +409,7 @@ export const FamilyPrintOverlay: React.FC<Props> = ({ families, subtitle, onClos
                 ))}
               </table>
             )}
+          </div>
           </div>
         </FitCtx.Provider>
       </div>
