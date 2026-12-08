@@ -11,6 +11,7 @@
      forest     B  «جنگل سیاه»
      anthracite C  «آنتراسیت و طلا»
      nordsee    D  «دریای شمال»
+     sunny      E  «آفتاب شاد»
    Light / dark comes from the existing <html class="dark"> switch, so every
    palette has both modes and `dark:` variants keep working.
 
@@ -203,6 +204,53 @@ html.dark [data-palette="nordsee"] {
   --c-danger-soft: #3A1F1D;
   --c-shadow: 0 0 0;
   --c-meta: #14171A;
+}
+
+/* E — Sonnenschein (bright, cheerful: sunny cream paper + sky blue + golden yellow) */
+[data-palette="sunny"] {
+  --c-page: #FFF8E1;
+  --c-card: #FFFFFF;
+  --c-sunken: #FFEFC2;
+  --c-ink: #23303B;
+  --c-muted: #55616D;
+  --c-subtle: #78838E;
+  --c-line: #F5E0A3;
+  --c-primary: #0A78B5;
+  --c-primary-solid: #0B7FBF;
+  --c-primary-strong: #08659A;
+  --c-primary-soft: #DDF1FC;
+  --c-accent: #D98A00;
+  --c-accent-solid: #FFB400;
+  --c-accent-soft: #FFE9B0;
+  --c-on-accent: #3A2600;
+  --c-danger: #C62828;
+  --c-danger-soft: #FDEAEA;
+  --c-shadow: 190 130 10;
+  --c-shadow-a: .10;
+  --c-meta: #0B7FBF;
+}
+html.dark[data-palette="sunny"],
+html.dark [data-palette="sunny"] {
+  --c-page: #121C26;
+  --c-card: #1B2733;
+  --c-sunken: #16212B;
+  --c-ink: #F4F0E3;
+  --c-muted: #B9C2CB;
+  --c-subtle: #8996A2;
+  --c-line: #2F3E4D;
+  --c-primary: #6CC4F0;
+  --c-primary-solid: #1479B0;
+  --c-primary-strong: #0F6396;
+  --c-primary-soft: #17303F;
+  --c-accent: #FFC93D;
+  --c-accent-solid: #E8A317;
+  --c-accent-soft: #3B3014;
+  --c-on-accent: #2A1D05;
+  --c-danger: #F2877F;
+  --c-danger-soft: #3A1F1D;
+  --c-shadow: 0 0 0;
+  --c-shadow-a: .45;
+  --c-meta: #121C26;
 }
 
 /* ---------- 2. Tailwind theme: colours ---------- */
