@@ -7,13 +7,15 @@
  * - جدول افقی (A4 landscape) با ۴ ستون: سرشاخه | فعل | اسم | صفت
  * - ترجمهٔ هر واژه زیر خودش نوشته می‌شود.
  * - اگر یک خانواده چند فعل دارد، اسم‌ها و صفت‌های هر فعل در سطرِ همان فعل می‌آیند.
+ * - صفحهٔ چاپ همیشه سفید و بی‌رنگ است (مستقل از تم برنامه) و پیش‌نمایش دقیقاً همان چیدمان کاغذ A4 افقی را نشان می‌دهد.
+ * - واژهٔ بلند هرگز دو خطی نمی‌شود؛ اندازهٔ حرف‌ها خودکار کوچک می‌شود تا در یک خط جا شود.
  * - ستون فعل هیچ‌وقت خالی نمی‌ماند: اگر سطر فعلِ مشخصی ندارد، فعل سرشاخه در آن تکرار می‌شود.
  * - روی iOS Safari هم کار می‌کند: پیش‌نمایش با Portal به <body> می‌رود و هنگام چاپ
  *   بقیهٔ برنامه با CSS پنهان و پیش‌نمایش از حالت fixed به حالت عادی (چندصفحه‌ای) برمی‌گردد.
  *
  * هیچ بخش دیگری از برنامه را تغییر نمی‌دهد؛ فقط از داده‌های موجود خانواده‌ها می‌خواند.
  */
-import React, { useEffect, useMemo } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { WordFamily, FamilyMember } from '../utils/wordFamily';
 import { parseFamily } from '../utils/storage';
@@ -138,6 +140,37 @@ const buildRows = (f: WordFamily): PrintRow[] => {
   return rows;
 };
 
+/* ───────────── اندازهٔ ثابت کاغذ و ستون‌ها (پیش‌نمایش = چاپ) ───────────── */
+
+const PAPER_W = 1060;          // عرض محتوای جدول بر حسب px (≈ A4 افقی با حاشیه ۸mm)
+const PAPER_PAD = 16;          // حاشیهٔ داخلی کاغذ در پیش‌نمایش
+const CELL_PAD = 8;            // padding افقی هر خانه
+const COLS = { head: 0.17, verb: 0.21, noun: 0.31, adj: 0.31 };
+const innerW = (frac: number) => Math.floor(PAPER_W * frac) - 2 * CELL_PAD - 2;
+
+/* ───────────── جاکردن واژه در یک خط (بدون شکستن به خط دوم) ───────────── */
+
+const FitCtx = createContext<string>('sans-serif');
+let _ctx: CanvasRenderingContext2D | null = null;
+
+const measure = (text: string, weight: number, px: number, family: string): number => {
+  try {
+    if (!_ctx) _ctx = document.createElement('canvas').getContext('2d');
+    if (_ctx) {
+      _ctx.font = `${weight} ${px}px ${family}`;
+      return _ctx.measureText(text).width;
+    }
+  } catch { /* ignore */ }
+  return text.length * px * 0.6;
+};
+
+/** بزرگ‌ترین اندازه (≤ base) که متن در maxW جا شود؛ حداقل 7px */
+const fitSize = (text: string, base: number, maxW: number, family: string): number => {
+  const w = measure(text, 700, base, family);
+  if (w <= maxW) return base;
+  return Math.max(7, Math.floor((base * maxW / w) * 10) / 10);
+};
+
 /* ───────────── آیکن‌ها ───────────── */
 
 const PrinterIcon: React.FC = () => (
@@ -155,33 +188,35 @@ const CloseIcon: React.FC = () => (
   </svg>
 );
 
-/* ───────────── CSS (صفحه + چاپ) ───────────── */
+/* ───────────── CSS (صفحه + چاپ) — کاملاً سفید و بی‌رنگ، مستقل از تم برنامه ───────────── */
 
 const CSS = `
 @page { size: A4 landscape; margin: 8mm; }
 
-.wf-print-root{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2000;background:#e9edf3;overflow:auto;-webkit-overflow-scrolling:touch;color:#111;font-family:inherit}
-.wf-bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top, 0px));background:#1b2029;color:#fff}
+.wf-print-root{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2000;background:#fff;color:#111;color-scheme:light;overflow:auto;-webkit-overflow-scrolling:touch;font-family:inherit}
+.wf-print-root *{box-sizing:border-box}
+.wf-bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top, 0px));background:#fff;color:#111;border-bottom:1px solid #cfcfcf}
 .wf-bar-title{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.4;text-align:right}
-.wf-bar-title b{font-size:15px}
-.wf-bar-title span{font-size:12px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wf-btn{display:inline-flex;align-items:center;gap:6px;height:42px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;font-size:14px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;font-family:inherit}
-.wf-btn-primary{background:#1f5fbf;border-color:#1f5fbf}
-.wf-paper{background:#fff;color:#111;margin:12px;padding:14px;border-radius:6px;box-shadow:0 2px 12px rgba(0,0,0,.18)}
-.wf-title{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px;font-size:15px;font-weight:800}
-.wf-title small{font-weight:400;font-size:11px;color:#555}
-.wf-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:11px;direction:ltr}
-.wf-table th{background:#eef1f6;border:1px solid #777;padding:5px 4px;font-size:11px;text-align:center;color:#111}
-.wf-table th small{display:block;font-weight:400;color:#555;font-size:9.5px}
-.wf-table td{border:1px solid #777;padding:4px 6px;vertical-align:top;text-align:left;color:#111;background:#fff}
-.wf-table td.wf-head{background:#f6f8fb;text-align:center;vertical-align:middle}
-.wf-it{margin-bottom:5px;break-inside:avoid;page-break-inside:avoid}
+.wf-bar-title b{font-size:15px;color:#111}
+.wf-bar-title span{font-size:12px;color:#666;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wf-btn{display:inline-flex;align-items:center;gap:6px;height:42px;padding:0 14px;border-radius:10px;border:1px solid #9a9a9a;background:#fff;color:#111;font-size:14px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;font-family:inherit}
+.wf-btn-primary{background:#111;border-color:#111;color:#fff}
+.wf-btn:disabled{opacity:.4}
+.wf-stage{padding:12px 8px 24px;background:#fff}
+.wf-paper{width:${PAPER_W + 2 * PAPER_PAD}px;margin:0 auto;padding:${PAPER_PAD}px;background:#fff;color:#111;border:1px solid #d9d9d9}
+.wf-title{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px;font-size:15px;font-weight:800;color:#111}
+.wf-title small{font-weight:400;font-size:11px;color:#666}
+.wf-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:11px;direction:ltr;background:#fff}
+.wf-table th{background:#f0f0f0;border:1px solid #8c8c8c;padding:6px ${CELL_PAD}px;font-size:12px;font-weight:800;text-align:center;color:#111}
+.wf-table th small{display:block;font-weight:400;color:#666;font-size:10px;margin-top:1px}
+.wf-table td{border:1px solid #8c8c8c;padding:6px ${CELL_PAD}px;vertical-align:top;text-align:left;color:#111;background:#fff;overflow:hidden}
+.wf-fam>tr:first-child>td{border-top:2px solid #333}
+.wf-table td.wf-head{text-align:center;vertical-align:middle}
+.wf-it{margin-bottom:6px;break-inside:avoid;page-break-inside:avoid}
 .wf-it:last-child{margin-bottom:0}
-.wf-it b{display:block;font-size:12px;line-height:1.25;overflow-wrap:anywhere;word-break:break-word}
-.wf-fa{display:block;font-size:10.5px;color:#444;line-height:1.35;text-align:left;overflow-wrap:anywhere}
-.wf-head .wf-it b{font-size:13px}
-.wf-meta{display:inline-block;margin-top:3px;margin-inline:2px;border:1px solid #777;border-radius:4px;padding:0 4px;font-size:9px;color:#333}
-.wf-dash{color:#aaa}
+.wf-w{display:block;font-weight:700;line-height:1.3;white-space:nowrap;overflow:hidden;color:#111}
+.wf-fa{display:block;margin-top:1px;font-size:11px;color:#555;line-height:1.4;text-align:left;overflow-wrap:anywhere}
+.wf-meta{display:inline-block;margin-top:5px;border:1px solid #8c8c8c;border-radius:4px;padding:0 5px;font-size:10px;color:#333}
 .wf-empty{padding:24px;text-align:center;color:#666;font-size:14px}
 
 @media print{
@@ -189,12 +224,8 @@ const CSS = `
   body>*:not(.wf-print-root){display:none!important}
   .wf-print-root{position:static!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;overflow:visible!important;height:auto!important;background:#fff!important;z-index:auto!important}
   .wf-bar{display:none!important}
-  .wf-paper{margin:0!important;padding:0!important;box-shadow:none!important;border-radius:0!important}
-  .wf-table{font-size:9.5pt}
-  .wf-table th{font-size:9.5pt}
-  .wf-it b{font-size:10pt}
-  .wf-head .wf-it b{font-size:11pt}
-  .wf-fa{font-size:9pt}
+  .wf-stage{padding:0!important}
+  .wf-paper{zoom:1!important;width:100%!important;margin:0!important;padding:0!important;border:0!important}
   thead{display:table-header-group}
   tr,.wf-fam{break-inside:avoid;page-break-inside:avoid}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -203,12 +234,26 @@ const CSS = `
 
 /* ───────────── یک واژه + ترجمه‌اش زیرش ───────────── */
 
-const Entry: React.FC<{ m: FamilyMember }> = ({ m }) => {
+const Entry: React.FC<{ m: FamilyMember; w: number; isHead?: boolean }> = ({ m, w, isHead }) => {
+  const family = useContext(FitCtx);
+  const text = formatWord(m);
+  const size = fitSize(text, isHead ? 14 : 13, w, family);
   const fa = mainFa(m);
   return (
     <div className="wf-it">
-      <b dir="ltr">{formatWord(m)}</b>
+      <b className="wf-w" dir="ltr" style={{ fontSize: size }}>{text}</b>
       {fa && <span className="wf-fa" dir="rtl">{fa}</span>}
+    </div>
+  );
+};
+
+const PlainHead: React.FC<{ f: WordFamily; w: number; isHead?: boolean }> = ({ f, w, isHead }) => {
+  const family = useContext(FitCtx);
+  const size = fitSize(f.head, isHead ? 14 : 13, w, family);
+  return (
+    <div className="wf-it">
+      <b className="wf-w" dir="ltr" style={{ fontSize: size }}>{f.head}</b>
+      {f.headFa && <span className="wf-fa" dir="rtl">{f.headFa}</span>}
     </div>
   );
 };
@@ -224,6 +269,26 @@ export const FamilyPrintOverlay: React.FC<Props> = ({ families, subtitle, onClos
     })),
     [families]
   );
+
+  const fontFamily = useMemo(() => {
+    try { return getComputedStyle(document.body).fontFamily || 'sans-serif'; } catch { return 'sans-serif'; }
+  }, []);
+
+  // مقیاس پیش‌نمایش: کاغذ همیشه با همان چیدمان A4 افقی ساخته می‌شود و فقط روی صفحه‌های کوچک کوچک نمایش داده می‌شود
+  const calcScale = () => {
+    const vw = typeof window !== 'undefined' ? window.innerWidth : PAPER_W;
+    return Math.min(1, Math.max(0.2, (vw - 16) / (PAPER_W + 2 * PAPER_PAD)));
+  };
+  const [scale, setScale] = useState<number>(calcScale);
+  useEffect(() => {
+    const onResize = () => setScale(calcScale());
+    window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onResize);
+    };
+  }, []);
 
   useEffect(() => {
     const prev = document.body.style.overflow;
@@ -245,6 +310,12 @@ export const FamilyPrintOverlay: React.FC<Props> = ({ families, subtitle, onClos
     try { return new Date().toLocaleDateString('de-AT'); } catch { return ''; }
   })();
 
+  const wHead = innerW(COLS.head);
+  const wVerb = innerW(COLS.verb);
+  const wNoun = innerW(COLS.noun);
+  const wAdj = innerW(COLS.adj);
+  const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
+
   return createPortal(
     <div className="wf-print-root" dir="rtl">
       <style>{CSS}</style>
@@ -262,55 +333,59 @@ export const FamilyPrintOverlay: React.FC<Props> = ({ families, subtitle, onClos
         </button>
       </div>
 
-      <div className="wf-paper">
-        <div className="wf-title" dir="ltr">
-          <span>Wortfamilien{subtitle ? ` · ${subtitle}` : ''}</span>
-          <small>{items.length} · {today}</small>
-        </div>
+      <div className="wf-stage">
+        <FitCtx.Provider value={fontFamily}>
+          <div className="wf-paper" style={{ zoom: scale } as React.CSSProperties}>
+            <div className="wf-title" dir="ltr">
+              <span>Wortfamilien{subtitle ? ` · ${subtitle}` : ''}</span>
+              <small>{items.length} · {today}</small>
+            </div>
 
-        {items.length === 0 ? (
-          <div className="wf-empty">خانواده‌ای برای چاپ وجود ندارد.</div>
-        ) : (
-          <table className="wf-table" dir="ltr">
-            <colgroup>
-              <col style={{ width: '17%' }} />
-              <col style={{ width: '19%' }} />
-              <col style={{ width: '32%' }} />
-              <col style={{ width: '32%' }} />
-            </colgroup>
-            <thead>
-              <tr>
-                <th>سرشاخه<small>Stamm</small></th>
-                <th>فعل<small>Verb</small></th>
-                <th>اسم<small>Nomen</small></th>
-                <th>صفت<small>Adjektiv</small></th>
-              </tr>
-            </thead>
-            {items.map(({ f, head, rows }) => (
-              <tbody className="wf-fam" key={f.id}>
-                {rows.map((r, i) => (
-                  <tr key={i}>
-                    {i === 0 && (
-                      <td className="wf-head" rowSpan={rows.length}>
-                        {head ? <Entry m={head} /> : <div className="wf-it"><b dir="ltr">{f.head}</b>{f.headFa && <span className="wf-fa" dir="rtl">{f.headFa}</span>}</div>}
-                        {f.level && <span className="wf-meta">{f.level}</span>}
-                      </td>
-                    )}
-                    <td>
-                      {r.verb
-                        ? <Entry m={r.verb} />
-                        : head
-                          ? <Entry m={head} />
-                          : <div className="wf-it"><b dir="ltr">{f.head}</b>{f.headFa && <span className="wf-fa" dir="rtl">{f.headFa}</span>}</div>}
-                    </td>
-                    <td>{r.nouns.map((m, j) => <Entry key={`n${j}`} m={m} />)}</td>
-                    <td>{r.adjs.map((m, j) => <Entry key={`a${j}`} m={m} />)}</td>
+            {items.length === 0 ? (
+              <div className="wf-empty">خانواده‌ای برای چاپ وجود ندارد.</div>
+            ) : (
+              <table className="wf-table" dir="ltr">
+                <colgroup>
+                  <col style={{ width: pct(COLS.head) }} />
+                  <col style={{ width: pct(COLS.verb) }} />
+                  <col style={{ width: pct(COLS.noun) }} />
+                  <col style={{ width: pct(COLS.adj) }} />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th>سرشاخه<small>Stamm</small></th>
+                    <th>فعل<small>Verb</small></th>
+                    <th>اسم<small>Nomen</small></th>
+                    <th>صفت<small>Adjektiv</small></th>
                   </tr>
+                </thead>
+                {items.map(({ f, head, rows }) => (
+                  <tbody className="wf-fam" key={f.id}>
+                    {rows.map((r, i) => (
+                      <tr key={i}>
+                        {i === 0 && (
+                          <td className="wf-head" rowSpan={rows.length}>
+                            {head ? <Entry m={head} w={wHead} isHead /> : <PlainHead f={f} w={wHead} isHead />}
+                            {f.level && <span className="wf-meta">{f.level}</span>}
+                          </td>
+                        )}
+                        <td>
+                          {r.verb
+                            ? <Entry m={r.verb} w={wVerb} />
+                            : head
+                              ? <Entry m={head} w={wVerb} />
+                              : <PlainHead f={f} w={wVerb} />}
+                        </td>
+                        <td>{r.nouns.map((m, j) => <Entry key={`n${j}`} m={m} w={wNoun} />)}</td>
+                        <td>{r.adjs.map((m, j) => <Entry key={`a${j}`} m={m} w={wAdj} />)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
                 ))}
-              </tbody>
-            ))}
-          </table>
-        )}
+              </table>
+            )}
+          </div>
+        </FitCtx.Provider>
       </div>
     </div>,
     document.body
