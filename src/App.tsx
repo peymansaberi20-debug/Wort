@@ -89,6 +89,7 @@ import { DashboardView } from './views/DashboardView';
 import { ExercisesView, ExerciseMode } from './views/ExercisesView';
 import { VocabularyView } from './views/VocabularyView';
 import { AddWordHost } from './components/AddWordHost';
+import { GlobalWordLookup } from './components/GlobalWordLookup';
 import { ImportExportView } from './views/ImportExportView';
 import { SettingsView } from './views/SettingsView';
 import { today } from './utils/dates';
@@ -208,6 +209,8 @@ export default function App() {
   const [forgottenWordIds, setForgottenWordIds] = useState<string[] | null>(null);
   /** پنجرهٔ «افزودن واژه» (از پاپ‌آپ ترجمه) باز است؟ — ثانیه‌شمار تمرین در این مدت متوقف می‌ماند */
   const [addWordOpen, setAddWordOpen] = useState(false);
+  /** پاپ‌آپ سراسری ترجمهٔ واژه باز است؟ — ثانیه‌شمار تمرین در این مدت متوقف می‌ماند */
+  const [lookupOpen, setLookupOpen] = useState(false);
 
   /**
    * عملگر یکپارچهٔ اکشن‌های سریع داشبورد (درخواست کاربر ۷/۸/۱۰/۴/۶/۲)
@@ -480,7 +483,7 @@ const swipeBlockedByModal =
   !!overlay || !!selectedWord || isQualityModalOpen || isWordManagerOpen ||
   isDuplicateModalOpen || isImageExtractOpen || isAboutModalOpen ||
   !!activeHelpTopic || !!pendingDeletion || !!editingWordId ||
-  quickReviewOpen || weeklyReportOpen || showGroupImport || cloudOpen || addWordOpen;
+  quickReviewOpen || weeklyReportOpen || showGroupImport || cloudOpen || addWordOpen || lookupOpen;
 
 const handleSwipeTab = (dir: SwipeDir) => {
   // وسط یک تمرین باز، تب اصلی با سوایپ عوض نمی‌شود (جلوگیری از خروج اتفاقی)
@@ -1135,7 +1138,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
               onOpenWordFamily={handleOpenWordFamily}
               onCompleteWord={handleCompleteWord}
               onAddWords={handleAddWords}
-              paused={exerciseSuspended || exerciseHidden || !!activeHelpTopic || addWordOpen}
+              paused={exerciseSuspended || exerciseHidden || !!activeHelpTopic || addWordOpen || lookupOpen}
               words={state.words}
               settings={state.set}
               activeMode={activeExercise}
@@ -1614,6 +1617,15 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
         onOpenHelp={setActiveHelpTopic}
         onShowToast={showToast}
         onOpenChange={setAddWordOpen}
+      />
+
+      {/* لایهٔ سراسری ترجمهٔ واژه با یک لمس — برای همهٔ صفحه‌ها و تمرین‌های فعلی و آینده */}
+      <GlobalWordLookup
+        words={state.words}
+        onSaveWord={handleSaveWord}
+        onSelectWord={setSelectedWord}
+        onShowToast={showToast}
+        onOpenChange={setLookupOpen}
       />
 
       {/* Floating Notification Toast */}
