@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { AppSettings } from '../types';
-import { PALETTES, DEFAULT_PALETTE, isDarkOnlyPalette, PaletteId } from '../utils/palettes';
+import { PALETTES, DEFAULT_PALETTE, isDarkOnlyPalette, getDefaultPaletteInfo, PaletteId } from '../utils/palettes';
 
 /** پیش‌نمایش زنده: با data-palette همان توکن‌های واقعی پالت را می‌گیرد */
 const Swatch: React.FC<{ id: PaletteId }> = ({ id }) => (
@@ -27,7 +27,7 @@ interface Props {
 export const ThemeSettingsSection: React.FC<Props> = ({ settings, onUpdateSettings }) => {
   const [open, setOpen] = useState(false);
   const currentId: PaletteId = (settings.palette || DEFAULT_PALETTE) as PaletteId;
-  const current = PALETTES.find(p => p.id === currentId) || PALETTES[0];
+  const current = PALETTES.find(p => p.id === currentId) || getDefaultPaletteInfo();
   const fs = Math.min(FS_MAX, Math.max(FS_MIN, Number(settings.fontScale) || 100));
   const setFs = (v: number) => onUpdateSettings({ fontScale: Math.min(FS_MAX, Math.max(FS_MIN, v)) });
 
