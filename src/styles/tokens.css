@@ -304,6 +304,15 @@ html.dark [data-palette="sunny"] {
 }
 
 /* ---------- 3. Tailwind theme: radius, shadow, type ---------- */
+/* Vazirmatn داخل خود پروژه — بدون وابستگی به اینترنت/گوگل */
+@font-face {
+  font-family: "Vazirmatn";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../Fonts/Vazirmatn-Regular.woff2") format("woff2");
+}
+
 @theme {
   /* Fonts — فارسی‌محور، با fallback مخصوص ویندوز (بدون نام‌های فقط-اپل) */
   --font-sans: "Vazirmatn", "Vazir", "Segoe UI", "Tahoma", "Noto Sans Arabic",
