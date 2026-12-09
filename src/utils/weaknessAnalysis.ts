@@ -73,7 +73,7 @@ const MODE_LABELS: Record<string, { label: string; icon: string; rec: string }> 
   conj: { label: 'صرف فعل', icon: '🔤', rec: 'صرف فعل برای ضمایر مختلف' },
   tense: { label: 'زمان فعل (Präteritum/Perfekt)', icon: '⏳', rec: 'تمرین زمان‌های گذشته فعل' },
   irrverb: { label: 'فعل‌های بی‌قاعده', icon: '🎢', rec: 'تمرین فعل‌های بی‌قاعده در سه زمان' },
-  case: { label: 'حالت و حرف اضافه', icon: '🧩', rec: 'تمرین حالت دستوری + حرف اضافه' },
+  case: { label: 'حرف اضافه + آرتیکل', icon: '🧩', rec: 'تمرین حالت دستوری + حرف اضافه' },
   adjdecl: { label: 'صرف صفت', icon: '🧱', rec: 'تمرین پایانهٔ صفت با آرتیکل/حالت' },
   plural: { label: 'جمع اسم‌ها', icon: '🔢', rec: 'نوشتن شکل جمع اسامی' },
   synant: { label: 'مترادف و متضاد', icon: '↔️', rec: 'نوشتن مترادف/متضاد واژه' },
