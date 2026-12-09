@@ -1,0 +1,26 @@
+{
+  "_doc": "منبع واحد ایکون‌های برنامه. هر ایکون: نام معنایی، فایل lucide، ترتیب ثابت در ردیف‌ها (order کوچک‌تر = راست‌تر در RTL)، ایموجی‌هایی که خودکار جایگزین می‌شوند، و کلاس‌های lucide که با آن یکی حساب می‌شوند. بعد از ویرایش: npm run icons",
+  "icons": {
+    "back":     { "lucide": "arrow-right",     "order": 0,  "emojis": ["↩", "↩️", "⬅", "⬅️"], "classes": ["lucide-arrow-right", "lucide-chevron-right"] },
+    "eye":      { "lucide": "eye",             "order": 1,  "emojis": ["👁", "👁️"], "classes": ["lucide-eye"] },
+    "eyeOff":   { "lucide": "eye-off",         "order": 1,  "emojis": ["🙈"], "classes": ["lucide-eye-off"] },
+    "speak":    { "lucide": "volume-2",        "order": 2,  "emojis": ["🔊", "🔈", "🔉"], "classes": ["lucide-volume-2", "lucide-volume2"] },
+    "mic":      { "lucide": "mic",             "order": 3,  "emojis": ["🎤", "🎙", "🎙️"], "classes": ["lucide-mic"] },
+    "chat":     { "lucide": "message-circle",  "order": 4,  "emojis": ["💬"], "classes": ["lucide-message-circle"] },
+    "edit":     { "lucide": "pencil",          "order": 5,  "emojis": ["✏", "✏️", "✎"], "classes": ["lucide-pencil", "lucide-pencil-line"] },
+    "copy":     { "lucide": "copy",            "order": 6,  "emojis": ["📋"], "classes": ["lucide-copy"] },
+    "print":    { "lucide": "printer",         "order": 7,  "emojis": ["🖨", "🖨️"], "classes": ["lucide-printer"] },
+    "add":      { "lucide": "plus",            "order": 8,  "emojis": ["➕"], "classes": ["lucide-plus", "lucide-circle-plus", "lucide-plus-circle"] },
+    "delete":   { "lucide": "trash-2",         "order": 9,  "emojis": ["🗑", "🗑️"], "classes": ["lucide-trash-2", "lucide-trash"] },
+    "refresh":  { "lucide": "rotate-ccw",      "order": 10, "emojis": ["🔄", "↺"], "classes": ["lucide-rotate-ccw", "lucide-refresh-cw"] },
+    "save":     { "lucide": "save",            "order": 11, "emojis": ["💾"], "classes": ["lucide-save"] },
+    "download": { "lucide": "download",        "order": 12, "emojis": ["⬇", "⬇️", "📥"], "classes": ["lucide-download"] },
+    "upload":   { "lucide": "upload",          "order": 12, "emojis": ["⬆", "⬆️", "📤"], "classes": ["lucide-upload"] },
+    "settings": { "lucide": "settings",        "order": 13, "emojis": ["⚙", "⚙️"], "classes": ["lucide-settings"] },
+    "help":     { "lucide": "circle-question-mark",     "order": 14, "emojis": ["❓"], "classes": ["lucide-circle-help", "lucide-help-circle"] },
+    "more":     { "lucide": "ellipsis-vertical","order": 15, "emojis": ["⋮"], "classes": ["lucide-ellipsis-vertical", "lucide-more-vertical"] },
+    "check":    { "lucide": "check",           "order": 16, "emojis": ["✓", "✔", "✔️"], "classes": ["lucide-check"] },
+    "close":    { "lucide": "x",               "order": 99, "emojis": ["✕", "✖", "✖️", "❌", "×", "✗"], "classes": ["lucide-x"] }
+  },
+  "redundantLabels": ["بازگشت", "بستن", "خروج", "چاپ", "افزودن", "معنی", "ویرایش", "حذف", "پخش", "کپی", "دانلود", "تنظیمات", "راهنما"]
+}
