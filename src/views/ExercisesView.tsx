@@ -43,6 +43,7 @@ const ComprehensiveExam = lazy(() => import('../components/ComprehensiveExam').t
 const PhraseTrainer = lazy(() => import('../components/PhraseTrainer').then(m => ({ default: m.PhraseTrainer })));
 import { ExamHub } from '../components/ExamHub';
 import { IdiomTrainer } from '../components/IdiomTrainer';
+import { KIND_LABEL as PHRASE_KIND_LABEL, type PhraseKind } from '../data/phrasebank';
 import { B2GrammarHub } from '../components/B2GrammarHub';
 import { DialogTrainer } from '../components/DialogTrainer';
 
@@ -1838,6 +1839,8 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     );
   };
         
+  // تب Redemittel: فهرست ۴ تمرین؛ با انتخاب هر کدام در پنجرهٔ جدا (با ضربدر) باز می‌شود
+  const [phraseKind, setPhraseKind] = useState<PhraseKind | null>(null);
   const [mainTab, setMainTab] = useState<MainTab>(() => (sessionStorage.getItem('wb_main_tab') as MainTab) || 'flash');
   useEffect(() => { try { sessionStorage.setItem('wb_main_tab', mainTab); } catch { /* ignore */ } }, [mainTab]);
 
@@ -1863,6 +1866,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
    */
   const handleMainTab = (id: MainTab) => {
     setMainTab(id);
+    if (id === 'phrases') setPhraseKind(null);
     if (!showMenu) onEnterMenu?.();
   };
 
@@ -1970,12 +1974,43 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   }
 
   if (showMenu && mainTab === 'phrases') {
+    const PHRASE_ITEMS: { kind: PhraseKind; icon: string; desc: string }[] = [
+      { kind: 'redemittel', icon: '💬', desc: 'عبارت‌های آماده برای Schreiben و Sprechen' },
+      { kind: 'nvv', icon: '🔗', desc: 'ترکیب‌های اسم + فعل' },
+      { kind: 'kolloc', icon: '🧩', desc: 'هم‌نشینی‌های رایج واژه‌ها' },
+      { kind: 'idiom', icon: '🗨️', desc: 'اصطلاحات آلمانی (مهم برای B2)' },
+    ];
     return (
       <div ref={topRef} className="relative z-0 space-y-4 text-right max-w-2xl mx-auto pb-10">
         {renderTabHeader()}
-        <Suspense fallback={<LazyFallback label="در حال بارگذاری Redemittel…" />}>
-          <PhraseTrainer onShowToast={onShowToast} />
-        </Suspense>
+        {phraseKind === null ? (
+          <div className="space-y-3">
+            {PHRASE_ITEMS.map(it => (
+              <button
+                key={it.kind}
+                onClick={() => setPhraseKind(it.kind)}
+                className="w-full p-3 rounded-xl bg-card border border-line hover:border-primary text-right transition flex items-center gap-2.5 shadow-sm"
+              >
+                <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">{it.icon}</span>
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm font-bold leading-snug" dir="ltr" style={{ textAlign: 'right' }}>{PHRASE_KIND_LABEL[it.kind]}</div>
+                  <div className="text-2xs leading-5 text-muted mt-0.5">{it.desc}</div>
+                </div>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <div className="flex items-center gap-2 bg-card border border-line rounded-xl px-3 py-2 shadow-sm">
+              <button onClick={() => setPhraseKind(null)} aria-label="بستن" title="بستن"
+                className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-lg flex items-center justify-center flex-shrink-0 order-last">✕</button>
+              <h2 className="flex-1 text-sm font-extrabold truncate" dir="ltr" style={{ textAlign: 'right' }}>{PHRASE_KIND_LABEL[phraseKind]}</h2>
+            </div>
+            <Suspense fallback={<LazyFallback label="در حال بارگذاری…" />}>
+              <PhraseTrainer key={phraseKind} initialKind={phraseKind} lockedKind onShowToast={onShowToast} />
+            </Suspense>
+          </div>
+        )}
       </div>
     );
   }
@@ -2559,7 +2594,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
             <div className="space-y-2">
               <div key={currentKey} className="fc-scene transition-all duration-300" style={{ height: 'min(42dvh, 380px)', minHeight: 260 }}>
                 <div className={'fc-card h-full transition-transform duration-500 ' + (isCardRevealed ? 'flipped' : '')}>
-                  <div className="fc-face rounded-2xl border border-line shadow-md bg-card flex flex-col items-center justify-center gap-3 p-6 text-center cursor-pointer select-none" onClick={() => { if (!isCardRevealed) handleRevealCard(); }}>
+                  <div data-no-lookup className="fc-face rounded-2xl border border-line shadow-md bg-card flex flex-col items-center justify-center gap-3 p-6 text-center cursor-pointer select-none" onClick={() => { if (!isCardRevealed) handleRevealCard(); }}>
                     {!isFaDir ? (
                       <>
                         {/* درخواست کاربر: واژهٔ آلمانی با autoshrink در یک خط جا می‌شود؛ بلندگو و میکروفون زیر واژه */}
