@@ -1,6 +1,7 @@
 /* ==========================================================================
    Wort — تم‌های اضافه (بعد از tokens.css import می‌شود)
    --------------------------------------------------------------------------
+     germany   E  «آلمان»        سیاه / قرمز / طلایی پرچم آلمان (روشن و تیره)
      indigo    F  «ایندیگو»      سفید تمیز + بنفش‌آبی (روشن و تیره)
      oled      G  «تاریک OLED»   مشکی واقعی (فقط تیره)
      contrast  H  «کنتراست بالا» روشن: سفید/مشکی — تیره: مشکی/سفید/زرد
@@ -9,6 +10,100 @@
    برابر مقدار قبلی تعریف شده‌اند.
    رنگ‌های der / die / das و .vp-case-a / d / g دست‌نخورده‌اند (بیرون از پالت).
    ========================================================================== */
+
+/* ---------- Deutschland (light) ----------
+   سیاه  #111111  ·  قرمز  #DD0000  ·  طلایی  #FFCE00 */
+[data-palette="germany"] {
+  --c-page: #F4F2EC;
+  --c-card: #FFFFFF;
+  --c-sunken: #ECE9E0;
+  --c-ink: #111111;
+  --c-muted: #4A4A47;
+  --c-subtle: #77756F;
+  --c-line: #DDD9CC;
+  --c-primary: #C40000;
+  --c-primary-solid: #DD0000;
+  --c-primary-strong: #A80000;
+  --c-primary-soft: #FDE9E7;
+  --c-accent: #8A6700;
+  --c-accent-solid: #FFCE00;
+  --c-accent-soft: #FFF3BF;
+  --c-on-accent: #161100;
+  --c-danger: #9E1212;
+  --c-danger-soft: #FBE3E1;
+  --c-shadow: 17 17 17;
+  --c-shadow-a: .08;
+  --c-meta: #111111;
+  --c-tint: #FFFFFF;
+  /* خاکستری‌های خنثی-گرم، مایل به سیاه */
+  --c-s50: #F8F7F3;
+  --c-s100: #EFEDE6;
+  --c-s200: #DDD9CC;
+  --c-s300: #C4BFB0;
+  --c-s400: #9A968A;
+  --c-s500: #706D64;
+  --c-s600: #55534C;
+  --c-s700: #3D3C37;
+  --c-s800: #272725;
+  --c-s900: #171716;
+  --c-s950: #0D0D0D;
+}
+/* ---------- Deutschland (dark) ---------- */
+html.dark[data-palette="germany"],
+html.dark [data-palette="germany"] {
+  --c-page: #0C0C0C;
+  --c-card: #171717;
+  --c-sunken: #111111;
+  --c-ink: #F5F2E8;
+  --c-muted: #BDB9AC;
+  --c-subtle: #8E8A7E;
+  --c-line: #2E2C27;
+  --c-primary: #FF5648;
+  --c-primary-solid: #DD0000;
+  --c-primary-strong: #B30000;
+  --c-primary-soft: #2B1010;
+  --c-accent: #FFCE00;
+  --c-accent-solid: #FFCE00;
+  --c-accent-soft: #2B2300;
+  --c-on-accent: #161100;
+  --c-danger: #FF8A80;
+  --c-danger-soft: #3A1816;
+  --c-shadow: 0 0 0;
+  --c-shadow-a: .5;
+  --c-meta: #0C0C0C;
+  --c-s50: #F8F7F3;
+  --c-s100: #EFEDE6;
+  --c-s200: #DDD9CC;
+  --c-s300: #C4BFB0;
+  --c-s400: #9A968A;
+  --c-s500: #706D64;
+  --c-s600: #55534C;
+  --c-s700: #3D3C37;
+  --c-s800: #272725;
+  --c-s900: #171716;
+  --c-s950: #0D0D0D;
+}
+/* نوار باریک پرچم (سیاه / قرمز / طلایی) بالای صفحه — فقط در تم آلمان */
+:is([data-palette="germany"] body, body[data-palette="germany"])::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 4px;
+  z-index: 9999;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    #000000 0 33.34%,
+    #DD0000 33.34% 66.67%,
+    #FFCE00 66.67% 100%
+  );
+}
+/* فوکوس کیبورد: طلایی روشن، روی هر دو حالت خوانا */
+[data-palette="germany"] :where(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid #FFCE00;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px #111111;
+}
 
 /* ---------- F — Indigo (light) ---------- */
 [data-palette="indigo"] {
