@@ -212,14 +212,14 @@ export const ComprehensiveExam: React.FC<Props> = ({ words, onShowToast, onExit 
     const specs: SectionSpec[] = isHigh
         ? [
             { id: 'cloze', label: 'جای‌خالی واژه', icon: '✍️', count: 6, minutes: 10 },
-            { id: 'case', label: 'حالت و حرف اضافه', icon: '🧩', count: 5, minutes: 10 },
+            { id: 'case', label: 'حرف اضافه + آرتیکل', icon: '🧩', count: 5, minutes: 10 },
             { id: 'vprep', label: 'فعل + حرف اضافه', icon: '🔗', count: 6, minutes: 10 },
             { id: 'adjdecl', label: 'صرف صفت', icon: '🧱', count: 6, minutes: 10 },
             { id: 'art', label: 'آرتیکل', icon: '🎨', count: 4, minutes: 6 }
           ]
         : [
             { id: 'cloze', label: 'جای‌خالی واژه', icon: '✍️', count: 5, minutes: 8 },
-            { id: 'case', label: 'حالت و حرف اضافه', icon: '🧩', count: 4, minutes: 8 },
+            { id: 'case', label: 'حرف اضافه + آرتیکل', icon: '🧩', count: 4, minutes: 8 },
             { id: 'vprep', label: 'فعل + حرف اضافه', icon: '🔗', count: 5, minutes: 8 },
             { id: 'adjdecl', label: 'صرف صفت', icon: '🧱', count: 4, minutes: 8 },
             { id: 'art', label: 'آرتیکل', icon: '🎨', count: 4, minutes: 5 }
@@ -420,7 +420,7 @@ export const ComprehensiveExam: React.FC<Props> = ({ words, onShowToast, onExit 
             <button onClick={onExit} className="px-3 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">↩ بازگشت</button>
           </div>
           <p className="text-xs text-muted leading-7">
-            این آزمون از ۵ بخش ساخته می‌شود: جای‌خالی واژه • حالت و حرف اضافه • فعل+حرف اضافه • صرف صفت • آرتیکل.
+            این آزمون از ۵ بخش ساخته می‌شود: جای‌خالی واژه • حرف اضافه + آرتیکل • فعل+حرف اضافه • صرف صفت • آرتیکل.
             هر بخش تایمر جدا دارد و در پایان نمرهٔ کل محاسبه می‌شود. نتیجهٔ هر دفعه زیر همان سطح ذخیره می‌شود و می‌توانی با دفعه‌های قبل مقایسه کنی.
           </p>
           <div className="space-y-3">
