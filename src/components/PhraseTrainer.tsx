@@ -301,9 +301,11 @@ interface PhraseTrainerProps {
   /** نوع اولیه (برای مسیرهای قدیمی اصطلاحات) */
   initialKind?: PhraseKind;
   initialView?: 'learn' | 'practice';
+  /** وقتی true باشد نوار انتخاب نوع پنهان است (نوع از بیرون، در فهرست تب Redemittel، انتخاب شده) */
+  lockedKind?: boolean;
 }
 
-export const PhraseTrainer: React.FC<PhraseTrainerProps> = ({ onShowToast, initialKind, initialView }) => {
+export const PhraseTrainer: React.FC<PhraseTrainerProps> = ({ onShowToast, initialKind, initialView, lockedKind }) => {
   const toast = (m: string, e?: boolean) => { if (onShowToast) onShowToast(m, e); };
   const { ask, dialog } = useConfirm();
 
@@ -461,24 +463,21 @@ export const PhraseTrainer: React.FC<PhraseTrainerProps> = ({ onShowToast, initi
   return (
     <div className="space-y-3 text-right" dir="rtl">
       {/* انتخاب نوع */}
-      <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] p-1 bg-slate-100 dark:bg-sunken rounded-xl border border-line">
-        {(Object.keys(KIND_LABEL) as PhraseKind[]).map(k => (
-          <button key={k} onClick={() => { setKind(k); setCat('all'); setLvl(''); setSearch(''); setListFilter('all'); setView('learn'); }}
-            className={`flex-1 min-w-[96px] py-2 rounded-lg text-xs font-bold transition ${kind === k ? 'bg-primary-solid text-white shadow-sm' : 'text-slate-700 dark:text-slate-300'}`}>
-            {KIND_LABEL[k]}
-          </button>
-        ))}
-      </div>
+      {!lockedKind && (
+        <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] p-1 bg-slate-100 dark:bg-sunken rounded-xl border border-line">
+          {(Object.keys(KIND_LABEL) as PhraseKind[]).map(k => (
+            <button key={k} onClick={() => { setKind(k); setCat('all'); setLvl(''); setSearch(''); setListFilter('all'); setView('learn'); }}
+              className={`flex-1 min-w-[96px] py-2 rounded-lg text-xs font-bold transition ${kind === k ? 'bg-primary-solid text-white shadow-sm' : 'text-slate-700 dark:text-slate-300'}`}>
+              {KIND_LABEL[k]}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className={card + ' space-y-3'}>
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div className="text-xs text-muted font-bold" dir="ltr">
-            {toFa(kindItems.length)} · ✅ {toFa(kindItems.filter(learnedOf).length)} · 🔁 {toFa(kindItems.filter(dueOf).length)} due
-          </div>
-          <div className="flex gap-1.5">
-            <button onClick={() => setView('learn')} className={chip(view === 'learn')}>📖 یادگیری</button>
-            <button onClick={startPractice} className={chip(view === 'practice')}>🧠 تمرین</button>
-          </div>
+        <div className="flex gap-1.5">
+          <button onClick={() => setView('learn')} className={chip(view === 'learn') + ' flex-1'}>📖 یادگیری</button>
+          <button onClick={startPractice} className={chip(view === 'practice') + ' flex-1'}>🧠 تمرین</button>
         </div>
         {view === 'learn' && (CATS[kind] || []).length > 1 && (
           <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] pb-0.5">
@@ -491,17 +490,15 @@ export const PhraseTrainer: React.FC<PhraseTrainerProps> = ({ onShowToast, initi
       {/* ───────── یادگیری ───────── */}
       {view === 'learn' && (
         <>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="flex gap-1 p-1 bg-slate-100 dark:bg-sunken rounded-xl border border-line">
             {([
-              { id: 'all' as const, label: 'همه', icon: '📚', count: filtered.length },
-              { id: 'learned' as const, label: 'یادگرفته‌ها', icon: '🎓', count: learnedList.length },
-              { id: 'due' as const, label: 'نوبت مرور', icon: '🔁', count: dueList.length }
+              { id: 'all' as const, label: 'همه', count: filtered.length },
+              { id: 'learned' as const, label: 'یادگرفته‌ها', count: learnedList.length },
+              { id: 'due' as const, label: 'نوبت مرور', count: dueList.length }
             ]).map(opt => (
               <button key={opt.id} onClick={() => setListFilter(opt.id)}
-                className={`py-2.5 px-2 rounded-xl text-xs font-bold border transition flex flex-col items-center gap-0.5 ${listFilter === opt.id ? 'bg-primary-solid text-white border-transparent shadow-sm' : 'bg-card dark:bg-card border-line text-muted dark:text-muted'}`}>
-                <span className="text-base leading-none">{opt.icon}</span>
-                <span>{opt.label}</span>
-                <span className={`text-2xs font-extrabold px-1.5 py-0.5 rounded-full ${listFilter === opt.id ? 'bg-card/20 text-white' : 'bg-slate-100 dark:bg-slate-800 text-muted'}`}>{toFa(opt.count)}</span>
+                className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition ${listFilter === opt.id ? 'bg-primary-solid text-white shadow-sm' : 'text-muted'}`}>
+                {opt.label} <span className="opacity-70">{toFa(opt.count)}</span>
               </button>
             ))}
           </div>
