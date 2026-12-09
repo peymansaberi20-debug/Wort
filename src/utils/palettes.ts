@@ -1,5 +1,5 @@
 /** Colour palettes (themes). The actual colour values live in src/styles/tokens.css and src/styles/themes-extra.css. */
-export type PaletteId = 'paper' | 'forest' | 'anthracite' | 'nordsee' | 'sunny' | 'indigo' | 'oled' | 'contrast';
+export type PaletteId = 'germany' | 'paper' | 'forest' | 'anthracite' | 'nordsee' | 'sunny' | 'indigo' | 'oled' | 'contrast';
 
 export interface PaletteInfo {
   id: PaletteId;
@@ -14,9 +14,11 @@ export interface PaletteInfo {
   darkOnly?: boolean;
 }
 
+/** پیش‌فرض همچنان «کاغذ و جوهر» است (تم آلمان فقط در ردیف اول لیست آمده، پیش‌فرض نیست). */
 export const DEFAULT_PALETTE: PaletteId = 'paper';
 
 export const PALETTES: PaletteInfo[] = [
+  { id: 'germany', fa: 'آلمان', de: 'Deutschland', desc: 'سیاه، قرمز و طلایی پرچم آلمان — حس و حال آلمان در همهٔ برنامه', meta: { light: '#DD0000', dark: '#0C0C0C' } },
   { id: 'paper', fa: 'کاغذ و جوهر', de: 'Papier & Tinte', desc: 'زمینهٔ گرم شبیه کاغذ، فیروزه‌ای تیره و آجری — حس دفترچهٔ لغت (پیش‌فرض)', meta: { light: '#1F5F5B', dark: '#15171A' } },
   { id: 'forest', fa: 'جنگل سیاه', de: 'Schwarzwald', desc: 'سبز جنگلی و کهربایی — آرام و طبیعی', meta: { light: '#2F5D3A', dark: '#131714' } },
   { id: 'anthracite', fa: 'آنتراسیت و طلا', de: 'Anthrazit & Gold', desc: 'خاکستری ذغالی و طلایی — رسمی و مینیمال', meta: { light: '#2B2F36', dark: '#121316' } },
@@ -36,9 +38,14 @@ export function isDarkOnlyPalette(id: PaletteId | undefined): boolean {
   return !!PALETTES.find(p => p.id === id)?.darkOnly;
 }
 
+/** پالت پیش‌فرض (نه اولین عضو لیست) — برای fallback وقتی id ناشناخته است */
+export function getDefaultPaletteInfo(): PaletteInfo {
+  return PALETTES.find(p => p.id === DEFAULT_PALETTE) || PALETTES[0];
+}
+
 /** Apply palette + keep the browser chrome colour (theme-color) in sync. */
 export function applyPalette(id: PaletteId | undefined, dark: boolean): void {
-  const pal = PALETTES.find(p => p.id === id) || PALETTES[0];
+  const pal = PALETTES.find(p => p.id === id) || getDefaultPaletteInfo();
   document.documentElement.setAttribute('data-palette', pal.id);
   let meta = document.querySelector('meta[name="theme-color"]');
   if (!meta) {
