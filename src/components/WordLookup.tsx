@@ -55,6 +55,8 @@ const infoCheck = S.obj({ lemma: S.req, art: S.str(), fa: S.req, ex: S.str() });
 
 /** رویدادی که پنجرهٔ «افزودن واژه» (AddWordHost در App) به آن گوش می‌دهد */
 export const OPEN_ADD_WORD_EVENT = 'wb-open-add-word';
+/** رویداد باز کردن پاپ‌آپ ترجمهٔ سراسری (GlobalWordLookup در App) */
+export const OPEN_LOOKUP_EVENT = 'wb-lookup-word';
 
 interface Props {
   word: string;
@@ -71,96 +73,17 @@ interface Props {
   onClose: () => void;
 }
 
-export const WordLookupModal: React.FC<Props> = ({ word, level, cat, paused, onQuickAddWord, words, onViewWord, onClose }) => {
-  const [loading, setLoading] = useState(true);
-  const [err, setErr] = useState('');
-  const [f, setF] = useState({ de: word, art: '', fa: '', ex: '' });
-
-  // واژهٔ لمس‌شده ممکن است خودش از قبل در کتابخانه باشد → بدون تماس AI، اطلاعات کتابخانه نمایش داده می‌شود
-  const libHit = useMemo(() => (words && words.length ? findDuplicateWord(word, '', words) : null), [word, words]);
-
-  // گیت مرکزی افزودن: تکراری / Partizip II فعل موجود / مترادف → دیالوگ تصمیم
-  // تغییر جدید: اگر گیت اجازه داد، واژه مستقیم ذخیره نمی‌شود؛ پنجرهٔ کامل «افزودن واژه»
-  // (پیش‌پر با اطلاعات همین پاپ‌آپ) روی همان صفحه باز می‌شود. بعد از ذخیره پروفایل واژه می‌آید
-  // و با بستن پروفایل کاربر دقیقاً به همین صفحه برمی‌گردد (هیچ تبی عوض نمی‌شود).
-  const gate = useVocabGate({
-    words: words || [],
-    onAdd: data => {
-      window.dispatchEvent(new CustomEvent(OPEN_ADD_WORD_EVENT, { detail: data }));
-      return true;
-    },
-    onView: onViewWord,
-    onDone: (_data, ok) => { if (ok) onClose(); }
-  });
-
+/**
+ * مسیر قدیمی پاپ‌آپ ترجمه: دیگر UI جدا ندارد و همان پاپ‌آپ سراسری (GlobalWordLookup) را باز می‌کند
+ * تا همهٔ جاهای برنامه یک رفتار داشته باشند. تا وقتی پاپ‌آپ باز است این کامپوننت mount می‌ماند
+ * (والد برای توقف ثانیه‌شمار به همین تکیه دارد) و با بسته‌شدنش onClose صدا زده می‌شود.
+ */
+export const WordLookupModal: React.FC<Props> = ({ word, level, cat, onClose }) => {
+  const closeRef = React.useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
-    if (libHit) { setLoading(false); setErr(''); return; }
-    let live = true;
-    setLoading(true); setErr('');
-    askJson<{ lemma: string; art: string; fa: string; ex: string }>(
-      `German word "${word}" as it appears in a text (CEFR ${level}). Return ONLY JSON: {"lemma":"dictionary form (nouns without article, verbs infinitive, lowercase unless noun)","art":"der|die|das or empty","fa":"short natural Persian meaning","ex":"one short German example sentence"}`,
-      infoCheck, { timeoutMs: 15000, retries: 0, cacheKey: 'wl:' + word.toLowerCase() }
-    ).then(r => {
-      if (!live) return;
-      setF({ de: r.lemma, art: ['der', 'die', 'das'].includes(r.art) ? r.art : '', fa: r.fa, ex: r.ex });
-    }).catch(e => { if (live) setErr(describeAiError(e)); })
-      .finally(() => { if (live) setLoading(false); });
-    return () => { live = false; };
-  }, [word, libHit]);
-
-  const openAddForm = () => {
-    if (!onQuickAddWord) return;
-    // اگر دریافت معنی با خطا مواجه شده، فرم با خودِ واژه باز می‌شود و کاربر دستی/با تکمیل خودکار ادامه می‌دهد
-    gate.attempt({ de: (f.de || word).trim(), art: f.art, fa: f.fa.trim(), ex: f.ex.trim(), cat, lvl: level });
-  };
-
-  const viewLib = () => {
-    if (libHit && onViewWord) {
-      onViewWord(libHit);
-      onClose();
-    }
-  };
-
-  return (
-    <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="w-full max-w-md bg-card border border-line rounded-2xl p-5 space-y-4 shadow-lg text-right" dir="rtl" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-          <span className="text-xs font-bold text-rose-600 dark:text-rose-400 flex items-center gap-1">
-            {paused && <><PauseCircle size={14} /> زمان آزمون متوقف شد</>}
-            {!paused && libHit && <span className="text-amber-600 dark:text-amber-400">★ در کتابخانهٔ تو</span>}
-          </span>
-          <button onClick={onClose} className="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-bold">✕</button>
-        </div>
-
-        <div className="text-center space-y-2 py-2">
-          <div className="flex items-center justify-center gap-2" dir="ltr">
-            <span className="text-2xl font-extrabold font-sans">{word}</span>
-            <button onClick={() => speak(word)} className="w-8 h-8 rounded-full bg-primary-50 dark:bg-slate-800 text-sm">🔊</button>
-          </div>
-          <div className="text-sm font-semibold text-primary">
-            {loading ? 'در حال دریافت معنی...' : err ? err : libHit
-              ? `${libHit.art ? libHit.art + ' ' : ''}${libHit.de} — ${libHit.fa}`
-              : `${f.art ? f.art + ' ' : ''}${f.de} — ${f.fa}`}
-          </div>
-          {!loading && !err && (libHit ? libHit.ex : f.ex) && <div dir="ltr" className="text-xs text-slate-500 font-sans">{libHit ? libHit.ex : f.ex}</div>}
-        </div>
-
-        <div className="flex gap-2">
-          {onQuickAddWord && (libHit && onViewWord ? (
-            <button onClick={viewLib} className="flex-1 bg-primary-solid text-white py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
-              این واژه در کتابخانه است — مشاهده
-            </button>
-          ) : (
-            <button onClick={openAddForm} disabled={loading} className="flex-1 bg-primary-solid disabled:opacity-50 text-white py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
-              <PlusCircle size={15} /> افزودن به واژه‌نامه
-            </button>
-          ))}
-          <button onClick={onClose} className="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">{paused ? 'ادامه آزمون' : 'بستن'}</button>
-        </div>
-
-        {/* دیالوگ تصمیم (تکراری / Partizip II / مترادف) — روی همین پاپ‌آپ باز می‌شود */}
-        {gate.node}
-      </div>
-    </div>
-  );
+    window.dispatchEvent(new CustomEvent(OPEN_LOOKUP_EVENT, { detail: { word, level, cat, onClosed: () => closeRef.current() } }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [word]);
+  return null;
 };

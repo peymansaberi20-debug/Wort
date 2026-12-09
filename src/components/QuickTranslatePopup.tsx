@@ -118,13 +118,15 @@ interface Props {
   onSaveWord: (data: Partial<Word>, isEdit: boolean) => void;
   onSelectWord: (w: Word) => void;
   onShowToast: (msg: string, isErr?: boolean) => void;
+  /** دستهٔ پیشنهادی (فقط اگر در فهرست دسته‌ها باشد پیش‌انتخاب می‌شود) */
+  defaultCat?: string;
 }
 
-export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, onSaveWord, onSelectWord, onShowToast }) => {
+export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, onSaveWord, onSelectWord, onShowToast, defaultCat }) => {
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [result, setResult] = useState<Lookup | null>(null);
   const [errMsg, setErrMsg] = useState('');
-  const [cat, setCat] = useState(''); // '' = خودکار
+  const [cat, setCat] = useState(() => (defaultCat && getCategories(words).some(([c]) => c === defaultCat) ? defaultCat : '')); // '' = خودکار
   const [busy, setBusy] = useState<Depth | null>(null);
   const [attempt, setAttempt] = useState(0);
   const wordsRef = useRef(words);
@@ -134,6 +136,13 @@ export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, on
     let alive = true;
     setStatus('loading');
     setErrMsg('');
+    // واژه از قبل در کتابخانه است؟ → اطلاعات خودش نمایش داده می‌شود و هیچ پرسشی به هوش مصنوعی نمی‌رود
+    const own = findExactWord(query, '', wordsRef.current);
+    if (own) {
+      setResult({ de: own.de, art: own.art || '', fa: own.fa || '', en: own.en || '', lvl: own.lvl || '', pos: '' });
+      setStatus('ready');
+      return () => { alive = false; };
+    }
     lookupWord(query.trim())
       .then(r => { if (alive) { setResult(r); setStatus('ready'); } })
       .catch((e: any) => { if (alive) { setErrMsg(e?.message || 'ترجمه سریع ناموفق بود.'); setStatus('error'); } });
@@ -202,7 +211,7 @@ export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, on
 
   return (
     <div
-      className="fixed inset-0 z-[65] flex items-end sm:items-center justify-center bg-black/60 p-3"
+      className="fixed inset-0 z-[1100] flex items-end sm:items-center justify-center bg-black/60 p-3"
       role="dialog"
       aria-modal="true"
       aria-label="ترجمه سریع"
