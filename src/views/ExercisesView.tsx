@@ -43,8 +43,9 @@ const ComprehensiveExam = lazy(() => import('../components/ComprehensiveExam').t
 const PhraseTrainer = lazy(() => import('../components/PhraseTrainer').then(m => ({ default: m.PhraseTrainer })));
 import { ExamHub } from '../components/ExamHub';
 import { IdiomTrainer } from '../components/IdiomTrainer';
-import { KIND_LABEL as PHRASE_KIND_LABEL, type PhraseKind } from '../data/phrasebank';
 import { B2GrammarHub } from '../components/B2GrammarHub';
+import { KIND_LABEL as PHRASE_KIND_LABEL, type PhraseKind } from '../data/phrasebank';
+import { ADJ_TOPICS, ADJ_MODES, isAdjMode, type AdjMode } from '../data/adjektivData';
 import { DialogTrainer } from '../components/DialogTrainer';
 
 /** fallback یکدست برای همهٔ Suspenseها — نشانگر بارگذاری ساده */
@@ -108,9 +109,14 @@ export type ExerciseMode =
   | 'passiv'
   | 'trennbar'
   | 'dialog'
-  | 'fullexam';
+  | 'fullexam'
+  | AdjMode;
+
+/** تب‌های آموزش و تمرین صفت (AdjektivHub) — عنوان/آیکن/توضیح از adjektivData.ts */
+const ADJ_NAMES = Object.fromEntries(ADJ_TOPICS.map(t => [t.mode, { title: `صفت — ${t.label}`, icon: t.icon, desc: t.desc }])) as Record<AdjMode, { title: string; icon: string; desc: string }>;
 
 export const EXERCISE_NAMES: Record<ExerciseMode, { title: string; icon: string; desc: string }> = {
+  ...ADJ_NAMES,
   flash: { title: 'فلش‌کارت', icon: '🃏', desc: 'کارت واژه با الگوریتم تکرار فاصله‌دار لایتنر' },
   free: { title: 'مرور آزاد دسته', icon: '📚', desc: 'مرور همهٔ واژگان یک دسته، بدون محدودیت و بدون اثر بر لایتنر' },
   daily: { title: 'جلسهٔ روزانه', icon: '🌟', desc: 'سررسیدها + واژه‌های جدید متناسب با سهمیه روزانه' },
@@ -125,7 +131,7 @@ export const EXERCISE_NAMES: Record<ExerciseMode, { title: string; icon: string;
   conj: { title: 'صرف فعل', icon: '🔤', desc: 'صرف فعل برای ضمایر مختلف با هایلایت پایانه و تغییر ریشه' },
   tense: { title: 'زمان فعل', icon: '⏳', desc: 'تمرین زمان‌های Präteritum و Perfekt' },
   irrverb: { title: 'فعل‌های بی‌قاعده در سه زمان', icon: '🎢', desc: 'اول سطح را انتخاب کن؛ بعد همهٔ فعل‌های بی‌قاعدهٔ آن سطح دونه‌دونه در یک بازی دوتایی (Präteritum و Perfekt با فعل کمکی) تمرین می‌شوند و بخش‌هایی که تغییر می‌کنند قرمز نشان داده می‌شوند' },
-  case: { title: 'حالت و حرف اضافه', icon: '🧩', desc: 'دو جای خالی مجزا برای حرف اضافه و آرتیکل' },
+  case: { title: 'حرف اضافه + آرتیکل', icon: '🧩', desc: 'دو جای خالی مجزا برای حرف اضافه و آرتیکل (حالت دستوری را خودت تشخیص بده)' },
   adjdecl: { title: 'صرف صفت', icon: '🧱', desc: 'نوشتن شکل درست صفت (پایانه) با آرتیکل، حالت و جنس مختلف' },
   prod: { title: 'فارسی ← آلمانی (تایپی)', icon: '🔁', desc: 'دیدن ترجمه و نوشتن کامل واژه آلمانی' },
   synant: { title: 'مترادف و متضاد', icon: '↔️', desc: 'نوشتن مترادف یا متضاد واژهٔ داده‌شده' },
@@ -173,10 +179,10 @@ const GRAMMATIK_CATS: GramCat[] = [
     ],
   },
   {
-    icon: '🧱', label: 'صفت و حالت', desc: 'پایانهٔ صفت، حرف اضافه + حالت',
+    icon: '🧱', label: 'صفت (Adjektive)', desc: 'آموزش و تمرین صفت از A1 تا C2: پایانه‌ها، درجه، Partizip، صفت+حرف اضافه، Rektion، اسم‌شدن، ساخت صفت، قید و مقدارنماها',
     tabs: [
-      { id: 'adjdecl', label: 'صرف صفت', mode: 'adjdecl' },
-      { id: 'case', label: 'حالت و حرف اضافه', mode: 'case' },
+      { id: 'adjdecl', label: 'صرف صفت (واژگان من)', mode: 'adjdecl' },
+      ...ADJ_TOPICS.map(t => ({ id: t.mode, label: t.label, mode: t.mode as ExerciseMode })),
     ],
   },
   {
@@ -186,6 +192,8 @@ const GRAMMATIK_CATS: GramCat[] = [
       { id: 'vprepp', label: 'تمرین فعل‌ها', mode: 'vprep', vTab: 'practice' },
       // تب آموزشی جدید: جدول داخلی حروف اضافه و حالت‌هایشان (همان جدولی که علامت A/D/G را در واژگان می‌گذارد)
       { id: 'prepcase', label: 'جدول حروف اضافه و حالت‌ها', mode: 'prepcase' },
+      // درخواست کاربر: «تمرین حالت و حرف اضافه» از دستهٔ صفت به این‌جا آمد و نامش اصلاح شد
+      { id: 'case', label: 'حرف اضافه + آرتیکل', mode: 'case' },
       // «افزودن فعل» از ردیف بالا حذف شد — دکمهٔ آن پایین فهرست یادگیری است و پاپ‌آپ باز می‌کند (درخواست کاربر)
       { id: 'wsh', label: 'جای‌خالی فعل+حرف اضافه', mode: 'wsh' },
       // «تکمیل جمله» (wsh2) از این دسته حذف شد — با تمرین «حرف ربط انتخابی» (kpro) در دستهٔ حروف ربط
@@ -233,11 +241,11 @@ const MAIN_TABS: { id: MainTab; icon: string; label: string }[] = [
 ];
 
 const isSelfContainedMode = (m: ExerciseMode | null): boolean =>
-  m === 'freesent' || m === 'schreiben' || m === 'schreiben_exam' || m === 'puzzle' || m === 'dikt' || m === 'errnb' || m === 'vprep' || m === 'prepcase' || m === 'hoeren' || m === 'konnektoren' || m === 'tstory' || m === 'kpro' || m === 'wsh' || m === 'irrverb' || m === 'idioms' || m === 'idioms_p' || m === 'konjunktiv' || m === 'passiv' || m === 'trennbar' || m === 'dialog' || m === 'fullexam' || m === 'synant';
+  m === 'freesent' || m === 'schreiben' || m === 'schreiben_exam' || m === 'puzzle' || m === 'dikt' || m === 'errnb' || m === 'vprep' || m === 'prepcase' || m === 'hoeren' || m === 'konnektoren' || m === 'tstory' || m === 'kpro' || m === 'wsh' || m === 'irrverb' || m === 'idioms' || m === 'idioms_p' || m === 'konjunktiv' || m === 'passiv' || m === 'trennbar' || m === 'dialog' || m === 'fullexam' || m === 'synant' || isAdjMode(m);
 
 /** تمرین‌های خودگردان گرامر — بدنهٔ آن‌ها در لایهٔ keep-alive در App.tsx رندر می‌شود
  *  تا با جابجایی تب‌ها باز بمانند (تا وقتی کاربر ضربدر را نزده). */
-const GRAM_SELF_MODES: ExerciseMode[] = ['vprep', 'prepcase', 'wsh', 'konnektoren', 'kpro', 'tstory', 'puzzle', 'irrverb', 'idioms', 'idioms_p', 'konjunktiv', 'passiv', 'trennbar', 'dialog', 'fullexam', 'synant'];
+const GRAM_SELF_MODES: ExerciseMode[] = ['vprep', 'prepcase', 'wsh', 'konnektoren', 'kpro', 'tstory', 'puzzle', 'irrverb', 'idioms', 'idioms_p', 'konjunktiv', 'passiv', 'trennbar', 'dialog', 'fullexam', 'synant', ...ADJ_MODES];
 const isGramSelfMode = (m: ExerciseMode | null): boolean => !!m && GRAM_SELF_MODES.includes(m);
 
 /**
@@ -2157,7 +2165,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
             {gramSec === null ? (
               <>
                 <p className="text-sm text-muted leading-7">
-                  گرامر در ۴ دستهٔ اصلی چیده شده — یک دسته را باز کن؛ تمرین‌هایش را به شکل تب بالا می‌بینی.
+                  گرامر در {GRAMMATIK_CATS.length} دستهٔ اصلی چیده شده — یک دسته را باز کن؛ تمرین‌هایش را به شکل تب بالا می‌بینی.
                 </p>
                 {/* درخواست کاربر ۶: کارت‌های دستهٔ گرامر هم‌اندازه و حرفه‌ای‌تر */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -2819,11 +2827,11 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
               </p>
 
               <div className="text-xl md:text-2xl font-bold font-sans py-2 text-slate-900 dark:text-slate-100" dir="ltr">
-                <ClickableWords text={q.s} onWord={t => openWordLookup(t, '', 'حالت و حرف اضافه')} />
+                <ClickableWords text={q.s} onWord={t => openWordLookup(t, '', 'حرف اضافه + آرتیکل')} />
               </div>
 
               <div className="text-sm text-muted">
-                کلمه مرجع: <span className="font-bold font-sans cursor-pointer rounded-lg px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" dir="ltr" onClick={() => openWordLookup(bareNoun, '', 'حالت و حرف اضافه')}>({bareNoun})</span>
+                کلمه مرجع: <span className="font-bold font-sans cursor-pointer rounded-lg px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" dir="ltr" onClick={() => openWordLookup(bareNoun, '', 'حرف اضافه + آرتیکل')}>({bareNoun})</span>
                 {' — '}
                 {faVisible ? q.fa : faButton}
               </div>
@@ -2921,7 +2929,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                   )}
                   <div className="p-3 bg-slate-50 dark:bg-sunken rounded-xl text-sm text-right space-y-1">
                     <p><b>قاعده:</b> {q.r}</p>
-                    <p dir="ltr" className="font-semibold text-slate-800 dark:text-slate-200"><ClickableWords text={q.ex} onWord={t => openWordLookup(t, '', 'حالت و حرف اضافه')} /></p>
+                    <p dir="ltr" className="font-semibold text-slate-800 dark:text-slate-200"><ClickableWords text={q.ex} onWord={t => openWordLookup(t, '', 'حرف اضافه + آرتیکل')} /></p>
                     <p className="text-muted">{q.exFa}</p>
                   </div>
                   <button
