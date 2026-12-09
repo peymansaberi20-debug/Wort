@@ -305,6 +305,9 @@ html.dark [data-palette="sunny"] {
 
 /* ---------- 3. Tailwind theme: radius, shadow, type ---------- */
 @theme {
+  /* Fonts — فارسی‌محور، با fallback مخصوص ویندوز (بدون نام‌های فقط-اپل) */
+  --font-sans: "Vazirmatn", "Vazir", "Segoe UI", "Tahoma", "Noto Sans Arabic",
+    "Noto Naskh Arabic", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   /* Radius — three steps + full.
      8px  controls, chips, small badges      → rounded-lg
      12px buttons, inputs, cards, rows        → rounded-xl
@@ -344,4 +347,11 @@ html.dark [data-palette="sunny"] {
   --shadow-lg: 0 16px 36px -8px rgb(var(--c-shadow) / calc(var(--c-shadow-a) * 2.4)), 0 6px 12px -6px rgb(var(--c-shadow) / calc(var(--c-shadow-a) * 1.2));
   --shadow-xl: 0 16px 36px -8px rgb(var(--c-shadow) / calc(var(--c-shadow-a) * 2.4)), 0 6px 12px -6px rgb(var(--c-shadow) / calc(var(--c-shadow-a) * 1.2));
   --shadow-2xl: 0 16px 36px -8px rgb(var(--c-shadow) / calc(var(--c-shadow-a) * 2.4)), 0 6px 12px -6px rgb(var(--c-shadow) / calc(var(--c-shadow-a) * 1.2));
+}
+/* رندر بهتر متن فارسی/لاتین در همهٔ مرورگرها */
+html {
+  text-rendering: optimizeLegibility;
+  font-kerning: normal;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
