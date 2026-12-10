@@ -32,6 +32,36 @@ const chip = (on: boolean) => `px-3 py-1.5 rounded-full text-xs font-bold whites
 const inp = 'w-full bg-slate-50 dark:bg-sunken border border-line rounded-xl px-3 py-2 text-sm outline-none focus:border-primary';
 const USE_FA: Record<string, string> = { S: '✍️ نوشتاری', M: '🗣️ گفتاری', SM: '✍️🗣️ نوشتاری و گفتاری' };
 const smallBtn = 'w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 text-sm flex items-center justify-center';
+/** لیست کشویی (آبشاری) موضوع‌ها — جای ردیف خطی چیپ‌ها؛ با تعداد عبارت‌ها و گروه‌بندی اختیاری (optgroup) */
+interface TopicOpt { id: string; label: string; count?: number; group?: string }
+const TopicSelect: React.FC<{ value: string; onChange: (v: string) => void; options: TopicOpt[]; allValue?: string; allLabel?: string; allCount?: number }> = ({ value, onChange, options, allValue = 'all', allLabel = 'همهٔ موضوع‌ها', allCount }) => {
+  const groups: { name: string; items: TopicOpt[] }[] = [];
+  options.forEach(o => {
+    const name = o.group || '';
+    let g = groups.find(x => x.name === name);
+    if (!g) { g = { name, items: [] }; groups.push(g); }
+    g.items.push(o);
+  });
+  const lab = (o: TopicOpt) => (o.count === undefined ? o.label : `${o.label} (${toFa(o.count)})`);
+  return (
+    <label className="flex items-center gap-2">
+      <span className="text-xs font-bold text-muted flex-shrink-0">📂 موضوع</span>
+      <select value={value} onChange={e => onChange(e.target.value)} className={inp + ' font-bold'} aria-label="انتخاب موضوع">
+        <option value={allValue}>{allCount === undefined ? allLabel : `${allLabel} (${toFa(allCount)})`}</option>
+        {groups.map(g => g.name
+          ? <optgroup key={g.name} label={g.name}>{g.items.map(o => <option key={o.id} value={o.id}>{lab(o)}</option>)}</optgroup>
+          : g.items.map(o => <option key={o.id} value={o.id}>{lab(o)}</option>))}
+      </select>
+    </label>
+  );
+};
+/** گروه‌بندی دسته‌های Redemittel: عمومی / مدل‌های telc نوشتاری / مدل‌های telc گفتاری */
+const catGroup = (kind: PhraseKind, c: { id: string; use?: string }): string | undefined => {
+  if (kind !== 'redemittel') return undefined;
+  if (!c.id.startsWith('telc_')) return 'Redemittel عمومی';
+  return c.use === 'M' ? 'مدل‌های آزمون telc — گفتاری 🗣️' : 'مدل‌های آزمون telc — نوشتاری ✍️';
+};
+
 const shuffle = <T,>(a: T[]): T[] => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
 /* ───────────── پیشرفت اصطلاحات (سازگار با IdiomTrainer قدیمی؛ پیشرفت قبلی حفظ می‌شود) ───────────── */
@@ -244,10 +274,8 @@ const IdiomPractice: React.FC<{
         </div>
         <Section n="۱" label="سطح"><LevelChips value={fLvl} onChange={setFLvl} levels={IDIOM_LEVELS} /></Section>
         <Section n="۲" label="دسته">
-          <div className="flex flex-wrap gap-1.5">
-            <button onClick={() => setFCat('')} className={`text-2xs rounded-full px-2.5 py-1 border ${!fCat ? 'bg-primary-solid text-white border-transparent' : 'bg-slate-50 dark:bg-sunken border-line'}`}>همه</button>
-            {cats.map(c => <button key={c} onClick={() => setFCat(c)} className={`text-2xs rounded-full px-2.5 py-1 border ${fCat === c ? 'bg-primary-solid text-white border-transparent' : 'bg-slate-50 dark:bg-sunken border-line'}`}>{c}</button>)}
-          </div>
+          <TopicSelect value={fCat} onChange={setFCat} allValue="" allLabel="همهٔ دسته‌ها" allCount={all.filter(i => !fLvl || i.level === fLvl).length}
+            options={cats.map(c => ({ id: c, label: c, count: all.filter(i => i.cat === c && (!fLvl || i.level === fLvl)).length }))} />
         </Section>
         <Section n="۳" label="نوع تمرین">
           <div className="grid grid-cols-2 gap-2">
@@ -479,11 +507,9 @@ export const PhraseTrainer: React.FC<PhraseTrainerProps> = ({ onShowToast, initi
           <button onClick={() => setView('learn')} className={chip(view === 'learn') + ' flex-1'}>📖 یادگیری</button>
           <button onClick={startPractice} className={chip(view === 'practice') + ' flex-1'}>🧠 تمرین</button>
         </div>
-        {view === 'learn' && (CATS[kind] || []).length > 1 && (
-          <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] pb-0.5">
-            <button onClick={() => setCat('all')} className={chip(cat === 'all')}>همه</button>
-            {(CATS[kind] || []).map(c => <button key={c.id} onClick={() => setCat(c.id)} className={chip(cat === c.id)}>{c.label}</button>)}
-          </div>
+        {(view === 'learn' || (view === 'practice' && !isIdiom)) && (CATS[kind] || []).length > 1 && (
+          <TopicSelect value={cat} onChange={setCat} allValue="all" allCount={kindItems.length}
+            options={(CATS[kind] || []).map(c => ({ id: c.id, label: c.label, count: kindItems.filter(p => p.cat === c.id).length, group: catGroup(kind, c) }))} />
         )}
       </div>
 
