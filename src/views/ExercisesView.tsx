@@ -32,7 +32,7 @@ import { today } from '../utils/dates';
 import { statusOf, STATUS_BADGE } from '../utils/wordStatus';
 import { ShadowingModal } from '../components/ShadowingModal';
 import { IconBtn } from '../components/IconBtn';
-import { X, BookOpen, PencilLine, HelpCircle, Timer as TimerIcon, Mic, Sparkles, MessageSquarePlus, Network } from 'lucide-react';
+import { X, MessageCircle, BookOpen, PencilLine, HelpCircle, Timer as TimerIcon, Mic, Sparkles, MessageSquarePlus, Network } from 'lucide-react';
 import { ConjugatedForm } from '../components/ConjugatedForm';
 import { AIP, aiToIMP, buildSinglePromptDepth, generateWithGemini, parseAI } from '../utils/ai';
 import { mergeCompletion } from '../utils/vocabMerge';
@@ -44,6 +44,7 @@ const PhraseTrainer = lazy(() => import('../components/PhraseTrainer').then(m =>
 import { ExamHub } from '../components/ExamHub';
 import { IdiomTrainer } from '../components/IdiomTrainer';
 import { B2GrammarHub } from '../components/B2GrammarHub';
+import { WordChatPopup } from '../components/WordChatPopup';
 import { KIND_LABEL as PHRASE_KIND_LABEL, type PhraseKind } from '../data/phrasebank';
 import { ADJ_TOPICS, ADJ_MODES, isAdjMode, type AdjMode } from '../data/adjektivData';
 import { DialogTrainer } from '../components/DialogTrainer';
@@ -907,6 +908,8 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
       setCompleting(null);
     }
   };
+  /** چت با معلم دربارهٔ واژهٔ پشت فلش‌کارت */
+  const [chatWord, setChatWord] = useState<Word | null>(null);
   const [flashImgZoom, setFlashImgZoom] = useState(false); // بزرگ‌نمایی تصویر واژه روی پشت فلش‌کارت
 
   /** تب گرامر دو سطحی: دستهٔ بازشده در فهرست + تب فعال VerbPrep (سه تمرین جدا) */
@@ -958,7 +961,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   const [lookupWord, setLookupWord] = useState<{ w: string; lvl: string; cat: string } | null>(null);
   const openWordLookup = (w: string, lvl = '', cat = '') => { const t = (w || '').trim(); if (t.length >= 2) setLookupWord({ w: t, lvl, cat }); };
   // درخواست کاربر: ثانیه‌شمار تمرین هنگام باز بودن مودال تلفظ (و سایر مودال‌ها) متوقف بماند
-  pausedRef.current = !!paused || !!profileModalWord || !!sentenceModalWord || !!shadowWord || !!lookupWord;
+  pausedRef.current = !!paused || !!profileModalWord || !!sentenceModalWord || !!shadowWord || !!lookupWord || !!chatWord;
     
   const [timeLeft, setTimeLeft] = useState<number | null>(null);
   const [timerPopupOpen, setTimerPopupOpen] = useState(false);
@@ -2657,6 +2660,10 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                       </div>
                     )}
 
+                    {/* چت با معلم دربارهٔ همین واژه — ایکون گوشهٔ بالا-راست پشت کارت؛ با لمس پاپ‌آپ باز می‌شود */}
+                    <button type="button" data-ico="chat" onClick={(e) => { e.stopPropagation(); setChatWord(w); }}
+                      className="absolute top-3 right-3 z-10" aria-label="chat"><MessageCircle /></button>
+
                     {/* تصویر واژه: کوچک، گوشهٔ بالا-چپ؛ absolute است پس اندازهٔ کارت هیچ تغییری نمی‌کند. با لمس، بزرگ می‌شود */}
                     {w.img && (
                       <button
@@ -2690,6 +2697,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                 </div>
               </div>
 
+              {chatWord && <WordChatPopup word={chatWord} onClose={() => setChatWord(null)} onShowToast={onShowToast} />}
               {/* نمایش بزرگ تصویر واژه: ضربدر گوشهٔ تصویر یا لمس بیرون آن، می‌بندد */}
               {flashImgZoom && isCardRevealed && w.img && (
                 <div className="fixed inset-0 z-[1200] bg-black/80 flex items-center justify-center p-4" onClick={() => setFlashImgZoom(false)}>
