@@ -170,7 +170,7 @@ interface GramTab { id: string; label: string; mode: ExerciseMode; vTab?: 'learn
 interface GramCat { icon: string; label: string; desc: string; tabs: GramTab[] }
 const GRAMMATIK_CATS: GramCat[] = [
   {
-    icon: '🔤', label: 'فعل و زمان‌ها', desc: 'صرف فعل، زمان‌های Präteritum و Perfekt، فعل‌های بی‌قاعده، داستان با همهٔ زمان‌ها',
+    icon: '🔤', label: 'فعل و زمان‌ها', desc: 'صرف فعل و زمان‌های آلمانی',
     tabs: [
       { id: 'conj', label: 'صرف فعل', mode: 'conj' },
       { id: 'tense', label: 'زمان فعل', mode: 'tense' },
@@ -179,14 +179,14 @@ const GRAMMATIK_CATS: GramCat[] = [
     ],
   },
   {
-    icon: '🧱', label: 'صفت (Adjektive)', desc: 'آموزش و تمرین صفت از A1 تا C2: پایانه‌ها، درجه، Partizip، صفت+حرف اضافه، Rektion، اسم‌شدن، ساخت صفت، قید و مقدارنماها',
+    icon: '🧱', label: 'صفت (Adjektive)', desc: 'پایانه‌ها، درجه و ساخت صفت',
     tabs: [
       { id: 'adjdecl', label: 'صرف صفت (واژگان من)', mode: 'adjdecl' },
       ...ADJ_TOPICS.map(t => ({ id: t.mode, label: t.label, mode: t.mode as ExerciseMode })),
     ],
   },
   {
-    icon: '🔗', label: 'حروف اضافه', desc: 'فعل + حرف اضافه: یادگیری، تمرین فاصله‌دار و افزودن فعل؛ جدول حروف اضافه و حالت‌ها؛ جای‌خالی فعل+حرف اضافه با معلم',
+    icon: '🔗', label: 'حروف اضافه', desc: 'فعل + حرف اضافه و حالت‌ها',
     tabs: [
       { id: 'vprepl', label: 'یادگیری فعل‌ها', mode: 'vprep', vTab: 'learn' },
       { id: 'vprepp', label: 'تمرین فعل‌ها', mode: 'vprep', vTab: 'practice' },
@@ -201,7 +201,7 @@ const GRAMMATIK_CATS: GramCat[] = [
     ],
   },
   {
-    icon: '🧩', label: 'حروف ربط و جمله‌سازی', desc: 'متن جای‌خالی با حروف ربط، تکمیل جمله و چیدن جمله',
+    icon: '🧩', label: 'حروف ربط و جمله‌سازی', desc: 'حروف ربط و ساخت جمله',
     tabs: [
       { id: 'konnektoren', label: 'متن جای‌خالی', mode: 'konnektoren' },
       { id: 'kpro', label: 'تکمیل جمله', mode: 'kpro' },
@@ -210,7 +210,7 @@ const GRAMMATIK_CATS: GramCat[] = [
   },
   {
     // B2 Spezifisch: اصطلاحات + Konjunktiv II + Passiv + Trennbare Verben — هدف: آمادگی آزمون B2
-    icon: '🎯', label: 'B2 Spezifisch', desc: 'اصطلاحات، Konjunktiv II، Passiv و فعل‌های جداشدنی — مهم‌ترین مباحث گرامر B2',
+    icon: '🎯', label: 'B2 Spezifisch', desc: 'مهم‌ترین مباحث گرامر B2',
     tabs: [
       { id: 'idioms', label: 'اصطلاحات (یادگیری)', mode: 'idioms' },
       { id: 'idioms_p', label: 'اصطلاحات (تمرین)', mode: 'idioms_p' },
@@ -910,7 +910,10 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   const [flashImgZoom, setFlashImgZoom] = useState(false); // بزرگ‌نمایی تصویر واژه روی پشت فلش‌کارت
 
   /** تب گرامر دو سطحی: دستهٔ بازشده در فهرست + تب فعال VerbPrep (سه تمرین جدا) */
-  const [gramCat, setGramCat] = useState<number | null>(null);
+  const [gramCat, setGramCat] = useState<number | null>(() => {
+    try { const v = sessionStorage.getItem('wb_gram_cat'); return v === null || v === '' ? null : Number(v); } catch { return null; }
+  });
+  useEffect(() => { try { sessionStorage.setItem('wb_gram_cat', gramCat === null ? '' : String(gramCat)); } catch { /* ignore */ } }, [gramCat]);
   /** دستهٔ گرامر انتخاب‌شده در نوار چسبان تمرین (null = دنبال کردن تمرین فعال) */
   const [exCat, setExCat] = useState<number | null>(null);
   // تب فعال VerbPrep در App نگه داشته می‌شود تا با جابجایی تب‌ها تمرین باز بماند
@@ -926,6 +929,13 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   const gramSec = activeMode && !showMenu
     ? GRAMMATIK_CATS.find(c => c.tabs.some(t => t.mode === activeMode)) || null
     : (gramCat !== null ? GRAMMATIK_CATS[gramCat] || null : null);
+  // ضربدر/بازگشت داخل هر تمرین گرامر → به فهرست زیرتب‌های همان دسته برمی‌گردد (نه فهرست همهٔ دسته‌ها)
+  useEffect(() => {
+    if (activeMode && !showMenu && gramSec) {
+      const idx = GRAMMATIK_CATS.indexOf(gramSec);
+      if (idx >= 0 && idx !== gramCat) setGramCat(idx);
+    }
+  }, [activeMode, showMenu, gramSec, gramCat]);
   const activeGramTabId = activeMode && gramSec
     ? gramSec.tabs.find(t => t.mode === activeMode && (t.mode !== 'vprep' || t.vTab === vprepTab))?.id
     : undefined;
@@ -2164,32 +2174,20 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
           <div className="space-y-4">
             {gramSec === null ? (
               <>
-                <p className="text-sm text-muted leading-7">
-                  گرامر در {GRAMMATIK_CATS.length} دستهٔ اصلی چیده شده — یک دسته را باز کن؛ تمرین‌هایش را به شکل تب بالا می‌بینی.
-                </p>
-                {/* درخواست کاربر ۶: کارت‌های دستهٔ گرامر هم‌اندازه و حرفه‌ای‌تر */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {/* یک دکمه + یک خط توضیح برای هر دسته — هم‌شکل با بقیهٔ تب‌ها (نام تمرین‌ها اینجا نوشته نمی‌شود) */}
+                <div className="space-y-3">
                   {GRAMMATIK_CATS.map((sec, si) => (
                     <button
                       key={sec.label}
                       onClick={() => setGramCat(si)}
-                      className="bg-card border border-line rounded-2xl p-3.5 hover:border-primary transition cursor-pointer shadow-sm space-y-2 text-right h-full flex flex-col"
+                      className="w-full bg-card border border-line rounded-xl p-3 hover:border-primary transition flex items-center gap-2.5 text-right shadow-sm"
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span className="w-10 h-10 rounded-xl bg-primary-solid text-white flex items-center justify-center text-xl flex-shrink-0">{sec.icon}</span>
-                          <div className="min-w-0">
-                            <b className="text-sm font-bold text-slate-900 dark:text-slate-100 block leading-snug">{sec.label}</b>
-                            <span className="text-2xs leading-5 text-muted block mt-0.5">{sec.desc}</span>
-                          </div>
-                        </div>
-                        <span className="text-slate-400 text-base flex-shrink-0">›</span>
+                      <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">{sec.icon}</span>
+                      <div className="min-w-0 flex-1">
+                        <b className="text-sm font-bold text-slate-900 dark:text-slate-100 block leading-snug">{sec.label}</b>
+                        <span className="text-2xs leading-5 text-muted block mt-0.5">{sec.desc}</span>
                       </div>
-                      <div className="flex flex-wrap gap-1 mt-auto">
-                        {sec.tabs.map(t => (
-                          <span key={t.id} className="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-2xs font-bold text-muted">{t.label}</span>
-                        ))}
-                      </div>
+                      <span className="text-slate-400 text-base flex-shrink-0">›</span>
                     </button>
                   ))}
                 </div>
