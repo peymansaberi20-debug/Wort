@@ -305,7 +305,7 @@ const NOMEN: AdjQ[] = [
 ];
 
 export const PRAEP_BANK: Record<PraepTopicId, AdjQ[]> = {
-  kase: KASE, lokal: LOKAL, wechsel: WECHSEL, zeit: ZEIT, grund: GRUND, verschm: VERSCHM, nomen: NOMEN,
+  verb: [], kase: KASE, lokal: LOKAL, wechsel: WECHSEL, zeit: ZEIT, grund: GRUND, verschm: VERSCHM, nomen: NOMEN,
 };
 
 /* ═════════════ تولیدکنندهٔ «حالت حروف اضافه» (A1–A2): آرتیکل درست بعد از حرف اضافه، با قاعدهٔ تضمین‌شده ═════════════ */

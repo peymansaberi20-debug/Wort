@@ -33,6 +33,8 @@ export interface HubTopic {
   aiFocus: string;
   levels: Lvl[];
   lessons: AdjLesson[];
+  /** فقط آموزش (بدون بخش تمرین) — برای مباحثی که تمرینشان در تب‌های دیگر است */
+  lessonOnly?: boolean;
 }
 export interface HubConfig {
   topic: HubTopic;
@@ -359,7 +361,7 @@ Antworte NUR mit einem JSON-Array: [{"prompt":"...","answer":"...","opts":["..",
         <div className="text-2xs text-muted">پایانه‌ها و بخش مهم هر مثال با <b className="text-rose-600">قرمز</b> نشان داده شده است.</div>
       </div>
       {lessons.map((l, i) => <LessonCard key={`${l.level}-${i}`} l={l} />)}
-      <button onClick={() => { setTab('practice'); if (lessonLvl !== 'all') setLvl(lessonLvl); }} className="w-full h-12 rounded-xl bg-primary-solid text-white font-bold text-sm">✍️ برو به تمرین این مبحث</button>
+      {!topic.lessonOnly && <button onClick={() => { setTab('practice'); if (lessonLvl !== 'all') setLvl(lessonLvl); }} className="w-full h-12 rounded-xl bg-primary-solid text-white font-bold text-sm">✍️ برو به تمرین این مبحث</button>}
     </div>
   );
 
@@ -504,13 +506,13 @@ Antworte NUR mit einem JSON-Array: [{"prompt":"...","answer":"...","opts":["..",
   return (
     <div className="space-y-3 text-right max-w-2xl mx-auto">
       {/* سوئیچ آموزش/تمرین — در حین اجرای آزمون پنهان */}
-      {phase === 'home' && (
+      {phase === 'home' && !topic.lessonOnly && (
         <div className="bg-card border border-line rounded-2xl p-1.5 grid grid-cols-2 gap-1.5">
           <button onClick={() => setTab('learn')} className={`py-2.5 rounded-xl text-xs font-bold ${tab === 'learn' ? 'bg-primary-solid text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800 text-muted'}`}>📖 آموزش</button>
           <button onClick={() => setTab('practice')} className={`py-2.5 rounded-xl text-xs font-bold ${tab === 'practice' ? 'bg-primary-solid text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800 text-muted'}`}>✍️ تمرین</button>
         </div>
       )}
-      {phase === 'run' ? runView : phase === 'done' ? doneView : tab === 'learn' ? learnView : homeView}
+      {phase === 'run' ? runView : phase === 'done' ? doneView : (tab === 'learn' || topic.lessonOnly) ? learnView : homeView}
 
       {delDialog}
       {printNode}
@@ -566,27 +568,3 @@ Antworte NUR mit einem JSON-Array: [{"prompt":"...","answer":"...","opts":["..",
 };
 
 
-/** برگهٔ آموزش (پنجرهٔ شناور) برای تمرین‌های قدیمی — همان کارت‌های درسِ تب‌های صفت/حروف اضافه */
-export const LessonSheet: React.FC<{ title: string; icon?: string; desc?: string; levels: Lvl[]; lessons: AdjLesson[]; onClose: () => void }> = ({ title, icon, desc, levels, lessons, onClose }) => {
-  const [lv, setLv] = useState<string>('all');
-  const list = lessons.filter(l => lv === 'all' || l.level === lv);
-  return (
-    <div className="fixed inset-0 z-[1000] bg-black/55 flex items-end sm:items-center justify-center" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="bg-bg dark:bg-slate-900 w-full sm:max-w-xl max-h-[88vh] rounded-t-3xl sm:rounded-3xl border border-line flex flex-col text-right shadow-xl">
-        <div className="flex items-center justify-between gap-2 p-3 border-b border-line">
-          <b className="text-sm">{icon || '📖'} آموزش — {title}</b>
-          <button onClick={onClose} className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 font-bold" aria-label="بستن">✕</button>
-        </div>
-        <div className="overflow-y-auto p-3 space-y-3">
-          {desc && <p className="text-xs text-muted leading-7">{desc}</p>}
-          <div className="flex gap-1.5 flex-wrap">
-            {['all', ...levels].map(l => (
-              <button key={l} onClick={() => setLv(l)} className={`${chipCls(lv === l)} px-3 py-1.5 text-2xs font-sans`}>{l === 'all' ? 'همهٔ سطوح' : l}</button>
-            ))}
-          </div>
-          {list.map((l, i) => <LessonCard key={`${l.level}-${i}`} l={l} />)}
-        </div>
-      </div>
-    </div>
-  );
-};

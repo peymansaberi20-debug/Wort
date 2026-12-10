@@ -11,8 +11,8 @@ import type { Lvl } from './konnektorenData';
 import type { AdjLesson } from './adjektivData';
 import type { HubTopic } from '../components/GrammarTopicHub';
 
-export type PraepTopicId = 'kase' | 'lokal' | 'wechsel' | 'zeit' | 'grund' | 'verschm' | 'nomen';
-export type PraepMode = 'prep_kase' | 'prep_lokal' | 'prep_wechsel' | 'prep_zeit' | 'prep_grund' | 'prep_verschm' | 'prep_nomen';
+export type PraepTopicId = 'verb' | 'kase' | 'lokal' | 'wechsel' | 'zeit' | 'grund' | 'verschm' | 'nomen';
+export type PraepMode = 'prep_verb' | 'prep_kase' | 'prep_lokal' | 'prep_wechsel' | 'prep_zeit' | 'prep_grund' | 'prep_verschm' | 'prep_nomen';
 
 export interface PraepTopic extends HubTopic { id: PraepTopicId; mode: PraepMode }
 
@@ -44,17 +44,16 @@ const KASE: AdjLesson[] = [
     warn: 'در Dativ جمع، اسم هم پایانهٔ -n می‌گیرد: mit den Kinder[n]، bei den Eltern.',
   },
   {
-    level: 'A2', title: 'Wechselpräpositionen (دو حالته) و Genitiv — نگاه اول',
+    level: 'A2', title: 'حروف اضافهٔ پرکاربرد دیگر: seit، außer، gegenüber، bis، entlang',
     points: [
-      'نُه حرف اضافه هم Akkusativ می‌گیرند هم Dativ: an، auf، hinter، in، neben، über، unter، vor، zwischen.',
-      'قاعده: Wohin? (جهت/حرکت) ← Akkusativ. Wo? (مکان/ایستا) ← Dativ.',
-      'Genitiv با wegen، trotz، während، statt: wegen des Regens (تمرین جدی از B1).',
+      'با Dativ: seit (از … تا الان)، außer (به‌جز)، gegenüber (روبه‌روی)، ab (از … به بعد). همه Dativ‌اند، مثل aus/bei/mit/nach/von/zu.',
+      'با Akkusativ: bis (تا؛ معمولاً بدون آرتیکل یا با zu: bis Montag، bis zum Bahnhof) و entlang (بعد از اسم: die Straße entlang).',
+      'نُه حرف اضافهٔ دو‌حالته (an، auf، in، …) با Dativ یا Akkusativ می‌آیند؛ قاعده و تمرینش در تب «Wechselpräpositionen» است.',
     ],
     ex: [
-      ['Das Buch liegt auf [dem] Tisch.', 'کتاب روی میز است. (Wo? → Dat)'],
-      ['Ich lege das Buch auf [den] Tisch.', 'کتاب را روی میز می‌گذارم. (Wohin? → Akk)'],
       ['Er wohnt seit [einem] Jahr hier.', 'او یک سال است اینجا زندگی می‌کند.'],
       ['Das Café ist gegenüber [dem] Bahnhof.', 'کافه روبه‌روی ایستگاه است.'],
+      ['Außer [den] Kindern waren alle da.', 'جز بچه‌ها همه بودند.'],
     ],
   },
   {
@@ -245,14 +244,12 @@ const WECHSEL: AdjLesson[] = [
   {
     level: 'B2', title: 'وقتی حالت ثابت است (Rektion)',
     points: [
-      'با بعضی افعال حرف اضافه ثابت است و حالت از Wo/Wohin نمی‌آید: sich verlieben in + Akk، glauben an + Akk، sich gewöhnen an + Akk، reagieren auf + Akk، warten auf + Akk.',
-      'ثابت با Dativ: teilnehmen an + Dat، arbeiten an + Dat، Angst haben vor + Dat، bestehen aus + Dat، bestehen auf + Dat، leiden an + Dat.',
-      'برای این فعل‌ها تب «یادگیری فعل‌ها» و «تمرین فعل‌ها» را ببین.',
+      'با فعل‌هایی که حرف اضافهٔ ثابت دارند، حالت از Wo/Wohin نمی‌آید بلکه همراه فعل یاد گرفته می‌شود (مثلاً sich verlieben in + Akk اما teilnehmen an + Dat).',
+      'فهرست کامل این فعل‌ها و تمرینشان در تب‌های «آموزش فعل + حرف اضافه»، «یادگیری فعل‌ها» و «تمرین فعل‌ها» است.',
     ],
     ex: [
       ['Er hat sich in sie verliebt.', 'او عاشق او شد. (in + Akk)'],
       ['Sie nimmt an dem Kurs teil.', 'او در دوره شرکت می‌کند. (an + Dat)'],
-      ['Er hat Angst vor dem Hund.', 'او از سگ می‌ترسد. (vor + Dat)'],
     ],
   },
   {
@@ -600,9 +597,8 @@ export const VERBPREP_LESSONS: AdjLesson[] = [
     ],
   },
   {
-    level: 'B2', title: 'da(r)- + جمله و ساخت‌های بی‌شخص',
+    level: 'B2', title: 'ساخت‌های بی‌شخص و دو حرف اضافه',
     points: [
-      'بعد از فعل حرف‌اضافه‌ای، اگر dass یا zu + مصدر بیاید: Ich warte darauf, dass er anruft. (ساخت da(r)- را در تب «ادغام‌ها و da(r)-/wo(r)-» تمرین کن).',
       'ساخت‌های بی‌شخص: Es geht um + A، Es kommt auf + A an، Es liegt an + D، Es handelt sich um + A.',
       'یک فعل با دو حرف اضافه: sich unterhalten mit … über …، streiten mit … um / über …',
     ],
@@ -640,6 +636,12 @@ export const VERBPREP_LESSONS: AdjLesson[] = [
 const LV6: Lvl[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
 export const PRAEP_TOPICS: PraepTopic[] = [
+  {
+    id: 'verb', mode: 'prep_verb', label: 'آموزش فعل + حرف اضافه', icon: '🔗', lessonOnly: true,
+    desc: 'قاعده‌ها و نمونه‌های فعل‌هایی که حرف اضافهٔ ثابت دارند — از A2 تا C2. تمرینش در تب‌های «یادگیری فعل‌ها»، «تمرین فعل‌ها» و «جای‌خالی» است.',
+    aiFocus: '',
+    levels: ['A2', 'B1', 'B2', 'C1', 'C2'], lessons: VERBPREP_LESSONS,
+  },
   {
     id: 'kase', mode: 'prep_kase', label: 'حالت حروف اضافه', icon: '⚖️',
     desc: 'کدام حرف اضافه کدام حالت (Akk / Dat / Gen) می‌خواهد؟ آرتیکل درست بعد از حرف اضافه — از A1 تا C2',
@@ -687,12 +689,3 @@ export const PRAEP_TOPICS: PraepTopic[] = [
 export const PRAEP_BY_MODE: Record<string, PraepTopic> = Object.fromEntries(PRAEP_TOPICS.map(t => [t.mode, t]));
 export const PRAEP_MODES: PraepMode[] = PRAEP_TOPICS.map(t => t.mode);
 export const isPraepMode = (m: string | null | undefined): m is PraepMode => !!m && m in PRAEP_BY_MODE;
-
-/** تمرین‌های قدیمی که یک برگهٔ «📖 آموزش» دریافت می‌کنند (دکمهٔ 📖 در نوار بالای تمرین) */
-export interface LessonRef { title: string; icon: string; desc: string; levels: Lvl[]; lessons: AdjLesson[] }
-export const LESSON_SHEETS: Record<string, LessonRef> = {
-  vprep: { title: 'فعل + حرف اضافه', icon: '🔗', desc: 'قاعده‌ها و نمونه‌های فعل‌هایی که حرف اضافهٔ ثابت دارند (A2 تا C2).', levels: ['A2', 'B1', 'B2', 'C1', 'C2'], lessons: VERBPREP_LESSONS },
-  wsh: { title: 'فعل + حرف اضافه', icon: '🔗', desc: 'قاعده‌ها و نمونه‌های فعل‌هایی که حرف اضافهٔ ثابت دارند (A2 تا C2).', levels: ['A2', 'B1', 'B2', 'C1', 'C2'], lessons: VERBPREP_LESSONS },
-  prepcase: { title: 'حالت حروف اضافه', icon: '⚖️', desc: 'Akk / Dat / Gen و آرتیکل‌ها، سطح‌به‌سطح.', levels: LV6, lessons: KASE },
-  case: { title: 'حرف اضافه + آرتیکل', icon: '🧩', desc: 'اول حالت حرف اضافه، بعد آرتیکل درست (جدول آرتیکل‌ها در سطح A1).', levels: LV6, lessons: KASE },
-};
