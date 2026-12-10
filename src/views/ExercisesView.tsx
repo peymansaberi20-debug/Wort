@@ -32,7 +32,7 @@ import { today } from '../utils/dates';
 import { statusOf, STATUS_BADGE } from '../utils/wordStatus';
 import { ShadowingModal } from '../components/ShadowingModal';
 import { IconBtn } from '../components/IconBtn';
-import { X, MessageCircle, BookOpen, PencilLine, HelpCircle, Timer as TimerIcon, Mic, Sparkles, MessageSquarePlus, Network } from 'lucide-react';
+import { X, MessageCircle, BookOpen, BookOpenCheck, PencilLine, HelpCircle, Timer as TimerIcon, Mic, Sparkles, MessageSquarePlus, Network } from 'lucide-react';
 import { ConjugatedForm } from '../components/ConjugatedForm';
 import { AIP, aiToIMP, buildSinglePromptDepth, generateWithGemini, parseAI } from '../utils/ai';
 import { mergeCompletion } from '../utils/vocabMerge';
@@ -47,6 +47,8 @@ import { B2GrammarHub } from '../components/B2GrammarHub';
 import { WordChatPopup } from '../components/WordChatPopup';
 import { KIND_LABEL as PHRASE_KIND_LABEL, type PhraseKind } from '../data/phrasebank';
 import { ADJ_TOPICS, ADJ_MODES, isAdjMode, type AdjMode } from '../data/adjektivData';
+import { PRAEP_TOPICS, PRAEP_MODES, isPraepMode, LESSON_SHEETS, type PraepMode } from '../data/praepData';
+import { LessonSheet } from '../components/GrammarTopicHub';
 import { DialogTrainer } from '../components/DialogTrainer';
 
 /** fallback یکدست برای همهٔ Suspenseها — نشانگر بارگذاری ساده */
@@ -111,13 +113,18 @@ export type ExerciseMode =
   | 'trennbar'
   | 'dialog'
   | 'fullexam'
-  | AdjMode;
+  | AdjMode
+  | PraepMode;
 
 /** تب‌های آموزش و تمرین صفت (AdjektivHub) — عنوان/آیکن/توضیح از adjektivData.ts */
 const ADJ_NAMES = Object.fromEntries(ADJ_TOPICS.map(t => [t.mode, { title: `صفت — ${t.label}`, icon: t.icon, desc: t.desc }])) as Record<AdjMode, { title: string; icon: string; desc: string }>;
 
+/** تب‌های آموزش و تمرین حروف اضافه (PraepHub) */
+const PRAEP_NAMES = Object.fromEntries(PRAEP_TOPICS.map(t => [t.mode, { title: `حروف اضافه — ${t.label}`, icon: t.icon, desc: t.desc }])) as Record<PraepMode, { title: string; icon: string; desc: string }>;
+
 export const EXERCISE_NAMES: Record<ExerciseMode, { title: string; icon: string; desc: string }> = {
   ...ADJ_NAMES,
+  ...PRAEP_NAMES,
   flash: { title: 'فلش‌کارت', icon: '🃏', desc: 'کارت واژه با الگوریتم تکرار فاصله‌دار لایتنر' },
   free: { title: 'مرور آزاد دسته', icon: '📚', desc: 'مرور همهٔ واژگان یک دسته، بدون محدودیت و بدون اثر بر لایتنر' },
   daily: { title: 'جلسهٔ روزانه', icon: '🌟', desc: 'سررسیدها + واژه‌های جدید متناسب با سهمیه روزانه' },
@@ -167,7 +174,7 @@ export const EXERCISE_NAMES: Record<ExerciseMode, { title: string; icon: string;
 
 const WORTSCHATZ_MODES: ExerciseMode[] = ['flash', 'vmix', 'act', 'review', 'daily', 'free', 'sent', 'cloze', 'prod', 'word_family', 'synant', 'plural', 'art'];
 /** ساختار دو سطحی تب گرامر: ۴ دستهٔ اصلی؛ هر تمرین یک تب مستقل (بدون زیربخش داخلی) */
-interface GramTab { id: string; label: string; mode: ExerciseMode; vTab?: 'learn' | 'practice' | 'add' }
+interface GramTab { id: string; label: string; mode: ExerciseMode; vTab?: 'learn' | 'practice' | 'add'; /** عنوان گروه — بالای اولین تبِ هر گروه نمایش داده می‌شود */ group?: string }
 interface GramCat { icon: string; label: string; desc: string; tabs: GramTab[] }
 const GRAMMATIK_CATS: GramCat[] = [
   {
@@ -187,18 +194,18 @@ const GRAMMATIK_CATS: GramCat[] = [
     ],
   },
   {
-    icon: '🔗', label: 'حروف اضافه', desc: 'فعل + حرف اضافه و حالت‌ها',
+    icon: '🔗', label: 'حروف اضافه', desc: 'فعل + حرف اضافه، حالت‌ها و آموزش موضوعی',
     tabs: [
-      { id: 'vprepl', label: 'یادگیری فعل‌ها', mode: 'vprep', vTab: 'learn' },
+      // گروه ۱ — فعل + حرف اضافه (هیچ‌چیز کم نشده؛ فقط کنار هم چیده شد)
+      { id: 'vprepl', label: 'یادگیری فعل‌ها', mode: 'vprep', vTab: 'learn', group: '🔗 فعل + حرف اضافه' },
       { id: 'vprepp', label: 'تمرین فعل‌ها', mode: 'vprep', vTab: 'practice' },
-      // تب آموزشی جدید: جدول داخلی حروف اضافه و حالت‌هایشان (همان جدولی که علامت A/D/G را در واژگان می‌گذارد)
-      { id: 'prepcase', label: 'جدول حروف اضافه و حالت‌ها', mode: 'prepcase' },
-      // درخواست کاربر: «تمرین حالت و حرف اضافه» از دستهٔ صفت به این‌جا آمد و نامش اصلاح شد
+      { id: 'wsh', label: 'جای‌خالی فعل+حرف اضافه (معلم)', mode: 'wsh' },
+      // گروه ۲ — حالت و جدول
+      { id: 'prepcase', label: 'جدول حروف اضافه و حالت‌ها', mode: 'prepcase', group: '⚖️ حالت و جدول' },
+      { id: 'prep_kase', label: PRAEP_TOPICS[0].label, mode: PRAEP_TOPICS[0].mode },
       { id: 'case', label: 'حرف اضافه + آرتیکل', mode: 'case' },
-      // «افزودن فعل» از ردیف بالا حذف شد — دکمهٔ آن پایین فهرست یادگیری است و پاپ‌آپ باز می‌کند (درخواست کاربر)
-      { id: 'wsh', label: 'جای‌خالی فعل+حرف اضافه', mode: 'wsh' },
-      // «تکمیل جمله» (wsh2) از این دسته حذف شد — با تمرین «حرف ربط انتخابی» (kpro) در دستهٔ حروف ربط
-      // ادغام شد و همان با عنوان «تکمیل جمله» می‌ماند (درخواست کاربر: حذف تکراری، نگه‌داشتن کامل‌ترین)
+      // گروه ۳ — آموزش + تمرین موضوعی (A1–C2)، هر مبحث یک تب
+      ...PRAEP_TOPICS.slice(1).map((t, i) => ({ id: t.mode, label: t.label, mode: t.mode as ExerciseMode, ...(i === 0 ? { group: '📚 آموزش + تمرین موضوعی (A1–C2)' } : {}) })),
     ],
   },
   {
@@ -242,11 +249,11 @@ const MAIN_TABS: { id: MainTab; icon: string; label: string }[] = [
 ];
 
 const isSelfContainedMode = (m: ExerciseMode | null): boolean =>
-  m === 'freesent' || m === 'schreiben' || m === 'schreiben_exam' || m === 'puzzle' || m === 'dikt' || m === 'errnb' || m === 'vprep' || m === 'prepcase' || m === 'hoeren' || m === 'konnektoren' || m === 'tstory' || m === 'kpro' || m === 'wsh' || m === 'irrverb' || m === 'idioms' || m === 'idioms_p' || m === 'konjunktiv' || m === 'passiv' || m === 'trennbar' || m === 'dialog' || m === 'fullexam' || m === 'synant' || isAdjMode(m);
+  m === 'freesent' || m === 'schreiben' || m === 'schreiben_exam' || m === 'puzzle' || m === 'dikt' || m === 'errnb' || m === 'vprep' || m === 'prepcase' || m === 'hoeren' || m === 'konnektoren' || m === 'tstory' || m === 'kpro' || m === 'wsh' || m === 'irrverb' || m === 'idioms' || m === 'idioms_p' || m === 'konjunktiv' || m === 'passiv' || m === 'trennbar' || m === 'dialog' || m === 'fullexam' || m === 'synant' || isAdjMode(m) || isPraepMode(m);
 
 /** تمرین‌های خودگردان گرامر — بدنهٔ آن‌ها در لایهٔ keep-alive در App.tsx رندر می‌شود
  *  تا با جابجایی تب‌ها باز بمانند (تا وقتی کاربر ضربدر را نزده). */
-const GRAM_SELF_MODES: ExerciseMode[] = ['vprep', 'prepcase', 'wsh', 'konnektoren', 'kpro', 'tstory', 'puzzle', 'irrverb', 'idioms', 'idioms_p', 'konjunktiv', 'passiv', 'trennbar', 'dialog', 'fullexam', 'synant', ...ADJ_MODES];
+const GRAM_SELF_MODES: ExerciseMode[] = ['vprep', 'prepcase', 'wsh', 'konnektoren', 'kpro', 'tstory', 'puzzle', 'irrverb', 'idioms', 'idioms_p', 'konjunktiv', 'passiv', 'trennbar', 'dialog', 'fullexam', 'synant', ...ADJ_MODES, ...PRAEP_MODES];
 const isGramSelfMode = (m: ExerciseMode | null): boolean => !!m && GRAM_SELF_MODES.includes(m);
 
 /**
@@ -1880,6 +1887,9 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   const [showHard, setShowHard] = useState(false);
   /** پنجرهٔ «تولید جملهٔ آزاد» در تمرین جای‌خالی فعل+حرف اضافه (کنار آیکن راهنما) */
   const [freeOpen, setFreeOpen] = useState(false);
+  /** برگهٔ «📖 آموزش» برای تمرین‌های قدیمی حروف اضافه (فعل+حرف اضافه، جدول، آرتیکل، جای‌خالی) */
+  const [lessonSheetOpen, setLessonSheetOpen] = useState(false);
+  useEffect(() => { setLessonSheetOpen(false); }, [activeMode]);
 
   /**
    * کلیک روی تب اصلی: در حالت منو فقط تب عوض می‌شود؛ اما وقتی تمرینی باز است
@@ -2206,6 +2216,8 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                   {gramSec.tabs.map(t => {
                     const isActive = activeGramTabId === t.id;
                     return (
+                      <React.Fragment key={t.id}>
+                      {t.group && <div className="col-span-full text-2xs font-extrabold text-muted px-1.5 pt-1.5 first:pt-0.5">{t.group}</div>}
                       <button
                         key={t.id}
                         onClick={() => openGramTab(t)}
@@ -2213,6 +2225,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                           ? 'bg-primary-solid text-white shadow-md'
                           : 'bg-slate-100 dark:bg-slate-800 text-muted hover:bg-slate-200 dark:hover:bg-slate-700'}`}
                       >{t.label}</button>
+                      </React.Fragment>
                     );
                   })}
                 </div>
@@ -2517,6 +2530,9 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
               <IconBtn onClick={() => onEditWord?.(currentItem as Word)} title="ویرایش واژه"><PencilLine size={18} className="text-amber-500" /></IconBtn>
             </>
           )}
+          {LESSON_SHEETS[activeMode] && (
+            <IconBtn onClick={() => setLessonSheetOpen(true)} title="آموزش این تمرین"><BookOpenCheck size={18} className="text-emerald-600" /></IconBtn>
+          )}
           <IconBtn onClick={() => onOpenHelp(activeMode)} title="راهنمای این تمرین"><HelpCircle size={18} className="text-primary" /></IconBtn>
           {activeMode === 'wsh' && (
             <IconBtn onClick={() => setFreeOpen(true)} title="تولید جملهٔ آزاد"><Sparkles size={18} className="text-emerald-600" /></IconBtn>
@@ -2530,6 +2546,9 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
         </div>
       </div>
 
+      {lessonSheetOpen && activeMode && LESSON_SHEETS[activeMode] && (
+        <LessonSheet title={LESSON_SHEETS[activeMode].title} icon={LESSON_SHEETS[activeMode].icon} desc={LESSON_SHEETS[activeMode].desc} levels={LESSON_SHEETS[activeMode].levels} lessons={LESSON_SHEETS[activeMode].lessons} onClose={() => setLessonSheetOpen(false)} />
+      )}
       {shadowWord && (
         <ShadowingModal word={shadowWord} onClose={() => setShadowWord(null)} />
       )}

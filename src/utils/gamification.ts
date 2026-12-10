@@ -254,7 +254,7 @@ export function countExamsDone(): number {
 /** تعداد تمرین‌های AI ساخته‌شده — شامل Konnektoren، SatzBau، VerbPrep worksheet، B2GrammarHub، Dialog */
 export function countAiExercisesCreated(): number {
   let n = 0;
-  const keys = ['wb_konnektor_archive_v1', 'wb_satzbau_ai_arch_v1', 'wb_b2grammar_arch_v1', 'wb_dialog_arch_v1', 'wb_wsh_archive_v1', 'wb_tstory_archive_v1', 'wb_adjektiv_arch_v1'];
+  const keys = ['wb_konnektor_archive_v1', 'wb_satzbau_ai_arch_v1', 'wb_b2grammar_arch_v1', 'wb_dialog_arch_v1', 'wb_wsh_archive_v1', 'wb_tstory_archive_v1', 'wb_adjektiv_arch_v1', 'wb_praep_arch_v1'];
   for (const k of keys) {
     try {
       const a = JSON.parse(localStorage.getItem(k) || '[]');
