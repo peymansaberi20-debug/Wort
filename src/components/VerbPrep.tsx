@@ -8,7 +8,7 @@ import { generateWithGemini, parseAI } from '../utils/ai';
 import { generateText, hasApiKey, describeAiError } from '../utils/aiProvider';
 import { CountChips, LevelChips, PrimaryBtn, PrintPreview, Section, toFa, useConfirm } from './trainerUI';
 import { PageOverlay } from './PageOverlay';
-import { Printer, Eye, EyeOff } from 'lucide-react';
+import { Printer, Eye, EyeOff, Check, Search, RotateCcw, X } from 'lucide-react';
 
 const STATS_KEY = 'wb_vprep_stats';
 const CUSTOM_KEY = 'wb_vprep_custom';
@@ -568,14 +568,15 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
         <div className="space-y-3">
           {/* جستجو: هم آلمانی هم فارسی (درخواست کاربر) */}
           <div className="relative">
+            <Search size={16} aria-hidden="true" className="absolute right-3 top-1/2 -translate-y-1/2 text-subtle pointer-events-none" />
             <input
               value={search}
               onChange={e => setSearch(e.target.value)}
-              placeholder="🔍 جستجو: واژهٔ آلمانی یا معنی فارسی …"
-              className="w-full bg-card border-2 border-line rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-primary"
+              placeholder="جستجو: واژهٔ آلمانی یا معنی فارسی …"
+              className="w-full bg-card border-2 border-line rounded-xl pr-10 pl-11 py-2.5 text-sm outline-none focus:border-primary"
             />
             {search && (
-              <button onClick={() => setSearch('')} className="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold">✕</button>
+              <button onClick={() => setSearch('')} title="پاک کردن جستجو" aria-label="پاک کردن جستجو" className="absolute left-1 top-1/2 -translate-y-1/2"><X size={16} /></button>
             )}
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -624,41 +625,42 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
               const revealed = revealedRows.has(v.id);
               const isGraduated = !!(srsMap[v.id]?.graduated);
               return (
-                <div key={v.id} className="border-t border-slate-100 dark:border-slate-800 pt-2 space-y-1">
-                  {/* فعل + چیپ حالت/سطح + بلندگو + چت + ویرایش/حذف + چشم (درخواست کاربر) */}
-                  <div className="flex items-center justify-between gap-2">
-                    {/* درخواست کاربر: در حالت «یادگرفته‌ها/نوبت مرور» حرف اضافه و ترجمه پنهان است؛ با چشم باز می‌شود */}
-                    <b dir="ltr" className="font-sans text-base text-left">
+                <div key={v.id} className="border-t border-slate-100 dark:border-slate-800 pt-2 space-y-1.5">
+                  {/* ردیف بالا: فعل (چپ‌چین) + چیپ‌ها و تیک «یاد گرفته» (راست) — مرتب و در عرض گوشی */}
+                  <div className="flex items-start justify-between gap-2">
+                    <b dir="ltr" className="font-sans text-base text-left min-w-0 break-words">
                       {v.verb}{' '}
                       {(!hideMode || revealed)
                         ? <span className="text-primary">{v.prep}</span>
                         : <span className="text-slate-400">____</span>}
                     </b>
-                    <div className="flex items-center gap-1.5 flex-wrap justify-end flex-shrink-0">
+                    <div className="flex items-center gap-1.5 flex-wrap justify-end min-w-0">
                       {(!hideMode || revealed) && <span className={`text-2xs font-bold px-2 py-0.5 rounded-full ${kCol(v.kase)}`}>{kName(v.kase)}</span>}
                       <span className="text-2xs font-bold px-2 py-0.5 rounded-full bg-primary-100 text-primary-800 dark:bg-primary-950/60 dark:text-primary-300">{levelOf(v)}</span>
-                      {/* نشان دانش‌آموخته (graduated) — درخواست کاربر */}
-                      {isGraduated && <span className="text-2xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">🎓 دانش‌آموخته</span>}
-                      {/* نشان «ویرایش‌شده» برای فعل پایه‌ای که کاربر نسخهٔ جایگزینش را ثبت کرده */}
+                      {/* تیک سبز به‌جای نوشتهٔ «یاد گرفته / دانش‌آموخته» */}
+                      {(isGraduated || (stats[v.id] && stats[v.id].box >= 3)) && (
+                        <span role="img" aria-label="یاد گرفته‌شده" title="یاد گرفته‌شده" className="w-5 h-5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-300 inline-flex items-center justify-center flex-shrink-0">
+                          <Check size={13} strokeWidth={3} aria-hidden="true" />
+                        </span>
+                      )}
                       {!v.custom && edits[origIdOf(v)] && <span className="text-2xs font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300">ویرایش‌شده</span>}
                       {v.custom && <span className="text-2xs font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">افزودهٔ من</span>}
-                      {/* درخواست کاربر: چشم برای نمایش/پنهان حرف اضافه و ترجمه در حالت یادگرفته‌ها/نوبت مرور */}
-                      {hideMode && (
-                        <button onClick={() => toggleRowReveal(v.id)} title={revealed ? 'پنهان‌کردن' : 'نمایش حرف اضافه، حالت و مثال'} aria-label={revealed ? 'پنهان‌کردن' : 'نمایش'} className="w-7 h-7 rounded-lg border border-line bg-slate-50 dark:bg-slate-800 flex items-center justify-center flex-shrink-0 transition">
-                          {revealed ? <EyeOff size={14} /> : <Eye size={14} />}
-                        </button>
-                      )}
-                      {/* درخواست کاربر: بازنشانی دستی فعل دانش‌آموخته به صف تمرین */}
-                      {isGraduated && (
-                        <button onClick={() => { setSrsMap(resetSrs(v.id)); onShowToast(`فعل «${v.verb} ${v.prep}» به صف تمرین بازگردانده شد.`); }} title="بازنشانی به صف تمرین" aria-label="بازنشانی به صف تمرین" className="text-2xs font-bold px-2 py-1 rounded-lg border border-primary/40 text-primary flex-shrink-0">↺ مرور دوباره</button>
-                      )}
-                      <button onClick={() => speak(v.ex)} className="text-base" aria-label="پخش">🔊</button>
-                      <button onClick={() => setChatId(v.id)} className="text-base" aria-label="گفتگو با معلم">💬</button>
-                      {/* ویرایش و حذف فعل (درخواست کاربر) — با تأییدیه برای حذف */}
-                      <button onClick={() => openEdit(v)} className="text-base opacity-80 hover:opacity-100" aria-label="ویرایش فعل" title="ویرایش فعل">✏️</button>
-                      <button onClick={() => delVerb(v)} className="text-base opacity-80 hover:opacity-100" aria-label="حذف فعل" title={v.custom ? 'حذف فعل (با تأییدیه)' : 'حذف فعل از فهرست (قابل بازیابی)'}>🗑️</button>
-                      {stats[v.id] && stats[v.id].box >= 3 && <span className="text-2xs text-emerald-600 font-bold whitespace-nowrap">✓ یاد گرفته</span>}
                     </div>
+                  </div>
+                  {/* ردیف ایکون‌ها: همیشه یک خط، زیر فعل */}
+                  <div className="flex items-center flex-nowrap gap-0.5 max-w-full overflow-x-auto">
+                    {hideMode && (
+                      <button onClick={() => toggleRowReveal(v.id)} title={revealed ? 'پنهان‌کردن' : 'نمایش حرف اضافه، حالت و مثال'} aria-label={revealed ? 'پنهان‌کردن' : 'نمایش'}>
+                        {revealed ? <EyeOff size={14} /> : <Eye size={14} />}
+                      </button>
+                    )}
+                    <button onClick={() => speak(v.ex)} className="text-base" aria-label="پخش">🔊</button>
+                    <button onClick={() => setChatId(v.id)} className="text-base" aria-label="گفتگو با معلم">💬</button>
+                    <button onClick={() => openEdit(v)} className="text-base opacity-80 hover:opacity-100" aria-label="ویرایش فعل" title="ویرایش فعل">✏️</button>
+                    <button onClick={() => delVerb(v)} className="text-base opacity-80 hover:opacity-100" aria-label="حذف فعل" title={v.custom ? 'حذف فعل (با تأییدیه)' : 'حذف فعل از فهرست (قابل بازیابی)'}>🗑️</button>
+                    {isGraduated && (
+                      <button onClick={() => { setSrsMap(resetSrs(v.id)); onShowToast(`فعل «${v.verb} ${v.prep}» به صف تمرین بازگردانده شد.`); }} title="بازنشانی به صف تمرین" aria-label="بازنشانی به صف تمرین"><RotateCcw size={14} /></button>
+                    )}
                   </div>
                   {/* ترجمهٔ فارسی: راست‌به‌چپ، راست‌چین — در حالت all یا revealed دیده می‌شود */}
                   <div className="text-sm text-right">{v.fa}</div>
