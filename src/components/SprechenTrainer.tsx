@@ -630,13 +630,13 @@ Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"v
         {busy && <div className="flex justify-start"><div className="bg-slate-100 dark:bg-slate-800 rounded-2xl px-4 py-2 text-sm animate-pulse" dir="rtl">در حال پاسخ…</div></div>}
       </div>
       {err && <div className="p-3 rounded-xl bg-red-50 text-sm text-red-700">{err}</div>}
-      <div className="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+      <div className="flex items-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
         <button onClick={() => startListening()} disabled={busy && !listening} className={`p-3 rounded-xl text-white ${listening ? 'bg-red-600 animate-pulse' : 'bg-rose-600 hover:bg-rose-700'}`}>
           {listening ? <MicOff size={20} /> : <Mic size={20} />}
         </button>
-        <input type="text" dir="ltr" value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void sendMessage(); }}
+        <textarea rows={3} dir="ltr" value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) void sendMessage(); }}
           placeholder={listening ? 'Ich höre zu …' : 'Antworte auf Deutsch …'}
-          className="flex-1 min-w-0 bg-slate-50 dark:bg-sunken border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-3 text-base font-sans outline-none" />
+          className="flex-1 min-w-0 bg-slate-50 dark:bg-sunken border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-3 text-base leading-6 font-sans outline-none resize-none" />
         <button onClick={() => void sendMessage()} disabled={busy || !input.trim()} className="bg-primary-solid text-white px-4 py-3 rounded-xl"><Send size={18} /></button>
       </div>
     </>
