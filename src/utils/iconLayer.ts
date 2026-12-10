@@ -32,6 +32,8 @@ function classify(btn: HTMLElement): void {
   btn.removeAttribute('data-ico-emoji');
   btn.removeAttribute('data-ico-label');
   if (btn.hasAttribute('data-keep-bg') || btn.hasAttribute('data-no-ico')) return;
+  // دکمه‌های ناوبری/تب‌ها (نوار پایین، سایدبار، tablist) نام فارسی دارند و نباید به ایکون خالی تبدیل شوند
+  if (btn.closest('nav, [role="tablist"], [role="tab"]') || btn.hasAttribute('aria-current')) return;
 
   const svgs = btn.querySelectorAll('svg');
   const text = norm(btn.textContent || '');
