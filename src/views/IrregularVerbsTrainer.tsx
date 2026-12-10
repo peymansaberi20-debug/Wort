@@ -17,13 +17,13 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { AppSettings, Word } from '../types';
 import { speak } from '../utils/audio';
-import { IrrVerb, IrrLvl, IRR_LVL_ORDER, IRR_LVL_INFO, irrVerbsOf } from '../data/irregularVerbs';
+import { IrrVerb, IrrLvl, IRR_LVL_ORDER, IRR_LVL_INFO, IRR_VERBS, irrVerbsOf } from '../data/irregularVerbs';
 import { markForm, eqDe, normDe, answerDiff, AnsSeg } from '../utils/irrDiff';
 import { libIrregularVerbs } from '../utils/irrLibrary';
 import { LevelChips, MiniChip, PrintPreview, toFa } from '../components/trainerUI';
 import { ClickableWords, WordLookupModal } from '../components/WordLookup';
 import { useVocabGate } from '../components/VocabDecisionDialog';
-import { Printer } from 'lucide-react';
+import { Printer, X } from 'lucide-react';
 
 /* ───────────────────────── قطعهٔ قرمزشده ───────────────────────── */
 
@@ -151,6 +151,9 @@ interface IrregularVerbsTrainerProps {
 
 type Phase = 'setup' | 'play' | 'result' | 'table';
 
+/** گزینهٔ «همهٔ سطوح» کنار A1…C2 */
+const ALL_LVL = 'همه' as const;
+
 const shuffle = <T,>(arr: T[]): T[] => {
   const a = arr.slice();
   for (let i = a.length - 1; i > 0; i--) {
@@ -162,7 +165,15 @@ const shuffle = <T,>(arr: T[]): T[] => {
 
 export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ words, onShowToast, onQuickAddWord, onViewWord }) => {
   const [phase, setPhase] = useState<Phase>('setup');
-  const [lvl, setLvl] = useState<IrrLvl>('A1');
+  /** سطح انتخابی: یکی از A1…C2 یا «همه» (همهٔ سطوح) */
+  const [lvlSel, setLvlSel] = useState<IrrLvl | typeof ALL_LVL>('A1');
+  const isAll = lvlSel === ALL_LVL;
+  /** برای واژه‌یاب و کدهای کوتاه: وقتی «همه» است پیش‌فرض B1 */
+  const lvl: IrrLvl = isAll ? 'B1' : lvlSel;
+  const lvlText = isAll ? 'همهٔ سطوح' : `سطح ${lvlSel}`;
+  const lvlCode = isAll ? 'A1–C2' : lvlSel;
+  /** جستجو در مصدر/Präteritum/Perfekt/معنی */
+  const [q, setQ] = useState('');
   const [useLib, setUseLib] = useState(true);
   const [queue, setQueue] = useState<IrrVerb[]>([]);
   const [qi, setQi] = useState(0);
@@ -201,18 +212,37 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
 
   // فعل‌های بی‌قاعدهٔ کتاب واژگان — از prop زنده؛ هر فعل جدید خودکار وارد می‌شود
   const libVerbs = useMemo(() => libIrregularVerbs(words), [words]);
-  const bankVerbs = useMemo(() => irrVerbsOf(lvl), [lvl]);
+  const bankVerbs = useMemo(() => (isAll ? IRR_VERBS : irrVerbsOf(lvl)), [isAll, lvl]);
   const libForLevel = useMemo(
-    () => (useLib ? libVerbs.filter(v => v.lvl === lvl) : []),
-    [libVerbs, useLib, lvl]
+    () => (useLib ? libVerbs.filter(v => isAll || v.lvl === lvl) : []),
+    [libVerbs, useLib, lvl, isAll]
   );
   /** بانک + واژگان کاربر — مرتب بر اساس وارونهٔ مصدر تا فعل‌های شبیه زیر هم باشند */
-  const levelVerbs = useMemo(
+  const allLevelVerbs = useMemo(
     () => [...bankVerbs, ...libForLevel].sort((a, b) => {
       const ka = rkey(a.inf), kb = rkey(b.inf);
       return ka < kb ? -1 : ka > kb ? 1 : a.inf < b.inf ? -1 : a.inf > b.inf ? 1 : 0;
     }),
     [bankVerbs, libForLevel]
+  );
+  /** فهرست نهایی بازی/جدول/چاپ: فعل‌های سطح انتخابی که با جستجو می‌خوانند */
+  const levelVerbs = useMemo(() => {
+    const t = q.trim().toLowerCase();
+    if (!t) return allLevelVerbs;
+    return allLevelVerbs.filter(v => [v.inf, v.prt, v.pp, v.fa].some(f => (f || '').toLowerCase().includes(t)));
+  }, [allLevelVerbs, q]);
+  const SearchBox = (
+    <div className="relative">
+      <input
+        type="search" dir="auto" value={q} onChange={e => setQ(e.target.value)}
+        placeholder="جستجوی فعل…" aria-label="search"
+        className="w-full bg-card border border-line rounded-xl ps-3 pe-10 py-2.5 text-sm outline-none focus:border-primary"
+      />
+      {q && (
+        <button type="button" data-ico="close" onClick={() => setQ('')} aria-label="clear"
+          className="absolute top-1/2 -translate-y-1/2 end-1"><X /></button>
+      )}
+    </div>
   );
   const current = queue[qi] as IrrVerb | undefined;
   const mistakesVerbs = useMemo(
@@ -312,7 +342,7 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
     <>
       {irrPrintSheet}
       <div style={{ textAlign: 'center', marginBottom: '8pt' }}>
-        <div style={{ fontSize: '15pt', fontWeight: 800 }}>فعل‌های بی‌قاعده در سه زمان — سطح {lvl}</div>
+        <div style={{ fontSize: '15pt', fontWeight: 800 }}>فعل‌های بی‌قاعده در سه زمان — {lvlText}</div>
         <div className="irr-p-dim" style={{ fontSize: '9.5pt', marginTop: '3pt' }}>
           {toFa(levelVerbs.length)} فعل • {printDate} • <span className="irr-p-chg">قرمز</span> = تغییر نسبت به مصدر •
           <span dir="ltr"><span className="irr-p-aux-sein"> ist </span>= sein • <span className="irr-p-aux-haben"> hat </span>= haben</span>
@@ -363,9 +393,9 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
     <PrintPreview
       open={printOpen}
       onClose={() => setPrintOpen(false)}
-      title={<span dir="ltr">Unregelmäßige Verben — {lvl}</span>}
-      docTitle={`Unregelmäßige Verben ${lvl}`}
-      meta={`فعل‌های بی‌قاعده در سه زمان • سطح ${lvl} • ${toFa(levelVerbs.length)} فعل • ${printDate}`}
+      title={<span dir="ltr">Unregelmäßige Verben — {lvlCode}</span>}
+      docTitle={`Unregelmäßige Verben ${lvlCode}`}
+      meta={`فعل‌های بی‌قاعده در سه زمان • ${lvlText} • ${toFa(levelVerbs.length)} فعل • ${printDate}`}
       hint="پیش‌نمایش برگهٔ A4 — جدول مرور سه‌زمانی با رنگ‌بندی بخش‌های تغییرکرده"
       questions={printSheetContent}
     />
@@ -388,12 +418,14 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
           </p>
         </div>
 
-        <LevelChips value={lvl} onChange={l => setLvl(l as IrrLvl)} levels={IRR_LVL_ORDER as unknown as string[]} />
-        <p className="text-xs text-muted dark:text-subtle -mt-1 leading-5">{IRR_LVL_INFO[lvl].label}</p>
+        {/* «همه» کنار دکمه‌های سطح؛ جستجو فهرست بازی/جدول/چاپ را محدود می‌کند */}
+        <LevelChips value={lvlSel} onChange={l => setLvlSel(l as IrrLvl | typeof ALL_LVL)} levels={[ALL_LVL, ...(IRR_LVL_ORDER as unknown as string[])]} />
+        <p className="text-xs text-muted dark:text-subtle -mt-1 leading-5">{isAll ? 'همهٔ فعل‌های بی‌قاعده از A1 تا C2' : IRR_LVL_INFO[lvl].label}</p>
+        {SearchBox}
 
         <div className="flex items-center justify-between gap-2 bg-slate-50 dark:bg-sunken rounded-xl px-3.5 py-2.5 border border-line">
           <span className="text-sm font-bold text-ink">
-            🎯 {toFa(levelVerbs.length)} فعل بی‌قاعده در سطح {lvl}
+            🎯 {toFa(levelVerbs.length)} فعل بی‌قاعده{q.trim() ? ' (طبق جستجو)' : ''} — {lvlText}
             {useLib && libForLevel.length > 0 && (
               <span className="text-xs font-bold text-muted">
                 {' '}(بانک: {toFa(bankVerbs.length)} + واژگان تو: {toFa(libForLevel.length)})
@@ -409,7 +441,7 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
             </button>
             <button
               onClick={() => setPrintOpen(true)}
-              title={`برگهٔ A4 فعل‌های بی‌قاعدهٔ سطح ${lvl}`}
+              title={`برگهٔ A4 فعل‌های بی‌قاعده — ${lvlText}`}
               aria-label="برگهٔ A4"
               className="px-2.5 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-muted flex items-center justify-center"
             >
@@ -457,9 +489,9 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
         <div className="flex items-center justify-between gap-2">
           <div className="flex gap-1.5">
             <button onClick={() => setPhase('setup')} className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">→ انتخاب سطح</button>
-            <button onClick={() => setPrintOpen(true)} title={`برگهٔ A4 فعل‌های بی‌قاعدهٔ سطح ${lvl}`} aria-label="برگهٔ A4" className="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold flex items-center justify-center"><Printer size={15} /></button>
+            <button onClick={() => setPrintOpen(true)} title={`برگهٔ A4 فعل‌های بی‌قاعده — ${lvlText}`} aria-label="برگهٔ A4" className="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold flex items-center justify-center"><Printer size={15} /></button>
           </div>
-          <b className="text-xs text-muted">🗂 فعل‌های بی‌قاعدهٔ سطح {lvl} — {toFa(levelVerbs.length)} فعل</b>
+          <b className="text-xs text-muted">🗂 فعل‌های بی‌قاعده — {lvlText} — {toFa(levelVerbs.length)} فعل</b>
         </div>
         <p className="text-2xs text-muted dark:text-subtle leading-5">
           <span className="text-red-600 dark:text-red-400 font-bold">قرمز</span> = بخشی که نسبت به مصدر تغییر می‌کند •
@@ -467,6 +499,8 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
           <span dir="ltr" className="font-sans font-bold text-amber-600 dark:text-amber-400">hat</span> (haben) باید همراه فعل حفظ شود •
           <span className="text-primary font-bold">📖</span> = از کتاب واژگان تو.
         </p>
+        {SearchBox}
+        {levelVerbs.length === 0 && <p className="text-xs text-muted text-center py-3">فعلی پیدا نشد.</p>}
         <div className="overflow-x-auto bg-card border border-line rounded-2xl">
           <table className="w-full text-sm" dir="ltr">
             <thead>
@@ -522,7 +556,7 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
             {toFa(score)} از {toFa(max)} امتیاز — {toFa(pct)}٪
           </p>
           <p className="text-xs text-muted">
-            سطح {lvl} • بهترین زنجیره: {toFa(bestStreak)} • {mistakes.length ? `${toFa(mistakes.length)} فعل برای تکرار` : 'بدون اشتباه!'}
+            {lvlText} • بهترین زنجیره: {toFa(bestStreak)} • {mistakes.length ? `${toFa(mistakes.length)} فعل برای تکرار` : 'بدون اشتباه!'}
           </p>
         </div>
 
@@ -576,7 +610,7 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
       <div className="space-y-3.5">
       {/* نوار وضعیت */}
       <div className="flex items-center gap-2 flex-wrap">
-        <MiniChip tone="blue">{lvl}</MiniChip>
+        <MiniChip tone="blue">{isAll ? (current?.lvl || '') : lvlSel}</MiniChip>
         <MiniChip>{toFa(qi + 1)}/{toFa(queue.length)}</MiniChip>
         <MiniChip tone="green">⭐ {toFa(score)}</MiniChip>
         {streak >= 2 && <MiniChip tone="green">🔥 زنجیره {toFa(streak)}</MiniChip>}
