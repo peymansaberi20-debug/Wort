@@ -463,3 +463,24 @@ export const ArcBtn: React.FC<{
     </button>
   );
 };
+
+/** دکمهٔ مربعی کوچک (GrammarTopicHub از آن استفاده می‌کند) */
+export const SqBtn: React.FC<{
+  onClick: () => void;
+  title: string;
+  tone?: 'blue' | 'green' | 'red';
+  children: React.ReactNode;
+}> = ({ onClick, title, tone, children }) => (
+  <button
+    onClick={onClick}
+    title={title}
+    aria-label={title}
+    className={`w-9 h-9 rounded-lg flex items-center justify-center text-sm flex-shrink-0 ${
+      tone === 'green' ? 'bg-emerald-600 text-white'
+        : tone === 'red' ? 'bg-red-50 hover:bg-red-100 dark:bg-red-950/40 dark:hover:bg-red-900/60 text-red-600'
+          : 'bg-primary-solid text-white'
+    }`}
+  >
+    {children}
+  </button>
+);
