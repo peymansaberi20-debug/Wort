@@ -1,0 +1,162 @@
+/**
+ * لایهٔ سراسری چاپ — تنها منطق چاپ برنامه
+ *
+ *  • runPrint(): همهٔ دکمه‌های پرینتر (PrintPreview مشترک، چاپ جدول خانوادهٔ واژگان و هر تمرین آینده) از همین‌جا چاپ می‌گیرند.
+ *    window.print() هم‌زمان با کلیک صدا زده می‌شود (لازمهٔ Safari/iOS)، جهت A4 (عمودی/افقی) پویا تنظیم می‌شود،
+ *    پس‌زمینه سفید می‌شود و در وب‌اپِ نصب‌شده روی iOS (که window.print() در آن اغلب کار نمی‌کند)
+ *    برگه در یک پنجرهٔ تازه باز می‌شود تا از آنجا چاپ / Share → Print شود.
+ *  • ensurePrintCss(): یک بار CSS مشترک پیش‌نمایش و چاپ را تزریق می‌کند. سفید و بی‌رنگ، مستقل از تم برنامه.
+ *  • installPrintLayer(): رویدادهای before/afterprint را می‌گیرد تا حتی چاپ‌های بی‌واسطه (Ctrl+P) هم سفید شوند.
+ *  قرارداد برای تمرین/صفحهٔ تازه: ریشهٔ برگه را با <PrintPreview> (trainerUI) بساز؛ یا ریشهٔ سفارشی را
+ *  data-print-root بده و نوار بالایش را از <PrintBar/> بگیر. هیچ CSS چاپ جداگانه‌ای لازم نیست.
+ */
+
+const GLOBAL_STYLE_ID = 'wpr-global-print-css';
+const PAGE_STYLE_ID = 'wpr-page-style';
+
+export const PRINT_PREVIEW_CSS = `
+/* ───── پیش‌نمایش روی صفحه: سفید و بی‌رنگ ───── */
+.wpr-screen { position: fixed; inset: 0; z-index: 1000; background: #fff; color: #000; color-scheme: light; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.wpr-bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 4px; padding: 6px 12px; padding-top: max(6px, env(safe-area-inset-top)); background: #fff; border-bottom: 1px solid #000; }
+.wpr-bar button[data-ico] { color: #000 !important; }
+.wpr-bar button[data-ico]:hover { color: #000 !important; opacity: .65; }
+.wpr-pages { max-width: 780px; margin: 18px auto 48px; padding: 0 10px; }
+.wpr-landscape .wpr-pages { max-width: 1120px; }
+.wpr-page { background: #fff; color: #000; padding: 42px 46px; min-height: 1010px; border: 1px solid #000; margin-bottom: 20px; }
+.wpr-landscape .wpr-page { min-height: 700px; }
+.wpr-head { border-bottom: 1.5px solid #000; padding-bottom: 8px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.wpr-title { font-size: 15px; font-weight: 800; }
+.wpr-meta { font-size: 10.5px; }
+/* عنوان/متا مخلوط آلمانی-فارسی است: پایهٔ هر خط از اولین نویسهٔ قوی */
+.wpr-title, .wpr-meta { unicode-bidi: plaintext; }
+.wpr-page li { break-inside: avoid; page-break-inside: avoid; }
+/* همهٔ محتوای برگه تک‌رنگ: بدون پس‌زمینه، بدون سایه، متن و حاشیه مشکی — از تم و حالت تیره تأثیر نمی‌گیرد */
+.wpr-screen .wpr-page, .wpr-screen .wpr-page * { background-color: transparent !important; background-image: none !important; color: #000 !important; border-color: #000 !important; box-shadow: none !important; text-shadow: none !important; }
+/* خط‌کشی نوشتن (روی صفحه ارتفاع ثابت؛ در چاپ تا انتهای A4 پر می‌شود، فاصلهٔ ۹ میلی‌متر) */
+.wpr-screen .wpr-page .wpr-write { background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--wpr-gap, 9mm) - 1px), #000 calc(var(--wpr-gap, 9mm) - 1px), #000 var(--wpr-gap, 9mm)) !important; background-origin: content-box; }
+.wpr-screen, .wpr-screen * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+/* ───── چاپ ───── */
+@media print {
+  /* پوستهٔ برنامه روی :root/html/body رنگ !important داخل @layer base دارد؛ override باید همان‌جا و هم‌وزن باشد */
+  @layer base {
+    :root[data-theme="light"], :root[data-theme="dark"], html[data-theme], body[data-theme], html, body {
+      background: #fff !important; color: #000 !important; color-scheme: light;
+    }
+  }
+  html, body { height: auto !important; min-height: 0 !important; overflow: visible !important; }
+  /* همه چیز جز ریشهٔ فعال چاپ حذف می‌شود (ارتفاع صفر ← صفحهٔ خالی نمی‌سازد) */
+  html body > *:not([data-print-root]) { display: none !important; }
+  html body > [data-print-root][data-wpr-suppressed] { display: none !important; }
+  html body > .wpr-screen { display: block !important; position: static !important; inset: auto !important; height: auto !important; background: #fff !important; overflow: visible !important; }
+  .wpr-bar { display: none !important; }
+  .wpr-pages { max-width: none; margin: 0; padding: 0; }
+  .wpr-page { border: 0 !important; margin: 0 !important; padding: 0 !important; min-height: 0 !important; }
+  .wpr-page:not(:last-child) { page-break-after: always; break-after: page; }
+  /* صفحه‌ای که <WriteLines/> دارد: ارتفاع دقیق A4 عمودی منهای حاشیه‌ها */
+  .wpr-page:has(.wpr-write) { display: flex; flex-direction: column; height: 271mm; overflow: hidden; }
+  .wpr-landscape .wpr-page:has(.wpr-write) { height: 194mm; }
+  .wpr-page:has(.wpr-write) .wpr-write { height: auto !important; flex: 1 1 auto; min-height: 40mm; }
+}
+`;
+
+/** CSS مشترک را یک بار در <head> می‌گذارد */
+export function ensurePrintCss(): void {
+  if (typeof document === 'undefined' || document.getElementById(GLOBAL_STYLE_ID)) return;
+  const st = document.createElement('style');
+  st.id = GLOBAL_STYLE_ID;
+  st.textContent = PRINT_PREVIEW_CSS;
+  document.head.appendChild(st);
+}
+
+const setPageStyle = (landscape: boolean): void => {
+  let st = document.getElementById(PAGE_STYLE_ID) as HTMLStyleElement | null;
+  if (!st) { st = document.createElement('style'); st.id = PAGE_STYLE_ID; document.head.appendChild(st); }
+  st.textContent = `@page { size: A4 ${landscape ? 'landscape' : 'portrait'}; margin: ${landscape ? '8mm' : '13mm'}; }`;
+};
+const clearPageStyle = (): void => { document.getElementById(PAGE_STYLE_ID)?.remove(); };
+
+const isIosStandalone = (): boolean => {
+  try {
+    const ua = navigator.userAgent || '';
+    const ios = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 1);
+    const standalone = (navigator as any).standalone === true || !!window.matchMedia?.('(display-mode: standalone)').matches;
+    return ios && standalone;
+  } catch { return false; }
+};
+
+const escHtml = (s: string): string => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string));
+
+/** وب‌اپ iOS: window.print() اغلب بی‌اثر است → برگه در پنجرهٔ تازه باز می‌شود (باید هم‌زمان با کلیک صدا زده شود) */
+function printInNewWindow(title: string, landscape: boolean): boolean {
+  const roots = Array.from(document.querySelectorAll<HTMLElement>('[data-print-root]:not([data-wpr-suppressed])'));
+  const root = roots[roots.length - 1];
+  if (!root) return false;
+  const w = window.open('', '_blank');
+  if (!w) return false;
+  const clone = root.cloneNode(true) as HTMLElement;
+  clone.querySelectorAll<HTMLElement>('[style*="transform"]').forEach(e => { e.style.transform = 'none'; e.style.width = 'auto'; e.style.height = 'auto'; });
+  const heads = Array.from(document.head.querySelectorAll('link[rel="stylesheet"], style')).map(n => n.outerHTML).join('\n');
+  const page = `@page { size: A4 ${landscape ? 'landscape' : 'portrait'}; margin: ${landscape ? '8mm' : '13mm'}; }`;
+  w.document.open();
+  w.document.write(`<!doctype html><html lang="fa" dir="rtl" class="${escHtml(document.documentElement.className)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escHtml(title)}</title>${heads}<style>${page} html,body{background:#fff!important;margin:0}</style></head><body>${clone.outerHTML}</body></html>`);
+  w.document.close();
+  const bar = w.document.querySelector('.wpr-bar');
+  bar?.querySelector('[data-ico="print"]')?.addEventListener('click', () => { try { w.print(); } catch { /* ignore */ } });
+  bar?.querySelector('[data-ico="close"]')?.addEventListener('click', () => { try { w.close(); } catch { /* ignore */ } });
+  return true;
+}
+
+export interface RunPrintOpts { landscape?: boolean }
+
+/** تنها نقطهٔ چاپ برنامه — حتماً مستقیم داخل onClick صدا زده شود */
+export const runPrint = (docTitle?: string, opts: RunPrintOpts = {}): void => {
+  const landscape = !!opts.landscape;
+  const html = document.documentElement;
+  const body = document.body;
+  const savedHtml = html.getAttribute('style') || '';
+  const savedBody = body.getAttribute('style') || '';
+  const prevTitle = document.title;
+  const restore = () => {
+    html.setAttribute('style', savedHtml);
+    body.setAttribute('style', savedBody);
+    html.removeAttribute('data-printing');
+  };
+  try {
+    ensurePrintCss();
+    const clean = (docTitle || '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const fileTitle = clean ? `${clean} — Wortschatz-Trainer` : prevTitle;
+    if (clean) document.title = fileTitle;
+    // سافاری گاهی ناحیهٔ اسکرول‌شده را با شیفت چاپ می‌کند
+    document.querySelectorAll<HTMLElement>('.wpr-screen, [data-print-root]').forEach(el => { el.scrollTop = 0; });
+    window.scrollTo(0, 0);
+    setPageStyle(landscape);
+
+    if (isIosStandalone() && printInNewWindow(fileTitle, landscape)) {
+      if (clean) window.setTimeout(() => { document.title = prevTitle; }, 1200);
+      window.setTimeout(clearPageStyle, 1500);
+      return;
+    }
+
+    html.setAttribute('data-printing', '');
+    html.style.setProperty('background', '#fff', 'important');
+    body.style.setProperty('background', '#fff', 'important');
+    window.addEventListener('afterprint', () => { restore(); clearPageStyle(); if (clean) document.title = prevTitle; }, { once: true });
+    window.print();
+    // پشتیبان: اگر afterprint نیامد (iOS)، پس از مدتی بازگردانی کن
+    window.setTimeout(() => { restore(); if (clean) document.title = prevTitle; }, 4000);
+    window.setTimeout(clearPageStyle, 60000);
+  } catch {
+    restore();
+  }
+};
+
+let installed = false;
+/** یک بار در main.tsx: چاپ‌های بی‌واسطه (Ctrl/⌘+P) هم سفید و تک‌رنگ شوند */
+export function installPrintLayer(): void {
+  if (installed || typeof window === 'undefined') return;
+  installed = true;
+  ensurePrintCss();
+  window.addEventListener('beforeprint', () => document.documentElement.setAttribute('data-printing', ''));
+  window.addEventListener('afterprint', () => document.documentElement.removeAttribute('data-printing'));
+}
