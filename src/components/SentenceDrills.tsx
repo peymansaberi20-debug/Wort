@@ -4,7 +4,7 @@ import { speak } from '../utils/audio';
 import { generateText, hasApiKey, describeAiError } from '../utils/aiProvider';
 import { generateWithGemini } from '../utils/ai';
 import { Lvl, LVL_ORDER } from '../data/konnektorenData';
-import { ArchivePanel, ArchiveRow, CountChips, LevelChips, MiniChip, PrimaryBtn, Section, SqBtn, TopicInput, faDate, toFa, useConfirm } from './trainerUI';
+import { ArchivePanel, ArchiveRow, CountChips, LevelChips, MiniChip, PrimaryBtn, Section, ArcBtn, TopicInput, faDate, toFa, useConfirm } from './trainerUI';
 import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank } from '../utils/aiBank';
 import { ClickableWords, WordLookupModal } from './WordLookup';
 import { loadTatoebaPack, pickTatoeba } from '../utils/tatoebaPack';
@@ -433,12 +433,12 @@ Antworte NUR mit einem JSON-Array: [{"de":"...","fa":"...","distractors":["...",
         >
           {arch.map(a => (
             <ArchiveRow
-              key={a.id}
+              key={a.id} shared
               title={<span dir="ltr" className="font-sans">Satzbau — Niveau {a.level || '—'}</span>}
-              chips={<><MiniChip>{toFa(a.count || a.items?.length || 0)} جمله</MiniChip><MiniChip>{faDate(a.ts)}</MiniChip><MiniChip tone="blue">☁️ بانک مشترک</MiniChip></>}
+              chips={<><MiniChip>{toFa(a.count || a.items?.length || 0)} جمله</MiniChip><MiniChip>{faDate(a.ts)}</MiniChip></>}
             >
-              <SqBtn onClick={() => runArch(a)} title="اجرای این تمرین" tone="green">▶</SqBtn>
-              <SqBtn onClick={() => void removeArch(a)} title="حذف از آرشیو این دستگاه" tone="red">🗑</SqBtn>
+              <ArcBtn icon="open" onClick={() => runArch(a)} title="اجرای این تمرین" />
+              <ArcBtn icon="delete" onClick={() => void removeArch(a)} title="حذف از آرشیو این دستگاه" />
             </ArchiveRow>
           ))}
         </ArchivePanel>

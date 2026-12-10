@@ -22,7 +22,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { describeAiError, generateText, hasApiKey } from '../utils/aiProvider';
 import { Lvl, LVL_ORDER } from '../data/konnektorenData';
-import { ArchivePanel, ArchiveRow, CountChips, LevelChips, MiniChip, PrimaryBtn, PrintPreview, Section, SqBtn, TopicInput, faDate, prFa, prG, toFa, useConfirm } from './trainerUI';
+import { ArchivePanel, ArchiveRow, CountChips, LevelChips, MiniChip, PrimaryBtn, PrintPreview, Section, ArcBtn, TopicInput, faDate, prFa, prG, toFa, useConfirm } from './trainerUI';
 import { Printer } from 'lucide-react';
 import { ClickableWords, WordLookupModal } from './WordLookup';
 import { useVocabGate } from './VocabDecisionDialog';
@@ -575,23 +575,18 @@ export const KonnektorTrainer: React.FC<KonnektorTrainerProps> = ({ onShowToast,
           count={exercises.length}
           emptyText="تمرینی ذخیره نشده است."
           footer={exercises.length > 0 ? (
-            <button
-              onClick={async () => {
+            <ArcBtn icon="delete" onClick={async () => {
                 if (await ask('پاک کردن کل آرشیو', `همهٔ ${exercises.length} تمرین ذخیره‌شده برای همیشه حذف می‌شوند. مطمئن هستی؟`)) {
                   saveArchive(DEFAULT_EXERCISES);
                   setCurrentId(DEFAULT_EXERCISES[0].id);
                   setExOpen(false);
                 }
-              }}
-              className="text-xs text-red-500 px-2 py-1"
-            >
-              پاک کردن کل آرشیو (بازگشت به تمرین نمونه)
-            </button>
+              }} title="پاک کردن کل آرشیو (بازگشت به تمرین نمونه)" />
           ) : undefined}
         >
           {exercises.map(ex => (
             <ArchiveRow
-              key={ex.id}
+              key={ex.id} shared={!DEFAULT_IDS.has(ex.id)}
               title={<>{ex.id === currentId && <span className="text-emerald-600">● </span>}<span onClick={e => { e.stopPropagation(); setLookup(ex.title); }} className="cursor-pointer rounded-lg px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition">{ex.title}</span></>}
               chips={<>
                 <MiniChip tone="blue">سطح {ex.level || 'B1'}</MiniChip>
@@ -600,23 +595,17 @@ export const KonnektorTrainer: React.FC<KonnektorTrainerProps> = ({ onShowToast,
                 {ex.chats && ex.chats.length > 0 && <MiniChip tone="blue">💬 {toFa(ex.chats.length)}</MiniChip>}
               </>}
             >
-              <SqBtn onClick={() => openExercise(ex.id)} title="اجرای این تمرین">▶</SqBtn>
-              <SqBtn tone="green" onClick={() => retakeExercise(ex)} title="آزمون دوباره (همان تمرین، بدون پاسخ)">🔁</SqBtn>
-              <SqBtn onClick={() => { setPrintEx(ex); setPrintOpen(true); }} title="برگهٔ A4 این تمرین ذخیره‌شده — سؤال‌ها و پاسخنامه">
-                <Printer size={15} />
-              </SqBtn>
-              <SqBtn
-                tone="red"
-                onClick={async () => {
+              <ArcBtn icon="open" onClick={() => openExercise(ex.id)} title="اجرای این تمرین" />
+              <ArcBtn icon="retake" onClick={() => retakeExercise(ex)} title="آزمون دوباره (همان تمرین، بدون پاسخ)" />
+              <ArcBtn icon="print" onClick={() => { setPrintEx(ex); setPrintOpen(true); }} title="برگهٔ A4 این تمرین ذخیره‌شده — سؤال‌ها و پاسخنامه" />
+              <ArcBtn icon="delete" onClick={async () => {
                   if (await ask('حذف تمرین', `«${ex.title}» از آرشیو برای همیشه حذف می‌شود. مطمئن هستی؟`)) {
                     const next = exercises.filter(x => x.id !== ex.id);
                     const finalList = next.length ? next : DEFAULT_EXERCISES;
                     saveArchive(finalList);
                     if (ex.id === currentId) setCurrentId(finalList[0].id);
                   }
-                }}
-                title="حذف"
-              >🗑</SqBtn>
+                }} title="حذف" />
             </ArchiveRow>
           ))}
         </ArchivePanel>

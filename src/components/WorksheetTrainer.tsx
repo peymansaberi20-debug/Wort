@@ -17,7 +17,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { describeAiError, generateText, hasApiKey } from '../utils/aiProvider';
 import { Lvl, LVL_ORDER } from '../data/konnektorenData';
-import { ArchivePanel, ArchiveRow, CountChips, LevelChips, MiniChip, PrimaryBtn, PrintPreview, Section, SqBtn, TopicInput, faDate, prFa, prG, toFa, useConfirm } from './trainerUI';
+import { ArchivePanel, ArchiveRow, CountChips, LevelChips, MiniChip, PrimaryBtn, PrintPreview, Section, ArcBtn, TopicInput, faDate, prFa, prG, toFa, useConfirm } from './trainerUI';
 import { ClickableWords, WordLookupModal } from './WordLookup';
 import { useVocabGate } from './VocabDecisionDialog';
 import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank, omitTop } from '../utils/aiBank';
@@ -691,44 +691,34 @@ export const WorksheetTrainer: React.FC<{
           count={arch.length}
           emptyText="هنوز برگه‌ای ساخته نشده است."
           footer={arch.length > 0 ? (
-            <button
+            <ArcBtn icon="delete"
               onClick={async () => {
                 if (await ask('پاک کردن کل آرشیو', `همهٔ ${arch.length} برگهٔ ذخیره‌شدهٔ این تمرین برای همیشه حذف می‌شوند. مطمئن هستی؟`)) {
                   const next = loadArch().filter((x) => x.kind !== kind);
                   saveAllArch(next);
                   setArch([]);
                 }
-              }}
-              className="text-2xs text-red-500 px-2 py-1"
-            >
-              پاک کردن کل آرشیو این تمرین
-            </button>
+              }} title="پاک کردن کل آرشیو این تمرین" />
           ) : undefined}
         >
           {arch.map((a) => (
             <ArchiveRow
-              key={a.id}
+              key={a.id} shared
               title={<>سطح {a.level} • {toFa(a.items.length)} مورد{a.topic ? ` • ${a.topic}` : ''}{a.score ? <span className="text-emerald-600"> • نتیجه: {toFa(a.score.ok)}/{toFa(a.score.total)}</span> : ''}</>}
               chips={<>
                 <MiniChip>{faDate(a.ts)}</MiniChip>
                 {a.chats && Object.keys(a.chats).length > 0 && <MiniChip tone="blue">💬 {toFa(Object.keys(a.chats).length)}</MiniChip>}
               </>}
             >
-              <SqBtn onClick={() => openArch(a)} title="اجرای دوبارهٔ این برگه">▶</SqBtn>
-              <SqBtn onClick={() => { setPrintArch(a); setPrintOpen(true); }} title="برگهٔ A4 این برگهٔ ذخیره‌شده — سؤال‌ها و پاسخنامه">
-                <Printer size={15} />
-              </SqBtn>
-              <SqBtn
-                tone="red"
-                onClick={async () => {
+              <ArcBtn icon="open" onClick={() => openArch(a)} title="اجرای دوبارهٔ این برگه" />
+              <ArcBtn icon="print" onClick={() => { setPrintArch(a); setPrintOpen(true); }} title="برگهٔ A4 این برگهٔ ذخیره‌شده — سؤال‌ها و پاسخنامه" />
+              <ArcBtn icon="delete" onClick={async () => {
                   if (await ask('حذف برگه', 'این برگه از آرشیو برای همیشه حذف می‌شود. مطمئن هستی؟')) {
                     const next = loadArch().filter((x) => x.id !== a.id);
                     saveAllArch(next);
                     setArch(next.filter((x) => x.kind === kind));
                   }
-                }}
-                title="حذف"
-              >🗑</SqBtn>
+                }} title="حذف" />
             </ArchiveRow>
           ))}
         </ArchivePanel>

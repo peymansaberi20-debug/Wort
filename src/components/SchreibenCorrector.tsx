@@ -12,7 +12,7 @@ import { Camera, ImagePlus, Trash2 } from 'lucide-react';
 import { generateWithImages, describeAiError } from '../utils/aiProvider';
 import { addErrors } from '../utils/errorBook';
 import { ExamRun, S, askJson, pick, sentenceFix, useNoHelp } from '../utils/trainerKit';
-import { faDate, LevelChips, PrintPreview, WriteLines, prFa, prG, toFa } from './trainerUI';
+import { ArchiveRow, ArcBtn, MiniChip, faDate, LevelChips, PrintPreview, WriteLines, prFa, prG, toFa } from './trainerUI';
 import { Printer } from 'lucide-react';
 import { ClickableWords, WordLookupModal } from './WordLookup';
 import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank } from '../utils/aiBank';
@@ -832,25 +832,16 @@ Return ONLY a valid JSON array with one object:
       ) : (
         <div className="space-y-2">
           {arr.slice(0, 12).map(s => (
-            <div key={s.id} className="flex items-stretch gap-2">
-              <button onClick={() => openSaved(s)}
-                className="flex-1 min-w-0 block text-right p-3 rounded-xl bg-slate-50 dark:bg-sunken border border-slate-200 dark:border-slate-700 hover:bg-primary-50 dark:hover:bg-primary-950/40 hover:border-primary-300 dark:hover:border-primary-800 transition">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="px-2 py-0.5 rounded-full bg-card border border-slate-200 dark:border-slate-700 text-2xs font-bold text-slate-600 dark:text-slate-300">{s.level}</span>
-                  <span className="text-xs font-bold text-slate-500 dark:text-slate-400">{faDate(s.ts)}</span>
-                </div>
-                <div dir="ltr" className="text-left text-xs font-semibold text-slate-700 dark:text-slate-200 mt-1.5 truncate">{labelOf(s)}</div>
-              </button>
-              {/* برگهٔ A4 از همین تمرین ذخیره‌شده — بدون باز کردن تمرین */}
-              <button
-                onClick={() => printSaved(s)}
-                title="برگهٔ A4 این تمرین ذخیره‌شده — صورت سوال + خط‌کشی نوشتن"
-                aria-label="برگهٔ A4"
-                className="w-11 rounded-xl bg-primary-solid text-white flex items-center justify-center flex-shrink-0 hover:bg-primary-strong transition"
-              >
-                <Printer size={16} />
-              </button>
-            </div>
+            <ArchiveRow
+              key={s.id}
+              shared
+              onRowClick={() => openSaved(s)}
+              title={<span dir="ltr" className="block text-left font-sans truncate">{labelOf(s)}</span>}
+              chips={<><MiniChip tone="blue">{s.level}</MiniChip><MiniChip>{faDate(s.ts)}</MiniChip></>}
+            >
+              <ArcBtn icon="open" title="باز کردن این تمرین" onClick={() => openSaved(s)} />
+              <ArcBtn icon="print" title="برگهٔ A4 این تمرین ذخیره‌شده — صورت سوال + خط‌کشی نوشتن" onClick={() => printSaved(s)} />
+            </ArchiveRow>
           ))}
           {arr.length > 12 && <div className="text-2xs text-slate-400">{toFa(arr.length - 12)} تمرین قدیمی‌تر هم در بایگانی هست.</div>}
         </div>

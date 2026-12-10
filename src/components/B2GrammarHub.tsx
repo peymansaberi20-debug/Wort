@@ -15,7 +15,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { describeAiError, generateText, hasApiKey } from '../utils/aiProvider';
 import { Lvl, LVL_ORDER } from '../data/konnektorenData';
-import { ArchivePanel, ArchiveRow, CountChips, LevelChips, MiniChip, PrimaryBtn, PrintPreview, Section, SqBtn, faDate, prFa, prG, toFa, useConfirm } from './trainerUI';
+import { ArchivePanel, ArchiveRow, CountChips, LevelChips, MiniChip, PrimaryBtn, PrintPreview, Section, ArcBtn, faDate, prFa, prG, toFa, useConfirm } from './trainerUI';
 import { Printer, X } from 'lucide-react';
 import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank } from '../utils/aiBank';
 
@@ -244,12 +244,12 @@ export const B2GrammarHub: React.FC<Props> = ({ mode, onShowToast }) => {
         <ArchivePanel title={`🗂 تمرین‌های ذخیره‌شدهٔ ${meta.archLabel}`} count={arch.length}
           emptyText="هر تمرین که با معلم بسازی اینجا ذخیره می‌شود و در بانک مشترک برای همهٔ دستگاه‌ها قابل دسترس است.">
           {arch.map(a => (
-            <ArchiveRow key={a.id}
+            <ArchiveRow key={a.id} shared
               title={<span dir="ltr" className="font-sans">{meta.label} — Niveau {a.level}</span>}
-              chips={<><MiniChip>{toFa(a.count || a.items?.length || 0)} سؤال</MiniChip><MiniChip>{faDate(a.ts)}</MiniChip><MiniChip tone="blue">☁️ بانک مشترک</MiniChip></>}
+              chips={<><MiniChip>{toFa(a.count || a.items?.length || 0)} سؤال</MiniChip><MiniChip>{faDate(a.ts)}</MiniChip></>}
             >
-              <SqBtn onClick={() => runArch(a)} tone="green" title="اجرای این تمرین">▶</SqBtn>
-              <SqBtn onClick={() => void removeArch(a)} tone="red" title="حذف از آرشیو">🗑</SqBtn>
+              <ArcBtn icon="open" onClick={() => runArch(a)} title="اجرای این تمرین" />
+              <ArcBtn icon="delete" onClick={() => void removeArch(a)} title="حذف از آرشیو" />
             </ArchiveRow>
           ))}
         </ArchivePanel>

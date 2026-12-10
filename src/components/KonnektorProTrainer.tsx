@@ -24,7 +24,7 @@ import { speak } from '../utils/audio';
 import { Lvl, Kat, KAT_LABEL, LVL_ORDER, KonnektorItem, KONNEKTOREN, connectorsFor, findKonnektor } from '../data/konnektorenData';
 import { SYS_AI, buildExercisePrompt, buildCorrectionPrompt, buildWordPrompt, buildChatPrompt, ChatCtx } from '../utils/konnektorPrompts';
 import { generateText, hasApiKey, describeAiError } from '../utils/aiProvider';
-import { ArchivePanel, ArchiveRow, CountChips, LevelChips, MiniChip, PrimaryBtn, PrintPreview, Section, SqBtn, TopicInput, faDate, prFa, prG, toFa, useConfirm } from './trainerUI';
+import { ArchivePanel, ArchiveRow, CountChips, LevelChips, MiniChip, PrimaryBtn, PrintPreview, Section, ArcBtn, TopicInput, faDate, prFa, prG, toFa, useConfirm } from './trainerUI';
 import { Printer } from 'lucide-react';
 import { ClickableWords } from './WordLookup';
 import { useVocabGate } from './VocabDecisionDialog';
@@ -718,21 +718,17 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
             count={hist.length}
             emptyText="هنوز تمرینی ساخته نشده است."
             footer={hist.length > 0 ? (
-              <button
+              <ArcBtn icon="delete"
                 onClick={async () => {
                   if (await ask('پاک کردن کل تاریخچه', `همهٔ ${hist.length} تمرین ذخیره‌شده برای همیشه حذف می‌شوند. مطمئن هستی؟`)) {
                     saveHist([]); setHist([]);
                   }
-                }}
-                className="text-xs text-red-500 px-2 py-1"
-              >
-                پاک کردن کل تاریخچه
-              </button>
+                }} title="پاک کردن کل تاریخچه" />
             ) : undefined}
           >
             {hist.map(h => (
               <ArchiveRow
-                key={h.id}
+                key={h.id} shared
                 title={<>سطح {h.level} • {h.items.length} جمله{h.topic ? ` • ${h.topic}` : ''}{h.corrections && Object.keys(h.corrections).length > 0 ? <span className="text-emerald-600"> • تصحیح‌شده {Object.values(h.corrections).filter(c => c.ok).length}/{h.items.length}</span> : ''}</>}
                 chips={<>
                   <MiniChip>{faDate(h.ts)}</MiniChip>
@@ -740,21 +736,15 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
                   {h.chats && Object.keys(h.chats).length > 0 && <MiniChip tone="blue">💬 {toFa(Object.keys(h.chats).length)}</MiniChip>}
                 </>}
               >
-                <SqBtn onClick={() => openFromHistory(h)} title="مشاهدهٔ آخرین عملکرد">▶</SqBtn>
-                <SqBtn tone="green" onClick={() => retakeFromHistory(h)} title="آزمون دوباره (همان جمله‌ها، خالی)">🔁</SqBtn>
-                <SqBtn onClick={() => { setPrintHist(h); setPrintOpen(true); }} title="برگهٔ A4 این تمرین ذخیره‌شده — سؤال‌ها و پاسخنامه">
-                  <Printer size={15} />
-                </SqBtn>
-                <SqBtn
-                  tone="red"
-                  onClick={async () => {
+                <ArcBtn icon="open" onClick={() => openFromHistory(h)} title="مشاهدهٔ آخرین عملکرد" />
+                <ArcBtn icon="retake" onClick={() => retakeFromHistory(h)} title="آزمون دوباره (همان جمله‌ها، خالی)" />
+                <ArcBtn icon="print" onClick={() => { setPrintHist(h); setPrintOpen(true); }} title="برگهٔ A4 این تمرین ذخیره‌شده — سؤال‌ها و پاسخنامه" />
+                <ArcBtn icon="delete" onClick={async () => {
                     if (await ask('حذف تمرین', 'این تمرین از تاریخچه برای همیشه حذف می‌شود. مطمئن هستی؟')) {
                       const next = loadHist().filter(x => x.id !== h.id);
                       saveHist(next); setHist(next);
                     }
-                  }}
-                  title="حذف"
-                >🗑</SqBtn>
+                  }} title="حذف" />
               </ArchiveRow>
             ))}
           </ArchivePanel>

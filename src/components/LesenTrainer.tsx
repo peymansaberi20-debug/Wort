@@ -9,7 +9,7 @@ import { describeAiError } from '../utils/aiProvider';
 import { ARCHIVE_LESEN, ExamRun, RESULTS_LESEN, S, askJson, loadList, saveList, useNoHelp } from '../utils/trainerKit';
 import { ClickableText, WordLookupModal } from './WordLookup';
 import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank } from '../utils/aiBank';
-import { LevelChips, PrintPreview } from './trainerUI';
+import { ArchiveRow, ArcBtn, LevelChips, MiniChip, PrintPreview } from './trainerUI';
 import { WikiLesenLibrary } from './WikiLesenLibrary';
 import { TatoebaLuecke } from './TatoebaLuecke';
 import type { Word } from '../types';
@@ -471,23 +471,20 @@ Return ONLY a valid JSON object (no markdown, no extra text):
             {archiveExams.filter(e => e.level === selectedArchiveLevel).length === 0 ? (
               <div className="py-12 text-center text-sm text-muted">هیچ آزمونی در این سطح ذخیره نشده است.</div>
             ) : archiveExams.filter(e => e.level === selectedArchiveLevel).map(e => (
-              <div key={e.id} onClick={() => startArchivedExam(e)} title="آزمون جدید — بدون پاسخ، آمادهٔ آزمون دادن" className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-sunken flex items-center justify-between cursor-pointer hover:border-primary transition">
-                <div>
-                  <h4 className="font-bold text-base text-slate-900 dark:text-slate-100">{e.title}</h4>
-                  <span className="text-sm text-muted">سازمان: {e.org} • تاریخ ساخت: {e.createdAt}</span>
-                </div>
-                <div className="flex items-center gap-2 flex-shrink-0">
-                  <button
-                    onClick={ev => { ev.stopPropagation(); setPrintExam(e); setPrintOpen(true); }}
-                    title="برگهٔ A4 این آزمون ذخیره‌شده — سؤال‌ها و پاسخنامه"
-                    aria-label="برگهٔ A4"
-                    className="w-9 h-9 rounded-lg bg-primary-solid text-white flex items-center justify-center hover:bg-primary-strong transition"
-                  >
-                    <Printer size={15} />
-                  </button>
-                  <span className="bg-emerald-600 text-white px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap">آزمون جدید ▶</span>
-                </div>
-              </div>
+              <ArchiveRow
+                key={e.id}
+                shared={!e.source}
+                onRowClick={() => startArchivedExam(e)}
+                title={e.title}
+                chips={<>
+                  <MiniChip tone="blue">{e.level}</MiniChip>
+                  <MiniChip>{e.org}</MiniChip>
+                  {e.createdAt && <MiniChip>{e.createdAt}</MiniChip>}
+                </>}
+              >
+                <ArcBtn icon="open" title="آزمون جدید — بدون پاسخ، آمادهٔ آزمون دادن" onClick={() => startArchivedExam(e)} />
+                <ArcBtn icon="print" title="برگهٔ A4 این آزمون ذخیره‌شده — سؤال‌ها و پاسخنامه" onClick={() => { setPrintExam(e); setPrintOpen(true); }} />
+              </ArchiveRow>
             ))}
           </div>
         </div>

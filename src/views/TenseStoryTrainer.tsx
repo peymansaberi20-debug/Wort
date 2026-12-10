@@ -27,7 +27,7 @@ import { STORIES, Story } from './tenseStoryBank';
 import { parseBlanks, parseSegments, lookupWord, explainBlank, isCorrect, normalizeAnswer, Blank, Lookup } from './tenseStoryHelpers';
 import { TLvl, TLVL_ORDER, TLVL_INFO, LEVEL_VERBS, LEVEL_PREPS, bandOf } from '../data/tenseStoryVerbs';
 import { generateText, hasApiKey, describeAiError, getActiveProvider, getModel } from '../utils/aiProvider';
-import { ArchivePanel, ArchiveRow, CountChips, LevelChips, MiniChip, PrintPreview, Section, SqBtn, TopicInput, prFa, prG, toFa, useConfirm } from '../components/trainerUI';
+import { ArchivePanel, ArchiveRow, CountChips, LevelChips, MiniChip, PrintPreview, Section, ArcBtn, TopicInput, prFa, prG, toFa, useConfirm } from '../components/trainerUI';
 import { Printer } from 'lucide-react';
 import { ClickableWords } from '../components/WordLookup';
 import { useVocabGate } from '../components/VocabDecisionDialog';
@@ -900,7 +900,7 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
             const okN = a.results ? Object.values(a.results).filter(r => r.ok).length : 0;
             return (
               <ArchiveRow
-                key={a.id}
+                key={a.id} shared={a.src === 'ai'}
                 title={<button onClick={() => reopen(a)} className="text-right w-full text-sm font-bold text-ink truncate">{a.title}</button>}
                 chips={<>
                   <MiniChip tone="blue">{a.lvl}</MiniChip>
@@ -909,18 +909,12 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
                   {a.done && a.results ? <MiniChip tone="green">{toFa(okN)}/{toFa(tot)} درست ✓</MiniChip> : <MiniChip>ناتمام</MiniChip>}
                 </>}
               >
-                <SqBtn onClick={() => reopen(a)} title="بازگشایی این داستان">▶</SqBtn>
-                <SqBtn tone="green" onClick={() => retake(a)} title="آزمون دوباره (همان داستان، بدون پاسخ)">🔁</SqBtn>
-                <SqBtn onClick={() => { setPrintStory(a); setPrintOpen(true); }} title="برگهٔ A4 این داستان ذخیره‌شده — سؤال‌ها و پاسخنامه">
-                  <Printer size={15} />
-                </SqBtn>
-                <SqBtn
-                  tone="red"
-                  onClick={async () => {
+                <ArcBtn icon="open" onClick={() => reopen(a)} title="بازگشایی این داستان" />
+                <ArcBtn icon="retake" onClick={() => retake(a)} title="آزمون دوباره (همان داستان، بدون پاسخ)" />
+                <ArcBtn icon="print" onClick={() => { setPrintStory(a); setPrintOpen(true); }} title="برگهٔ A4 این داستان ذخیره‌شده — سؤال‌ها و پاسخنامه" />
+                <ArcBtn icon="delete" onClick={async () => {
                     if (await ask('حذف داستان', `«${a.title}» از تاریخچه برای همیشه حذف می‌شود. مطمئن هستی؟`)) removeFromHist(a.id);
-                  }}
-                  title="حذف"
-                >🗑</SqBtn>
+                  }} title="حذف" />
               </ArchiveRow>
             );
           })}

@@ -20,7 +20,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { describeAiError, generateText, hasApiKey } from '../utils/aiProvider';
 import { generateWithGemini } from '../utils/ai';
 import { Lvl, LVL_ORDER } from '../data/konnektorenData';
-import { ArchivePanel, ArchiveRow, CountChips, LevelChips, MiniChip, PrimaryBtn, PrintPreview, Section, SqBtn, faDate, prFa, prG, toFa, useConfirm } from './trainerUI';
+import { ArchivePanel, ArchiveRow, CountChips, LevelChips, MiniChip, PrimaryBtn, PrintPreview, Section, ArcBtn, faDate, prFa, prG, toFa, useConfirm } from './trainerUI';
 import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank } from '../utils/aiBank';
 import { X, Printer, Mic, MicOff } from 'lucide-react';
 // درخواست کاربر ۳: پشتیبانی صوتی — پخش TTS و تشخیص گفتار
@@ -349,12 +349,12 @@ Antworte NUR mit JSON: {"score":0,"feedbackFa":"…","correctedDe":"…"}`;
         <ArchivePanel title="🗂 دیالوگ‌های ذخیره‌شده" count={arch.length}
           emptyText="هر دیالوگ که با معلم بسازی اینجا ذخیره می‌شود و در بانک مشترک برای همهٔ دستگاه‌ها قابل دسترس است.">
           {arch.map(a => (
-            <ArchiveRow key={a.id}
+            <ArchiveRow key={a.id} shared
               title={<span dir="ltr" className="font-sans">Dialog — Niveau {a.level} ({toFa(a.count)} دیالوگ)</span>}
-              chips={<><MiniChip>{faDate(a.ts)}</MiniChip><MiniChip tone="blue">☁️ بانک مشترک</MiniChip></>}
+              chips={<><MiniChip>{faDate(a.ts)}</MiniChip></>}
             >
-              <SqBtn onClick={() => runArch(a)} tone="green" title="اجرای این مجموعه">▶</SqBtn>
-              <SqBtn onClick={() => void removeArch(a)} tone="red" title="حذف">🗑</SqBtn>
+              <ArcBtn icon="open" onClick={() => runArch(a)} title="اجرای این مجموعه" />
+              <ArcBtn icon="delete" onClick={() => void removeArch(a)} title="حذف" />
             </ArchiveRow>
           ))}
         </ArchivePanel>

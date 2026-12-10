@@ -28,7 +28,7 @@ import { fullWord, getTimerCfg } from '../utils/storage';
 import { IconBtn } from './IconBtn';
 import { X, HelpCircle, Timer as TimerIcon, Printer } from 'lucide-react';
 import { stripHeadAnnotation } from '../data/verbPrep';
-import { ArchivePanel, ArchiveRow, MiniChip, PrintPreview, SqBtn, faDate, prFa, prG, useConfirm } from './trainerUI';
+import { ArchivePanel, ArchiveRow, MiniChip, PrintPreview, ArcBtn, faDate, prFa, prG, useConfirm } from './trainerUI';
 
 const card = 'bg-card border border-line rounded-2xl p-4';
 const chip = (on: boolean) => `px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border transition ${on ? 'bg-primary-solid text-white border-primary' : 'bg-card dark:bg-sunken border-line text-slate-700 dark:text-slate-300'}`;
@@ -647,22 +647,15 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
                 chips={<>
                   <MiniChip tone="blue">{toFa(a.qs.length)} خانواده</MiniChip>
                   <MiniChip>{faDate(a.ts)}</MiniChip>
-                  {a.noRec && <MiniChip>آزمون مجدد</MiniChip>}
                   {a.done ? <MiniChip tone="green">{toFa(t.ok)}/{toFa(tot)} درست ✓</MiniChip> : <MiniChip>ناتمام</MiniChip>}
                 </>}
               >
-                <SqBtn onClick={() => reopen(a)} title={a.done ? 'مرور پاسخ‌های این تمرین' : 'ادامهٔ تمرین ناتمام'}>▶</SqBtn>
-                <SqBtn tone="green" onClick={() => retake(a)} title="آزمون دوباره (همان سؤال‌ها، بدون پاسخ)">🔁</SqBtn>
-                <SqBtn onClick={() => setPrintAtt(a)} title="برگهٔ A4 این تمرین — سؤال‌ها و پاسخنامه">
-                  <Printer size={15} />
-                </SqBtn>
-                <SqBtn
-                  tone="red"
-                  onClick={async () => {
+                <ArcBtn icon="open" onClick={() => reopen(a)} title={a.done ? 'مرور پاسخ‌های این تمرین' : 'ادامهٔ تمرین ناتمام'} />
+                <ArcBtn icon="retake" onClick={() => retake(a)} title="آزمون دوباره (همان سؤال‌ها، بدون پاسخ)" />
+                <ArcBtn icon="print" onClick={() => setPrintAtt(a)} title="برگهٔ A4 این تمرین — سؤال‌ها و پاسخنامه" />
+                <ArcBtn icon="delete" onClick={async () => {
                     if (await ask('حذف تمرین', 'این تمرین از تمرین‌های ذخیره‌شده برای همیشه حذف می‌شود. مطمئن هستی؟')) removeFromHist(a.id);
-                  }}
-                  title="حذف"
-                >🗑</SqBtn>
+                  }} title="حذف" />
               </ArchiveRow>
             );
           })}

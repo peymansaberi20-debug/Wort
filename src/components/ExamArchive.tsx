@@ -10,8 +10,7 @@
  *  - PrintCompare = جدول مقایسهٔ سفید برای صفحهٔ چاپ
  */
 import React, { useMemo, useState } from 'react';
-import { Printer, RotateCcw } from 'lucide-react';
-import { ArchiveRow, MiniChip, SqBtn, faDate } from './trainerUI';
+import { ArchiveRow, MiniChip, ArcBtn, faDate } from './trainerUI';
 import type { SkillDetail } from '../utils/trainerKit';
 
 export interface ArchivePart { id: string; label: string; icon: string; pct: number }
@@ -195,7 +194,7 @@ const GroupBody: React.FC<{ list: ArchiveEntry[] } & Handlers> = ({ list, onPrin
       {pair && <ComparePanel older={pair.older} newer={pair.newer} title={pair.title} />}
       {list.length >= 2 && (
         <p className="text-2xs text-muted leading-5">
-          {sel.length === 1 ? 'یک آزمون دیگر هم برای مقایسه انتخاب کن.' : 'برای مقایسهٔ هر دو آزمون دلخواه، روی «⚖️ مقایسه» دو ردیف بزن.'}
+          {sel.length === 1 ? 'یک آزمون دیگر هم برای مقایسه انتخاب کن.' : 'برای مقایسهٔ دو آزمون دلخواه، آیکن ترازو را روی دو ردیف بزن.'}
         </p>
       )}
       {list.map((e, i) => {
@@ -208,19 +207,14 @@ const GroupBody: React.FC<{ list: ArchiveEntry[] } & Handlers> = ({ list, onPrin
               <MiniChip tone={e.avg >= PASS_PCT ? 'green' : 'plain'}><span dir="ltr">{e.avg}%</span></MiniChip>
               {e.strict && <MiniChip>بدون کمک</MiniChip>}
               {prev && <DeltaChip d={e.avg - prev.avg} />}
-              <button
-                onClick={() => toggle(e.id)}
-                className={`rounded-lg px-1.5 py-0.5 font-bold whitespace-nowrap ${sel.includes(e.id) ? 'bg-primary-solid text-white' : 'bg-primary-50 dark:bg-primary-950/40 text-primary dark:text-primary'}`}
-              >
-                {sel.includes(e.id) ? '✓ انتخاب شد' : '⚖️ مقایسه'}
-              </button>
             </>}
           >
-            {onView && e.hasDetail && <SqBtn onClick={() => onView(e.id)} title="مشاهدهٔ سؤال‌ها و پاسخ‌ها">👁</SqBtn>}
-            <SqBtn onClick={() => onPrint(e.id)} title="چاپ با پاسخنامه / کارنامه"><Printer size={14} /></SqBtn>
-            <SqBtn tone="green" onClick={() => onRedo(e.id)} title="آزمون دوباره"><RotateCcw size={14} /></SqBtn>
-            {onRedoSame && <SqBtn tone="green" onClick={() => onRedoSame(e.id)} title="آزمون دوباره با همان سؤال‌ها">🔁</SqBtn>}
-            <SqBtn tone="red" onClick={() => onDelete(e.id)} title="حذف">🗑</SqBtn>
+            {onView && e.hasDetail && <ArcBtn icon="view" onClick={() => onView(e.id)} title="مشاهدهٔ سؤال‌ها و پاسخ‌ها" />}
+            <ArcBtn icon="compare" active={sel.includes(e.id)} title={sel.includes(e.id) ? 'انتخاب‌شده برای مقایسه' : 'مقایسه با آزمون دیگر'} onClick={() => toggle(e.id)} />
+            <ArcBtn icon="print" onClick={() => onPrint(e.id)} title="چاپ با پاسخنامه / کارنامه" />
+            <ArcBtn icon="redo" onClick={() => onRedo(e.id)} title="آزمون دوباره" />
+            {onRedoSame && <ArcBtn icon="retake" onClick={() => onRedoSame(e.id)} title="آزمون دوباره با همان سؤال‌ها" />}
+            <ArcBtn icon="delete" onClick={() => onDelete(e.id)} title="حذف" />
           </ArchiveRow>
         );
       })}

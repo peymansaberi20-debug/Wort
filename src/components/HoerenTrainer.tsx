@@ -12,7 +12,7 @@ import {
 } from '../utils/trainerKit';
 import { ClickableWords, WordLookupModal } from './WordLookup';
 import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank, omitTop } from '../utils/aiBank';
-import { LevelChips, PrintPreview, WriteLines } from './trainerUI';
+import { ArchiveRow, ArcBtn, LevelChips, MiniChip, PrintPreview, WriteLines } from './trainerUI';
 import { Printer } from 'lucide-react';
 import { hoerenDetail } from '../utils/skillDetail';
 import type { Word } from '../types';
@@ -839,26 +839,21 @@ ${numbered}`,
             ) : savedExercises.map(item => {
               const last = item.historyAttempts?.[item.historyAttempts.length - 1];
               return (
-                <div key={item.id}
-                  onClick={() => openArchivedFresh(item)}
-                  title="آزمون جدید — تمرین بدون پاسخ و آمادهٔ آزمون دادن"
-                  className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-sunken flex items-center justify-between cursor-pointer hover:border-primary transition">
-                  <div>
-                    <h4 className="font-bold text-base text-slate-900 dark:text-slate-100">{item.title}</h4>
-                    <span className="text-sm text-muted">تاریخ: {item.createdAt} • سطح: {item.level}{item.srcAudio ? ' • 🔗 صدای اصلی' : ''}{last ? ` • آخرین نتیجه: ${last.percentage}%` : ''}</span>
-                  </div>
-                  <div className="flex items-center gap-2 flex-shrink-0">
-                    <button
-                      onClick={e => { e.stopPropagation(); setPrintTarget(item); setPrintOpen(true); }}
-                      title="برگهٔ A4 این تمرین ذخیره‌شده — سؤال‌ها، پاسخنامه و Transkript"
-                      aria-label="برگهٔ A4"
-                      className="w-9 h-9 rounded-lg bg-primary-solid text-white flex items-center justify-center flex-shrink-0 hover:bg-primary-strong transition"
-                    >
-                      <Printer size={15} />
-                    </button>
-                    <span className="bg-emerald-600 text-white px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap">آزمون جدید ▶</span>
-                  </div>
-                </div>
+                <ArchiveRow
+                  key={item.id}
+                  shared
+                  onRowClick={() => openArchivedFresh(item)}
+                  title={item.title}
+                  chips={<>
+                    <MiniChip tone="blue">{item.level}</MiniChip>
+                    <MiniChip>{item.createdAt}</MiniChip>
+                    {item.srcAudio && <MiniChip>🔗</MiniChip>}
+                    {last && <MiniChip tone="green"><span dir="ltr">{last.percentage}%</span></MiniChip>}
+                  </>}
+                >
+                  <ArcBtn icon="open" title="آزمون جدید — تمرین بدون پاسخ و آمادهٔ آزمون دادن" onClick={() => openArchivedFresh(item)} />
+                  <ArcBtn icon="print" title="برگهٔ A4 این تمرین ذخیره‌شده — سؤال‌ها، پاسخنامه و Transkript" onClick={() => { setPrintTarget(item); setPrintOpen(true); }} />
+                </ArchiveRow>
               );
             })}
           </div>
