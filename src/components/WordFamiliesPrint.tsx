@@ -20,6 +20,8 @@ import React, { createContext, useContext, useEffect, useMemo, useRef, useState 
 import { createPortal } from 'react-dom';
 import { WordFamily, FamilyMember } from '../utils/wordFamily';
 import { parseFamily } from '../utils/storage';
+import { PrintBar } from './PrintBar';
+import { runPrint } from '../utils/printLayer';
 
 interface Props {
   families: WordFamily[];
@@ -177,58 +179,34 @@ const fitSize = (text: string, base: number, maxW: number, family: string): numb
 
 /* ───────────── آیکن‌ها ───────────── */
 
-const PrinterIcon: React.FC = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <polyline points="6 9 6 2 18 2 18 9" />
-    <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-    <rect x="6" y="14" width="12" height="8" />
-  </svg>
-);
-
-const CloseIcon: React.FC = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
-    <line x1="18" y1="6" x2="6" y2="18" />
-    <line x1="6" y1="6" x2="18" y2="18" />
-  </svg>
-);
-
 /* ───────────── CSS (صفحه + چاپ) — کاملاً سفید و بی‌رنگ، مستقل از تم برنامه ───────────── */
 
 const CSS = `
-@page { size: A4 landscape; margin: 8mm; }
-
-.wf-print-root{-webkit-text-size-adjust:100%;text-size-adjust:100%;position:fixed;top:0;right:0;bottom:0;left:0;z-index:2000;background:#fff;color:#111;color-scheme:light;overflow:auto;-webkit-overflow-scrolling:touch;font-family:inherit}
+.wf-print-root{-webkit-text-size-adjust:100%;text-size-adjust:100%;position:fixed;top:0;right:0;bottom:0;left:0;z-index:2000;background:#fff;color:#000;color-scheme:light;overflow:auto;-webkit-overflow-scrolling:touch;font-family:inherit}
 .wf-print-root *{box-sizing:border-box}
-.wf-bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top, 0px));background:#fff;color:#111;border-bottom:1px solid #cfcfcf}
-.wf-bar-title{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.4;text-align:right}
-.wf-bar-title b{font-size:15px;color:#111}
-.wf-bar-title span{font-size:12px;color:#666;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wf-btn{display:inline-flex;align-items:center;gap:6px;height:42px;padding:0 14px;border-radius:10px;border:1px solid #9a9a9a;background:#fff;color:#111;font-size:14px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;font-family:inherit}
-.wf-btn-primary{background:#111;border-color:#111;color:#fff}
-.wf-btn:disabled{opacity:.4}
 .wf-stage{padding:12px 8px 24px;background:#fff}
 .wf-scaler{margin:0 auto;overflow:visible}
-.wf-paper{--u:1px;width::${PAPER_W + 2 * PAPER_PAD}px;transform-origin:top left;margin:0;padding:${PAPER_PAD}px;background:#fff;color:#111;border:1px solid #d9d9d9}
-.wf-title{display:flex;justify-content:space-between;align-items:baseline;gap:calc(8 * var(--u));margin-bottom:calc(10 * var(--u));font-size:calc(15 * var(--u));font-weight:800;color:#111}
-.wf-title small{font-weight:400;font-size:calc(11 * var(--u));color:#666}
+.wf-paper{--u:1px;width::${PAPER_W + 2 * PAPER_PAD}px;transform-origin:top left;margin:0;padding:${PAPER_PAD}px;background:#fff;color:#000;border:1px solid #000}
+.wf-title{display:flex;justify-content:space-between;align-items:baseline;gap:calc(8 * var(--u));margin-bottom:calc(10 * var(--u));font-size:calc(15 * var(--u));font-weight:800;color:#000}
+.wf-title small{font-weight:400;font-size:calc(11 * var(--u));color:#000}
 .wf-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:calc(11 * var(--u));direction:ltr;background:#fff}
-.wf-table th{background:#f0f0f0;border:1px solid #8c8c8c;padding:calc(6 * var(--u)) calc(${CELL_PAD} * var(--u));font-size:calc(12 * var(--u));font-weight:800;text-align:center;color:#111}
-.wf-table th small{display:block;font-weight:400;color:#666;font-size:calc(10 * var(--u));margin-top:1px}
-.wf-table td{border:1px solid #8c8c8c;padding:calc(6 * var(--u)) calc(${CELL_PAD} * var(--u));vertical-align:top;text-align:left;color:#111;background:#fff;overflow:hidden}
-.wf-fam>tr:first-child>td{border-top:2px solid #333}
+.wf-table th{background:#fff;border:1px solid #000;padding:calc(6 * var(--u)) calc(${CELL_PAD} * var(--u));font-size:calc(12 * var(--u));font-weight:800;text-align:center;color:#000}
+.wf-table th small{display:block;font-weight:400;color:#000;font-size:calc(10 * var(--u));margin-top:1px}
+.wf-table td{border:1px solid #000;padding:calc(6 * var(--u)) calc(${CELL_PAD} * var(--u));vertical-align:top;text-align:left;color:#000;background:#fff;overflow:hidden}
+.wf-fam>tr:first-child>td{border-top:2px solid #000}
 .wf-table td.wf-head{text-align:center;vertical-align:middle}
 .wf-it{margin-bottom:calc(6 * var(--u));break-inside:avoid;page-break-inside:avoid}
 .wf-it:last-child{margin-bottom:0}
-.wf-w{display:block;font-weight:700;line-height:1.3;overflow-wrap:anywhere;word-break:break-word;color:#111;font-size:calc(var(--s, 13) * var(--u))}
-.wf-fa{display:block;margin-top:1px;font-size:calc(11 * var(--u));color:#555;line-height:1.4;text-align:left;overflow-wrap:anywhere}
-.wf-meta{display:inline-block;margin-top:calc(5 * var(--u));border:1px solid #8c8c8c;border-radius:4px;padding:0 calc(5 * var(--u));font-size:calc(10 * var(--u));color:#333}
-.wf-empty{padding:24px;text-align:center;color:#666;font-size:14px}
+.wf-w{display:block;font-weight:700;line-height:1.3;overflow-wrap:anywhere;word-break:break-word;color:#000;font-size:calc(var(--s, 13) * var(--u))}
+.wf-fa{display:block;margin-top:1px;font-size:calc(11 * var(--u));color:#000;line-height:1.4;text-align:left;overflow-wrap:anywhere}
+.wf-meta{display:inline-block;margin-top:calc(5 * var(--u));border:1px solid #000;border-radius:4px;padding:0 calc(5 * var(--u));font-size:calc(10 * var(--u));color:#000}
+.wf-empty{padding:24px;text-align:center;color:#000;font-size:14px}
 
 @media print{
   html,body{height:auto!important;min-height:0!important;overflow:visible!important;position:static!important;background:#fff!important;color:#000!important}
-  body>*:not(.wf-print-root){display:none!important}
-  .wf-print-root{position:static!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;overflow:visible!important;height:auto!important;background:#fff!important;z-index:auto!important}
-  .wf-bar{display:none!important}
+    .wf-print-root{position:static!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;overflow:visible!important;height:auto!important;background:#fff!important;z-index:auto!important}
+  .wpr-bar{display:none!important}
+  .wf-paper{border:0!important}
   .wf-stage{padding:0!important}
   .wf-scaler{width:auto!important;height:auto!important;margin:0!important}
   .wf-paper{transform:none!important;width:100%!important;margin:0!important;padding:0!important;border:0!important}
@@ -325,7 +303,7 @@ export const FamilyPrintOverlay: React.FC<Props> = ({ families, subtitle, onClos
 
   // مستقیم داخل کلیک صدا زده می‌شود تا Safari آیفون اجازهٔ چاپ بدهد
   const doPrint = () => {
-    try { window.print(); } catch { /* ignore */ }
+    runPrint('Wortfamilien', { landscape: true });
   };
 
   const today = (() => {
@@ -339,21 +317,10 @@ export const FamilyPrintOverlay: React.FC<Props> = ({ families, subtitle, onClos
   const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 
   return createPortal(
-    <div className="wf-print-root" dir="rtl">
+    <div className="wf-print-root" data-print-root dir="rtl">
       <style>{CSS}</style>
 
-      <div className="wf-bar">
-        <div className="wf-bar-title">
-          <b>پیش‌نمایش چاپ</b>
-          <span>{items.length} خانواده{subtitle ? ` — ${subtitle}` : ''}</span>
-        </div>
-        <button type="button" className="wf-btn wf-btn-primary" onClick={doPrint} aria-label="چاپ" title="چاپ" disabled={items.length === 0}>
-          <PrinterIcon /> چاپ
-        </button>
-        <button type="button" className="wf-btn" onClick={onClose} aria-label="بستن" title="بستن">
-          <CloseIcon /> بستن
-        </button>
-      </div>
+      <PrintBar onPrint={doPrint} onClose={onClose} printDisabled={items.length === 0} />
 
       <div className="wf-stage">
         <FitCtx.Provider value={fontFamily}>
