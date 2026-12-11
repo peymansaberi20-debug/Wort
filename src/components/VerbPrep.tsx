@@ -109,33 +109,15 @@ function parseJSONLoose<T>(raw: string): T {
 }
 
 interface ChatMsg { role: 'user' | 'ai'; text: string; }
-interface WInfo { fa: string; pos?: string; art?: string; ex?: string; exFa?: string; }
 const QUICK_QS = ['چرا این حرف اضافه؟', 'فرق Akkusativ و Dativ این‌جا؟', 'یک مثال دیگر بده', 'چطور یادش بگیرم؟'];
-
-/** متن با کلمه‌های قابل لمس (برای ترجمهٔ واژه با هوش مصنوعی) */
-const TapText: React.FC<{ text: string; onTap?: (w: string) => void }> = ({ text, onTap }) => {
-  if (!onTap || !text) return <>{text}</>;
-  const toks: { w: string; isWord: boolean }[] = [];
-  let last = 0; let m: RegExpExecArray | null;
-  const re = new RegExp(WORD_RE.source, 'g');
-  while ((m = re.exec(text)) !== null) {
-    if (m.index > last) toks.push({ w: text.slice(last, m.index), isWord: false });
-    toks.push({ w: m[0], isWord: true });
-    last = m.index + m[0].length;
-  }
-  if (last < text.length) toks.push({ w: text.slice(last), isWord: false });
-  return <>{toks.map((t, i) => t.isWord
-    ? <button key={i} onClick={() => onTap(t.w)} className="underline decoration-dotted decoration-subtle underline-offset-4 hover:bg-primary/10 transition-colors">{t.w}</button>
-    : <span key={i}>{t.w}</span>)}</>;
-};
 
 /** رنگ ثابتِ حرف اضافه در مثال‌ها و تمرین — مستقل از پالت تم (قبلاً با text-primary با متن یکی می‌شد) */
 const PREP_HL = 'font-extrabold text-[#1f5fbf] dark:text-[#7fb0ff] underline decoration-2';
 
-/** The example sentence with the preposition highlighted — کلمه‌ها لمس‌پذیرند. */
-const Ex: React.FC<{ v: VP; onTap?: (w: string) => void }> = ({ v, onTap }) => {
+/** The example sentence with the preposition highlighted — ترجمهٔ واژه با لایهٔ سراسری (dir=ltr). */
+const Ex: React.FC<{ v: VP }> = ({ v }) => {
   const p = splitEx(v.ex, v.prep);
-  return <span dir="ltr" className="font-sans">{p ? <><TapText text={p[0]} onTap={onTap} />{p[0] && !p[0].endsWith(' ') ? ' ' : ''}<b className={PREP_HL}><TapText text={p[1]} onTap={onTap} /></b><TapText text={p[2]} onTap={onTap} /></> : <TapText text={v.ex} onTap={onTap} />}</span>;
+  return <span dir="ltr" className="font-sans">{p ? <>{p[0]}{p[0] && !p[0].endsWith(' ') ? ' ' : ''}<b className={PREP_HL}>{p[1]}</b>{p[2]}</> : v.ex}</span>;
 };
 
 /* ───────── حالت‌های آرتیکل برای جاخالی دومِ تمرین جمله‌ای ───────── */
@@ -244,22 +226,20 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
   // add
   const [f, setF] = useState({ verb: '', prep: 'an', kase: 'A', fa: '', ex: '' });
   const [bulk, setBulk] = useState(''); const [aiPrep, setAiPrep] = useState('an'); const [aiBusy, setAiBusy] = useState(false);
-  // هوش مصنوعی Pro: توضیح معلم، لمس واژه، چت
+  // هوش مصنوعی Pro: توضیح معلم، چت (ترجمهٔ واژه با لمس: لایهٔ سراسری GlobalWordLookup)
   const [aiExpl, setAiExpl] = useState<Record<string, string>>({});
   const [whyBusy, setWhyBusy] = useState<string | null>(null);
-  const [wordCard, setWordCard] = useState<{ word: string; sent: string; info: WInfo | null; loading: boolean } | null>(null);
   const [chatId, setChatId] = useState<string | null>(null);
   const [chats, setChats] = useState<Record<string, ChatMsg[]>>({});
   const [chatDraft, setChatDraft] = useState('');
   const [chatBusy, setChatBusy] = useState(false);
-  const [added, setAdded] = useState<Set<string>>(new Set());
   const { ask, dialog } = useConfirm();
   const chatEndRef = useRef<HTMLDivElement>(null);
 
   const byId = useMemo(() => new Map(all.map(v => [v.id, v])), [all]);
   const learned = all.filter(v => (stats[v.id]?.box || 0) >= 3).length;
   const pool = all.filter(v => (!fPrep || v.prep === fPrep) && (!fLvl || levelOf(v) === fLvl));
-  const aiOn = useMemo(() => aiReadyFn(), [tab, sess, wordCard, chatId, aiBusy, whyBusy]);
+  const aiOn = useMemo(() => aiReadyFn(), [tab, sess, chatId, aiBusy, whyBusy]);
 
   useEffect(() => { if (chatId !== null) setTimeout(() => chatEndRef.current?.scrollIntoView({ block: 'end' }), 120); }, [chatId, chats]);
 
@@ -497,21 +477,6 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
     finally { setWhyBusy(null); }
   };
 
-  /* ── لمس واژه: ترجمه با هوش مصنوعی برنامه ── */
-  const tapWord = async (w: string, sent: string) => {
-    setWordCard({ word: w, sent, info: null, loading: true });
-    if (!aiReadyFn()) { setWordCard(c => (c && c.word === w ? { ...c, loading: false } : c)); return; }
-    const prompt = `تو واژه‌نامهٔ آلمانی↔فارسی هستی. برای کلمهٔ «${w}» در جملهٔ «${sent || '—'}» (سطح ${fLvl || 'B1'}) خروجی بده:
-"fa": ترجمهٔ فارسی دقیق در همین بافت؛ "pos": اسم/فعل/صفت/قید/حرف اضافه؛ "art": der/die/das اگر اسم وگرنه رشتهٔ خالی؛ "ex": یک مثال کوتاه آلمانی دیگر با همین کلمه؛ "exFa": ترجمهٔ فارسی مثال.
-فقط JSON معتبر، بدون Markdown: {"fa":"...","pos":"...","art":"","ex":"...","exFa":"..."}`;
-    try {
-      const j = parseJSONLoose<WInfo>(await generateText(prompt, { json: true, timeoutMs: 25000, retries: 1 }));
-      setWordCard(c => (c && c.word === w ? { ...c, info: j, loading: false } : c));
-    } catch (e) {
-      setWordCard(c => (c && c.word === w ? { ...c, info: { fa: '⚠ ' + describeAiError(e) }, loading: false } : c));
-    }
-  };
-
   /* ── چت با معلم دربارهٔ یک فعل + حرف اضافه ── */
   const sendChat = async (override?: string) => {
     if (!chatId || chatBusy) return;
@@ -537,14 +502,6 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
     } finally { setChatBusy(false); setTimeout(() => chatEndRef.current?.scrollIntoView({ block: 'end' }), 100); }
   };
 
-  const addWord = (w: string, info: WInfo) => {
-    if (!onQuickAddWord) return;
-    const de = info.art ? `${info.art} ${w}` : w;
-    const okAdd = onQuickAddWord({ de, fa: info.fa, pos: info.pos || '', ex: info.ex || '', exFa: info.exFa || '' });
-    if (okAdd) { setAdded(a => new Set(a).add(de)); onShowToast(`«${de}» به واژگان اضافه شد`); }
-    else onShowToast('افزودن به واژگان ناموفق بود.', true);
-  };
-
   const Tab = (id: typeof tab, label: string) => (
     <button key={id} onClick={() => setTab(id)} className={`flex-1 py-2.5 rounded-xl text-sm font-bold transition ${tab === id ? 'bg-primary-solid text-white shadow-sm' : 'bg-card dark:bg-card border border-line dark:border-line'}`}>{label}</button>
   );
@@ -560,7 +517,7 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
     const artDone = phase === 'res';
     return (
       <div dir="ltr" className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-base font-sans leading-9 text-center">
-        <TapText text={sParts.before} onTap={w => tapWord(w, cur.ex)} />
+        {sParts.before}
         {sParts.before && !sParts.before.endsWith(' ') ? ' ' : ''}
         {prepDone
           ? <b className={PREP_HL}>{cur.prep}</b>
@@ -571,7 +528,7 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
             ? <b className={good && artPick.toLowerCase() === sParts.art.toLowerCase() ? 'text-emerald-600 underline decoration-2' : 'text-red-500 line-through'}>{artPick || '—'}</b>
             : <span className="inline-block min-w-[64px] border-b-2 border-dashed border-primary mx-1 text-slate-400">____</span>)
           : null}
-        {sParts.rest && <TapText text={sParts.rest} onTap={w => tapWord(w, cur.ex)} />}
+        {sParts.rest && sParts.rest}
       </div>
     );
   };
@@ -680,7 +637,7 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
                   {(!hideMode || revealed) && (
                     <>
                       {/* خط ۳: مثال آلمانی (چپ) */}
-                      <div dir="ltr" className="text-sm leading-7 text-left"><Ex v={v} onTap={w => tapWord(w, v.ex)} /></div>
+                      <div dir="ltr" className="text-sm leading-7 text-left"><Ex v={v} /></div>
                       {/* خط ۴: ترجمهٔ فارسی مثال (راست) */}
                       {exFaMap[v.id]
                         ? <div dir="rtl" className="text-xs text-muted text-right leading-6">{exFaMap[v.id]}</div>
@@ -845,7 +802,7 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
                   <div dir="ltr" className="text-2xl font-extrabold font-sans">{cur.verb} <span className="text-slate-400">___</span></div>
                   <div className="text-sm text-muted">{cur.fa}</div>
                 </div>
-                <div dir="ltr" className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-base font-sans leading-8 text-center">{phase === 'res' ? <Ex v={cur} onTap={w => tapWord(w, cur.ex)} /> : blankEx(cur.ex, cur.prep)}</div>
+                <div dir="ltr" className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-base font-sans leading-8 text-center">{phase === 'res' ? <Ex v={cur} /> : blankEx(cur.ex, cur.prep)}</div>
 
                 {phase === 'prep' && (typedMode ? (
                   <div className="space-y-2">
@@ -1018,49 +975,6 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
         </PageOverlay>
       )}
 
-      {/* کارت واژه (لمس کلمه) */}
-      {wordCard && createPortal(
-        <div className="fixed inset-0 z-[75] flex items-center justify-center bg-black/40 px-4" onClick={() => setWordCard(null)}>
-          <div dir="rtl" className="w-full max-w-sm rounded-2xl bg-card shadow-lg border border-line p-4" onClick={e => e.stopPropagation()}>
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <div dir="ltr" className="text-lg font-extrabold text-ink">{wordCard.word}</div>
-                <div className="flex gap-1.5">
-                  <button onClick={() => speak(wordCard.word)} className="px-2 py-1 rounded-lg border border-line text-xs">🔊</button>
-                  <button onClick={() => setWordCard(null)} className="px-2 py-1 rounded-lg text-xs font-bold text-muted">✕</button>
-                </div>
-              </div>
-              {wordCard.loading && <p className="text-xs text-muted">🤖 در حال ترجمه…</p>}
-              {!wordCard.loading && !wordCard.info && <p className="text-2xs text-muted">برای ترجمهٔ خودکار، هوش مصنوعی را در تنظیمات برنامه فعال کن.</p>}
-              {wordCard.info && (
-                <>
-                  {wordCard.info.art && <span className="inline-block px-2 py-0.5 rounded-full text-2xs font-bold bg-primary/10 text-primary" dir="ltr">{wordCard.info.art}</span>}
-                  {wordCard.info.pos && <span className="inline-block px-2 py-0.5 rounded-full text-2xs font-bold bg-slate-100 dark:bg-slate-800 text-muted ml-1">{wordCard.info.pos}</span>}
-                  <p className="text-sm font-bold text-primary">{wordCard.info.fa}</p>
-                  {wordCard.info.ex && (
-                    <div className="rounded-lg bg-slate-50 dark:bg-slate-800/60 px-2.5 py-2">
-                      <p dir="ltr" className="text-left text-xs font-bold text-ink">{wordCard.info.ex}</p>
-                      {wordCard.info.exFa && <p className="text-2xs text-muted mt-0.5">{wordCard.info.exFa}</p>}
-                    </div>
-                  )}
-                  {onQuickAddWord && (
-                    <button
-                      onClick={() => addWord(wordCard.word, wordCard.info!)}
-                      disabled={added.has(wordCard.info.art ? `${wordCard.info.art} ${wordCard.word}` : wordCard.word)}
-                      className="w-full py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white disabled:opacity-50"
-                    >
-                      {added.has(wordCard.info.art ? `${wordCard.info.art} ${wordCard.word}` : wordCard.word) ? '✓ به واژگان اضافه شد' : '＋ افزودن به واژگان'}
-                    </button>
-                  )}
-                </>
-              )}
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
-
-      {/* چت با معلم */}
       {chatId !== null && createPortal(
         <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-black/40" onClick={() => setChatId(null)}>
           <div dir="rtl" className="w-full sm:max-w-md bg-card rounded-t-2xl sm:rounded-2xl shadow-lg border border-line max-h-[78vh] flex flex-col" onClick={e => e.stopPropagation()}>
