@@ -1003,9 +1003,9 @@ ${numbered}`,
                   <div key={id} className="p-4 rounded-2xl border bg-slate-50 dark:bg-sunken space-y-2">
                     <p className="text-base font-extrabold text-left" dir="ltr">{idx + 1}. <ClickableWords text={q.statement} onWord={t => setLookup(t)} /></p>
                     {faBtn(id, q.translation)}
-                    <div className="flex gap-2" dir="ltr">
-                      <button onClick={() => answer(id, 'true')} className={`px-4 py-2 rounded-xl text-xs font-bold border ${optCls(answers[id] === 'true', q.answer === true)}`}>Richtig{limited && !submitted ? '' : ' (درست)'}</button>
-                      <button onClick={() => answer(id, 'false')} className={`px-4 py-2 rounded-xl text-xs font-bold border ${optCls(answers[id] === 'false', q.answer === false)}`}>Falsch{limited && !submitted ? '' : ' (نادرست)'}</button>
+                    <div className="grid grid-cols-2 gap-2" dir="ltr">
+                      <button onClick={() => answer(id, 'true')} className={`w-full min-h-[44px] px-3 py-2 rounded-xl text-xs font-bold border text-center ${optCls(answers[id] === 'true', q.answer === true)}`}>Richtig{limited && !submitted ? '' : ' (درست)'}</button>
+                      <button onClick={() => answer(id, 'false')} className={`w-full min-h-[44px] px-3 py-2 rounded-xl text-xs font-bold border text-center ${optCls(answers[id] === 'false', q.answer === false)}`}>Falsch{limited && !submitted ? '' : ' (نادرست)'}</button>
                     </div>
                     {fb(id)}
                   </div>); })}
@@ -1021,7 +1021,7 @@ ${numbered}`,
                     {faBtn(id, q.translation)}
                     <div className="space-y-1.5" dir="ltr">
                       {q.options.map((o, oi) => (
-                        <button key={oi} onClick={() => answer(id, String(oi))} className={`w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold border ${optCls(answers[id] === String(oi), oi === q.answerIndex)}`}>{String.fromCharCode(65 + oi)}) <ClickableWords text={o} onWord={t => setLookup(t)} /></button>
+                        <button key={oi} onClick={() => answer(id, String(oi))} className={`w-full min-h-[44px] flex items-center text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold border ${optCls(answers[id] === String(oi), oi === q.answerIndex)}`}><span className="shrink-0 mr-1">{String.fromCharCode(65 + oi)})</span><span className="min-w-0"><ClickableWords text={o} onWord={t => setLookup(t)} /></span></button>
                       ))}
                     </div>
                     {fb(id)}
