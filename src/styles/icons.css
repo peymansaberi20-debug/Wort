@@ -1,5 +1,5 @@
-/* ⚠️ خودکار تولید شده از icon-config.json با scripts/gen-icons.mjs — دستی ویرایش نکن */
-/* لایهٔ سراسری ایکون‌ها: بدون پس‌زمینه، هم‌اندازه، هم‌وزن، ترتیب ثابت، ضربدر سمت چپ */
+/* هماهنگ با icon-config.json (منبع نام‌ها و ترتیب). اسکریپت gen-icons.mjs در مخزن موجود نیست؛ هر دو فایل را با هم ویرایش کنید. */
+/* لایهٔ سراسری ایکون‌ها: بدون پس‌زمینه، هم‌اندازه، هم‌وزن، ترتیب ثابت، ضربدر منتهی‌الیه چپ */
 :root { --ico-size: 18px; --ico-box: 36px; --ico-fg: var(--c-muted); --ico-fg-hover: var(--c-primary); }
 
 button[data-ico], [role="button"][data-ico] {
@@ -32,31 +32,39 @@ button[data-ico][data-ico-emoji]::before {
 button[data-ico][data-ico-label] { font-size: 0 !important; gap: 0 !important; }
 button[data-ico][data-ico-label] > :not(svg) { display: none !important; }
 
-/* ضربدر: همیشه گوشهٔ چپ */
-button[data-ico="close"] { order: 99; margin-inline-end: auto; }
-button[data-ico="close"].absolute, button[data-ico="close"].fixed { right: auto !important; left: .75rem; }
+/* ضربدر: همیشه منتهی‌الیه چپ پنجره (استاندارد UI راست‌به‌چپ: دکمهٔ پایان/بستن در انتهای خط = چپ؛ مثل ویندوز/اندروید با زبان فارسی و عربی) */
+button[data-ico="close"] { margin-right: auto; }
+button[data-ico="close"].absolute, button[data-ico="close"].fixed { right: auto !important; left: .75rem; margin-right: 0; }
 
-/* ترتیب ثابت ایکون‌ها در هر ردیف flex */
-[data-ico="back"] { order: 0; }
-[data-ico="eye"] { order: 1; }
-[data-ico="eyeOff"] { order: 1; }
-[data-ico="speak"] { order: 2; }
-[data-ico="mic"] { order: 3; }
-[data-ico="chat"] { order: 4; }
-[data-ico="edit"] { order: 5; }
-[data-ico="copy"] { order: 6; }
-[data-ico="print"] { order: 7; }
-[data-ico="add"] { order: 8; }
-[data-ico="delete"] { order: 9; }
-[data-ico="refresh"] { order: 10; }
-[data-ico="save"] { order: 11; }
-[data-ico="download"] { order: 12; }
-[data-ico="upload"] { order: 12; }
-[data-ico="settings"] { order: 13; }
-[data-ico="help"] { order: 14; }
-[data-ico="more"] { order: 15; }
-[data-ico="check"] { order: 16; }
-[data-ico="close"] { order: 99; }
+/* ترتیب ثابت ایکون‌ها در هر ردیف: --o کوچک‌تر = نزدیک‌تر به راست.
+   در ردیف‌های dir=ltr (که لایهٔ ایکون با data-ico-dir="ltr" علامت می‌زند) علامت --o برعکس می‌شود تا ظاهر همه‌جا یکی بماند. */
+[data-ico] { order: var(--o, 0); }
+[data-ico][data-ico-dir="ltr"] { order: calc(var(--o, 0) * -1); }
+[data-ico="back"] { --o: 0; }
+[data-ico="eye"] { --o: 10; }
+[data-ico="eyeOff"] { --o: 10; }
+[data-ico="speak"] { --o: 20; }
+[data-ico="mic"] { --o: 30; }
+[data-ico="chat"] { --o: 40; }
+[data-ico="edit"] { --o: 50; }
+[data-ico="copy"] { --o: 70; }
+[data-ico="print"] { --o: 80; }
+[data-ico="add"] { --o: 90; }
+[data-ico="delete"] { --o: 900; }
+[data-ico="refresh"] { --o: 140; }
+[data-ico="save"] { --o: 150; }
+[data-ico="download"] { --o: 160; }
+[data-ico="upload"] { --o: 160; }
+[data-ico="settings"] { --o: 170; }
+[data-ico="help"] { --o: 180; }
+[data-ico="more"] { --o: 190; }
+[data-ico="check"] { --o: 200; }
+[data-ico="close"] { --o: 990; }
+[data-ico="image"] { --o: 60; }
+[data-ico="aiFull"] { --o: 100; }
+[data-ico="aiQuick"] { --o: 110; }
+[data-ico="wordSettings"] { --o: 120; }
+[data-ico="family"] { --o: 130; }
 
 [data-ico="back"]::before { -webkit-mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.75%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M5%2012h14%27%2F%3E%3Cpath%20d%3D%27m12%205%207%207-7%207%27%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.75%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M5%2012h14%27%2F%3E%3Cpath%20d%3D%27m12%205%207%207-7%207%27%2F%3E%3C%2Fsvg%3E"); }
 [data-ico="eye"]::before { -webkit-mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.75%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M2.062%2012.348a1%201%200%200%201%200-.696%2010.75%2010.75%200%200%201%2019.876%200%201%201%200%200%201%200%20.696%2010.75%2010.75%200%200%201-19.876%200%27%2F%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%273%27%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.75%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M2.062%2012.348a1%201%200%200%201%200-.696%2010.75%2010.75%200%200%201%2019.876%200%201%201%200%200%201%200%20.696%2010.75%2010.75%200%200%201-19.876%200%27%2F%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%273%27%2F%3E%3C%2Fsvg%3E"); }
