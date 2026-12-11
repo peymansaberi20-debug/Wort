@@ -1769,6 +1769,35 @@ function AutoCloudSync({ user, state, showToast, onSyncStatusChange, onApplyStat
     };
   }, [uid]);
 
+  // همگام‌سازی دوره‌ای هر ۵ دقیقه: دانلود/ادغام + ارسال تغییراتِ هنوز ارسال‌نشده (ابر در هدر می‌چرخد)
+  useEffect(() => {
+    if (!uid) return;
+    const cycle = async () => {
+      const u = userRef.current;
+      if (!u || savingRef.current || reconcilingRef.current) return;
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+      await reconcileRef.current();
+      const s = stateRef.current;
+      const sig = sigOf(s);
+      if (!readyRef.current || savingRef.current || reconcilingRef.current) return;
+      if (sig === lastSigRef.current || s.words.length === 0) return;
+      savingRef.current = true;
+      onSyncStatusChange?.('syncing');
+      try {
+        await uploadStateToCloud(u, s);
+        lastSigRef.current = sig;
+        onSyncStatusChange?.('success');
+      } catch {
+        onSyncStatusChange?.('error');
+      } finally {
+        savingRef.current = false;
+        setTimeout(() => onSyncStatusChange?.('idle'), 3000);
+      }
+    };
+    const iv = setInterval(() => { void cycle(); }, 5 * 60 * 1000);
+    return () => clearInterval(iv);
+  }, [uid]);
+
   // debounced upload — only after the first successful reconcile
   useEffect(() => {
     if (!user || !readyRef.current) return;
