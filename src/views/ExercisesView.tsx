@@ -3349,6 +3349,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
             }}
             onDelete={w => (inLibrary ? onDeleteWord?.(w) : notSaved())}
             onImageChange={(w, img) => (inLibrary ? onImageChange?.(w, img) : notSaved())}
+            onShowToast={onShowToast}
             onOpenFamily={onOpenWordFamily ? (w => {
               const ok = onOpenWordFamily(w);
               if (ok) setProfileModalWord(null);
