@@ -1503,6 +1503,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
         onImageChange={handleImageChange}
         onOpenFamily={handleOpenWordFamily}
         onCompleteWord={(w, depth) => runBatchEnrich([w.id], depth)}
+        onShowToast={showToast}
       />
 
       {/* Popups below stay mounted (but hidden) while a word is edited from the quality list */}
