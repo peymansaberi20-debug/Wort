@@ -393,43 +393,48 @@ export const PrepCaseTable: React.FC<{ onShowToast?: (m: string, e?: boolean) =>
           const shown = !hideCase || revealed.has(e.prep);
           const dual = e.kase === 'A/D';
           return (
-            <div key={e.prep} className="border-t border-slate-100 dark:border-slate-800 pt-2 space-y-1">
-              <div className="flex items-center justify-between gap-2">
-                <div dir="ltr" className="text-left">
+            <div key={e.prep} className="border-t border-slate-100 dark:border-slate-800 pt-2 space-y-1.5">
+              {/* خط ۱: آیکن‌ها + سطح و حالت دستوری کامل */}
+              <div dir="ltr" className="flex items-center gap-1.5 flex-wrap">
+                <button onClick={() => delPrep(e)} className="text-base opacity-80 hover:opacity-100" aria-label="حذف حرف اضافه" title={e.custom ? 'حذف (با تأییدیه)' : 'حذف از جدول (قابل بازیابی)'}>🗑️</button>
+                <button onClick={() => openEdit(e)} className="text-base opacity-80 hover:opacity-100" aria-label="ویرایش حرف اضافه" title="ویرایش حرف اضافه">✏️</button>
+                <button onClick={() => setChatId(e.prep)} className="text-base" aria-label="گفتگو با معلم" title="گفتگو با معلم">💬</button>
+                <button onClick={() => speak(e.ex)} className="text-base" aria-label="پخش">🔊</button>
+                {hideCase && (
+                  <button onClick={() => toggleReveal(e.prep)} title={shown ? 'پنهان‌کردن' : 'نمایش حالت'} aria-label={shown ? 'پنهان‌کردن' : 'نمایش حالت'} className="w-7 h-7 rounded-lg border border-line bg-slate-50 dark:bg-slate-800 flex items-center justify-center">
+                    {shown ? <EyeOff size={14} /> : <Eye size={14} />}
+                  </button>
+                )}
+                <span className="text-2xs font-bold px-2 py-0.5 rounded-full bg-primary-100 text-primary-800 dark:bg-primary-950/60 dark:text-primary-300 font-sans">{e.lvl}</span>
+                {shown && <span className={`text-2xs font-bold px-2 py-0.5 rounded-full font-sans ${kCol(e.kase)}`}>{kaseName(e.kase)}</span>}
+                {!e.custom && edits[origOf(e)] && <span dir="rtl" className="text-2xs font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300">ویرایش‌شده</span>}
+                {e.custom && <span dir="rtl" className="text-2xs font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">افزودهٔ من</span>}
+              </div>
+              {/* خط ۲: چپ = حرف اضافه + حالت (A / D / G)، راست = معنی فارسی */}
+              <div dir="ltr" className="flex items-start justify-between gap-3">
+                <div className="text-left flex-shrink-0">
                   {shown
                     ? <VerbPhrase vp={toVP(e)} className="text-lg" />
                     : <span dir="ltr" className="font-sans"><b className="font-extrabold text-lg">{e.prep}</b> <span className="text-slate-400 text-xs font-bold">+ ؟</span></span>}
                 </div>
-                <div className="flex items-center gap-1.5 flex-wrap justify-end flex-shrink-0">
-                  {shown && <span dir="ltr" className={`text-2xs font-bold px-2 py-0.5 rounded-full font-sans ${kCol(e.kase)}`}>{kaseName(e.kase)}</span>}
-                  <span className="text-2xs font-bold px-2 py-0.5 rounded-full bg-primary-100 text-primary-800 dark:bg-primary-950/60 dark:text-primary-300">{e.lvl}</span>
-                  {!e.custom && edits[origOf(e)] && <span className="text-2xs font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300">ویرایش‌شده</span>}
-                  {e.custom && <span className="text-2xs font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">افزودهٔ من</span>}
-                  {hideCase && (
-                    <button onClick={() => toggleReveal(e.prep)} title={shown ? 'پنهان‌کردن' : 'نمایش حالت'} aria-label={shown ? 'پنهان‌کردن' : 'نمایش حالت'} className="w-7 h-7 rounded-lg border border-line bg-slate-50 dark:bg-slate-800 flex items-center justify-center flex-shrink-0 transition">
-                      {shown ? <EyeOff size={14} /> : <Eye size={14} />}
-                    </button>
-                  )}
-                  <button onClick={() => speak(e.ex)} className="text-base" aria-label="پخش">🔊</button>
-                  <button onClick={() => setChatId(e.prep)} className="text-base" aria-label="گفتگو با معلم" title="گفتگو با معلم">💬</button>
-                  <button onClick={() => openEdit(e)} className="text-base opacity-80 hover:opacity-100" aria-label="ویرایش حرف اضافه" title="ویرایش حرف اضافه">✏️</button>
-                  <button onClick={() => delPrep(e)} className="text-base opacity-80 hover:opacity-100" aria-label="حذف حرف اضافه" title={e.custom ? 'حذف (با تأییدیه)' : 'حذف از جدول (قابل بازیابی)'}>🗑️</button>
-                </div>
+                <div dir="rtl" className="text-sm text-right leading-6 min-w-0">{e.fa}</div>
               </div>
-              <div className="text-sm text-right">{e.fa}</div>
               {shown && (
                 <>
+                  {/* خط ۳: مثال آلمانی (چپ) — خط ۴: ترجمهٔ فارسی (راست) */}
                   <div dir="ltr" className="text-sm leading-7 text-left">
                     {dual && <span className="vp-case-a text-2xs font-bold mr-1.5">A · Wohin?</span>}
                     {e.ex}
-                    {e.exFa && <div dir="rtl" className="text-xs text-muted text-right leading-6">{e.exFa}</div>}
                   </div>
+                  {e.exFa && <div dir="rtl" className="text-xs text-muted text-right leading-6">{e.exFa}</div>}
                   {dual && e.ex2 && (
-                    <div dir="ltr" className="text-sm leading-7 text-left">
-                      <span className="vp-case-d text-2xs font-bold mr-1.5">D · Wo?</span>
-                      {e.ex2}
+                    <>
+                      <div dir="ltr" className="text-sm leading-7 text-left">
+                        <span className="vp-case-d text-2xs font-bold mr-1.5">D · Wo?</span>
+                        {e.ex2}
+                      </div>
                       {e.ex2Fa && <div dir="rtl" className="text-xs text-muted text-right leading-6">{e.ex2Fa}</div>}
-                    </div>
+                    </>
                   )}
                   {e.note && <div className="text-2xs text-muted text-right leading-5">💡 {e.note}</div>}
                 </>

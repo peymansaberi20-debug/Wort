@@ -8,6 +8,7 @@ import { generateWithGemini, parseAI } from '../utils/ai';
 import { generateText, hasApiKey, describeAiError } from '../utils/aiProvider';
 import { CountChips, LevelChips, PrimaryBtn, PrintPreview, Section, toFa, useConfirm } from './trainerUI';
 import { PageOverlay } from './PageOverlay';
+import { VerbPhrase } from './VerbPhrase';
 import { Printer, Eye, EyeOff, Check, Search, RotateCcw, X } from 'lucide-react';
 
 const STATS_KEY = 'wb_vprep_stats';
@@ -128,10 +129,13 @@ const TapText: React.FC<{ text: string; onTap?: (w: string) => void }> = ({ text
     : <span key={i}>{t.w}</span>)}</>;
 };
 
+/** رنگ ثابتِ حرف اضافه در مثال‌ها و تمرین — مستقل از پالت تم (قبلاً با text-primary با متن یکی می‌شد) */
+const PREP_HL = 'font-extrabold text-[#1f5fbf] dark:text-[#7fb0ff] underline decoration-2';
+
 /** The example sentence with the preposition highlighted — کلمه‌ها لمس‌پذیرند. */
 const Ex: React.FC<{ v: VP; onTap?: (w: string) => void }> = ({ v, onTap }) => {
   const p = splitEx(v.ex, v.prep);
-  return <span dir="ltr" className="font-sans">{p ? <><TapText text={p[0]} onTap={onTap} />{p[0] && !p[0].endsWith(' ') ? ' ' : ''}<b className="text-primary underline decoration-2"><TapText text={p[1]} onTap={onTap} /></b><TapText text={p[2]} onTap={onTap} /></> : <TapText text={v.ex} onTap={onTap} />}</span>;
+  return <span dir="ltr" className="font-sans">{p ? <><TapText text={p[0]} onTap={onTap} />{p[0] && !p[0].endsWith(' ') ? ' ' : ''}<b className={PREP_HL}><TapText text={p[1]} onTap={onTap} /></b><TapText text={p[2]} onTap={onTap} /></> : <TapText text={v.ex} onTap={onTap} />}</span>;
 };
 
 /* ───────── حالت‌های آرتیکل برای جاخالی دومِ تمرین جمله‌ای ───────── */
@@ -183,6 +187,19 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
   // درخواست کاربر: ۳ کارت بالای تب یادگیری حذف شد؛ جایش یک دکمهٔ «خودآزمایی» (مثل جدول حروف اضافه) + چشمِ هر ردیف
   const [hideMode, setHideMode] = useState(false);
   const [revealedRows, setRevealedRows] = useState<Set<string>>(new Set());
+  /** ترجمهٔ فارسی جملهٔ مثال هر فعل (خط ۴ کارت) — در صورت نبود، با یک کلیک از معلم گرفته و ذخیره می‌شود */
+  const [exFaMap, setExFaMap] = useState<Record<string, string>>(() => { try { return JSON.parse(localStorage.getItem('wb_vp_exfa_v1') || '{}') || {}; } catch { return {}; } });
+  const [exFaBusy, setExFaBusy] = useState<string | null>(null);
+  const translateEx = async (v: VP) => {
+    if (!hasApiKey()) { onShowToast('معلم در تنظیمات فعال نیست.', true); return; }
+    setExFaBusy(v.id);
+    try {
+      const out = await generateText(`Übersetze diesen deutschen Satz natürlich ins Persische (nur die Übersetzung, ohne Anführungszeichen, ohne Erklärung):\n${v.ex}`, { timeoutMs: 30000, retries: 1 });
+      const t = String(out || '').trim().replace(/^["«»“”]+|["«»“”]+$/g, '');
+      if (t) setExFaMap(prev => { const n = { ...prev, [v.id]: t }; try { localStorage.setItem('wb_vp_exfa_v1', JSON.stringify(n)); } catch { /* ignore */ } return n; });
+    } catch (e) { onShowToast(describeAiError ? describeAiError(e) : String(e), true); }
+    finally { setExFaBusy(null); }
+  };
   const toggleRowReveal = (id: string) => setRevealedRows(prev => {
     const next = new Set(prev);
     if (next.has(id)) next.delete(id); else next.add(id);
@@ -546,7 +563,7 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
         <TapText text={sParts.before} onTap={w => tapWord(w, cur.ex)} />
         {sParts.before && !sParts.before.endsWith(' ') ? ' ' : ''}
         {prepDone
-          ? <b className="text-primary underline decoration-2">{cur.prep}</b>
+          ? <b className={PREP_HL}>{cur.prep}</b>
           : <span className="inline-block min-w-[64px] border-b-2 border-dashed border-primary mx-1 text-slate-400">____</span>}
         {' '}
         {sParts.art
@@ -626,46 +643,50 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
               const isGraduated = !!(srsMap[v.id]?.graduated);
               return (
                 <div key={v.id} className="border-t border-slate-100 dark:border-slate-800 pt-2 space-y-1.5">
-                  {/* ردیف بالا: فعل (چپ‌چین) + چیپ‌ها و تیک «یاد گرفته» (راست) — مرتب و در عرض گوشی */}
-                  <div className="flex items-start justify-between gap-2">
-                    <b dir="ltr" className="font-sans text-base text-left min-w-0 break-words">
-                      {v.verb}{' '}
-                      {(!hideMode || revealed)
-                        ? <span className="text-primary">{v.prep}</span>
-                        : <span className="text-slate-400">____</span>}
-                    </b>
-                    <div className="flex items-center gap-1.5 flex-wrap justify-end min-w-0">
-                      {(!hideMode || revealed) && <span className={`text-2xs font-bold px-2 py-0.5 rounded-full ${kCol(v.kase)}`}>{kName(v.kase)}</span>}
-                      <span className="text-2xs font-bold px-2 py-0.5 rounded-full bg-primary-100 text-primary-800 dark:bg-primary-950/60 dark:text-primary-300">{levelOf(v)}</span>
-                      {/* تیک سبز به‌جای نوشتهٔ «یاد گرفته / دانش‌آموخته» */}
-                      {(isGraduated || (stats[v.id] && stats[v.id].box >= 3)) && (
-                        <span role="img" aria-label="یاد گرفته‌شده" title="یاد گرفته‌شده" className="w-5 h-5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-300 inline-flex items-center justify-center flex-shrink-0">
-                          <Check size={13} strokeWidth={3} aria-hidden="true" />
-                        </span>
-                      )}
-                      {!v.custom && edits[origIdOf(v)] && <span className="text-2xs font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300">ویرایش‌شده</span>}
-                      {v.custom && <span className="text-2xs font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">افزودهٔ من</span>}
-                    </div>
-                  </div>
-                  {/* ردیف ایکون‌ها: همیشه یک خط، زیر فعل */}
-                  <div className="flex items-center flex-nowrap gap-0.5 max-w-full overflow-x-auto">
+                  {/* خط ۱: آیکن‌ها + سطح و حالت دستوری کامل */}
+                  <div dir="ltr" className="flex items-center gap-1.5 flex-wrap">
+                    <button onClick={() => delVerb(v)} className="text-base opacity-80 hover:opacity-100" aria-label="حذف فعل" title={v.custom ? 'حذف فعل (با تأییدیه)' : 'حذف فعل از فهرست (قابل بازیابی)'}>🗑️</button>
+                    <button onClick={() => openEdit(v)} className="text-base opacity-80 hover:opacity-100" aria-label="ویرایش فعل" title="ویرایش فعل">✏️</button>
+                    <button onClick={() => setChatId(v.id)} className="text-base" aria-label="گفتگو با معلم">💬</button>
+                    <button onClick={() => speak(v.ex)} className="text-base" aria-label="پخش">🔊</button>
                     {hideMode && (
                       <button onClick={() => toggleRowReveal(v.id)} title={revealed ? 'پنهان‌کردن' : 'نمایش حرف اضافه، حالت و مثال'} aria-label={revealed ? 'پنهان‌کردن' : 'نمایش'}>
                         {revealed ? <EyeOff size={14} /> : <Eye size={14} />}
                       </button>
                     )}
-                    <button onClick={() => speak(v.ex)} className="text-base" aria-label="پخش">🔊</button>
-                    <button onClick={() => setChatId(v.id)} className="text-base" aria-label="گفتگو با معلم">💬</button>
-                    <button onClick={() => openEdit(v)} className="text-base opacity-80 hover:opacity-100" aria-label="ویرایش فعل" title="ویرایش فعل">✏️</button>
-                    <button onClick={() => delVerb(v)} className="text-base opacity-80 hover:opacity-100" aria-label="حذف فعل" title={v.custom ? 'حذف فعل (با تأییدیه)' : 'حذف فعل از فهرست (قابل بازیابی)'}>🗑️</button>
                     {isGraduated && (
                       <button onClick={() => { setSrsMap(resetSrs(v.id)); onShowToast(`فعل «${v.verb} ${v.prep}» به صف تمرین بازگردانده شد.`); }} title="بازنشانی به صف تمرین" aria-label="بازنشانی به صف تمرین"><RotateCcw size={14} /></button>
                     )}
+                    <span className="text-2xs font-bold px-2 py-0.5 rounded-full bg-primary-100 text-primary-800 dark:bg-primary-950/60 dark:text-primary-300 font-sans">{levelOf(v)}</span>
+                    {(!hideMode || revealed) && <span className={`text-2xs font-bold px-2 py-0.5 rounded-full font-sans ${kCol(v.kase)}`}>{kName(v.kase)}</span>}
+                    {/* تیک سبز به‌جای نوشتهٔ «یاد گرفته / دانش‌آموخته» */}
+                    {(isGraduated || (stats[v.id] && stats[v.id].box >= 3)) && (
+                      <span role="img" aria-label="یاد گرفته‌شده" title="یاد گرفته‌شده" className="w-5 h-5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-300 inline-flex items-center justify-center flex-shrink-0">
+                        <Check size={13} strokeWidth={3} aria-hidden="true" />
+                      </span>
+                    )}
+                    {!v.custom && edits[origIdOf(v)] && <span dir="rtl" className="text-2xs font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300">ویرایش‌شده</span>}
+                    {v.custom && <span dir="rtl" className="text-2xs font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">افزودهٔ من</span>}
                   </div>
-                  {/* ترجمهٔ فارسی: راست‌به‌چپ، راست‌چین — در حالت all یا revealed دیده می‌شود */}
-                  <div className="text-sm text-right">{v.fa}</div>
-                  {/* مثال آلمانی: چپ‌به‌راست، چپ‌چین */}
-                  {(!hideMode || revealed) && <div dir="ltr" className="text-sm leading-7 text-left"><Ex v={v} onTap={w => tapWord(w, v.ex)} /></div>}
+                  {/* خط ۲: چپ = فعل + حرف اضافه + حالت (A / D / G)، راست = معنی فارسی */}
+                  <div dir="ltr" className="flex items-start justify-between gap-3">
+                    <div className="text-left min-w-0">
+                      {(!hideMode || revealed)
+                        ? <VerbPhrase vp={{ id: v.id, verb: v.verb, prep: v.prep, kase: v.kase, fa: v.fa, ex: v.ex }} className="text-base" />
+                        : <span dir="ltr" className="font-sans"><b className="font-extrabold text-base">{v.verb}</b> <span className="text-slate-400">____</span></span>}
+                    </div>
+                    <div dir="rtl" className="text-sm text-right leading-6 min-w-0">{v.fa}</div>
+                  </div>
+                  {(!hideMode || revealed) && (
+                    <>
+                      {/* خط ۳: مثال آلمانی (چپ) */}
+                      <div dir="ltr" className="text-sm leading-7 text-left"><Ex v={v} onTap={w => tapWord(w, v.ex)} /></div>
+                      {/* خط ۴: ترجمهٔ فارسی مثال (راست) */}
+                      {exFaMap[v.id]
+                        ? <div dir="rtl" className="text-xs text-muted text-right leading-6">{exFaMap[v.id]}</div>
+                        : <div dir="rtl" className="text-right"><button onClick={() => void translateEx(v)} disabled={exFaBusy === v.id} className="text-2xs font-bold text-primary px-2 py-1 rounded-lg border border-primary/30 disabled:opacity-50">{exFaBusy === v.id ? '⏳ …' : '🌐 ترجمهٔ مثال'}</button></div>}
+                    </>
+                  )}
                 </div>
               );
             })}
