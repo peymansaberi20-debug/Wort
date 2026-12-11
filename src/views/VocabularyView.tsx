@@ -6,7 +6,7 @@ import { addExtraCat, removeExtraCat, renameExtraCat, getCategories, resolveCat,
 import { statusOf, statusCounts, STATUS_SHORT, STATUS_BADGE, WORD_STATUSES } from '../utils/wordStatus';
 import { AIP, generateWithGemini, parseAI, aiToIMP, quickTranslateWithGemini, buildSinglePromptDepth } from "../utils/ai";
 import { VerbPhrase, headVPFor } from '../components/VerbPhrase';
-import { bareHead, hasHeadAnnotation } from '../data/verbPrep';
+import { bareHead, bareHeadNoPrep, hasHeadAnnotation } from '../data/verbPrep';
 import { copyText } from '../utils/clipboard';
 import { IconBtn } from '../components/IconBtn';
 import { WordCompareModal } from '../components/WordCompareModal';
@@ -946,7 +946,7 @@ return words
           const aiRaw = item.de.trim();
           const annotatedNow = /\+\s*(?:a|d|g|akk|dat|gen)\b/i.test(aiRaw) || (/^sich\s/i.test(aiRaw) && !/^sich\s/i.test(typedRaw));
           if (annotatedNow && typedRaw && duplicateKey(aiRaw) !== duplicateKey(typedRaw)) {
-            const bT = bareHead(typedRaw);
+            const bT = bareHeadNoPrep(typedRaw); // حرف اضافه‌ای که خودِ کاربر تایپ کرده جزو مقایسه نیست (abhängen von ↔ abhängen von +D)
             const bA = bareHead(aiRaw);
             if (bT && bA && (bT === bA || lev(bT, bA) <= 2)) {
               setFormDe(aiRaw);

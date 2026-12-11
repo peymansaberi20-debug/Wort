@@ -127,7 +127,7 @@ export function classifyAdd(data: Partial<Word>, words: Word[]): AddDecision {
   if (!de) return { kind: 'ok' };
 
   // ۱) واژهٔ دقیق از قبل در کتابخانه هست؟
-  const existing = findDuplicateWord(de, data.art || '', words);
+  const existing = findDuplicateWord(de, data.art || '', words, null, data.pos || '');
   if (existing) return { kind: 'exists', existing };
 
   const token = lc(parseEntry(de, data.art || '').de);

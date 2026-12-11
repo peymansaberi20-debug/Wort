@@ -348,7 +348,10 @@ Always begin with:
 Explain important prepositions, complements, and cases (NOM, AKK, DAT, GEN).
 Examples:
 * warten: ساختار: warten auf + AKK (منتظر کسی/چیزی بودن)
+* sich freuen: ساختار: sich freuen auf + AKK (مشتاقانه منتظر بودن)
 * danken: ساختار: danken + DAT (به کسی تشکر کردن)
+* angewiesen (صفت): ساختار: angewiesen auf + AKK (auf jemanden/etwas angewiesen sein)
+Format rule: for verbs and adjectives start the line with [sich ]word + preposition (once, lowercase) + case written as + AKK/+ DAT/+ GEN; the case is always shown.
 If no special structure is relevant, write: ساختار: حرف اضافه یا حالت دستوری ویژه‌ای ندارد.
 
 Line 3 Onward — Additional Learning Notes
@@ -428,7 +431,7 @@ Output MUST be a JSON array containing exactly one object with these exact field
 26. "sep": for separable verbs, prefix (e.g. "auf") or ""
 22. "notes": multiline string with exact format:
 خانواده واژگانی: اسم: ... | فعل مرتبط: ... | صفت مرتبط: ...
-ساختار: حرف اضافه یا حالت دستوری...
+ساختار: [sich ]کلمه + حرف اضافه (یک‌بار) + AKK/DAT/GEN (مثال: warten auf + AKK | sich freuen auf + AKK | helfen + DAT | angewiesen auf + AKK برای صفت) — حالت دستوری همیشه نوشته شود
 توضیحات کاربردی / کاربرد / تفاوت معنایی...
 مقایسه با مترادف: این واژه را با مترادف آلمانیِ فیلد "syn" مقایسه کن — تفاوت معنایی، لحن/ثبت (رسمی، خودمانی، مؤدبانه، خشن) و محل/بافتار کاربرد هرکدام؛ اگر syn خالی بود، نزدیک‌ترین مترادف رایج را خودت انتخاب و ذکر کن.
 🎯 تریک: خط پایانی الزامی — یک تریک کوتاه و بازیگوش برای یاد ماندن واژه: اول تلفظ فارسیِ واژهٔ آلمانی، بعد پیوند صوتی/تصویری‌اش با معنی فارسی. مثال: die Geduld → «🎯 تریک: «گِدولد؛ دی صبر کن تا گُل بده!»»
@@ -501,7 +504,7 @@ The object(s) must contain exactly these fields in this exact order:
 27. notes: A Persian-language multiline string containing exactly the following five sections, in this order. Separate the sections using the JSON escape sequence \\n within the string. Do not insert literal, unescaped line breaks inside the JSON string.
 
 خانواده واژگانی: اسم: … | فعل مرتبط: … | صفت مرتبط: …
-ساختار: …
+ساختار: …  (قالب الزامی در بخش «ساختار» پایین توضیح داده شده است)
 توضیحات کاربردی / کاربرد / تفاوت معنایی: …
 مقایسه با مترادف: …
 🎯 تریک: …
@@ -519,7 +522,8 @@ Adverb/Präposition/Redewendung: explain the fixed pattern, word order, or case 
 
 4. Rules for word families and usage notes
 
-Write notes in Persian and preserve the exact four-section format specified above. اسم must contain a genuine noun from the same word family when one is commonly used. فعل مرتبط must contain a genuine related verb when available; distinguish a derived verb from a synonym or a verb that is merely related in meaning. صفت مرتبط must contain a genuine related adjective when available. Include German words and concise Persian meanings where useful. Do not repeat the target word as its own related form unless this is necessary and explicitly informative. Prefer common, pedagogically useful words; do not invent forms or add rare, awkward, or marginally useful derivatives merely to fill a section — use — when no suitable related form is available. In ساختار, explain relevant grammar accurately: gender and plural for nouns, case government and complements for verbs, adjective inflection and comparison for adjectives, or other relevant patterns for the target. In توضیحات کاربردی / کاربرد / تفاوت معنایی, explain common usage, typical collocations, register, and important meaning distinctions. In مقایسه با مترادف, provide an actual comparison based on the selected synonym. Never copy these instructions into the field. Do not include irrelevant information simply to make the notes longer. Finally, add the fifth section "🎯 تریک:" as the VERY LAST line of notes: a short, playful Persian memory hook that links the SOUND of the German headword to its Persian meaning — first the Persian phonetic rendering of the German word, then the association (imagery, pun or rhyme). Example: die Geduld → «🎯 تریک: «گِدولد؛ دی صبر کن تا گُل بده!»» Keep it to one line.
+Write notes in Persian and preserve the exact four-section format specified above. اسم must contain a genuine noun from the same word family when one is commonly used. فعل مرتبط must contain a genuine related verb when available; distinguish a derived verb from a synonym or a verb that is merely related in meaning. صفت مرتبط must contain a genuine related adjective when available. Include German words and concise Persian meanings where useful. Do not repeat the target word as its own related form unless this is necessary and explicitly informative. Prefer common, pedagogically useful words; do not invent forms or add rare, awkward, or marginally useful derivatives merely to fill a section — use — when no suitable related form is available. STRICT FORMAT OF THE ساختار LINE (the app parses this line to build the headword, so follow it literally): when the target is a VERB, an ADJECTIVE or a participle-adjective that takes a fixed preposition and/or a fixed case, the ساختار line MUST begin with the complete pattern in this exact shape: [sich ]<word> <preposition> + <AKK|DAT|GEN> followed by a short Persian gloss in parentheses. Rules: (1) write "sich" first if and only if the verb is reflexive; (2) write the preposition right after the word, exactly once, lowercase (warten auf, sich freuen auf, abhängen von, gratulieren zu); (3) always end the pattern with the case written as + AKK, + DAT or + GEN — the case must ALWAYS be present, also for verbs without a preposition (helfen + DAT, essen + AKK); (4) for an adjective write the word, its preposition and the case (angewiesen auf + AKK, stolz auf + AKK, zufrieden mit + DAT); (5) if the word has several valid prepositions, put the MOST COMMON one first and the others after "؛" in the same line; (6) only when the word truly has no special preposition and no special case, write: ساختار: حرف اضافه یا حالت دستوری ویژه‌ای ندارد. Examples — "ساختار: angewiesen auf + AKK (auf jemanden/etwas angewiesen sein)", "ساختار: sich freuen auf + AKK (مشتاقانه منتظر بودن)", "ساختار: abhängen von + DAT (بستگی داشتن به)". For nouns keep the gender/plural/preposition explanation as before (der Sieg über + AKK).
+In ساختار, explain relevant grammar accurately: gender and plural for nouns, case government and complements for verbs, adjective inflection and comparison for adjectives, or other relevant patterns for the target. In توضیحات کاربردی / کاربرد / تفاوت معنایی, explain common usage, typical collocations, register, and important meaning distinctions. In مقایسه با مترادف, provide an actual comparison based on the selected synonym. Never copy these instructions into the field. Do not include irrelevant information simply to make the notes longer. Finally, add the fifth section "🎯 تریک:" as the VERY LAST line of notes: a short, playful Persian memory hook that links the SOUND of the German headword to its Persian meaning — first the Persian phonetic rendering of the German word, then the association (imagery, pun or rhyme). Example: die Geduld → «🎯 تریک: «گِدولد؛ دی صبر کن تا گُل بده!»» Keep it to one line.
 
 5. Translation and naturalness requirements
 

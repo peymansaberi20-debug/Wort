@@ -432,28 +432,31 @@ function conjLooksReflexive(conj?: string): boolean {
   return forms.some(f => /\s(mich|dich|sich|euch)\b/i.test(` ${String(f).trim()} `));
 }
 
-/** جفت حرف اضافه/حالت را از خط «ساختار:» notes بیرون می‌کشد (fallback وقتی دیتاست جواب نمی‌دهد) */
-export function prepCaseFromNotes(notes?: string): { prep: string; kase: PrepCaseLabel } | null {
+/** جفت حرف اضافه/حالت را از خط «ساختار:» notes بیرون می‌کشد (fallback وقتی دیتاست جواب نمی‌دهد)
+ *  refl = true وقتی «sich» پیش از جفتِ حرف اضافه/حالت در همان خط آمده باشد (sich freuen auf + AKK) */
+export function prepCaseFromNotes(notes?: string): { prep: string; kase: PrepCaseLabel; refl?: boolean } | null {
   const line = String(notes || '')
     .split(/\r?\n/)
     .map(l => l.trim())
     .find(l => l.startsWith('ساختار') || /^(struktur|rektion)\b/i.test(l));
   if (!line) return null;
-  // الگوی پرامت: «warten auf + AKK» | «helfen + DAT» | «sich freuen auf +A»
+  // الگوی پرامت: «warten auf + AKK» | «helfen + DAT» | «sich freuen auf +A» | «auf + Akkusativ (…)»
   const m1 = /([a-zäöüß]+)\s*\+\s*(akk|akkusativ|acc|accusative|dat|dativ|dative|gen|genitiv|genitive|a|d|g)\b/i.exec(line);
   if (m1) {
     const kase = CASE_OF[m1[2].toLowerCase()];
     if (!kase) return null;
     const tok = m1[1].toLowerCase();
+    const refl = /(^|[^a-zäöüß])sich(?![a-zäöüß])/i.test(line.slice(0, m1.index));
     // واژهٔ پیش از + حرف اضافه است یا خود فعل (helfen + DAT → فقط حالت)
-    return isPrepToken(tok) ? { prep: tok, kase } : { prep: '', kase };
+    return isPrepToken(tok) ? { prep: tok, kase, refl } : { prep: '', kase, refl };
   }
   // الگوی جایگزین: «warten auf (AKK)» — فقط وقتی واژهٔ پیش از پرانتز حرف اضافه است
   const m2 = /([a-zäöüß]+)\s*\((akk|akkusativ|acc|dat|dativ|gen|genitiv)\)/i.exec(line);
   if (m2) {
     const kase = CASE_OF[m2[2].toLowerCase()];
     const tok = m2[1].toLowerCase();
-    return kase && isPrepToken(tok) ? { prep: tok, kase } : null;
+    const refl = /(^|[^a-zäöüß])sich(?![a-zäöüß])/i.test(line.slice(0, m2.index));
+    return kase && isPrepToken(tok) ? { prep: tok, kase, refl } : null;
   }
   return null;
 }
@@ -467,20 +470,45 @@ export function prepCaseFromNotes(notes?: string): { prep: string; kase: PrepCas
 export function annotatedHeadword(de: string, opts: HeadAnnotationInput = {}): string {
   const raw = String(de || '').trim().replace(/\s+/g, ' ');
   if (!raw) return raw;
-  if (ANNOT_RE.test(raw)) return raw; // از قبل پسوند دارد — دست نمی‌زنیم
+  // از قبل پسوند دارد — فقط حرف اضافهٔ تکراری («von von +D») اصلاح می‌شود
+  if (ANNOT_RE.test(raw)) return dedupeHeadPrep(raw);
   if (!isVerbHead(raw, opts)) return raw;
-  const base = raw.replace(/^sich\s+/i, '').trim();
+
+  // درخواست کاربر: حرف اضافه‌ای که خودِ کاربر بعد از فعل تایپ کرده («abhängen von») جزو فعل نیست و
+  // نباید یک بار دیگر از دیتاست/notes اضافه شود (باگ «von von»)؛ جدا می‌شود و فقط یک‌بار می‌آید.
+  let toks = raw.split(' ');
+  let typedPrep = '';
+  if (toks.length > 1) {
+    const last = toks[toks.length - 1].toLowerCase();
+    const onlySich = toks.length === 2 && /^sich$/i.test(toks[0]);
+    if (isPrepToken(last) && !onlySich) { typedPrep = last; toks = toks.slice(0, -1); }
+  }
+  const core = toks.join(' ');
+  const base = core.replace(/^sich\s+/i, '').trim();
   if (!base) return raw;
   const hasConj = splitConj(String(opts.conj || '')).length > 0;
-  const refl = /^sich\s+/i.test(raw) || (hasConj ? conjLooksReflexive(opts.conj) : datasetOnlyReflexive(base));
   const fromNotes = prepCaseFromNotes(opts.notes);
-  const fromDataset = datasetPrepCase(base, refl, fromNotes?.prep || '');
-  const prep = fromDataset?.prep ?? fromNotes?.prep ?? '';
-  let kase: 'A' | 'D' | 'G' | 'A/D' | null = fromDataset?.kase ?? fromNotes?.kase ?? null;
-  // درخواست کاربر: فعل متعدی/داتیو رایج بدون حرف اضافه هم پسوند حالت بگیرد
-  if (!kase && !prep) {
-    const bareK = bareCaseVerb(base);
-    if (bareK) kase = bareK;
+  const typedSich = /^sich\s+/i.test(core);
+  const refl = typedSich || (hasConj ? conjLooksReflexive(opts.conj) : (datasetOnlyReflexive(base) || !!fromNotes?.refl));
+
+  let prep = '';
+  let kase: 'A' | 'D' | 'G' | 'A/D' | null = null;
+  if (typedPrep) {
+    // حرف اضافهٔ تایپ‌شده مرجع است؛ حالتش از دیتاست یا (اگر همان حرف اضافه باشد) از «ساختار:»
+    const hit = datasetEntries(base).find(vp => vp.prep === typedPrep && (/^sich\s+/i.test(vp.verb.trim()) === refl))
+      || datasetEntries(base).find(vp => vp.prep === typedPrep);
+    prep = typedPrep;
+    kase = hit?.kase ?? (fromNotes && fromNotes.prep === typedPrep ? fromNotes.kase : null);
+    if (!kase) return raw; // حالتش را هیچ منبعی نمی‌داند — چیزی از خود نمی‌سازیم
+  } else {
+    const fromDataset = datasetPrepCase(base, refl, fromNotes?.prep || '');
+    prep = fromDataset?.prep ?? fromNotes?.prep ?? '';
+    kase = fromDataset?.kase ?? fromNotes?.kase ?? null;
+    // درخواست کاربر: فعل متعدی/داتیو رایج بدون حرف اضافه هم پسوند حالت بگیرد
+    if (!kase && !prep) {
+      const bareK = bareCaseVerb(base);
+      if (bareK) kase = bareK;
+    }
   }
   if (!refl && !kase) return raw;
   const parts: string[] = [];
@@ -492,6 +520,56 @@ export function annotatedHeadword(de: string, opts: HeadAnnotationInput = {}): s
   return out === raw ? raw : out;
 }
 
+/** «abhängen von von +D» → «abhängen von +D» (حرف اضافهٔ پیاپیِ تکراری فقط یک‌بار می‌ماند) */
+export function dedupeHeadPrep(head: string): string {
+  const toks = String(head || '').trim().split(/\s+/);
+  const out: string[] = [];
+  for (const t of toks) {
+    const prev = out[out.length - 1];
+    if (prev && prev.toLowerCase() === t.toLowerCase() && isPrepToken(t.toLowerCase())) continue;
+    out.push(t);
+  }
+  return out.join(' ');
+}
+
+/** برچسب صفت؛ «صفت»، «Adjektiv»، «Adjektiv (صفت)» */
+export const isAdjLabel = (p?: string): boolean =>
+  /(^|[\s(/،,])(صفت|adjektiv|adjective)([\s)/،,]|$)/i.test(String(p || '').trim());
+
+/** حذف حرف اضافهٔ انتهایی که خودِ کاربر کنار واژه تایپ کرده: «angewiesen auf» → «angewiesen» */
+export const dropTrailingPrep = (s: string): string => {
+  const toks = String(s || '').trim().split(/\s+/).filter(Boolean);
+  if (toks.length > 1 && isPrepToken(toks[toks.length - 1].toLowerCase())) toks.pop();
+  return toks.join(' ');
+};
+
+/**
+ * نمایش سرِ واژه از روی خط «ساختار:» (بدون تغییر دادهٔ ذخیره‌شده):
+ *  - صفت با حرف اضافه (angewiesen ← «auf + Akkusativ») → angewiesen auf +A
+ *  - فعل (وقتی دیتاست/سرِ پسونددار جواب نداد) → [sich] فعل [حرف اضافه] +حالت
+ * بدون حرف اضافه/حالت در «ساختار:» = null (نمایش معمولی). واژه‌های قدیمی هم خودکار از همین‌جا می‌خوانند.
+ */
+export function vpFromNotes(w: { de: string; pos?: string; conj?: string; notes?: string }): VP | null {
+  const pc = prepCaseFromNotes(w.notes);
+  if (!pc) return null;
+  const de = stripHeadAnnotation(String(w.de || '')).replace(/^sich\s+/i, '').trim();
+  if (!de) return null;
+  if (isAdjLabel(w.pos)) {
+    if (!pc.prep) return null; // صفت فقط وقتی حرف اضافه دارد (stolz auf +A)، نه «+D» تنها
+    const base = dropTrailingPrep(de);
+    return { id: makeId(base, pc.prep), verb: base, prep: pc.prep, kase: pc.kase, fa: '', ex: '' };
+  }
+  const isVerb = String(w.pos || '').trim()
+    ? /(^|[\s(/،,])(فعل|verb)([\s)/،,]|$)/i.test(String(w.pos))
+    : isVerbHead(de, {});
+  if (!isVerb) return null;
+  const base = dropTrailingPrep(de);
+  const hasConj = splitConj(String(w.conj || '')).length > 0;
+  const refl = /^sich\s+/i.test(String(w.de || '').trim()) || (hasConj ? conjLooksReflexive(w.conj) : !!pc.refl);
+  const verb = (refl ? 'sich ' : '') + base;
+  return { id: makeId(verb, pc.prep), verb, prep: pc.prep, kase: pc.kase, fa: '', ex: '' };
+}
+
 /** برهنه‌کردن پسوند و sich از سر واژه برای مقایسه: "sich freuen auf +A" → "freuen" */
 export const bareHead = (de: string): string =>
   stripHeadAnnotation(String(de || '').trim())
@@ -499,3 +577,6 @@ export const bareHead = (de: string): string =>
     .replace(/^sich\s+/i, '')
     .trim()
     .toLowerCase();
+
+/** مثل bareHead ولی حرف اضافهٔ انتهایی را هم می‌اندازد: "abhängen von" → "abhängen" */
+export const bareHeadNoPrep = (de: string): string => dropTrailingPrep(bareHead(de));

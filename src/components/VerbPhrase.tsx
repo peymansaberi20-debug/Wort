@@ -1,5 +1,5 @@
 import React from 'react';
-import { VP, verbPrepOf, bareCaseVerb, hasHeadAnnotation } from '../data/verbPrep';
+import { VP, verbPrepOf, bareCaseVerb, hasHeadAnnotation, vpFromNotes, isAdjLabel } from '../data/verbPrep';
 import { prepVPFor } from '../data/prepCases';
 import { isVerbPos } from '../utils/storage';
 
@@ -67,14 +67,20 @@ export const verbPrepFor = (de: string): VP | null => {
 /**
  * مرجع واحد نمایش سرِ واژه با علامت حالت: همهٔ جاهایی که فعل‌ها نمایش می‌گیرند از همین تابع استفاده می‌کنند.
  *  - فعل (یا سرِ پسونددار «warten auf +A») → فعل + حرف اضافه + حالت (verbPrepFor)
+ *  - فعلی که دیتاست جوابش را ندارد → از خط «ساختار:» در notes خوانده می‌شود (sich + حرف اضافه + حالت)
+ *  - صفتِ دارای حرف اضافه (angewiesen auf +A، stolz auf +A) → از خط «ساختار:» در notes
  *  - حرف اضافه (mit، für، während، an …) → خودِ واژه + حالت از جدول داخلی حروف اضافه (data/prepCases.ts)
  * علامت هنگام نمایش ساخته می‌شود؛ واژه‌های قدیمی کتابخانه هم بدون ویرایش دستی علامت می‌گیرند.
  * واژهٔ بی‌علامت = null (نمایش معمولی).
  */
-export const headVPFor = (w: { de: string; pos?: string }): VP | null => {
+export const headVPFor = (w: { de: string; pos?: string; conj?: string; notes?: string }): VP | null => {
   const pv = prepVPFor(w);
   if (pv) return pv;
-  return isVerbPos(w.pos) || hasHeadAnnotation(w.de) ? verbPrepFor(w.de) : null;
+  if (isVerbPos(w.pos) || hasHeadAnnotation(w.de)) {
+    return verbPrepFor(w.de) || vpFromNotes(w);
+  }
+  if (isAdjLabel(w.pos)) return vpFromNotes(w);
+  return null;
 };
 
 export default VerbPhrase;

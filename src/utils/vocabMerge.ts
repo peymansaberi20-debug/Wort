@@ -155,12 +155,12 @@ export function classifyImport(incoming: Word[], existing: Word[]): ImportClassi
       res.invalid.push({ word: w, reason: `ترجمهٔ فارسی «${w.de}» خالی است` });
       return;
     }
-    if (findDuplicateWord(w.de, w.art, seen)) {
+    if (findDuplicateWord(w.de, w.art, seen, null, w.pos)) {
       res.repeated.push(w);
       return;
     }
     seen.push(w);
-    const dup = findDuplicateWord(w.de, w.art, existing);
+    const dup = findDuplicateWord(w.de, w.art, existing, null, w.pos);
     if (dup) res.conflicts.push({ incoming: w, existing: dup });
     else res.fresh.push(w);
   });
@@ -200,7 +200,7 @@ export function applyImportPlan(
   fresh.forEach((w, i) => {
     if (isEmptyValue(w?.de)) return;
     // the same rule as everywhere: a word that appeared in the meantime is not added twice
-    if (findDuplicateWord(w.de, w.art, words)) {
+    if (findDuplicateWord(w.de, w.art, words, null, w.pos)) {
       skipped++;
       return;
     }
