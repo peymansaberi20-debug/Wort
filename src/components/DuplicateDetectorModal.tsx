@@ -641,6 +641,7 @@ Reply with ONLY a valid JSON object matching these keys:
           }}
           onDelete={w => onDeleteWord(w)}
           onImageChange={(w, img) => onImageChange?.(w, img)}
+          onShowToast={onShowToast}
         />
       )}
     </div>

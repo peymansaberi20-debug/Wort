@@ -8,6 +8,7 @@ import { isLeech, isVerbPos, leechRecoveryProgress } from '../utils/storage';
 import { splitConj } from '../utils/conjugation';
 import { ConjugatedForm, ConjugationLegend } from './ConjugatedForm';
 import { IconBtn } from './IconBtn';
+import { WordChatPopup } from './WordChatPopup';
 import { ShadowingModal } from './ShadowingModal';
 import { ImageCropper } from './ImageCropper';
 import { PratText } from './PratText';
@@ -15,7 +16,7 @@ import { PerfektText } from './PerfektText';
 import { VerbPhrase, headVPFor } from './VerbPhrase';
 import { hasHeadAnnotation, stripHeadAnnotation } from '../data/verbPrep';
 import { splitList } from '../utils/synAnt';
-import { X, Pencil, Trash2, Mic, Sparkles, Volume2, Eye, EyeOff, Camera, Network, ExternalLink, Gem, Zap } from 'lucide-react';
+import { X, Pencil, Trash2, Mic, MessageCircle, Sparkles, Volume2, Eye, EyeOff, Camera, Network, ExternalLink, Gem, Zap } from 'lucide-react';
 import {
   statusOf, clusterOf, clusterGuide, promotionReady, activationReady, PROMO_STREAK, AKT_STREAK,
   STATUS_LABELS, STATUS_SHORT, STATUS_BADGE, STATUS_BADGE_HERO, STATUS_HINTS,
@@ -38,6 +39,8 @@ interface WordDetailModalProps {
   onOpenFamily?: (word: Word) => boolean | void;
   /** تکمیل واژه با هوش مصنوعی (همان تکمیل کامل/نیمهٔ مدیریت واژگان) */
   onCompleteWord?: (word: Word, depth: 'full' | 'mid') => Promise<void> | void;
+  /** پیام‌های کوتاه (مثلاً «هوش مصنوعی فعال نیست») برای چت با معلم */
+  onShowToast?: (msg: string, isErr?: boolean) => void;
 }
 
 export const WordDetailModal: React.FC<WordDetailModalProps> = ({
@@ -50,7 +53,8 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
   onDelete,
   onImageChange,
   onOpenFamily,
-  onCompleteWord
+  onCompleteWord,
+  onShowToast
 }) => {
     // ناوبری داخلی: باز کردن پروفایل مترادف/متضاد و برگشت به پروفایل قبلی (با همان جای اسکرول)
   const [viewId, setViewId] = useState<string | null>(null);
@@ -62,6 +66,8 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
   const freshProp = propWord ? (words.find(w => w.id === propWord.id) || propWord) : null;
   const word = (viewId && propWord ? words.find(w => w.id === viewId) : null) || freshProp;
   const [completing, setCompleting] = useState<null | 'full' | 'mid'>(null);
+  const [chatOpen, setChatOpen] = useState(false);
+  useEffect(() => { setChatOpen(false); }, [word?.id]);
   const runComplete = async (depth: 'full' | 'mid') => {
     if (!word || !onCompleteWord || completing) return;
     setCompleting(depth);
@@ -444,6 +450,7 @@ const seg = pluralSegments2();
       }}
     >
       {shadowOpen && <ShadowingModal word={word} onClose={() => setShadowOpen(false)} />}
+      {chatOpen && <WordChatPopup word={word} onClose={() => setChatOpen(false)} onShowToast={onShowToast} />}
       {pendingImg && (
         <ImageCropper src={pendingImg} title="برش تصویر واژه" onCancel={() => setPendingImg(null)} onConfirm={saveCropped} />
       )}
@@ -603,7 +610,7 @@ const seg = pluralSegments2();
         {/* Sticky block: icon strip + frozen word bar — while scrolling, word and Persian meaning remain visible (request #7) */}
         <div className="sticky top-0 z-20">
           <div dir="ltr" className="bg-card/95 backdrop-blur-md px-1.5 sm:px-2 py-2 border-b border-line flex items-center justify-between gap-0.5 sm:gap-1 max-sm:[&_button]:w-8 max-sm:[&_button]:h-8">
-            {/* نوار آیکن‌ها — چینش حرفه‌ای: بستن/شنیدن/ترجمه ← ویرایش/تصویر/تمرین ← تنظیمات ← حذف (جدا) */}
+            {/* نوار آیکن‌ها — ترتیب را لایهٔ سراسری ایکون‌ها (icon-config.json) تعیین می‌کند: از راست تلفظ ← چت با معلم ← ویرایش ← تصویر ← تکمیل AI ← تنظیمات ← خانواده ← حذف ← ✕ منتهی‌الیه چپ */}
             <IconBtn onClick={handleClose} title={trail.length > 0 ? 'بازگشت به پروفایل قبلی' : 'بستن'}><X size={18} className="text-red-500" /></IconBtn>
             <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
               <IconBtn onClick={() => onEdit(word)} title="ویرایش واژه"><Pencil size={18} className="text-primary" /></IconBtn>
@@ -611,6 +618,7 @@ const seg = pluralSegments2();
                 <Camera size={18} className="text-slate-500 dark:text-slate-300" />
               </IconBtn>
               <IconBtn onClick={() => setShadowOpen(true)} title="تمرین تلفظ"><Mic size={18} className="text-rose-600" /></IconBtn>
+              <IconBtn onClick={() => setChatOpen(true)} active={chatOpen} title="چت با معلم دربارهٔ این واژه"><MessageCircle size={18} className="text-primary" /></IconBtn>
               <IconBtn
                 onClick={() => setSettingsOpen(true)}
                 active={settingsOpen}
@@ -623,7 +631,6 @@ const seg = pluralSegments2();
                   <Network size={18} className="text-teal-600 dark:text-teal-400" />
                 </IconBtn>
               )}
-              <div className="w-px h-5 bg-line" aria-hidden="true" />
               {onCompleteWord && (
                 <>
                   <IconBtn
@@ -661,7 +668,7 @@ const seg = pluralSegments2();
             </div>
             <div className="flex items-center gap-1.5 min-w-0 flex-shrink-0">
               {showFa && word.fa && (
-                <span dir="rtl" className="text-sm md:text-base font-bold text-amber-600 dark:text-amber-300 truncate max-w-[40vw] sm:max-w-[240px]">{word.fa}</span>
+                <span dir="rtl" className="order-first text-sm md:text-base font-bold text-amber-600 dark:text-amber-300 truncate max-w-[40vw] sm:max-w-[240px]">{word.fa}</span>
               )}
               <IconBtn onClick={() => speak(word.art ? `${word.art} ${word.de}` : word.de)} title="پخش تلفظ">
                 <Volume2 size={18} className="text-primary" />
