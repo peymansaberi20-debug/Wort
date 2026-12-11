@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowRight, Sparkles } from 'lucide-react';
 
 interface HeaderProps {
@@ -32,6 +32,14 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenCloudModal
 }) => {
   const handleCloudClick = onOpenCloudModal || onOpenCloud;
+
+  // چرخش ابر حداقل ۲ ثانیه دیده شود (همگام‌سازی‌های سریع قبلاً در یک چشم‌به‌هم‌زدن تمام می‌شدند)
+  const [spinning, setSpinning] = useState(false);
+  useEffect(() => {
+    if (cloudSyncStatus === 'syncing') { setSpinning(true); return; }
+    const t = setTimeout(() => setSpinning(false), 2000);
+    return () => clearTimeout(t);
+  }, [cloudSyncStatus]);
 
   return (
     <header className="sticky top-0 z-20 bg-primary-solid text-white shadow-lg flex items-center justify-between gap-2 px-3 md:px-5 h-16 md:h-[4.5rem]">
@@ -112,8 +120,23 @@ export const Header: React.FC<HeaderProps> = ({
           title={isLoggedIn ? 'همگام‌سازی ابری (متصل)' : 'حساب ابری متصل نیست'}
           aria-label="وضعیت ابری"
         >
-          {cloudSyncStatus === 'syncing' && (
-            <div className="absolute inset-0 rounded-2xl border-2 border-emerald-400 border-t-transparent animate-spin" />
+          {spinning && (
+            <>
+              {/* هالهٔ نرم که آرام پخش می‌شود */}
+              <span aria-hidden="true" className="absolute inset-0 rounded-2xl bg-emerald-400/20 animate-ping" style={{ animationDuration: '1.6s' }} />
+              {/* حلقهٔ چرخانِ گرادیانی با دُم محو و درخشش */}
+              <span
+                aria-hidden="true"
+                className="absolute -inset-0.5 rounded-2xl animate-spin"
+                style={{
+                  animationDuration: '1.1s',
+                  background: 'conic-gradient(from 0deg, rgba(52,211,153,0) 0deg, rgba(52,211,153,0.25) 120deg, #34d399 300deg, #ecfdf5 360deg)',
+                  WebkitMask: 'radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px))',
+                  mask: 'radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px))',
+                  filter: 'drop-shadow(0 0 4px rgba(52,211,153,0.9))'
+                }}
+              />
+            </>
           )}
 
           {backupDue && (
@@ -122,7 +145,7 @@ export const Header: React.FC<HeaderProps> = ({
 
           {isLoggedIn ? (
             <div className="relative flex items-center justify-center">
-              <span>☁️</span>
+              <span className={spinning ? 'animate-pulse' : ''}>☁️</span>
               {cloudSyncStatus === 'success' && (
                 <span className="absolute -bottom-1 -right-1 bg-emerald-500 text-white rounded-full text-2xs w-3.5 h-3.5 flex items-center justify-center font-black shadow-sm">
                   ✓
