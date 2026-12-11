@@ -31,6 +31,7 @@ function classify(btn: HTMLElement): void {
   btn.removeAttribute('data-ico');
   btn.removeAttribute('data-ico-emoji');
   btn.removeAttribute('data-ico-label');
+  btn.removeAttribute('data-ico-dir');
   if (btn.hasAttribute('data-keep-bg') || btn.hasAttribute('data-no-ico')) return;
   // دکمه‌های ناوبری/تب‌ها (نوار پایین، سایدبار، tablist) نام فارسی دارند و نباید به ایکون خالی تبدیل شوند
   if (btn.closest('nav, [role="tablist"], [role="tab"]') || btn.hasAttribute('aria-current')) return;
@@ -62,6 +63,9 @@ function classify(btn: HTMLElement): void {
   if (name === 'generic' && btn.classList.contains('fixed')) return;
 
   btn.setAttribute('data-ico', name);
+  // جهت ردیف والد: در ردیف‌های dir=ltr ترتیب ایکون‌ها در CSS برعکس می‌شود تا ✕ همیشه چپ و ترتیب همه‌جا یکسان بماند
+  const par = btn.parentElement;
+  if (par && getComputedStyle(par).direction === 'ltr') btn.setAttribute('data-ico-dir', 'ltr');
   if (emoji) btn.setAttribute('data-ico-emoji', '');
   if (label) {
     btn.setAttribute('data-ico-label', '');
