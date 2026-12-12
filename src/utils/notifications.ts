@@ -112,15 +112,17 @@ export function updateNotificationTime(hour: number, minute: number): void {
  *   - امروز هنوز نشان داده نشده باشد
  *   - ساعت فعلی ≥ ساعت تنظیم‌شده باشد
  */
+let shownDay = '';
 export function maybeShowNotification(): void {
   const s = loadNotificationSettings();
   if (!s.enabled) return;
   if (!notificationsSupported() || Notification.permission !== 'granted') return;
-  if (s.lastShown === todayStr()) return;
+  if (s.lastShown === todayStr() || shownDay === todayStr()) return;
   const now = new Date();
   const targetMinutes = s.hour * 60 + s.minute;
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
   if (nowMinutes < targetMinutes) return; // هنوز نرسیده
+  shownDay = todayStr();
   // نشان بده
   try {
     // درخواست کاربر ۷: متن یادآور تغییر یافت
