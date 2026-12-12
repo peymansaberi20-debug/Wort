@@ -12,6 +12,8 @@
 import React from 'react';
 import { AppState } from '../types';
 import { computeForgettingCurve, criticalWords } from '../utils/forgettingCurve';
+import { dueText } from '../utils/dates';
+import { fullWord } from '../utils/storage';
 
 interface Props {
   state: AppState;
@@ -20,7 +22,7 @@ interface Props {
 
 export const ForgettingCurvePanel: React.FC<Props> = ({ state, onSelectWord }) => {
   const curve = React.useMemo(() => computeForgettingCurve(state), [state.words]);
-  const critical = React.useMemo(() => criticalWords(state, 50), [state.words]);
+  const critical = React.useMemo(() => criticalWords(state, 50, Infinity), [state.words]);
 
   // SVG viewBox: width 320 × height 100
   const W = 320, H = 100;
@@ -102,27 +104,58 @@ export const ForgettingCurvePanel: React.FC<Props> = ({ state, onSelectWord }) =
         <text x={xFor(30)} y={H - 4} className="fill-slate-400 text-2xs" textAnchor="middle">۳۰ روز</text>
       </svg>
 
-      {/* واژه‌های بحرانی */}
+      {/* واژه‌های بحرانی — جدول کامل؛ کلیک روی هر ردیف = باز شدن پروفایل واژه */}
       {critical.length > 0 && (
         <div className="space-y-1">
           <b className="text-xs text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
             <span>🩸</span> واژه‌های در آستانهٔ فراموشی
+            <span className="text-2xs font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">{critical.length} واژه</span>
           </b>
-          <div className="max-h-32 overflow-y-auto bg-slate-50 dark:bg-sunken rounded-xl border border-slate-100 dark:border-slate-800 px-2 py-1 space-y-0.5">
-            {critical.slice(0, 8).map(({ word, retention }) => (
-              <button
-                key={word.id}
-                onClick={() => onSelectWord?.(word)}
-                className="w-full flex items-center justify-between text-xs py-1 px-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/50"
-              >
-                <span className="font-bold text-slate-900 dark:text-slate-100 truncate" dir="ltr">
-                  {word.art ? `${word.art} ` : ''}{word.de}
-                </span>
-                <span className={`flex-shrink-0 text-2xs font-bold px-1.5 py-0.5 rounded-lg ${retention < 30 ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'}`}>
-                  {retention}٪
-                </span>
-              </button>
-            ))}
+          <div className="max-h-64 overflow-y-auto bg-card rounded-xl border border-line">
+            <table className="w-full table-fixed text-xs border-collapse">
+              <colgroup>
+                <col style={{ width: '28%' }} />
+                <col style={{ width: '10%' }} />
+                <col style={{ width: '18%' }} />
+                <col style={{ width: '30%' }} />
+                <col style={{ width: '14%' }} />
+              </colgroup>
+              <thead className="sticky top-0 bg-slate-100 dark:bg-slate-800 text-xs text-slate-600 dark:text-slate-300">
+                <tr>
+                  <th scope="col" className="px-2 py-1.5 text-left font-bold">واژه</th>
+                  <th scope="col" className="px-1 py-1.5 text-center font-bold">سطح</th>
+                  <th scope="col" className="px-2 py-1.5 text-right font-bold">دسته</th>
+                  <th scope="col" className="px-2 py-1.5 text-right font-bold">سررسید و مرور بعدی</th>
+                  <th scope="col" className="px-1 py-1.5 text-center font-bold">حافظه</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                {critical.map(({ word, retention }) => (
+                  <tr
+                    key={word.id}
+                    onClick={() => onSelectWord?.(word)}
+                    className="align-middle cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 transition"
+                    title={`مشاهدهٔ پروفایل واژهٔ ${fullWord(word)}`}
+                  >
+                    <td className="px-2 py-2 text-left font-bold text-slate-900 dark:text-slate-100 text-sm truncate" dir="ltr">
+                      {fullWord(word)}
+                    </td>
+                    <td className="px-1 py-2 text-center">
+                      {word.lvl ? (
+                        <span className="px-1.5 py-0.5 rounded-lg bg-primary-100 dark:bg-primary-950/70 text-primary-700 dark:text-primary-300 text-2xs font-bold">{word.lvl}</span>
+                      ) : (
+                        <span className="text-slate-400">—</span>
+                      )}
+                    </td>
+                    <td className="px-2 py-2 text-right text-xs text-muted truncate">{word.cat || '—'}</td>
+                    <td className="px-2 py-2 text-right text-2xs text-slate-700 dark:text-slate-300 leading-5">{dueText(word)}</td>
+                    <td className="px-1 py-2 text-center">
+                      <span className={`text-2xs font-bold px-1.5 py-0.5 rounded-lg ${retention < 30 ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'}`}>{retention}٪</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       )}
