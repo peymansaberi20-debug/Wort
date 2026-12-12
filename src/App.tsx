@@ -65,6 +65,10 @@ import { AdjektivHub } from './components/AdjektivHub';
 import { ADJ_TOPICS, ADJ_MODES } from './data/adjektivData';
 import { PraepHub } from './components/PraepHub';
 import { PRAEP_TOPICS, PRAEP_MODES } from './data/praepData';
+import { KonnHub } from './components/KonnHub';
+import { KONN_TOPICS, KONN_MODES } from './data/konnData';
+import { SatzHub } from './components/SatzHub';
+import { SATZ_TOPICS, SATZ_MODES } from './data/satzData';
 import { DialogTrainer } from './components/DialogTrainer';
 import { WorksheetTrainer } from './components/WorksheetTrainer';
 import { KonnektorTrainer } from './components/KonnektorTrainer';
@@ -85,7 +89,7 @@ const AppLazyFallback: React.FC = () => (
 
 /** تمرین‌های خودگردان گرامر — بدنه‌شان در لایهٔ keep-alive زیر رندر می‌شود تا با
  *  جابجایی تب‌ها (اصلی یا زیرتب‌های گرامر) باز بمانند؛ بستن فقط با ضربدرِ خود تمرین. */
-const GRAM_SELF_MODES: string[] = ['vprep', 'prepcase', 'wsh', 'konnektoren', 'kpro', 'tstory', 'puzzle', 'irrverb', 'idioms', 'idioms_p', 'konjunktiv', 'passiv', 'trennbar', 'dialog', 'fullexam', 'synant', ...ADJ_MODES, ...PRAEP_MODES];
+const GRAM_SELF_MODES: string[] = ['vprep', 'prepcase', 'wsh', 'konnektoren', 'kpro', 'tstory', 'puzzle', 'irrverb', 'idioms', 'idioms_p', 'konjunktiv', 'passiv', 'trennbar', 'dialog', 'fullexam', 'synant', ...ADJ_MODES, ...PRAEP_MODES, ...KONN_MODES, ...SATZ_MODES];
 /** آزمون کامل ۴ مهارت — سنگین است؛ lazy و فقط بعد از اولین باز شدن mount می‌شود (و تا بستنش زنده می‌ماند) */
 const FullExam = lazy(() => import('./components/FullExam').then(m => ({ default: m.FullExam })));
 
@@ -328,7 +332,7 @@ const [toastIsError, setToastIsError] = useState(false);
     const exMode = action as ExerciseMode;
     const validModes: ExerciseMode[] = ['flash', 'cloze', 'art', 'conj', 'tense', 'plural', 'synant', 'prod', 'case', 'adjdecl',
       'vprep', 'prepcase', 'konnektoren', 'schreiben', 'schreiben_exam', 'freesent', 'dikt', 'hoeren', 'hoeren_new', 'hoeren_archive',
-      'idioms', 'idioms_p', 'konjunktiv', 'passiv', 'trennbar', 'dialog', 'puzzle', 'kpro', 'tstory', 'irrverb', 'wsh', ...ADJ_MODES, ...PRAEP_MODES];
+      'idioms', 'idioms_p', 'konjunktiv', 'passiv', 'trennbar', 'dialog', 'puzzle', 'kpro', 'tstory', 'irrverb', 'wsh', ...ADJ_MODES, ...PRAEP_MODES, ...KONN_MODES, ...SATZ_MODES];
     if (validModes.includes(exMode)) {
       // درخواست کاربر ۹: ترتیب مهم است — اول به تب prac برو، سپس تمرین را باز کن
       // (navigateToTab در شاخه «بدون activeExercise» قبلی، setActiveExercise(null) را صدا می‌زد
@@ -1438,6 +1442,18 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
               {ADJ_TOPICS.map(t => (
                 <div key={t.mode} className={activeExercise === t.mode ? '' : 'hidden'}>
                   <AdjektivHub key={`${t.mode}-${gramResets[t.mode] || 0}`} mode={t.mode} settings={state.set} onUpdateSettings={patch => setState(prev => ({ ...prev, set: { ...prev.set, ...patch } }))} onShowToast={showToast} />
+                </div>
+              ))}
+              {/* حروف ربط (Konnektoren): ۷ تب آموزش + تمرین موضوعی A1–C2 — KonnHub (همان موتور تب‌های صفت) */}
+              {KONN_TOPICS.map(t => (
+                <div key={t.mode} className={activeExercise === t.mode ? '' : 'hidden'}>
+                  <KonnHub key={`${t.mode}-${gramResets[t.mode] || 0}`} mode={t.mode} settings={state.set} onUpdateSettings={patch => setState(prev => ({ ...prev, set: { ...prev.set, ...patch } }))} onShowToast={showToast} />
+                </div>
+              ))}
+              {/* جمله‌سازی (Satzbau): ۵ تب آموزش + تمرین موضوعی A1–C2 — SatzHub */}
+              {SATZ_TOPICS.map(t => (
+                <div key={t.mode} className={activeExercise === t.mode ? '' : 'hidden'}>
+                  <SatzHub key={`${t.mode}-${gramResets[t.mode] || 0}`} mode={t.mode} settings={state.set} onUpdateSettings={patch => setState(prev => ({ ...prev, set: { ...prev.set, ...patch } }))} onShowToast={showToast} />
                 </div>
               ))}
               <div className={activeExercise === 'dialog' ? '' : 'hidden'}>
