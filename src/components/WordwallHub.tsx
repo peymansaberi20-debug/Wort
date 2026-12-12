@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1'];
@@ -33,17 +33,34 @@ async function resolve(input: string): Promise<Saved> {
   throw new Error('تبدیل لینک انجام نشد. در صفحهٔ تمرین Share ← Embed را بزن و کد را اینجا بچسبان.');
 }
 
+/** «Deutsch» جست‌وجو را به تمرین‌های آلمانی محدود می‌کند */
+const searchText = (topic: string, level: string) =>
+  `Deutsch ${topic === 'Konjunktiv II' ? 'Konjunktiv 2' : topic === 'Konjunktiv I' ? 'Konjunktiv 1' : topic} ${level}`;
 const searchUrl = (topic: string, level: string) =>
-  `https://wordwall.net/de/community/${encodeURIComponent(`${TOPICS.find(t => t[0] === topic)?.[1]}-${level.toLowerCase()}`)}`;
+  `https://wordwall.net/de-de/community/${encodeURIComponent(searchText(topic, level).toLowerCase().replace(/ /g, '-'))}`;
+const session = (k: string) => { try { return sessionStorage.getItem(k) || ''; } catch { return ''; } };
 
 export default function WordwallHub() {
   const [level, setLevel] = useState(() => { try { return localStorage.getItem(KEY + '_lvl') || 'B2'; } catch { return 'B2'; } });
-  const [topic, setTopic] = useState('');
+  const [topic, setTopic] = useState(() => session(KEY + '_topic'));
+  const [open, setOpen] = useState(() => session(KEY + '_open') === '1');
+  const [copied, setCopied] = useState(false);
   const [saved, setSaved] = useState(load);
   const [playing, setPlaying] = useState<string | null>(null);
   const [input, setInput] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+
+  // روی گوشی ممکن است برنامه بعد از برگشت از Wordwall دوباره بارگذاری شود
+  useEffect(() => {
+    try { sessionStorage.setItem(KEY + '_open', open ? '1' : ''); sessionStorage.setItem(KEY + '_topic', topic); } catch { /* ignore */ }
+    setCopied(false);
+  }, [open, topic, level]);
+
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(searchText(topic, level)); setCopied(true); }
+    catch { setMsg('کپی نشد؛ متن را دستی انتخاب و کپی کن.'); }
+  };
 
   const persist = (next: Record<string, Saved[]>) => {
     setSaved(next);
@@ -87,9 +104,25 @@ export default function WordwallHub() {
   const btn = 'rounded-xl px-3 py-2.5 text-xs font-bold bg-primary-solid text-white disabled:opacity-50';
   const soft = 'rounded-xl px-3 py-2 text-xs font-bold bg-slate-100 dark:bg-slate-800';
 
-  return (
-    <div className="bg-card border border-line rounded-xl p-3 space-y-3 shadow-sm">
-      <b className="text-sm font-bold block">🎮 تمرین گرامر از Wordwall</b>
+  if (!open) return (
+    <button onClick={() => setOpen(true)} className="w-full bg-card border border-line rounded-xl p-3 hover:border-primary transition flex items-center gap-2.5 text-right shadow-sm">
+      <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">🎮</span>
+      <div className="min-w-0 flex-1">
+        <b className="text-sm font-bold text-slate-900 dark:text-slate-100 block leading-snug">Wordwall</b>
+        <span className="text-2xs leading-5 text-muted block mt-0.5">تمرین گرامر بر اساس سطح و موضوع</span>
+      </div>
+      <span className="text-slate-400 text-base flex-shrink-0">›</span>
+    </button>
+  );
+
+  return createPortal(
+    <div dir="rtl" className="fixed inset-0 z-[9998] overflow-y-auto bg-card text-slate-900 dark:text-slate-100 text-right"
+      style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
+    <div className="max-w-2xl mx-auto p-3 space-y-3">
+      <div className="flex items-center justify-between">
+        <b className="text-sm font-bold">🎮 Wordwall</b>
+        <button aria-label="بستن" className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-lg font-bold" onClick={() => setOpen(false)}>✕</button>
+      </div>
       <div className="grid grid-cols-[5rem_1fr] gap-1.5" dir="ltr">
         <select aria-label="سطح" className={field} value={level} onChange={e => pickLevel(e.target.value)}>
           {LEVELS.map(l => <option key={l}>{l}</option>)}
@@ -102,6 +135,10 @@ export default function WordwallHub() {
       {topic && (
         <div className="space-y-2">
           <p className="text-2xs leading-5 text-muted">در Wordwall تمرین را باز کن ← Share ← Embed ← کد را کپی کن، برگرد و «چسباندن» را بزن.</p>
+          <div className="flex gap-1.5">
+            <input readOnly dir="ltr" aria-label="متن جست‌وجو" className={field} value={searchText(topic, level)} onFocus={e => e.target.select()} />
+            <button className={`${btn} shrink-0`} onClick={copy}>{copied ? '✓ کپی شد' : 'کپی'}</button>
+          </div>
           <a className={`${soft} block text-center`} target="_blank" rel="noopener noreferrer" href={searchUrl(topic, level)}>🔎 باز کردن دوبارهٔ جست‌وجو</a>
           <button className={`${btn} w-full`} disabled={busy} onClick={pasteFromClipboard}>{busy ? '…' : '📋 چسباندن و اجرا'}</button>
           <input dir="ltr" className={field} value={input} placeholder="Embed / Link" onChange={e => setInput(e.target.value)}
@@ -126,5 +163,7 @@ export default function WordwallHub() {
         document.body,
       )}
     </div>
+    </div>,
+    document.body,
   );
 }
