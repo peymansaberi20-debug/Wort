@@ -1,3 +1,4 @@
+import { KASUS_CAT_LABEL } from '../data/kasusData';
 /** ذخیرهٔ مشترک «بازی و گرامر» (Wordwall) — تنها منبع داده؛ تب اصلی و نمایش‌های دسته‌های گرامر هر دو از همین‌جا می‌خوانند. */
 export const WW_KEY = 'wb_wordwall';
 export const WW_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1'];
@@ -16,8 +17,9 @@ export const WW_TOPICS: [string, string, string[]][] = [
 /** موضوع‌های «بازی و گرامر» که در هر دستهٔ گرامر نشان داده می‌شوند (کلید = برچسب دسته در GRAMMATIK_CATS) */
 export const WW_CAT_TOPICS: Record<string, string[]> = {
   'فعل و زمان‌ها': ['Verben konjugieren', 'Perfekt'],
+  [KASUS_CAT_LABEL]: ['Artikel', 'Akkusativ', 'Dativ'],
   'صفت (Adjektive)': ['Adjektivdeklination'],
-  'حروف اضافه': ['Artikel', 'Akkusativ', 'Dativ', 'Präpositionen', 'Verben mit Präpositionen'],
+  'حروف اضافه': ['Präpositionen', 'Verben mit Präpositionen'],
   'حروف ربط و جمله‌سازی': ['Nebensätze', 'Relativsätze', 'Konnektoren'],
   'B2 Spezifisch': ['Passiv', 'Konjunktiv II', 'Konjunktiv I', 'Nomen-Verb-Verbindungen', 'Nominalisierung'],
 };
