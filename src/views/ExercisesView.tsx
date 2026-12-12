@@ -1098,15 +1098,12 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
         const dueSel = pool.filter(w => w.last && w.due <= n && !doneToday(w)).sort((a, b) => a.due - b.due).slice(0, revLeft);
         const unseen = pool.filter(w => !w.last);
         const ord = settings?.order || 'due';
-        let allocIds = readAlloc(day);
-        if (!allocIds) {
-          const cand = ord === 'rand' || ord === 'randnew' ? unseen.slice().sort(() => Math.random() - 0.5) : unseen;
-          const take = Math.max(0, (settings?.nw ?? 10) - (dp.sn || 0));
-          allocIds = cand.slice(0, take).map(w => w.id);
-          writeAlloc(day, allocIds);
-        }
-        const allocSet = new Set(allocIds);
-        const newSel = unseen.filter(w => allocSet.has(w.id));
+        // سهمیهٔ ذخیره‌شده حفظ می‌شود، ولی اگر سهمیه/دسته‌ها/واژه‌ها عوض شده باشند، تا باقی‌ماندهٔ امروز تکمیل (یا کوتاه) می‌شود
+        const allocSet = new Set(readAlloc(day) || []);
+        const cand = ord === 'rand' || ord === 'randnew' ? unseen.slice().sort(() => Math.random() - 0.5) : unseen;
+        const take = Math.max(0, (settings?.nw ?? 10) - (dp.sn || 0));
+        const newSel = [...cand.filter(w => allocSet.has(w.id)), ...cand.filter(w => !allocSet.has(w.id))].slice(0, take);
+        writeAlloc(day, newSel.map(w => w.id));
         if (ord === 'new') {
           pool = [...newSel, ...dueSel];
         } else if (ord === 'rand') {

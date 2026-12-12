@@ -110,6 +110,8 @@ export interface AppSettings {
   examWordTarget?: number;
   /** اندازهٔ کلی فونت برنامه به درصد (۸۵ تا ۱۴۰، پیش‌فرض ۱۰۰) — فقط فونت‌ها، نه فاصله‌ها */
   fontScale?: number;
+  /** زمان آخرین تغییر تنظیمات توسط کاربر — در همگام‌سازی، نسخهٔ تازه‌تر برنده است */
+  setAt?: number;
 }
 
 export interface DailyGoal {

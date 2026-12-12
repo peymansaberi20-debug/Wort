@@ -16,7 +16,7 @@ import { WordDupIndex } from './duplicates';
  * - `deletedIds` (words present on this device at session start but deleted
  *   since) propagate to the merge; everything else from the cloud survives.
  * - History: union deduped by item id, newest first. Daily goal: newer date
- *   wins, same date takes the maxima. Settings: local wins, cloud fills gaps.
+ *   wins, same date takes the maxima. Settings: newest change wins.
  */
 
 const PROTECTED_FIELDS = new Set(['id', 'acc', 'added', 'last', 'due', 'ivl', 'ease', 'stage', 'ok', 'bad', 'res']);
@@ -117,8 +117,12 @@ export function mergeStates(local: AppState, cloud: AppState, opts: MergeOptions
         sr: Math.max(ld.sr || 0, cd.sr || 0)
       };
 
-  // settings: local wins, cloud fills missing keys
-  const set = { ...(cloud.set || {}), ...(local.set || {}) } as AppState['set'];
+  // settings: the copy changed most recently wins (ties → local); the other one fills missing keys.
+  // fontScale and voice belong to the device and never travel.
+  const ls: any = local.set || {}, cs: any = cloud.set || {};
+  const cloudNewer = (cs.setAt || 0) > (ls.setAt || 0);
+  const set = (cloudNewer ? { ...ls, ...cs } : { ...cs, ...ls }) as any;
+  for (const k of ['fontScale', 'voice']) if (ls[k] !== undefined) set[k] = ls[k];
 
   return {
     v: Math.max(local.v || 1, cloud.v || 1),

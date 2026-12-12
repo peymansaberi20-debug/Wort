@@ -108,7 +108,16 @@ import { wordFamilyOf } from './utils/wordFamily';
 const isDuplicateVocabularyEntry = isDuplicateEntry;
 
 export default function App() {
-  const [state, setState] = useState<AppState>(() => loadState());
+  const [state, setStateRaw] = useState<AppState>(() => loadState());
+  // هر تغییر تنظیمات توسط کاربر مهر زمان می‌گیرد تا روی دستگاه‌های دیگر هم اعمال شود.
+  // ادغام ابری باید از setStateRaw استفاده کند (مهر زمان نزند).
+  const setState = React.useCallback((action: React.SetStateAction<AppState>) => {
+    setStateRaw(prev => {
+      const next = typeof action === 'function' ? action(prev) : action;
+      if (next.set === prev.set || JSON.stringify(next.set) === JSON.stringify(prev.set)) return next;
+      return { ...next, set: { ...next.set, setAt: Date.now() } };
+    });
+  }, []);
   const [extData, setExtData] = useState(() => getExtData());
   const [currentTab, setCurrentTab] = useState<NavTab>('dash');
   // تنظیمات دیگر پوشش تمام‌صفحه نیست — یک تب واقعی است تا منوی تب‌های پایین موقع تنظیمات هم دیده شود
@@ -612,7 +621,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
       fresh.push(w); pool.push(w);
     });
     if (fresh.length === 0) { showToast('همهٔ این واژه‌ها از قبل در کتابخانه هستند.', true); return 0; }
-    setState(prev => {
+    setStateRaw(prev => {
       const ac = prev.set.activeCats;
       const cats = Array.from(new Set(fresh.map(w => w.cat).filter(Boolean))) as string[];
       const set = ac && ac.length > 0 && cats.some(c => !ac.includes(c)) ? { ...prev.set, activeCats: [...ac, ...cats.filter(c => !ac.includes(c))] } : prev.set;
@@ -1111,7 +1120,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
         onClose={() => setCloudOpen(false)}
         user={cloudUser}
         state={state}
-        onApplyState={s => setState(s)}
+        onApplyState={s => setStateRaw(s)}
         onShowToast={showToast}
       />
       <AutoCloudSync
@@ -1119,7 +1128,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
         state={state}
         showToast={showToast}
         onSyncStatusChange={setCloudSyncStatus}
-        onApplyState={fn => setState(fn)}
+        onApplyState={fn => setStateRaw(fn)}
       />
 
       {/* Main Container */}
