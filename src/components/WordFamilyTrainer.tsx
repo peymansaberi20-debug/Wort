@@ -50,10 +50,10 @@ const shuffle = <T,>(a: T[]): T[] => {
   return r;
 };
 
-const ROLE_META: Record<RoleKey, { label: string; box: string; head: string }> = {
-  verb: { label: 'فعل (Verb)', box: 'bg-primary-50/50 dark:bg-primary-950/20 border-primary-200/60 dark:border-primary-900', head: 'text-primary-700 dark:text-primary-300' },
-  adj: { label: 'صفت (Adjektiv)', box: 'bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-200/60 dark:border-emerald-900', head: 'text-emerald-700 dark:text-emerald-300' },
-  noun: { label: 'اسم (Nomen)', box: 'bg-primary-50/50 dark:bg-primary-950/20 border-primary-200/60 dark:border-primary-900', head: 'text-primary-700 dark:text-primary-300' }
+const ROLE_META: Record<RoleKey, { label: string; box: string; head: string; line: string }> = {
+  verb: { label: 'فعل (Verb)', box: 'bg-primary-50/50 dark:bg-primary-950/20 border-primary-200/60 dark:border-primary-900', head: 'text-primary-700 dark:text-primary-300', line: 'border-primary-500' },
+  adj: { label: 'صفت (Adjektiv)', box: 'bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-200/60 dark:border-emerald-900', head: 'text-emerald-700 dark:text-emerald-300', line: 'border-emerald-500' },
+  noun: { label: 'اسم (Nomen)', box: 'bg-amber-50/50 dark:bg-amber-950/20 border-amber-200/60 dark:border-amber-900', head: 'text-amber-700 dark:text-amber-300', line: 'border-amber-500' }
 };
 
 /** سرشاخه در نقش «فعل» حساب می‌شود */
@@ -192,7 +192,7 @@ const FamilyTree: React.FC<{ q: SQ }> = ({ q }) => {
           {groups.map(g => (
             <div key={g.r} className="relative space-y-1.5">
               <span className={`absolute -right-4 top-4 w-4 border-t-2 ${lineCls}`} />
-              <div className={`text-sm font-bold ${ROLE_META[g.r].head}`}>{ROLE_META[g.r].label}</div>
+              <div className={`w-full text-center text-base font-extrabold pb-1 border-b-2 ${ROLE_META[g.r].head} ${ROLE_META[g.r].line}`}>{ROLE_META[g.r].label}</div>
               <div className={`mr-3 border-r-2 pr-4 space-y-1.5 ${lineCls}`}>
                 {g.items.map(t => (
                   <div key={t.key} className={`relative flex items-center justify-between gap-2 rounded-xl border p-2 ${rowCls(t)}`} dir="ltr">
@@ -697,8 +697,8 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
             <div key={i} className={card + ' space-y-2'}>
               <div className="text-xs font-bold text-muted">خانوادهٔ {toFa(i + 1)}</div>
               <div>
-                <div className={`text-sm font-bold pb-1 ${gm.head}`}>{gm.label} — داده‌شده</div>
-                <div className="flex items-center justify-between gap-2">
+                <div className={`w-full text-center text-base font-extrabold pb-1 border-b-2 mb-2 ${gm.head} ${gm.line}`}>{gm.label} — داده‌شده</div>
+                <div className="flex flex-col items-center gap-1 text-center">
                   <div className="text-xl font-extrabold font-sans" dir="ltr">{q.givenDe}</div>
                   <div className="text-base font-bold text-primary">{q.givenFa}</div>
                 </div>
@@ -798,8 +798,8 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
 
         {/* واژهٔ داده‌شده (بالا) */}
         <div className="space-y-1">
-          <div className={`text-sm font-bold ${givenMeta.head}`}>{givenMeta.label} — داده‌شده</div>
-          <div className="flex items-center justify-between gap-2 px-2">
+          <div className={`w-full text-center text-base font-extrabold pb-1 border-b-2 ${givenMeta.head} ${givenMeta.line}`}>{givenMeta.label} — داده‌شده</div>
+          <div className="flex flex-col items-center gap-2 px-2 pt-1 text-center">
             <div className="text-2xl md:text-3xl font-extrabold font-sans" dir="ltr">{cur.givenDe}</div>
             {(faShown || !!results)
               ? <div className="text-base font-bold text-primary">{cur.givenFa}</div>
@@ -813,8 +813,8 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
             const slots = slotsOfRole(r);
             const meta = ROLE_META[r];
             return (
-              <div key={r} className="space-y-1 border-t border-line pt-3">
-                <div className={`text-sm font-bold ${meta.head}`}>{meta.label}</div>
+              <div key={r} className="space-y-2 pt-2">
+                <div className={`w-full text-center text-base font-extrabold pb-1 border-b-2 ${meta.head} ${meta.line}`}>{meta.label}</div>
                 <div className="space-y-2">
                   {slots.map(s => {
                     const res = results?.[s.key];
