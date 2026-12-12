@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 
 const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1'];
 const TOPICS: [string, string, string[]][] = [
@@ -32,65 +33,97 @@ async function resolve(input: string): Promise<Saved> {
   throw new Error('تبدیل لینک انجام نشد. در صفحهٔ تمرین Share ← Embed را بزن و کد را اینجا بچسبان.');
 }
 
+const searchUrl = (topic: string, level: string) =>
+  `https://wordwall.net/de/community/${encodeURIComponent(`${TOPICS.find(t => t[0] === topic)?.[1]}-${level.toLowerCase()}`)}`;
+
 export default function WordwallHub() {
   const [level, setLevel] = useState(() => { try { return localStorage.getItem(KEY + '_lvl') || 'B2'; } catch { return 'B2'; } });
-  const [topic, setTopic] = useState<string | null>(null);
+  const [topic, setTopic] = useState('');
   const [saved, setSaved] = useState(load);
   const [playing, setPlaying] = useState<string | null>(null);
   const [input, setInput] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const key = `${level}|${topic}`;
-  const list = saved[key] || [];
-  const persist = (items: Saved[]) => {
-    const next = { ...saved, [key]: items };
+  const persist = (next: Record<string, Saved[]>) => {
     setSaved(next);
     try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { setMsg('ذخیره نشد: حافظهٔ مرورگر پر است.'); }
   };
-  const reset = () => { setPlaying(null); setInput(''); setMsg(''); };
-  const add = async () => {
+
+  /** باید مستقیم از رویداد کاربر صدا شود تا مرورگر پنجره را مسدود نکند */
+  const openSearch = (t: string, l: string) => { if (t) window.open(searchUrl(t, l), '_blank', 'noopener'); };
+
+  const pickLevel = (l: string) => {
+    const t = TOPICS.some(x => x[0] === topic && x[2].includes(l)) ? topic : '';
+    setLevel(l); setTopic(t); setMsg('');
+    try { localStorage.setItem(KEY + '_lvl', l); } catch { /* ignore */ }
+    openSearch(t, l);
+  };
+
+  const add = async (text: string) => {
+    if (!topic) return;
     setBusy(true); setMsg('');
     try {
-      const r = await resolve(input.trim());
-      if (!list.some(x => x.src === r.src)) persist([...list, { src: r.src, title: r.title || `تمرین ${list.length + 1}` }]);
+      const r = await resolve(text.trim());
+      const key = `${level}|${topic}`;
+      const list = saved[key] || [];
+      if (!list.some(x => x.src === r.src)) persist({ ...saved, [key]: [...list, { src: r.src, title: r.title || `تمرین ${list.length + 1}` }] });
       setPlaying(r.src); setInput('');
-    } catch (e) { setMsg((e as Error).message); }
+    } catch (e) { setInput(text); setMsg((e as Error).message); }
     setBusy(false);
   };
 
-  const chip = (on: boolean) => `px-3 py-2 rounded-xl text-xs font-bold ${on ? 'bg-primary-solid text-white' : 'bg-slate-100 dark:bg-slate-800 text-muted'}`;
-  const slug = TOPICS.find(t => t[0] === topic)?.[1];
+  const pasteFromClipboard = async () => {
+    try { await add(await navigator.clipboard.readText()); }
+    catch { setMsg('دسترسی به کلیپ‌بورد داده نشد؛ کد را در کادر Paste کن.'); }
+  };
+
+  const remove = (key: string, src: string) => {
+    if (confirm('این تمرین حذف شود؟')) persist({ ...saved, [key]: saved[key].filter(y => y.src !== src) });
+  };
+
+  const rows = Object.keys(saved).sort().flatMap(key => saved[key].map(x => ({ ...x, key })));
+  const field = 'w-full rounded-xl border border-line bg-card px-3 py-2.5 text-base';
+  const btn = 'rounded-xl px-3 py-2.5 text-xs font-bold bg-primary-solid text-white disabled:opacity-50';
+  const soft = 'rounded-xl px-3 py-2 text-xs font-bold bg-slate-100 dark:bg-slate-800';
 
   return (
     <div className="bg-card border border-line rounded-xl p-3 space-y-3 shadow-sm">
       <b className="text-sm font-bold block">🎮 تمرین گرامر از Wordwall</b>
-      <div className="flex gap-1.5" dir="ltr">
-        {LEVELS.map(l => (
-          <button key={l} className={chip(l === level)} onClick={() => { setLevel(l); setTopic(null); reset(); try { localStorage.setItem(KEY + '_lvl', l); } catch { /* ignore */ } }}>{l}</button>
-        ))}
-      </div>
-      <div className="flex flex-wrap gap-1.5" dir="ltr">
-        {TOPICS.filter(t => t[2].includes(level)).map(t => (
-          <button key={t[0]} className={chip(t[0] === topic)} onClick={() => { setTopic(t[0]); reset(); }}>{t[0]}</button>
-        ))}
+      <div className="grid grid-cols-[5rem_1fr] gap-1.5" dir="ltr">
+        <select aria-label="سطح" className={field} value={level} onChange={e => pickLevel(e.target.value)}>
+          {LEVELS.map(l => <option key={l}>{l}</option>)}
+        </select>
+        <select aria-label="موضوع" className={field} value={topic} onChange={e => { setTopic(e.target.value); setMsg(''); openSearch(e.target.value, level); }}>
+          <option value="">Thema wählen…</option>
+          {TOPICS.filter(t => t[2].includes(level)).map(t => <option key={t[0]}>{t[0]}</option>)}
+        </select>
       </div>
       {topic && (
         <div className="space-y-2">
-          {list.map(x => (
-            <div key={x.src} className="flex gap-1.5">
-              <button className={`${chip(playing === x.src)} flex-1 text-right`} onClick={() => setPlaying(x.src)}>▶ {x.title}</button>
-              <button aria-label="حذف" className={chip(false)} onClick={() => { if (confirm('این تمرین حذف شود؟')) { persist(list.filter(y => y.src !== x.src)); setPlaying(null); } }}>🗑️</button>
-            </div>
-          ))}
-          {playing && <iframe key={playing} src={playing} title="Wordwall" className="w-full aspect-[4/5] sm:aspect-[4/3] rounded-xl border border-line" allow="fullscreen; autoplay" allowFullScreen />}
-          <a className={`${chip(true)} block text-center`} target="_blank" rel="noopener noreferrer" href={`https://wordwall.net/de/community/${encodeURIComponent(`${slug}-${level.toLowerCase()}`)}`}>🔎 پیدا کردن تمرین {level} در Wordwall</a>
-          <div className="flex gap-1.5">
-            <input dir="ltr" value={input} onChange={e => setInput(e.target.value)} placeholder="Link / Embed" className="flex-1 min-w-0 rounded-xl border border-line bg-card px-3 py-2 text-base" />
-            <button disabled={busy || !input.trim()} onClick={add} className={`${chip(true)} disabled:opacity-50`}>{busy ? '…' : 'افزودن'}</button>
-          </div>
+          <p className="text-2xs leading-5 text-muted">در Wordwall تمرین را باز کن ← Share ← Embed ← کد را کپی کن، برگرد و «چسباندن» را بزن.</p>
+          <a className={`${soft} block text-center`} target="_blank" rel="noopener noreferrer" href={searchUrl(topic, level)}>🔎 باز کردن دوبارهٔ جست‌وجو</a>
+          <button className={`${btn} w-full`} disabled={busy} onClick={pasteFromClipboard}>{busy ? '…' : '📋 چسباندن و اجرا'}</button>
+          <input dir="ltr" className={field} value={input} placeholder="Embed / Link" onChange={e => setInput(e.target.value)}
+            onPaste={e => { e.preventDefault(); add(e.clipboardData.getData('text')); }}
+            onKeyDown={e => { if (e.key === 'Enter') add(input); }} />
           {msg && <p className="text-xs text-red-600">{msg}</p>}
         </div>
+      )}
+      {rows.map(x => (
+        <div key={x.key + x.src} className="flex gap-1.5">
+          <button className={`${soft} flex-1 min-w-0 truncate text-left`} dir="ltr" onClick={() => setPlaying(x.src)}>
+            ▶ {x.key.replace('|', ' · ')} · {x.title}
+          </button>
+          <button aria-label="حذف" className={soft} onClick={() => remove(x.key, x.src)}>🗑️</button>
+        </div>
+      ))}
+      {playing && createPortal(
+        <div className="fixed inset-0 z-[9999] flex flex-col bg-black" style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
+          <button className="self-start m-2 rounded-xl bg-white text-black px-4 py-2 text-sm font-bold" onClick={() => setPlaying(null)}>✕ بستن</button>
+          <iframe src={playing} title="Wordwall" className="flex-1 w-full border-0" allow="fullscreen; autoplay" allowFullScreen />
+        </div>,
+        document.body,
       )}
     </div>
   );
