@@ -2,38 +2,16 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, HelpCircle, ChevronDown } from 'lucide-react';
 import { IconBtn } from '../components/IconBtn';
+import { WW_KEY, WW_LEVELS, WW_ALL, WW_TOPICS, wwDbGet, wwDbSet, wwNotify, type WwSaved } from '../utils/wordwallStore';
 
 /** شناسهٔ عمومی موتور جست‌وجوی گوگل (محدود به wordwall.net) */
 const cx = '3023d7e33af364cf4';
-const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1'];
-const TOPICS: [string, string, string[]][] = [
-  ['Artikel', 'artikel', ['A1', 'A2']], ['Verben konjugieren', 'verben-konjugieren', ['A1']],
-  ['Akkusativ', 'akkusativ', ['A1', 'A2']], ['Dativ', 'dativ', ['A2', 'B1']], ['Perfekt', 'perfekt', ['A2', 'B1']],
-  ['Nebensätze', 'nebensätze', ['A2', 'B1']], ['Adjektivdeklination', 'adjektivdeklination', ['A2', 'B1', 'B2']],
-  ['Präpositionen', 'präpositionen', ['A2', 'B1', 'B2']], ['Verben mit Präpositionen', 'verben-mit-präpositionen', ['B1', 'B2']],
-  ['Relativsätze', 'relativsätze', ['B1', 'B2']], ['Passiv', 'passiv', ['B1', 'B2', 'C1']],
-  ['Konjunktiv II', 'konjunktiv-2', ['B1', 'B2']], ['Konnektoren', 'konnektoren', ['B1', 'B2', 'C1']],
-  ['Nomen-Verb-Verbindungen', 'nomen-verb-verbindungen', ['B2', 'C1']], ['Konjunktiv I', 'konjunktiv-1', ['C1']],
-  ['Nominalisierung', 'nominalisierung', ['B2', 'C1']],
-];
-
-interface Saved { src: string; title: string }
-const KEY = 'wb_wordwall';
-// ذخیره در IndexedDB: وقتی localStorage برنامه پر است هم کار می‌کند
-const idb = <T,>(mode: IDBTransactionMode, run: (st: IDBObjectStore) => IDBRequest): Promise<T> => new Promise((ok, fail) => {
-  const open = indexedDB.open(KEY, 1);
-  open.onupgradeneeded = () => open.result.createObjectStore('kv');
-  open.onerror = () => fail(open.error);
-  open.onsuccess = () => {
-    const db = open.result;
-    const tx = db.transaction('kv', mode);
-    const req = run(tx.objectStore('kv'));
-    tx.oncomplete = () => { db.close(); ok(req.result as T); };
-    tx.onerror = tx.onabort = () => { db.close(); fail(tx.error); };
-  };
-});
-const dbGet = <T,>(k: string) => idb<T | undefined>('readonly', st => st.get(k));
-const dbSet = (k: string, v: unknown) => idb('readwrite', st => st.put(v, k));
+const LEVELS = WW_LEVELS;
+const TOPICS = WW_TOPICS;
+type Saved = WwSaved;
+const KEY = WW_KEY;
+const dbGet = wwDbGet;
+const dbSet = wwDbSet;
 
 /** فهرست نتایج گوگل داخل خود برنامه (Programmable Search Element رایگان) */
 function GoogleResults({ cx, query, onPick }: { cx: string; query: string; onPick: (url: string) => void }) {
@@ -142,7 +120,7 @@ const searchText = (topic: string, level: string) =>
 const searchUrl = (topic: string, level: string) =>
   `https://www.google.com/search?q=${encodeURIComponent(searchText(topic, level))}`;
 const session = (k: string) => { try { return sessionStorage.getItem(k) || ''; } catch { return ''; } };
-const ALL = 'all'; // کلید ذخیرهٔ تمرین‌هایی که با «کلیهٔ سطوح» اضافه شده‌اند
+const ALL = WW_ALL;
 
 const HELP_POINTS = [
   'سطح را از ردیف بالا و موضوع را از فهرست انتخاب کن؛ «کلیهٔ سطوح» همهٔ سطح‌ها را با هم نشان می‌دهد.',
@@ -153,7 +131,7 @@ const HELP_POINTS = [
 ];
 
 /** هدر هم‌شکل بقیهٔ تمرین‌ها: عنوان سمت راست، ابزارها سمت چپ (✕ قرمز در چپ‌ترین جا) */
-function Header({ icon, title, onClose, onHelp }: { icon: string; title: string; onClose: () => void; onHelp?: () => void }) {
+export function Header({ icon, title, onClose, onHelp }: { icon: string; title: string; onClose: () => void; onHelp?: () => void }) {
   return (
     <div className="bg-card border border-line rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2 shadow-sm">
       <div className="flex items-center gap-2 min-w-0">
@@ -211,7 +189,7 @@ export default function WordwallHub() {
 
   const persist = async (next: Record<string, Saved[]>) => {
     setSaved(next);
-    try { await dbSet('saved', next); } catch { setMsg('ذخیره نشد؛ دوباره امتحان کن.'); }
+    try { await dbSet('saved', next); wwNotify(); } catch { setMsg('ذخیره نشد؛ دوباره امتحان کن.'); }
   };
 
   const pickLevel = (l: string) => {
