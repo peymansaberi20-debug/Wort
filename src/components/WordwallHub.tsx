@@ -33,11 +33,11 @@ async function resolve(input: string): Promise<Saved> {
   throw new Error('تبدیل لینک انجام نشد. در صفحهٔ تمرین Share ← Embed را بزن و کد را اینجا بچسبان.');
 }
 
-/** «Deutsch» جست‌وجو را به تمرین‌های آلمانی محدود می‌کند */
+/** جست‌وجو از طریق گوگل است؛ جست‌وجوی داخلی Wordwall اشتراک پولی می‌خواهد */
 const searchText = (topic: string, level: string) =>
-  `Deutsch ${topic === 'Konjunktiv II' ? 'Konjunktiv 2' : topic === 'Konjunktiv I' ? 'Konjunktiv 1' : topic} ${level}`;
+  `Wordwall Deutsch ${topic === 'Konjunktiv II' ? 'Konjunktiv 2' : topic === 'Konjunktiv I' ? 'Konjunktiv 1' : topic} ${level}`;
 const searchUrl = (topic: string, level: string) =>
-  `https://wordwall.net/de-de/community/${encodeURIComponent(searchText(topic, level).toLowerCase().replace(/ /g, '-'))}`;
+  `https://www.google.com/search?q=${encodeURIComponent(searchText(topic, level))}`;
 const session = (k: string) => { try { return sessionStorage.getItem(k) || ''; } catch { return ''; } };
 
 export default function WordwallHub() {
@@ -134,12 +134,12 @@ export default function WordwallHub() {
       </div>
       {topic && (
         <div className="space-y-2">
-          <p className="text-2xs leading-5 text-muted">در Wordwall تمرین را باز کن ← Share ← Embed ← کد را کپی کن، برگرد و «چسباندن» را بزن.</p>
+          <p className="text-2xs leading-5 text-muted">در نتایج گوگل یک تمرین Wordwall را باز کن ← Share ← Embed ← کد را کپی کن، برگرد و «چسباندن» را بزن.</p>
           <div className="flex gap-1.5">
             <input readOnly dir="ltr" aria-label="متن جست‌وجو" className={field} value={searchText(topic, level)} onFocus={e => e.target.select()} />
             <button className={`${btn} shrink-0`} onClick={copy}>{copied ? '✓ کپی شد' : 'کپی'}</button>
           </div>
-          <a className={`${soft} block text-center`} target="_blank" rel="noopener noreferrer" href={searchUrl(topic, level)}>🔎 باز کردن دوبارهٔ جست‌وجو</a>
+          <a className={`${soft} block text-center`} target="_blank" rel="noopener noreferrer" href={searchUrl(topic, level)}>🔎 جست‌وجو در گوگل</a>
           <button className={`${btn} w-full`} disabled={busy} onClick={pasteFromClipboard}>{busy ? '…' : '📋 چسباندن و اجرا'}</button>
           <input dir="ltr" className={field} value={input} placeholder="Embed / Link" onChange={e => setInput(e.target.value)}
             onPaste={e => { e.preventDefault(); add(e.clipboardData.getData('text')); }}
