@@ -93,7 +93,7 @@ export const computeForgettingCurve = (state: AppState): ForgettingCurve => {
  * لیست واژه‌هایی که در «نقطهٔ بحرانی» هستند:
  * پیش‌بینی می‌شود اکنون > ۵۰٪ فراموش شده باشند ولی هنوز سررسید نشده‌اند.
  */
-export const criticalWords = (state: AppState, threshold = 50): { word: typeof state.words[0]; retention: number }[] => {
+export const criticalWords = (state: AppState, threshold = 50, limit = 30): { word: typeof state.words[0]; retention: number }[] => {
   const { stability } = computeStability(state);
   const S = Math.max(0.5, stability);
   const now = Date.now();
@@ -106,5 +106,5 @@ export const criticalWords = (state: AppState, threshold = 50): { word: typeof s
     })
     .filter(x => x.retention < threshold && (x.word.due || 0) > now)
     .sort((a, b) => a.retention - b.retention)
-    .slice(0, 30);
+    .slice(0, limit);
 };
