@@ -108,17 +108,20 @@ export const getCurrentSlotWord = (words: Word[]): { slot: Slot; word: Word; inf
  * ارسال Notification برای واژهٔ بازهٔ فعلی اگر قبلاً نشان داده نشده.
  * نیازمند Permission: 'granted'
  */
+const shownInSession = new Set<string>();
 export const notifyCurrentSlot = async (words: Word[]): Promise<boolean> => {
   if (typeof Notification === 'undefined') return false;
-  if (Notification.permission !== 'granted') return false;
+  if (Notification.permission !== 'granted' || words.length === 0) return false;
   const s = getTodayWidgetWords(words);
   const slot = getSlot();
   const entry = s.words[slot];
   if (!entry) return false;
-  if (entry.shownAt && (Date.now() - entry.shownAt) < 4 * 60 * 60 * 1000) {
+  const key = `${s.date}-${slot}`;
+  if (entry.shownAt || shownInSession.has(key)) {
     // در ۴ ساعت اخیر نشان داده شده — تکرار نده
     return false;
   }
+  shownInSession.add(key);
   const w = entry.word;
   const title = `${SLOT_INFO[slot].faLabel} — واژهٔ ${SLOT_INFO[slot].label}`;
   const body = `${w.art ? w.art + ' ' : ''}${w.de}\n${w.fa || ''}\n\nکلیک کن تا پروفایل همین واژه باز شود.`;
