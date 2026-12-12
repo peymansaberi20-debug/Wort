@@ -51,6 +51,8 @@ import { WordChatPopup } from '../components/WordChatPopup';
 import { KIND_LABEL as PHRASE_KIND_LABEL, type PhraseKind } from '../data/phrasebank';
 import { ADJ_TOPICS, ADJ_MODES, isAdjMode, type AdjMode } from '../data/adjektivData';
 import { PRAEP_TOPICS, PRAEP_MODES, isPraepMode, type PraepMode } from '../data/praepData';
+import { KONN_TOPICS, KONN_MODES, isKonnMode, type KonnMode } from '../data/konnData';
+import { SATZ_TOPICS, SATZ_MODES, isSatzMode, type SatzMode } from '../data/satzData';
 import { DialogTrainer } from '../components/DialogTrainer';
 
 /** fallback یکدست برای همهٔ Suspenseها — نشانگر بارگذاری ساده */
@@ -116,7 +118,9 @@ export type ExerciseMode =
   | 'dialog'
   | 'fullexam'
   | AdjMode
-  | PraepMode;
+  | PraepMode
+  | KonnMode
+  | SatzMode;
 
 /** تب‌های آموزش و تمرین صفت (AdjektivHub) — عنوان/آیکن/توضیح از adjektivData.ts */
 const ADJ_NAMES = Object.fromEntries(ADJ_TOPICS.map(t => [t.mode, { title: `صفت — ${t.label}`, icon: t.icon, desc: t.desc }])) as Record<AdjMode, { title: string; icon: string; desc: string }>;
@@ -124,9 +128,15 @@ const ADJ_NAMES = Object.fromEntries(ADJ_TOPICS.map(t => [t.mode, { title: `صف
 /** تب‌های آموزش و تمرین حروف اضافه (PraepHub) */
 const PRAEP_NAMES = Object.fromEntries(PRAEP_TOPICS.map(t => [t.mode, { title: `حروف اضافه — ${t.label}`, icon: t.icon, desc: t.desc }])) as Record<PraepMode, { title: string; icon: string; desc: string }>;
 
+/** تب‌های آموزش و تمرین حروف ربط (KonnHub) و جمله‌سازی (SatzHub) */
+const KONN_NAMES = Object.fromEntries(KONN_TOPICS.map(t => [t.mode, { title: `حروف ربط — ${t.label}`, icon: t.icon, desc: t.desc }])) as Record<KonnMode, { title: string; icon: string; desc: string }>;
+const SATZ_NAMES = Object.fromEntries(SATZ_TOPICS.map(t => [t.mode, { title: `جمله‌سازی — ${t.label}`, icon: t.icon, desc: t.desc }])) as Record<SatzMode, { title: string; icon: string; desc: string }>;
+
 export const EXERCISE_NAMES: Record<ExerciseMode, { title: string; icon: string; desc: string }> = {
   ...ADJ_NAMES,
   ...PRAEP_NAMES,
+  ...KONN_NAMES,
+  ...SATZ_NAMES,
   flash: { title: 'فلش‌کارت', icon: '🃏', desc: 'کارت واژه با الگوریتم تکرار فاصله‌دار لایتنر' },
   free: { title: 'مرور آزاد دسته', icon: '📚', desc: 'مرور همهٔ واژگان یک دسته، بدون محدودیت و بدون اثر بر لایتنر' },
   daily: { title: 'جلسهٔ روزانه', icon: '🌟', desc: 'سررسیدها + واژه‌های جدید متناسب با سهمیه روزانه' },
@@ -214,9 +224,12 @@ const GRAMMATIK_CATS: GramCat[] = [
   {
     icon: '🧩', label: 'حروف ربط و جمله‌سازی', desc: 'حروف ربط و ساخت جمله',
     tabs: [
-      { id: 'konnektoren', label: 'متن جای‌خالی', mode: 'konnektoren' },
+      { id: 'konnektoren', label: 'متن جای‌خالی', mode: 'konnektoren', group: '📝 تمرین متن و جمله' },
       { id: 'kpro', label: 'تکمیل جمله', mode: 'kpro' },
       { id: 'puzzle', label: 'چیدن جمله', mode: 'puzzle' },
+      // آموزش + تمرین موضوعی A1–C2 (همان موتور تب‌های صفت و حروف اضافه)، هر مبحث یک تب
+      ...KONN_TOPICS.map((t, i) => ({ id: t.mode, label: t.label, mode: t.mode as ExerciseMode, ...(i === 0 ? { group: '🔗 آموزش + تمرین حروف ربط (A1–C2)' } : {}) })),
+      ...SATZ_TOPICS.map((t, i) => ({ id: t.mode, label: t.label, mode: t.mode as ExerciseMode, ...(i === 0 ? { group: '🧱 آموزش + تمرین جمله‌سازی (A1–C2)' } : {}) })),
     ],
   },
   {
@@ -251,11 +264,11 @@ const MAIN_TABS: { id: MainTab; icon: string; label: string }[] = [
 ];
 
 const isSelfContainedMode = (m: ExerciseMode | null): boolean =>
-  m === 'freesent' || m === 'schreiben' || m === 'schreiben_exam' || m === 'puzzle' || m === 'dikt' || m === 'errnb' || m === 'vprep' || m === 'prepcase' || m === 'hoeren' || m === 'konnektoren' || m === 'tstory' || m === 'kpro' || m === 'wsh' || m === 'irrverb' || m === 'idioms' || m === 'idioms_p' || m === 'konjunktiv' || m === 'passiv' || m === 'trennbar' || m === 'dialog' || m === 'fullexam' || m === 'synant' || isAdjMode(m) || isPraepMode(m);
+  m === 'freesent' || m === 'schreiben' || m === 'schreiben_exam' || m === 'puzzle' || m === 'dikt' || m === 'errnb' || m === 'vprep' || m === 'prepcase' || m === 'hoeren' || m === 'konnektoren' || m === 'tstory' || m === 'kpro' || m === 'wsh' || m === 'irrverb' || m === 'idioms' || m === 'idioms_p' || m === 'konjunktiv' || m === 'passiv' || m === 'trennbar' || m === 'dialog' || m === 'fullexam' || m === 'synant' || isAdjMode(m) || isPraepMode(m) || isKonnMode(m) || isSatzMode(m);
 
 /** تمرین‌های خودگردان گرامر — بدنهٔ آن‌ها در لایهٔ keep-alive در App.tsx رندر می‌شود
  *  تا با جابجایی تب‌ها باز بمانند (تا وقتی کاربر ضربدر را نزده). */
-const GRAM_SELF_MODES: ExerciseMode[] = ['vprep', 'prepcase', 'wsh', 'konnektoren', 'kpro', 'tstory', 'puzzle', 'irrverb', 'idioms', 'idioms_p', 'konjunktiv', 'passiv', 'trennbar', 'dialog', 'fullexam', 'synant', ...ADJ_MODES, ...PRAEP_MODES];
+const GRAM_SELF_MODES: ExerciseMode[] = ['vprep', 'prepcase', 'wsh', 'konnektoren', 'kpro', 'tstory', 'puzzle', 'irrverb', 'idioms', 'idioms_p', 'konjunktiv', 'passiv', 'trennbar', 'dialog', 'fullexam', 'synant', ...ADJ_MODES, ...PRAEP_MODES, ...KONN_MODES, ...SATZ_MODES];
 const isGramSelfMode = (m: ExerciseMode | null): boolean => !!m && GRAM_SELF_MODES.includes(m);
 
 /**
