@@ -74,6 +74,17 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
   }, [words, srcCat, searchQuery, sortKey]);
   const anyTimestamp = useMemo(() => words.some(hasTimestamp), [words]);
 
+  // نمایش/پنهان‌کردن ترجمهٔ همهٔ واژه‌های فهرست فعلی
+  const withFa = filteredWords.filter(w => w.fa);
+  const allFaShown = withFa.length > 0 && withFa.every(w => shownFa.has(w.id));
+  const toggleAllFa = () => {
+    setShownFa(prev => {
+      const next = new Set(prev);
+      withFa.forEach(w => { if (allFaShown) next.delete(w.id); else next.add(w.id); });
+      return next;
+    });
+  };
+
   const toggleSelect = (id: string) => {
     setSelectedIds(prev => {
       const next = new Set(prev);
@@ -211,7 +222,7 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
 
           {/* Quick Selection Toolbar */}
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 onClick={selectAllVisible}
                 className="bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-300 px-3 py-1 rounded-lg font-medium transition"
@@ -223,6 +234,16 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
                 className="bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-300 px-3 py-1 rounded-lg font-medium transition"
               >
                 ⬜ لغو انتخاب
+              </button>
+              <button
+                type="button"
+                onClick={toggleAllFa}
+                disabled={withFa.length === 0}
+                aria-pressed={allFaShown}
+                className="bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-300 px-3 py-1 rounded-lg font-medium transition disabled:opacity-40 flex items-center gap-1"
+              >
+                {allFaShown ? <EyeOff size={14} /> : <Eye size={14} />}
+                {allFaShown ? 'پنهان‌کردن ترجمه‌ها' : 'نمایش همهٔ ترجمه‌ها'}
               </button>
             </div>
             <span className="font-bold text-primary">
@@ -247,43 +268,47 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
                       : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
                   }`}
                 >
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
                     <input
                       type="checkbox"
                       checked={isChecked}
                       onChange={() => toggleSelect(w.id)}
                       className="w-4 h-4 rounded-lg text-primary flex-shrink-0"
                     />
-                    <div className="flex items-baseline gap-2" dir="ltr">
-                      {w.art && (
-                        <span className={`text-xs font-bold ${
-                          w.art === 'der' ? 'text-blue-600 dark:text-blue-400' :
-                          w.art === 'die' ? 'text-pink-600 dark:text-pink-400' :
-                          'text-emerald-600 dark:text-emerald-400'
-                        }`}>
-                          {w.art}
+                    <div className="flex flex-col items-start gap-0.5 min-w-0 flex-1">
+                      <div className="flex items-center gap-2 max-w-full">
+                        <div className="flex items-baseline gap-2 min-w-0 break-words" dir="ltr">
+                          {w.art && (
+                            <span className={`text-xs font-bold ${
+                              w.art === 'der' ? 'text-blue-600 dark:text-blue-400' :
+                              w.art === 'die' ? 'text-pink-600 dark:text-pink-400' :
+                              'text-emerald-600 dark:text-emerald-400'
+                            }`}>
+                              {w.art}
+                            </span>
+                          )}
+                          <span className="font-bold text-sm text-slate-900 dark:text-slate-100">
+                            {w.de}
+                          </span>
+                        </div>
+                        {w.fa && (
+                          <button
+                            type="button"
+                            onClick={e => toggleFa(w.id, e)}
+                            aria-label={shownFa.has(w.id) ? 'پنهان‌کردن ترجمه' : 'نمایش ترجمه'}
+                            title={shownFa.has(w.id) ? 'پنهان‌کردن ترجمه' : 'نمایش ترجمه'}
+                            className="w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0 text-slate-500 hover:bg-slate-200 dark:text-slate-300 dark:hover:bg-slate-700 transition"
+                          >
+                            {shownFa.has(w.id) ? <EyeOff size={14} /> : <Eye size={14} />}
+                          </button>
+                        )}
+                      </div>
+                      {w.fa && shownFa.has(w.id) && (
+                        <span dir="rtl" className="block max-w-full text-right text-xs leading-5 text-muted break-words">
+                          {w.fa}
                         </span>
                       )}
-                      <span className="font-bold text-sm text-slate-900 dark:text-slate-100">
-                        {w.de}
-                      </span>
                     </div>
-                    {w.fa && (
-                      <button
-                        type="button"
-                        onClick={e => toggleFa(w.id, e)}
-                        aria-label={shownFa.has(w.id) ? 'پنهان‌کردن ترجمه' : 'نمایش ترجمه'}
-                        title={shownFa.has(w.id) ? 'پنهان‌کردن ترجمه' : 'نمایش ترجمه'}
-                        className="w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0 text-slate-500 hover:bg-slate-200 dark:text-slate-300 dark:hover:bg-slate-700 transition"
-                      >
-                        {shownFa.has(w.id) ? <EyeOff size={14} /> : <Eye size={14} />}
-                      </button>
-                    )}
-                    {w.fa && shownFa.has(w.id) && (
-                      <span className="text-xs text-muted truncate max-w-xs">
-                        — {w.fa}
-                      </span>
-                    )}
                   </div>
                   {(() => {
                     const c = splitCategoryName(w.cat || 'بدون دسته');
@@ -302,8 +327,8 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
 
         {/* Action Bar at Bottom */}
         <div className="p-4 border-t border-line bg-slate-50 dark:bg-sunken space-y-3">
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
-            <div className="flex-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <div className="flex flex-col gap-2.5">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
               <label className="text-xs font-bold text-muted flex-shrink-0">
                 انتقال به دستهٔ:
               </label>
@@ -341,34 +366,37 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
               </button>
             </div>
 
-            <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+            {(onBatchFull || onBatchMid) && (
+            /* دو دکمهٔ تکمیل: هم‌اندازه، در یک خط کامل، هم‌رنگ دکمه‌های پروفایل/فرم واژه */
+            <div className={`grid gap-2 w-full ${onBatchFull && onBatchMid ? 'grid-cols-2' : 'grid-cols-1'}`}>
               {onBatchFull && (
                 <button
                   onClick={handleFull}
                   disabled={selectedIds.size === 0}
-                  className="bg-primary-50 text-primary-600 hover:bg-primary-100 dark:bg-primary-950/60 dark:text-primary-300 px-3 py-1.5 rounded-xl text-xs md:text-sm font-bold disabled:opacity-40 transition flex items-center justify-center gap-1"
+                  className="bg-primary-solid hover:opacity-95 text-white h-11 px-2 rounded-xl text-xs md:text-sm font-bold shadow-sm disabled:opacity-40 transition flex items-center justify-center gap-1 whitespace-nowrap"
                 >
-                  <span>✨ تکمیل کامل</span>
+                  <span>💎 تکمیل کامل</span>
                 </button>
               )}
               {onBatchMid && (
                 <button
                   onClick={handleMid}
                   disabled={selectedIds.size === 0}
-                  className="bg-primary-50 text-primary-600 hover:bg-primary-100 dark:bg-primary-950/60 dark:text-primary-300 px-3 py-1.5 rounded-xl text-xs md:text-sm font-bold disabled:opacity-40 transition flex items-center justify-center gap-1"
+                  className="bg-amber-700 hover:bg-amber-800 text-white h-11 px-2 rounded-xl text-xs md:text-sm font-bold shadow-sm disabled:opacity-40 transition flex items-center justify-center gap-1 whitespace-nowrap"
                 >
-                  <span>⚡ تکمیل نیمه</span>
+                  <span>⚙️ تکمیل نیمه</span>
                 </button>
               )}
+            </div>
+            )}
               <button
                 onClick={handleDelete}
                 disabled={selectedIds.size === 0}
-                className="bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-950/60 dark:text-red-300 px-3.5 py-1.5 rounded-xl text-xs md:text-sm font-bold disabled:opacity-40 transition flex items-center justify-center gap-1.5"
+                className="bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-950/60 dark:text-red-300 w-full h-10 px-3.5 rounded-xl text-xs md:text-sm font-bold disabled:opacity-40 transition flex items-center justify-center gap-1.5"
               >
                 <span>🗑 حذف انتخاب‌شده‌ها</span>
                 <span>({selectedIds.size})</span>
               </button>
-            </div>
           </div>
         </div>
       </div>
