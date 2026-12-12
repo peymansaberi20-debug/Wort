@@ -12,7 +12,7 @@ export const Toast: React.FC<ToastProps> = ({ message, isError }) => {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 max-w-md w-[90%] pointer-events-none animate-bounce-subtle"
+      className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-[2500] max-w-md w-[90%] pointer-events-none animate-bounce-subtle"
     >
       <div
         className={`px-4 py-3 rounded-2xl text-xs md:text-sm font-bold shadow-lg border text-center ${
