@@ -2051,8 +2051,8 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
             return (
               <button
                 key={mode}
-                onClick={() => onSelectMode(mode)}
-                className="p-3 rounded-xl bg-card border border-line hover:border-primary text-right transition flex items-center gap-2.5 shadow-sm"
+                                onClick={() => onSelectMode(mode)}
+                className="w-full p-3 rounded-xl bg-card border border-line hover:border-primary text-right transition flex items-center gap-2.5 shadow-sm"
               >
                 <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">{info.icon}</span>
                 <div className="min-w-0 flex-1">
