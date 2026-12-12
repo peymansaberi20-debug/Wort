@@ -111,7 +111,7 @@ export const ForgettingCurvePanel: React.FC<Props> = ({ state, onSelectWord }) =
             <span>🩸</span> واژه‌های در آستانهٔ فراموشی
             <span className="text-2xs font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">{critical.length} واژه</span>
           </b>
-          <div className="max-h-64 overflow-y-auto bg-card rounded-xl border border-line">
+          <div className="max-h-[16rem] overflow-y-auto bg-card rounded-xl border border-line">
             <table className="w-full table-fixed text-xs border-collapse">
               <colgroup>
                 <col style={{ width: '28%' }} />
@@ -121,7 +121,7 @@ export const ForgettingCurvePanel: React.FC<Props> = ({ state, onSelectWord }) =
                 <col style={{ width: '14%' }} />
               </colgroup>
               <thead className="sticky top-0 bg-slate-100 dark:bg-slate-800 text-xs text-slate-600 dark:text-slate-300">
-                <tr>
+                <tr className="h-8">
                   <th scope="col" className="px-2 py-1.5 text-left font-bold">واژه</th>
                   <th scope="col" className="px-1 py-1.5 text-center font-bold">سطح</th>
                   <th scope="col" className="px-2 py-1.5 text-right font-bold">دسته</th>
@@ -134,7 +134,7 @@ export const ForgettingCurvePanel: React.FC<Props> = ({ state, onSelectWord }) =
                   <tr
                     key={word.id}
                     onClick={() => onSelectWord?.(word)}
-                    className="align-middle cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 transition"
+                    className="h-14 align-middle cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 transition"
                     title={`مشاهدهٔ پروفایل واژهٔ ${fullWord(word)}`}
                   >
                     <td className="px-2 py-2 text-left font-bold text-slate-900 dark:text-slate-100 text-sm truncate" dir="ltr">
@@ -148,7 +148,7 @@ export const ForgettingCurvePanel: React.FC<Props> = ({ state, onSelectWord }) =
                       )}
                     </td>
                     <td className="px-2 py-2 text-right text-xs text-muted truncate">{word.cat || '—'}</td>
-                    <td className="px-2 py-2 text-right text-2xs text-slate-700 dark:text-slate-300 leading-5">{dueText(word)}</td>
+                    <td className="px-2 py-2 text-right text-2xs text-slate-700 dark:text-slate-300 leading-4">{dueText(word)}</td>
                     <td className="px-1 py-2 text-center">
                       <span className={`text-2xs font-bold px-1.5 py-0.5 rounded-lg ${retention < 30 ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'}`}>{retention}٪</span>
                     </td>
