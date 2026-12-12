@@ -171,9 +171,9 @@ export default function App() {
 
   // درخواست کاربر ۱۱: Widget صفحهٔ قفل — ارسال Notification هر بازه با ۳ واژهٔ روزانه
   useEffect(() => {
-    const cleanup = startLockWidgetWatcher(() => state.words);
+    const cleanup = startLockWidgetWatcher(() => stateRef.current.words);
     return cleanup;
-  }, [state.words]);
+  }, []);
 
   // درخواست کاربر ۱۱: مدیریت ?action=... از URL (PWA Shortcuts)
   // درخواست کاربر ۶: اکشن view-word برای باز کردن پروفایل واژهٔ Widget
