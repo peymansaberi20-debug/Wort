@@ -163,7 +163,7 @@ const verdictStyle = (v?: Verdict) =>
   v === 'ok' ? 'border-emerald-400 bg-emerald-50 dark:bg-emerald-950/30'
     : v === 'close' ? 'border-amber-400 bg-amber-50 dark:bg-amber-950/30'
       : v === 'bad' ? 'border-rose-400 bg-rose-50 dark:bg-rose-950/30'
-        : 'border-slate-200 dark:border-slate-700 bg-card';
+        : 'border-transparent';
 
 /** درخت خانوادهٔ واژگان — هم در تمرین (بعد از بررسی) و هم در مرور ذخیره‌شده */
 const FamilyTree: React.FC<{ q: SQ }> = ({ q }) => {
@@ -171,16 +171,16 @@ const FamilyTree: React.FC<{ q: SQ }> = ({ q }) => {
   const verdictOf = (key: string) => q.slots.find(s => s.key === key)?.verdict;
   const headItem = q.tree.find(t => t.role === 'head');
   const rowCls = (t: TreeItem) => {
-    if (t.key === q.givenKey) return 'border-primary bg-primary-50 dark:bg-primary-950/30';
+    if (t.key === q.givenKey) return 'border-transparent';
     const v = verdictOf(t.key);
-    return v ? verdictStyle(v) : 'border-slate-200 dark:border-slate-700 bg-card/60';
+    return verdictStyle(v);
   };
   const badge = (t: TreeItem) => (t.key === q.givenKey ? <span className="text-sm font-bold text-primary">داده‌شده</span> : null);
   const groups = ROLES.map(r => ({ r, items: q.tree.filter(t => t.role === r) })).filter(g => g.items.length > 0);
   return (
-    <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-sunken p-3 space-y-3">
+    <div className="border-t border-line pt-3 space-y-3">
       <div className="text-base font-extrabold">🌳 درخت خانوادهٔ واژگان</div>
-      <div className={`flex items-center justify-between gap-2 rounded-xl border p-2 ${headItem ? rowCls(headItem) : 'border-slate-200 bg-white'}`} dir="ltr">
+      <div className={`flex items-center justify-between gap-2 rounded-xl border p-2 ${headItem ? rowCls(headItem) : 'border-transparent'}`} dir="ltr">
         <span className="text-lg font-extrabold font-sans">🌱 {q.head}</span>
         <span className="flex items-center gap-2">
           {headItem && badge(headItem)}
@@ -696,7 +696,7 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
           return (
             <div key={i} className={card + ' space-y-2'}>
               <div className="text-xs font-bold text-muted">خانوادهٔ {toFa(i + 1)}</div>
-              <div className={`border rounded-2xl p-3 ${gm.box}`}>
+              <div>
                 <div className={`text-sm font-bold pb-1 ${gm.head}`}>{gm.label} — داده‌شده</div>
                 <div className="flex items-center justify-between gap-2">
                   <div className="text-xl font-extrabold font-sans" dir="ltr">{q.givenDe}</div>
@@ -797,9 +797,9 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
         </div>
 
         {/* واژهٔ داده‌شده (بالا) */}
-        <div className={`border rounded-2xl p-3 space-y-2 ${givenMeta.box}`}>
-          <div className={`text-sm font-bold border-b pb-1 border-slate-300/50 dark:border-slate-700 ${givenMeta.head}`}>{givenMeta.label} — داده‌شده</div>
-          <div className="flex items-center justify-between gap-2 bg-card dark:bg-sunken p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+        <div className="space-y-1">
+          <div className={`text-sm font-bold ${givenMeta.head}`}>{givenMeta.label} — داده‌شده</div>
+          <div className="flex items-center justify-between gap-2 px-2">
             <div className="text-2xl md:text-3xl font-extrabold font-sans" dir="ltr">{cur.givenDe}</div>
             {(faShown || !!results)
               ? <div className="text-base font-bold text-primary">{cur.givenFa}</div>
@@ -813,8 +813,8 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
             const slots = slotsOfRole(r);
             const meta = ROLE_META[r];
             return (
-              <div key={r} className={`border rounded-2xl p-3 space-y-2 ${meta.box}`}>
-                <div className={`text-sm font-bold border-b pb-1 border-slate-300/50 dark:border-slate-700 ${meta.head}`}>{meta.label}</div>
+              <div key={r} className="space-y-1 border-t border-line pt-3">
+                <div className={`text-sm font-bold ${meta.head}`}>{meta.label}</div>
                 <div className="space-y-2">
                   {slots.map(s => {
                     const res = results?.[s.key];
@@ -833,7 +833,7 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
                           value={inputs[s.key] || ''}
                           onChange={e => setInputs(p => ({ ...p, [s.key]: e.target.value }))}
                           onKeyDown={e => { if (e.key === 'Enter') focusNext(s.key); }}
-                          className="w-full bg-card dark:bg-sunken border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2.5 text-lg font-bold outline-none font-sans"
+                          className="w-full bg-transparent border-0 border-b border-slate-300 dark:border-slate-700 focus:border-primary disabled:border-transparent rounded-none px-1 py-2 text-lg font-bold outline-none font-sans"
                         />
                         {hintOn && !results && <div className="text-base text-amber-700 dark:text-amber-300 font-mono" dir="ltr">{hintFor(s)}</div>}
                         {res && (
