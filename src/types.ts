@@ -78,6 +78,14 @@ export interface ExerciseTimerCfg {
   sec: number;
 }
 
+export interface IrrReviewItem {
+  v: import('./data/irregularVerbs').IrrVerb;
+  /** زمان آخرین مرور (یا اولین اشتباه) */
+  t: number;
+  /** تعداد پاسخ کاملِ درستِ پشت‌سرهم */
+  ok: number;
+}
+
 export interface AppSettings {
   theme: 'light' | 'dark' | 'green'; // 'green' = night reading (dark + green tint)
   palette?: 'paper' | 'forest' | 'anthracite' | 'nordsee' | 'sunny' | 'indigo' | 'oled' | 'contrast'; // colour palette (see utils/palettes.ts); default 'paper'
@@ -103,6 +111,10 @@ export interface AppSettings {
   freeRnd?: boolean;
   /** Per-exercise countdown timers, keyed by exercise type (e.g. 'cloze', 'dict', 'flash'). */
   timers?: Record<string, ExerciseTimerCfg>;
+  /** جعبهٔ مرور فعل‌های بی‌قاعده (اشتباه‌ها)، با کلید مصدر — همراه تنظیمات همگام می‌شود */
+  irrReview?: Record<string, IrrReviewItem>;
+  /** تعداد فعل در هر دور تمرین بی‌قاعده (۰ = همه) */
+  irrCount?: number;
   /** هدف آزمون: تاریخ (YYYY-MM-DD)، نوع، سطح و هدف تعداد واژه — برنامهٔ معکوس داشبورد/تب Prüfung */
   examDate?: string;
   examOrg?: 'Goethe' | 'ÖSD' | 'telc' | 'EPD';

@@ -1420,7 +1420,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
                 <TenseStoryTrainer key={`tstory-${gramResets.tstory || 0}`} settings={state.set} onShowToast={showToast} onQuickAddWord={handleQuickAddWord} words={state.words} onViewWord={setSelectedWord} onClose={() => handleSelectExercise(null)} />
               </div>
               <div className={activeExercise === 'irrverb' ? '' : 'hidden'}>
-                <IrregularVerbsTrainer key={`irrverb-${gramResets.irrverb || 0}`} settings={state.set} words={state.words} onShowToast={showToast} onQuickAddWord={handleQuickAddWord} onViewWord={setSelectedWord} onClose={() => handleSelectExercise(null)} />
+                <IrregularVerbsTrainer key={`irrverb-${gramResets.irrverb || 0}`} settings={state.set} onUpdateSettings={patch => setState(prev => ({ ...prev, set: { ...prev.set, ...patch } }))} words={state.words} onShowToast={showToast} onQuickAddWord={handleQuickAddWord} onViewWord={setSelectedWord} onClose={() => handleSelectExercise(null)} />
               </div>
               <div className={activeExercise === 'puzzle' ? '' : 'hidden'}>
                 <SatzPuzzle key={`puzzle-${gramResets.puzzle || 0}`} words={state.words} onShowToast={showToast} onQuickAddWord={handleQuickAddWord} onViewWord={setSelectedWord} />

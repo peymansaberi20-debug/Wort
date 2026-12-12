@@ -141,6 +141,7 @@ const speakChain = (v: IrrVerb): void => {
 
 interface IrregularVerbsTrainerProps {
   settings?: AppSettings;
+  onUpdateSettings?: (patch: Partial<AppSettings>) => void;
   /** کتاب واژگان کاربر — فعل‌های بی‌قاعده‌اش خودکار به بازی اضافه می‌شوند (به‌صورت زنده) */
   words?: Word[];
   onShowToast?: (msg: string) => void;
@@ -155,6 +156,10 @@ type Phase = 'setup' | 'play' | 'result' | 'table' | 'learn';
 /** گزینهٔ «همهٔ سطوح» کنار A1…C2 */
 const ALL_LVL = 'همه' as const;
 
+/** بعد از این تعداد پاسخ کاملِ درستِ پشت‌سرهم، فعل از جعبهٔ مرور خارج می‌شود */
+const REVIEW_PASS = 2;
+const COUNT_OPTS = [5, 10, 20, 0];
+
 const shuffle = <T,>(arr: T[]): T[] => {
   const a = arr.slice();
   for (let i = a.length - 1; i > 0; i--) {
@@ -164,7 +169,7 @@ const shuffle = <T,>(arr: T[]): T[] => {
   return a;
 };
 
-export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ words, onShowToast, onQuickAddWord, onViewWord }) => {
+export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ settings, onUpdateSettings, words, onShowToast, onQuickAddWord, onViewWord }) => {
   const [phase, setPhase] = useState<Phase>('setup');
   /** سطح انتخابی: یکی از A1…C2 یا «همه» (همهٔ سطوح) */
   const [lvlSel, setLvlSel] = useState<IrrLvl | typeof ALL_LVL>('A1');
@@ -246,14 +251,36 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
     </div>
   );
   const current = queue[qi] as IrrVerb | undefined;
+  const [count, setCount] = useState<number>(settings?.irrCount ?? 0);
+  const [reviewMode, setReviewMode] = useState(false);
+  const reviewBox = settings?.irrReview || {};
+  /** قدیمی‌ترین مرور اول */
+  const reviewVerbs = Object.values(reviewBox).sort((a, b) => a.t - b.t).map(i => i.v);
+  const roundSize = (total: number): number => (count > 0 ? Math.min(count, total) : total);
+  const changeCount = (n: number): void => {
+    setCount(n);
+    onUpdateSettings?.({ irrCount: n });
+  };
+
+  /** ثبت در جعبهٔ مرور: اشتباه → وارد/صفر می‌شود؛ درستِ کامل → یک قدم تا خروج */
+  const recordReview = (v: IrrVerb, correct: boolean): void => {
+    const box = { ...reviewBox };
+    const item = box[v.inf];
+    if (!correct) box[v.inf] = { v, t: Date.now(), ok: 0 };
+    else if (!item) return;
+    else if (item.ok + 1 >= REVIEW_PASS) delete box[v.inf];
+    else box[v.inf] = { v, t: Date.now(), ok: item.ok + 1 };
+    onUpdateSettings?.({ irrReview: box });
+  };
   const mistakesVerbs = useMemo(
     () => mistakes.map(inf => queue.find(v => v.inf === inf)).filter((v): v is IrrVerb => !!v),
     [mistakes, queue]
   );
 
-  const start = useCallback((verbs: IrrVerb[]): void => {
+  const start = useCallback((verbs: IrrVerb[], review = false): void => {
     if (!verbs.length) return;
-    setQueue(shuffle(verbs));
+    setReviewMode(review);
+    setQueue(review ? verbs : shuffle(verbs));
     setQi(0);
     setStep('prt');
     setInput('');
@@ -265,6 +292,9 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
     setMistakes([]);
     setPhase('play');
   }, []);
+
+  const startLevel = (): void => start(shuffle(levelVerbs).slice(0, roundSize(levelVerbs.length)));
+  const startReview = (): void => start(reviewVerbs.slice(0, roundSize(reviewVerbs.length)), true);
 
   /** رفتن به قدم بعد یا فعل بعد — بعد از نشان دادن نتیجه */
   const advance = useCallback((): void => {
@@ -287,7 +317,11 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
   }, [step, qi, queue.length, mistakes.length, onShowToast]);
 
   /** ثبت نتیجهٔ یک قدم */
-  const settle = useCallback((ok: boolean, note?: string): void => {
+  const settle = (ok: boolean, note?: string): void => {
+    if (current) {
+      if (!ok) recordReview(current, false);
+      else if (step === 'pp' && prtOk !== false) recordReview(current, true);
+    }
     if (ok) {
       setScore(s => s + 1);
       setStreak(s => {
@@ -300,9 +334,9 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
       if (current && !mistakes.includes(current.inf)) setMistakes(m => [...m, current.inf]);
     }
     setVerdict({ ok, note });
-  }, [current, mistakes]);
+  };
 
-  const check = useCallback((): void => {
+  const check = (): void => {
     if (!current || verdict || !input.trim()) return;
     if (step === 'prt') {
       settle(checkPrt(input, current));
@@ -310,12 +344,12 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
       const r = checkPerfekt(input, current);
       settle(r.ok, r.auxIssue ? 'aux' : undefined);
     }
-  }, [current, verdict, input, step, settle]);
+  };
 
-  const reveal = useCallback((): void => {
+  const reveal = (): void => {
     if (!current || verdict) return;
     settle(false, 'shown');
-  }, [current, verdict, settle]);
+  };
 
   /* ── برگهٔ چاپ A4 — از پیش‌نمایش مشترک trainerUI استفاده می‌شود.
      نسخهٔ قبلی یک برگهٔ پنهانِ همیشه‌مونت‌شده با CSS چاپ اختصاصی بود؛ قاعدهٔ
@@ -474,12 +508,39 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
           </button>
         )}
 
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <span className="text-xs font-bold text-muted">تعداد فعل:</span>
+          {COUNT_OPTS.map(n => (
+            <button key={n} type="button" onClick={() => changeCount(n)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold ${count === n ? 'bg-primary-solid text-white' : 'bg-slate-100 dark:bg-slate-800 text-muted'}`}>
+              {n ? toFa(n) : 'همه'}
+            </button>
+          ))}
+          <input type="number" min={1} inputMode="numeric" aria-label="تعداد دلخواه" placeholder="دلخواه"
+            value={COUNT_OPTS.includes(count) ? '' : count}
+            onChange={e => changeCount(Math.max(0, Math.floor(Number(e.target.value) || 0)))}
+            className="w-20 bg-card border border-line rounded-xl px-2 py-1.5 text-xs outline-none focus:border-primary" />
+        </div>
+
+        <div className="flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 border border-amber-300/70 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30">
+          <span className="text-sm font-bold text-ink">
+            📦 جعبهٔ مرور اشتباه‌ها
+            <span className="block text-xs text-muted mt-0.5">
+              {reviewVerbs.length ? `${toFa(reviewVerbs.length)} فعل آمادهٔ مرور — از قدیمی‌ترین` : 'فعلاً خالی است'}
+            </span>
+          </span>
+          <button type="button" onClick={startReview} disabled={!reviewVerbs.length}
+            className="px-3.5 py-2 rounded-xl bg-amber-500 text-white text-xs font-extrabold disabled:opacity-40">
+            آمادهٔ مرور ({toFa(roundSize(reviewVerbs.length))})
+          </button>
+        </div>
+
         <button
-          onClick={() => start(levelVerbs)}
+          onClick={startLevel}
           disabled={!levelVerbs.length}
           className="w-full py-3 rounded-2xl bg-primary-solid text-white text-sm font-extrabold shadow-sm disabled:opacity-50"
         >
-          🎮 شروع بازی ({toFa(levelVerbs.length * 2)} امتیاز)
+          🎮 شروع بازی ({toFa(roundSize(levelVerbs.length))} فعل — {toFa(roundSize(levelVerbs.length) * 2)} امتیاز)
         </button>
         </div>
       {lookupNodes}
@@ -540,7 +601,7 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
           </table>
         </div>
         <button
-          onClick={() => start(levelVerbs)}
+          onClick={startLevel}
           className="w-full py-2.5 rounded-2xl bg-primary-solid text-white text-sm font-extrabold shadow-sm"
         >
           🎮 با همین سطح بازی کن
@@ -565,7 +626,7 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
             {toFa(score)} از {toFa(max)} امتیاز — {toFa(pct)}٪
           </p>
           <p className="text-xs text-muted">
-            {lvlText} • بهترین زنجیره: {toFa(bestStreak)} • {mistakes.length ? `${toFa(mistakes.length)} فعل برای تکرار` : 'بدون اشتباه!'}
+            {reviewMode ? 'مرور اشتباه‌ها' : lvlText} • بهترین زنجیره: {toFa(bestStreak)} • {mistakes.length ? `${toFa(mistakes.length)} فعل برای تکرار` : 'بدون اشتباه!'}
           </p>
         </div>
 
@@ -592,7 +653,7 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
               🔁 فقط اشتباه‌ها
             </button>
           )}
-          <button onClick={() => start(levelVerbs)} className="py-2.5 rounded-2xl bg-primary-solid text-white text-sm font-extrabold shadow-sm">
+          <button onClick={startLevel} className="py-2.5 rounded-2xl bg-primary-solid text-white text-sm font-extrabold shadow-sm">
             ↺ دوبارهٔ همین سطح
           </button>
           <button onClick={() => setPhase('table')} className="py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm font-bold text-ink">
@@ -619,7 +680,7 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
       <div className="space-y-3.5">
       {/* نوار وضعیت */}
       <div className="flex items-center gap-2 flex-wrap">
-        <MiniChip tone="blue">{isAll ? (current?.lvl || '') : lvlSel}</MiniChip>
+        <MiniChip tone="blue">{isAll || reviewMode ? (current?.lvl || '') : lvlSel}</MiniChip>
         <MiniChip>{toFa(qi + 1)}/{toFa(queue.length)}</MiniChip>
         <MiniChip tone="green">⭐ {toFa(score)}</MiniChip>
         {streak >= 2 && <MiniChip tone="green">🔥 زنجیره {toFa(streak)}</MiniChip>}
