@@ -61,24 +61,39 @@ function GoogleResults({ cx, query, onPick }: { cx: string; query: string; onPic
     document.head.appendChild(sc);
   }, [cx, query]);
   const click = (e: React.MouseEvent) => {
-    const a = (e.target as HTMLElement).closest('a');
+    const target = e.target as HTMLElement;
+    const a = target.closest('a');
     if (!a) return;
-    const raw = a.getAttribute('data-ctorig') || a.getAttribute('href') || '';
-    let url = raw.replace(/&amp;/g, '&');
-    // لینک‌های CSE گاهی نسبی یا دارای پارامترهای ردیابی‌اند؛ مقصد اصلی را استخراج کن.
-    try {
-      const parsed = new URL(url, window.location.href);
-      if (parsed.hostname === 'wordwall.net' || parsed.hostname.endsWith('.wordwall.net')) {
-        if (/\/(?:[a-z-]+\/)?(?:resource|embed)\//i.test(parsed.pathname)) {
-          parsed.searchParams.delete('sa');
-          url = parsed.toString();
-          e.preventDefault();
-          e.stopPropagation();
-          onPick(url);
-          return;
+
+    // Google CSE ممکن است لینک اصلی را در یکی از این ویژگی‌ها یا در پارامتر redirect قرار دهد.
+    const candidates = [
+      a.getAttribute('data-ctorig'),
+      a.getAttribute('data-cturl'),
+      a.getAttribute('href'),
+      (a as HTMLAnchorElement).href,
+    ].filter(Boolean) as string[];
+    let destination = '';
+    for (const candidate of candidates) {
+      try {
+        let parsed = new URL(candidate.replace(/&amp;/g, '&'), window.location.href);
+        for (const key of ['url', 'q', 'u']) {
+          const nested = parsed.searchParams.get(key);
+          if (nested && /wordwall\.net/i.test(nested)) {
+            try { parsed = new URL(nested); } catch { /* ignore */ }
+            break;
+          }
         }
-      }
-    } catch { /* لینک نامعتبر است؛ اجازه بده رفتار عادی مرورگر اجرا شود */ }
+        if (/(^|\.)wordwall\.net$/i.test(parsed.hostname) && /\/(resource|embed|play|community)\//i.test(parsed.pathname)) {
+          destination = parsed.toString();
+          break;
+        }
+      } catch { /* try next candidate */ }
+    }
+    if (!destination) return;
+
+    e.preventDefault();
+    e.stopPropagation();
+    onPick(destination);
   };
   return (
     <div dir="ltr" className="rounded-xl bg-white text-black text-left max-h-[55vh] overflow-y-auto" onClickCapture={click}>
@@ -88,20 +103,37 @@ function GoogleResults({ cx, query, onPick }: { cx: string; query: string; onPic
   );
 }
 
-/** فقط آدرس embed خود Wordwall پذیرفته می‌شود */
-const embedSrc = (s: string) => s.match(/https:\/\/wordwall\.net\/(?:[a-z-]+\/)?embed\/[^"'\s<>]+/i)?.[0].replace(/&amp;/g, '&') || null;
+/** لینک‌های Embed را از لینک‌های معمولی Wordwall جدا می‌کند. */
+const embedSrc = (s: string) => {
+  const match = s.match(/https?:\/\/(?:www\.)?wordwall\.net\/(?:[a-z-]+\/)?embed\/[^"'\s<>]+/i);
+  return match?.[0].replace(/&amp;/g, '&') || null;
+};
 
 async function resolve(input: string): Promise<Saved> {
-  const direct = embedSrc(input);
-  if (direct) return { src: direct, title: '' };
-  const url = input.match(/https:\/\/wordwall\.net\/(?:[a-z-]+\/)?resource\/[^"'\s<>]+/i)?.[0];
-  if (!url) throw new Error('لینک تمرین Wordwall (یا کد Embed) را بچسبان.');
+  const cleaned = input.trim().replace(/&amp;/g, '&');
+  const direct = embedSrc(cleaned);
+  if (direct) return { src: direct.replace(/^http:\/\//i, 'https://'), title: '' };
+
+  let parsed: URL;
+  try { parsed = new URL(cleaned); }
+  catch { throw new Error('لینک تمرین Wordwall معتبر نیست.'); }
+  if (!/(^|\.)wordwall\.net$/i.test(parsed.hostname)) {
+    throw new Error('این نتیجه لینک مستقیم Wordwall نیست. روی نتیجهٔ خود تمرین کلیک کن.');
+  }
+  // لینک‌های resource و play/community را برای oEmbed امتحان می‌کنیم.
+  if (!/\/(resource|play|community)\//i.test(parsed.pathname)) {
+    throw new Error('لینک تمرین قابل تبدیل به بازی نیست. لینک دیگری را امتحان کن.');
+  }
+  parsed.protocol = 'https:';
+  const url = parsed.toString();
   try {
-    const d = await (await fetch(`https://wordwall.net/api/oembed?format=json&url=${encodeURIComponent(url)}`)).json();
+    const response = await fetch(`https://wordwall.net/api/oembed?format=json&url=${encodeURIComponent(url)}`);
+    if (!response.ok) throw new Error(`oEmbed HTTP ${response.status}`);
+    const d = await response.json();
     const src = embedSrc(d.html || '');
     if (src) return { src, title: d.title || '' };
-  } catch { /* مرورگر اجازه نداد یا شبکه قطع است */ }
-  throw new Error('تبدیل لینک انجام نشد. در صفحهٔ تمرین Share ← Embed را بزن و کد را اینجا بچسبان.');
+  } catch { /* شبکه یا سیاست مرورگر اجازه نداده */ }
+  throw new Error('Wordwall لینک Embed این تمرین را برنگرداند. از لینک Share ← Embed همان تمرین استفاده کن.');
 }
 
 /** جست‌وجو از طریق گوگل است؛ جست‌وجوی داخلی Wordwall اشتراک پولی می‌خواهد */
