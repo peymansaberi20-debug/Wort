@@ -4,11 +4,11 @@
  * WordFamiliesPrint.tsx — پیش‌نمایش و چاپ «خانواده واژگان»
  *
  * - ابتدا پیش‌نمایش (تمام‌صفحه) باز می‌شود؛ بالای آن آیکن «چاپ» و «بستن» است.
- * - جدول افقی (A4 landscape) با ۴ ستون: سرشاخه | فعل | اسم | صفت
+ * - جدول عمودی (A4 portrait، مثل بقیهٔ برگه‌های برنامه) با ۴ ستون: سرشاخه | فعل | اسم | صفت
  * - ترجمهٔ هر واژه زیر خودش نوشته می‌شود.
  * - اگر یک خانواده چند فعل دارد، اسم‌ها و صفت‌های هر فعل در سطرِ همان فعل می‌آیند.
- * - صفحهٔ چاپ همیشه سفید و بی‌رنگ است (مستقل از تم برنامه) و پیش‌نمایش دقیقاً همان چیدمان کاغذ A4 افقی را نشان می‌دهد.
- * - چیدمان روان است (واحد cqw): با هر عرض کاغذ (A4 افقی، عمودی، آیفون) همه‌چیز متناسب می‌شود و چیزی بریده نمی‌شود.
+ * - صفحهٔ چاپ همیشه سفید و بی‌رنگ است (مستقل از تم برنامه) و پیش‌نمایش دقیقاً همان چیدمان کاغذ A4 عمودی را نشان می‌دهد.
+ * - چیدمان روان است (واحد cqw): با هر عرض کاغذ (A4، آیفون) همه‌چیز متناسب می‌شود و چیزی بریده نمی‌شود.
  * - واژهٔ بلند هرگز دو خطی نمی‌شود؛ اندازهٔ حرف‌ها خودکار کوچک می‌شود تا در یک خط جا شود.
  * - ستون فعل هیچ‌وقت خالی نمی‌ماند: اگر سطر فعلِ مشخصی ندارد، فعل سرشاخه در آن تکرار می‌شود.
  * - روی iOS Safari هم کار می‌کند: پیش‌نمایش با Portal به <body> می‌رود و هنگام چاپ
@@ -145,10 +145,10 @@ const buildRows = (f: WordFamily): PrintRow[] => {
 
 /* ───────────── اندازهٔ ثابت کاغذ و ستون‌ها (پیش‌نمایش = چاپ) ───────────── */
 
-const PAPER_W = 1060;          // عرض محتوای جدول بر حسب px (≈ A4 افقی با حاشیه ۸mm)
+const PAPER_W = 695;           // عرض محتوای جدول بر حسب px (= A4 عمودی منهای حاشیهٔ ۱۳mm ← 184mm)
 const PAPER_PAD = 16;          // حاشیهٔ داخلی کاغذ در پیش‌نمایش
 const CELL_PAD = 8;            // padding افقی هر خانه
-const COLS = { head: 0.16, verb: 0.24, noun: 0.30, adj: 0.30 };
+const COLS = { head: 0.17, verb: 0.24, noun: 0.295, adj: 0.295 };
 const innerW = (frac: number) => Math.floor(PAPER_W * frac) - 2 * CELL_PAD - 2;
 
 /* ───────────── جاکردن واژه در یک خط (بدون شکستن به خط دوم) ───────────── */
@@ -186,7 +186,7 @@ const CSS = `
 .wf-print-root *{box-sizing:border-box}
 .wf-stage{padding:12px 8px 24px;background:#fff}
 .wf-scaler{margin:0 auto;overflow:visible}
-.wf-paper{--u:1px;width::${PAPER_W + 2 * PAPER_PAD}px;transform-origin:top left;margin:0;padding:${PAPER_PAD}px;background:#fff;color:#000;border:1px solid #000}
+.wf-paper{--u:1px;width:${PAPER_W + 2 * PAPER_PAD}px;transform-origin:top left;margin:0;padding:${PAPER_PAD}px;background:#fff;color:#000;border:1px solid #000}
 .wf-title{display:flex;justify-content:space-between;align-items:baseline;gap:calc(8 * var(--u));margin-bottom:calc(10 * var(--u));font-size:calc(15 * var(--u));font-weight:800;color:#000}
 .wf-title small{font-weight:400;font-size:calc(11 * var(--u));color:#000}
 .wf-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:calc(11 * var(--u));direction:ltr;background:#fff}
@@ -258,7 +258,7 @@ export const FamilyPrintOverlay: React.FC<Props> = ({ families, subtitle, onClos
     try { return getComputedStyle(document.body).fontFamily || 'sans-serif'; } catch { return 'sans-serif'; }
   }, []);
 
-  // مقیاس پیش‌نمایش: کاغذ همیشه با همان چیدمان A4 افقی ساخته می‌شود و فقط روی صفحه‌های کوچک کوچک نمایش داده می‌شود
+  // مقیاس پیش‌نمایش: کاغذ همیشه با همان چیدمان A4 عمودی ساخته می‌شود و فقط روی صفحه‌های کوچک کوچک نمایش داده می‌شود
   const calcScale = () => {
     const vw = typeof window !== 'undefined' ? window.innerWidth : PAPER_W;
     return Math.min(1, Math.max(0.2, (vw - 16) / (PAPER_W + 2 * PAPER_PAD)));
@@ -303,7 +303,7 @@ export const FamilyPrintOverlay: React.FC<Props> = ({ families, subtitle, onClos
 
   // مستقیم داخل کلیک صدا زده می‌شود تا Safari آیفون اجازهٔ چاپ بدهد
   const doPrint = () => {
-    runPrint('Wortfamilien', { landscape: true });
+    runPrint('Wortfamilien');
   };
 
   const today = (() => {
