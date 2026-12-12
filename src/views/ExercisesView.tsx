@@ -7,7 +7,9 @@ import { MainTabBar } from '../components/MainTabBar';
 import React, { useState, useMemo, useEffect, useRef, lazy, Suspense } from 'react';
 import WordwallHub from '../components/WordwallHub';
 import WordwallCategoryTab from '../components/WordwallCategoryTab';
-import { WW_CAT_TOPICS } from '../utils/wordwallStore';
+import GrammarSearchBox from '../components/GrammarSearchBox';
+import GrammarCategoryPage from '../components/GrammarCategoryPage';
+import { GRAM_CATEGORIES, catLeaves, catWwTopics, findLeafByMode, isEmptyLeaf, leafTitle, type GramCategory, type GramHit, type GramLeaf } from '../data/grammarCategories';
 import { AppSettings, CaseQuestion, ExerciseTimerCfg, Word } from '../types';
 import { CASEQ, P6 } from '../data/seed';
 import { checkSynAnt, checkWord, familyCands, doneToday, fullWord, getCategories, intervalPreview, isAdjPos, isLeech, isNounPos, isVerbPos, lev, nz, nz2, getTimerCfg } from '../utils/storage';
@@ -53,7 +55,7 @@ import { ADJ_TOPICS, ADJ_MODES, isAdjMode, type AdjMode } from '../data/adjektiv
 import { PRAEP_TOPICS, PRAEP_MODES, isPraepMode, type PraepMode } from '../data/praepData';
 import { KONN_TOPICS, KONN_MODES, isKonnMode, type KonnMode } from '../data/konnData';
 import { SATZ_TOPICS, SATZ_MODES, isSatzMode, type SatzMode } from '../data/satzData';
-import { KASUS_TOPICS, KASUS_MODES, KASUS_CAT_LABEL, isKasusMode, type KasusMode } from '../data/kasusData';
+import { KASUS_TOPICS, KASUS_MODES, isKasusMode, type KasusMode } from '../data/kasusData';
 import { DialogTrainer } from '../components/DialogTrainer';
 
 /** fallback یکدست برای همهٔ Suspenseها — نشانگر بارگذاری ساده */
@@ -191,70 +193,9 @@ export const EXERCISE_NAMES: Record<ExerciseMode, { title: string; icon: string;
 };
 
 const WORTSCHATZ_MODES: ExerciseMode[] = ['flash', 'vmix', 'act', 'review', 'daily', 'free', 'sent', 'cloze', 'prod', 'word_family', 'synant', 'plural', 'art'];
-/** ساختار دو سطحی تب گرامر: ۴ دستهٔ اصلی؛ هر تمرین یک تب مستقل (بدون زیربخش داخلی) */
-interface GramTab { id: string; label: string; mode: ExerciseMode; vTab?: 'learn' | 'practice' | 'add'; /** عنوان گروه — بالای اولین تبِ هر گروه نمایش داده می‌شود */ group?: string }
-interface GramCat { icon: string; label: string; desc: string; tabs: GramTab[] }
-const GRAMMATIK_CATS: GramCat[] = [
-  {
-    icon: '🔤', label: 'فعل و زمان‌ها', desc: 'صرف فعل و زمان‌های آلمانی',
-    tabs: [
-      { id: 'conj', label: 'صرف فعل', mode: 'conj' },
-      { id: 'tense', label: 'زمان فعل', mode: 'tense' },
-      { id: 'irrverb', label: 'فعل‌های بی‌قاعده', mode: 'irrverb' },
-      { id: 'tstory', label: 'داستان زمان‌ها', mode: 'tstory' },
-      { id: 'trennbar', label: 'Trennbare Verben', mode: 'trennbar' },
-    ],
-  },
-  {
-    // حالت‌های دستوری — فعلاً خالی؛ تمرین‌ها بعداً اضافه می‌شوند
-    icon: '📍', label: KASUS_CAT_LABEL, desc: 'نومیناتیو، اکوزاتیو، داتیو، گنتیو',
-    tabs: KASUS_TOPICS.map(t => ({ id: t.mode, label: `${t.label} — ${t.fa}`, mode: t.mode as ExerciseMode })),
-  },
-  {
-    icon: '🧱', label: 'صفت (Adjektive)', desc: 'پایانه‌ها، درجه و ساخت صفت',
-    tabs: [
-      { id: 'adjdecl', label: 'صرف صفت (واژگان من)', mode: 'adjdecl' },
-      ...ADJ_TOPICS.map(t => ({ id: t.mode, label: t.label, mode: t.mode as ExerciseMode })),
-    ],
-  },
-  {
-    icon: '🔗', label: 'حروف اضافه', desc: 'فعل + حرف اضافه، حالت‌ها و آموزش موضوعی',
-    tabs: [
-      // گروه ۱ — فعل + حرف اضافه: یک تب آموزش (فقط یک‌بار) + سه تمرین
-      { id: 'prep_verb', label: 'آموزش', mode: 'prep_verb' as ExerciseMode, group: '🔗 فعل + حرف اضافه' },
-      { id: 'vprepl', label: 'یادگیری فعل‌ها', mode: 'vprep', vTab: 'learn' },
-      { id: 'vprepp', label: 'تمرین فعل‌ها', mode: 'vprep', vTab: 'practice' },
-      { id: 'wsh', label: 'جای‌خالی فعل+حرف اضافه (معلم)', mode: 'wsh' },
-      // گروه ۲ — حالت و جدول: آموزش + تمرین حالت در یک تب (hub)، سپس جدول و تمرین آرتیکل
-      { id: 'prep_kase', label: 'آموزش + تمرین حالت', mode: 'prep_kase' as ExerciseMode, group: '⚖️ حالت و جدول' },
-      { id: 'prepcase', label: 'جدول حروف اضافه و حالت‌ها', mode: 'prepcase' },
-      { id: 'case', label: 'حرف اضافه + آرتیکل', mode: 'case' },
-      // گروه ۳ — آموزش + تمرین موضوعی (A1–C2)، هر مبحث یک تب
-      ...PRAEP_TOPICS.filter(t => t.id !== 'verb' && t.id !== 'kase').map((t, i) => ({ id: t.mode, label: t.label, mode: t.mode as ExerciseMode, ...(i === 0 ? { group: '📚 آموزش + تمرین موضوعی (A1–C2)' } : {}) })),
-    ],
-  },
-  {
-    icon: '🧩', label: 'حروف ربط و جمله‌سازی', desc: 'حروف ربط و ساخت جمله',
-    tabs: [
-      { id: 'konnektoren', label: 'متن جای‌خالی', mode: 'konnektoren', group: '📝 تمرین متن و جمله' },
-      { id: 'kpro', label: 'تکمیل جمله', mode: 'kpro' },
-      { id: 'puzzle', label: 'چیدن جمله', mode: 'puzzle' },
-      // آموزش + تمرین موضوعی A1–C2 (همان موتور تب‌های صفت و حروف اضافه)، هر مبحث یک تب
-      ...KONN_TOPICS.map((t, i) => ({ id: t.mode, label: t.label, mode: t.mode as ExerciseMode, ...(i === 0 ? { group: '🔗 آموزش + تمرین حروف ربط (A1–C2)' } : {}) })),
-      ...SATZ_TOPICS.map((t, i) => ({ id: t.mode, label: t.label, mode: t.mode as ExerciseMode, ...(i === 0 ? { group: '🧱 آموزش + تمرین جمله‌سازی (A1–C2)' } : {}) })),
-    ],
-  },
-  {
-    // B2 Spezifisch: Konjunktiv II + Passiv + Trennbare Verben — هدف: آمادگی آزمون B2
-    icon: '🎯', label: 'B2 Spezifisch', desc: 'مهم‌ترین مباحث گرامر B2',
-    tabs: [
-      // اصطلاحات فقط زیر تب Redemittel (Redewendungen) است
-      { id: 'konjunktiv', label: 'Konjunktiv II', mode: 'konjunktiv' },
-      { id: 'passiv', label: 'Passiv', mode: 'passiv' }
-      // درخواست کاربر ۲: «دیالوگ و مکالمه» از تب گرامر B2 حذف شد — حالا فقط در زیرتب sprechen قابل دسترس است (با امکانات صوتی جدید)
-    ],
-  },
-];
+/** ساختار تب گرامر: دسته ← گروه ← تب (نام فارسی + آلمانی) — تعریف کامل در data/grammarCategories.ts */
+type GramTab = GramLeaf;
+const GRAMMATIK_CATS: GramCategory[] = GRAM_CATEGORIES;
 const SCHREIBEN_MODES: ExerciseMode[] = ['schreiben', 'schreiben_exam', 'freesent', 'errnb'];
 const HOEREN_MODES: ExerciseMode[] = ['hoeren_new', 'hoeren_archive', 'dict', 'dikt'];
 type MainTab = 'flash' | 'wortschatz' | 'grammatik' | 'phrases' | 'schreiben' | 'hoeren' | 'sprechen' | 'lesen' | 'comp_exam';
@@ -950,10 +891,16 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     try { const v = sessionStorage.getItem('wb_gram_cat'); return v === null || v === '' ? null : Number(v); } catch { return null; }
   });
   useEffect(() => { try { sessionStorage.setItem('wb_gram_cat', gramCat === null ? '' : String(gramCat)); } catch { /* ignore */ } }, [gramCat]);
-  /** تب اضافهٔ «بازی و گرامر» در هر دستهٔ گرامر (فهرست دسته‌ای که بازش کرده‌ایم) */
-  const [wwCatOpen, setWwCatOpen] = useState<number | null>(null);
-  const wwOverlay = wwCatOpen !== null && GRAMMATIK_CATS[wwCatOpen] ? (
-    <WordwallCategoryTab key={wwCatOpen} label={GRAMMATIK_CATS[wwCatOpen].label} topics={WW_CAT_TOPICS[GRAMMATIK_CATS[wwCatOpen].label] || []} onClose={() => setWwCatOpen(null)} />
+  /** نمای «بازی و گرامر» یک تب (leaf) یا کل یک دسته (leaf = null) — تب‌های خالی فقط همین را نشان می‌دهند */
+  const [wwView, setWwView] = useState<{ cat: GramCategory; leaf: GramLeaf | null } | null>(null);
+  const wwOverlay = wwView ? (
+    <WordwallCategoryTab
+      key={`${wwView.cat.id}:${wwView.leaf?.id || '*'}`}
+      label={wwView.leaf ? leafTitle(wwView.leaf) : `${wwView.cat.fa} · ${wwView.cat.de}`}
+      topics={wwView.leaf ? (wwView.leaf.ww || []) : catWwTopics(wwView.cat)}
+      rest={!!wwView.leaf?.rest}
+      onClose={() => setWwView(null)}
+    />
   ) : null;
   /** دستهٔ گرامر انتخاب‌شده در نوار چسبان تمرین (null = دنبال کردن تمرین فعال) */
   const [exCat, setExCat] = useState<number | null>(null);
@@ -962,13 +909,26 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   const setVprepTab = (t: 'learn' | 'practice' | 'add') => onSetVprepTab?.(t);
   /** نمایش منو به‌جای تمرین: وقتی تمرینی باز نیست یا کاربر از داخل تمرین به تب اصلی رفته است */
   const showMenu = !activeMode || !!menuModeProp;
+  /** باز کردن یک تب گرامر: تب با تمرین ← خود تمرین؛ تب خالی ← فهرست بازی‌های همان موضوع */
   const openGramTab = (t: GramTab): void => {
+    if (isEmptyLeaf(t)) {
+      const cat = GRAMMATIK_CATS.find(c => catLeaves(c).some(l => l.id === t.id));
+      if (cat) { setGramCat(GRAMMATIK_CATS.indexOf(cat)); setWwView({ cat, leaf: t }); }
+      return;
+    }
     if (t.vTab) setVprepTab(t.vTab);
     setExCat(null);
-    onSelectMode(t.mode);
+    onSelectMode(t.mode as ExerciseMode);
+  };
+  /** باز کردن نتیجهٔ جستجو */
+  const openGramHit = (h: GramHit): void => {
+    const idx = GRAMMATIK_CATS.findIndex(c => c.id === h.cat.id);
+    if (idx >= 0) setGramCat(idx);
+    if (isEmptyLeaf(h.leaf)) setWwView({ cat: GRAMMATIK_CATS[idx], leaf: h.leaf });
+    else openGramTab(h.leaf);
   };
   const gramSec = activeMode && !showMenu
-    ? GRAMMATIK_CATS.find(c => c.tabs.some(t => t.mode === activeMode)) || null
+    ? GRAMMATIK_CATS.find(c => catLeaves(c).some(t => t.mode === activeMode)) || null
     : (gramCat !== null ? GRAMMATIK_CATS[gramCat] || null : null);
   // ضربدر/بازگشت داخل هر تمرین گرامر → به فهرست زیرتب‌های همان دسته برمی‌گردد (نه فهرست همهٔ دسته‌ها)
   useEffect(() => {
@@ -978,7 +938,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     }
   }, [activeMode, showMenu, gramSec, gramCat]);
   const activeGramTabId = activeMode && gramSec
-    ? gramSec.tabs.find(t => t.mode === activeMode && (t.mode !== 'vprep' || t.vTab === vprepTab))?.id
+    ? (catLeaves(gramSec).find(t => t.mode === activeMode && (t.mode !== 'vprep' || t.vTab === vprepTab)) || findLeafByMode(activeMode, vprepTab)?.leaf)?.id
     : undefined;
   const [currentCardDir, setCurrentCardDir] = useState<'de' | 'fa'>('de');
   /** نسخهٔ هم‌زمانِ جهت کارت — handleRevealCard از این می‌خواند تا حتی با کلیکِ بسیار سریع مقدارِ کهنه (کارت قبلی) نبیند */
@@ -1935,33 +1895,35 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     </div>
   );
 
-  /** زیرتب‌های گرامر برای نوار چسبان: ردیف دسته‌ها + ردیف تب‌های دستهٔ نمایش‌داده‌شده */
+  /** زیرتب‌های گرامر برای نوار چسبان: ردیف دسته‌ها + ردیف تب‌های دارای تمرین در دستهٔ نمایش‌داده‌شده (تب‌های خالی فقط در فهرست دسته‌اند) */
   const gramStickyBars = (mainTab === 'grammatik' && !showMenu) ? (() => {
     const curIdx = gramSec ? GRAMMATIK_CATS.indexOf(gramSec) : (gramCat ?? 0);
     const shown = GRAMMATIK_CATS[exCat !== null ? exCat : curIdx] || gramSec || GRAMMATIK_CATS[0];
+    const shownLeaves = catLeaves(shown).filter(t => !isEmptyLeaf(t));
     return (
       <div className="space-y-1.5">
         <div className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden p-1 bg-slate-100 dark:bg-sunken rounded-xl border border-line">
           {GRAMMATIK_CATS.map((c, i) => (
             <button
-              key={c.label}
+              key={c.id}
               onClick={() => setExCat(i)}
               className={`px-2.5 py-1.5 rounded-lg text-2xs font-bold whitespace-nowrap transition flex-shrink-0 ${(exCat !== null ? exCat : curIdx) === i ? 'bg-primary-solid text-white shadow-sm' : 'text-muted dark:text-muted'}`}
             >
-              {c.icon} {c.label}
+              {c.icon} {c.fa}
             </button>
           ))}
         </div>
         <div className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden p-1 bg-card rounded-xl border border-line">
-          {shown.tabs.map(t => (
+          {shownLeaves.map(t => (
             <button
               key={t.id}
               onClick={() => openGramTab(t)}
+              title={t.de}
               className={`px-3 py-1.5 rounded-lg text-2xs font-bold whitespace-nowrap transition flex-shrink-0 ${t.id === activeGramTabId ? 'bg-primary-solid text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-muted dark:text-muted'}`}
-            >{t.label}</button>
+            >{t.fa}</button>
           ))}
           <button
-            onClick={() => setWwCatOpen(GRAMMATIK_CATS.indexOf(shown))}
+            onClick={() => setWwView({ cat: shown, leaf: null })}
             className="px-3 py-1.5 rounded-lg text-2xs font-bold whitespace-nowrap transition flex-shrink-0 bg-slate-100 dark:bg-slate-800 text-muted dark:text-muted"
           >🎮 بازی و گرامر</button>
         </div>
@@ -2217,17 +2179,19 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
           <div className="space-y-4">
             {gramSec === null ? (
               <>
+                {/* باکس جستجو: موضوع را بنویس؛ تمرین مربوطه و نزدیک‌ها فهرست می‌شوند (فارسی و آلمانی) */}
+                <GrammarSearchBox onOpen={openGramHit} />
                 {/* یک دکمه + یک خط توضیح برای هر دسته — هم‌شکل با بقیهٔ تب‌ها (نام تمرین‌ها اینجا نوشته نمی‌شود) */}
                 <div className="space-y-3">
                   {GRAMMATIK_CATS.map((sec, si) => (
                     <button
-                      key={sec.label}
+                      key={sec.id}
                       onClick={() => setGramCat(si)}
                       className="w-full bg-card border border-line rounded-xl p-3 hover:border-primary transition flex items-center gap-2.5 text-right shadow-sm"
                     >
                       <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">{sec.icon}</span>
                       <div className="min-w-0 flex-1">
-                        <b className="text-sm font-bold text-slate-900 dark:text-slate-100 block leading-snug">{sec.label}</b>
+                        <b className="text-sm font-bold text-slate-900 dark:text-slate-100 block leading-snug">{sec.fa} <span dir="ltr" className="font-sans text-2xs font-semibold text-muted">· {sec.de}</span></b>
                         <span className="text-2xs leading-5 text-muted block mt-0.5">{sec.desc}</span>
                       </div>
                       <span className="text-slate-400 text-base flex-shrink-0">›</span>
@@ -2238,32 +2202,14 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
               </>
             ) : (
               <>
-                <div className="flex items-center justify-between gap-2">
-                  <button onClick={() => setGramCat(null)} className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">→ همهٔ دسته‌ها</button>
-                  <b className="text-sm text-muted">{gramSec.icon} {gramSec.label}</b>
-                </div>
-                {/* درخواست کاربر ۶: نوار تب‌های گرامر هم‌اندازه و یکدست */}
-                <div className="bg-card border border-line rounded-2xl p-1.5 grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-                  {gramSec.tabs.map(t => {
-                    const isActive = activeGramTabId === t.id;
-                    return (
-                      <React.Fragment key={t.id}>
-                      {t.group && <div className="col-span-full text-2xs font-extrabold text-muted px-1.5 pt-1.5 first:pt-0.5">{t.group}</div>}
-                      <button
-                        key={t.id}
-                        onClick={() => openGramTab(t)}
-                        className={`px-3 py-2.5 rounded-xl text-xs font-bold transition text-center ${isActive
-                          ? 'bg-primary-solid text-white shadow-md'
-                          : 'bg-slate-100 dark:bg-slate-800 text-muted hover:bg-slate-200 dark:hover:bg-slate-700'}`}
-                      >{t.label}</button>
-                      </React.Fragment>
-                    );
-                  })}
-                  <button
-                    onClick={() => setWwCatOpen(GRAMMATIK_CATS.indexOf(gramSec))}
-                    className="px-3 py-2.5 rounded-xl text-xs font-bold transition text-center bg-slate-100 dark:bg-slate-800 text-muted hover:bg-slate-200 dark:hover:bg-slate-700"
-                  >🎮 بازی و گرامر</button>
-                </div>
+                <GrammarCategoryPage
+                  key={gramSec.id}
+                  cat={gramSec}
+                  activeLeafId={activeGramTabId}
+                  onBack={() => setGramCat(null)}
+                  onOpenLeaf={openGramTab}
+                  onOpenGames={leaf => setWwView({ cat: gramSec, leaf })}
+                />
                 {wwOverlay}
               </>
             )}

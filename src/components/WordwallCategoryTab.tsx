@@ -2,15 +2,17 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Header } from './WordwallHub';
 import { WW_ALL, WW_LEVELS, WW_TOPICS, wwLoad, wwSubscribe, type WwData } from '../utils/wordwallStore';
+import { isMappedWwTopic } from '../data/grammarCategories';
 
 const rank = (l: string) => (l === WW_ALL ? WW_LEVELS.length : WW_LEVELS.indexOf(l));
 const levelName = (l: string) => (l === WW_ALL ? 'کلیهٔ سطوح' : l);
 
 /**
- * تب «بازی و گرامر» داخل هر دستهٔ گرامر — فقط نمایش (فقط‌خواندنی) از همان ذخیره‌سازی تب اصلی «بازی و گرامر».
+ * نمای «بازی و گرامر» برای یک تب (یا کل یک دستهٔ) گرامر — فقط نمایش (فقط‌خواندنی) از همان ذخیره‌سازی تب اصلی «بازی و گرامر».
  * هر تمرین زیر موضوع خودش و زیر سطح خودش نشان داده می‌شود؛ ذخیره/حذف فقط در تب اصلی انجام می‌شود.
+ * rest=true (تب «متفرقه»): همهٔ موضوع‌هایی که به هیچ تب دیگری وصل نیستند، خودکار اینجا می‌نشینند.
  */
-export default function WordwallCategoryTab({ topics, label, onClose }: { topics: string[]; label: string; onClose: () => void }) {
+export default function WordwallCategoryTab({ topics, label, onClose, rest = false }: { topics: string[]; label: string; onClose: () => void; rest?: boolean }) {
   const [data, setData] = useState<WwData | null>(null);
   const [playing, setPlaying] = useState<string | null>(null);
   const [err, setErr] = useState('');
@@ -24,7 +26,10 @@ export default function WordwallCategoryTab({ topics, label, onClose }: { topics
   }, []);
 
   // ترتیب موضوع‌ها مطابق فهرست اصلی؛ زیر هر موضوع، سطح‌ها از A1 به بالا
-  const sections = WW_TOPICS.map(t => t[0]).filter(n => topics.includes(n)).map(name => ({
+  const names: string[] = rest
+    ? Array.from(new Set([...WW_TOPICS.map(t => t[0]), ...Object.keys(data || {}).map(k => k.split('|')[1])])).filter(n => n && !isMappedWwTopic(n))
+    : WW_TOPICS.map(t => t[0]).filter(n => topics.includes(n));
+  const sections = names.map(name => ({
     name,
     levels: Object.keys(data || {})
       .map(key => { const [lvl, n] = key.split('|'); return { key, lvl, n, items: (data || {})[key] || [] }; })
@@ -40,7 +45,7 @@ export default function WordwallCategoryTab({ topics, label, onClose }: { topics
       <div className="max-w-2xl mx-auto p-3 space-y-3">
         <Header icon="🎮" title={`بازی و گرامر — ${label}`} onClose={onClose} />
         {err && <p className="text-xs text-red-600">{err}</p>}
-        {data && !sections.length && <p className="text-2xs text-muted">هنوز تمرینی برای این دسته ذخیره نشده. تمرین‌ها را در تب اصلی «بازی و گرامر» (پایین فهرست دسته‌های گرامر) اضافه کن؛ این‌جا خودکار نشان داده می‌شوند.</p>}
+        {data && !sections.length && <p className="text-2xs text-muted">هنوز بازی‌ای برای این تب ذخیره نشده. بازی‌ها را در تب اصلی «بازی و گرامر» (پایین فهرست دسته‌های گرامر) اضافه کن؛ هر بازی با موضوع مربوطه خودکار همین‌جا می‌نشیند.</p>}
         {sections.map(s => (
           <div key={s.name} className="space-y-2">
             <b className="text-sm block" dir="ltr">{s.name}</b>
