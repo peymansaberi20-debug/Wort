@@ -11,7 +11,8 @@ import { bareHead, bareHeadNoPrep, hasHeadAnnotation } from '../data/verbPrep';
 import { copyText } from '../utils/clipboard';
 import { IconBtn } from '../components/IconBtn';
 import { WordCompareModal } from '../components/WordCompareModal';
-import { X, Save, HelpCircle, Eye, EyeOff, Printer } from 'lucide-react';
+import { X, Save, HelpCircle, Eye, EyeOff, Printer, Camera } from 'lucide-react';
+import { ImageCropper } from '../components/ImageCropper';
 import { PrintPreview, prG, prFa, toFa } from '../components/trainerUI';
 // درخواست کاربر ۳: تب خانواده واژگان
 import { WordFamiliesView } from '../components/WordFamiliesView';
@@ -419,6 +420,42 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
   const [formTags, setFormTags] = useState(editingWord?.tags || '');
   const [formNotes, setFormNotes] = useState(editingWord?.notes || '');
   const [formImg, setFormImg] = useState(editingWord?.img || '');
+  const [pendingFormImg, setPendingFormImg] = useState<string | null>(null);
+
+  const handlePickFormImage = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.onchange = () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => setPendingFormImg(reader.result as string); // اول برش
+      reader.readAsDataURL(file);
+    };
+    input.click();
+  };
+
+  // بعد از برش: حداکثر ۸۰۰ پیکسل و JPEG (همان تنظیمات افزودن تصویر در پروفایل واژه)
+  const applyFormImage = (dataUrl: string) => {
+    setPendingFormImg(null);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, 800 / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      const ctx = canvas.getContext('2d');
+      if (!ctx) { setFormImg(dataUrl); return; }
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      setFormImg(canvas.toDataURL('image/jpeg', 0.8));
+      onShowToast('تصویر اضافه شد؛ برای ثبت، واژه را ذخیره کنید.', false);
+    };
+    img.onerror = () => onShowToast('خواندن تصویر ممکن نشد.', true);
+    img.src = dataUrl;
+  };
 
   // AI loading in form
   const [aiLoading, setAiLoading] = useState(false);
@@ -1383,9 +1420,18 @@ onShowToast={onShowToast}
             <div className="flex items-center gap-2" dir="ltr">
               <IconBtn onClick={() => { resetForm(); setFaCandidates([]); }} title="انصراف"><X size={18} className="text-red-500" /></IconBtn>
               <IconBtn onClick={() => onOpenHelp('add_word')} title="راهنمای افزودن واژه"><HelpCircle size={18} className="text-primary" /></IconBtn>
+              <IconBtn onClick={handlePickFormImage} active={!!formImg} title={formImg ? 'تغییر تصویر' : 'افزودن تصویر'}><Camera size={18} className="text-primary" /></IconBtn>
               <IconBtn onClick={handleSave} title={isEditing ? 'ذخیره' : 'افزودن'}><Save size={18} className="text-primary" /></IconBtn>
             </div>
           </div>
+
+          {pendingFormImg && (
+            <ImageCropper
+              src={pendingFormImg}
+              onCancel={() => setPendingFormImg(null)}
+              onConfirm={applyFormImage}
+            />
+          )}
 
           {/*
             Fulfills User Request #25:
