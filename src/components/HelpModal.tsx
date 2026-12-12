@@ -3,6 +3,8 @@ import { IconBtn } from './IconBtn';
 import { X } from 'lucide-react';
 import { ADJ_TOPICS } from '../data/adjektivData';
 import { PRAEP_TOPICS } from '../data/praepData';
+import { KONN_TOPICS } from '../data/konnData';
+import { SATZ_TOPICS } from '../data/satzData';
 
 export const HELP_CONTENT: Record<string, { title: string; points: string[] }> = {
   flash: {
@@ -379,6 +381,21 @@ export const HELP_CONTENT: Record<string, { title: string; points: string[] }> =
       'تمرین‌های شنیداری ذخیره‌شده را با «آزمون جدید» دوباره گوش بده و انجام بده؛ هر بار برگه سفید شروع می‌شود و نتیجه‌ها ثبت می‌شوند.'
     ]
   },
+  // تب‌های آموزش و تمرین حروف ربط (KonnHub) و جمله‌سازی (SatzHub) — همان راهنمای مشترک با نام مبحث
+  ...Object.fromEntries([
+    ...KONN_TOPICS.map(t => [t.mode, `${t.icon} حروف ربط — ${t.label}`] as const),
+    ...SATZ_TOPICS.map(t => [t.mode, `${t.icon} جمله‌سازی — ${t.label}`] as const),
+  ].map(([mode, title]) => [mode, {
+    title,
+    points: [
+      'هر تب یک مبحث است و دو بخش دارد: «📖 آموزش» (درس هر سطح از A1 تا C2 با جدول و مثال) و «✍️ تمرین».',
+      'در آموزش، سطح را انتخاب کن تا فقط درس همان سطح را ببینی؛ بخش مهم هر مثال (حرف ربط یا جایگاه فعل) قرمز است.',
+      'در تمرین سطح (یا «همه»)، تعداد سؤال و شکل پاسخ (چندگزینه‌ای یا نوشتن) را انتخاب کن.',
+      '«▶ شروع با بانک آماده» بدون اینترنت کار می‌کند؛ «🚀 ساخت آزمون جدید با معلم» هر بار سؤال‌های تازه می‌سازد و در آرشیو و بانک مشترک ذخیره می‌کند.',
+      'بعد از هر پاسخ قاعده و ترجمه را می‌بینی؛ می‌توانی «💬 چت با معلم» بزنی. پاسخ‌های غلط خودکار به دفتر خطاها می‌روند.',
+      'آیکن ⏱ تایمر هر سؤال را روشن می‌کند. در پایان: آزمون دوباره، فقط غلط‌ها، ذخیره در آرشیو و چاپ A4 با پاسخنامه.',
+    ]
+  }])),
   // تب‌های آموزش و تمرین حروف اضافه (PraepHub) — همان راهنمای مشترک با نام مبحث
   ...Object.fromEntries(PRAEP_TOPICS.map(t => [t.mode, t.lessonOnly ? {
     title: `${t.icon} ${t.label}`,
