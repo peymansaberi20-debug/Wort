@@ -5,6 +5,7 @@ import { Word, WordStatus } from '../types';
 import { addExtraCat, removeExtraCat, renameExtraCat, getCategories, resolveCat, isLeech, isVerbPos } from '../utils/storage';
 import { statusOf, statusCounts, STATUS_SHORT, STATUS_BADGE, WORD_STATUSES } from '../utils/wordStatus';
 import { AIP, generateWithGemini, parseAI, aiToIMP, quickTranslateWithGemini, buildSinglePromptDepth } from "../utils/ai";
+import { withStructureLine } from '../utils/vocabMerge';
 import { VerbPhrase, headVPFor } from '../components/VerbPhrase';
 import { bareHead, bareHeadNoPrep, hasHeadAnnotation } from '../data/verbPrep';
 import { copyText } from '../utils/clipboard';
@@ -926,7 +927,10 @@ return words
         if (item.imperativIhr) setFormImperativIhr(item.imperativIhr);
         if (item.imperativSie) setFormImperativSie(item.imperativSie);
         if (item.sep) setFormSep(item.sep);
-        if (item.notes) setFormNotes(item.notes);
+        if (item.notes) {
+          if (aiDepthRef.current === 'full') setFormNotes(item.notes);
+          else setFormNotes(prev => withStructureLine(prev, item.notes)); // نیمه/سبک: یادداشت قبلی حفظ می‌شود
+        }
         if (item.cat && !formCat) setFormCat(item.cat);
         // fast depth → mark as needing full profile
         if (aiDepthRef.current !== 'full') setNeedsFullFlag(true);

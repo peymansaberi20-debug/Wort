@@ -90,6 +90,15 @@ export function mergeWordUpdate(old: Word, incoming: Partial<Word>, opts: MergeO
  * جملهٔ جای‌خالی و پاسخش (cloze/ans/acc) فقط با هم پر می‌شوند تا با جملهٔ مثال ناهماهنگ نشوند.
  * needsFull فقط با «تکمیل کامل» false می‌شود.
  */
+/** تکمیل نیمه فقط خط «ساختار:» می‌سازد: یادداشت قبلی هرگز پاک نمی‌شود؛ اگر خط ساختار ندارد، اضافه می‌شود */
+export function withStructureLine(oldNotes?: string, incoming?: string): string {
+  const old = String(oldNotes || '').trim();
+  const line = String(incoming || '').split(/\r?\n/).map(l => l.trim()).find(l => l.startsWith('ساختار'));
+  if (!line) return old;
+  if (old.split(/\r?\n/).some(l => l.trim().startsWith('ساختار'))) return old;
+  return old ? `${old}\n${line}` : line;
+}
+
 export function mergeCompletion(old: Word, incoming: Partial<Word>, depth: 'mid' | 'full'): Word {
   const out: any = { ...old };
   const SKIP = new Set(['de', 'needsFull', 'cloze', 'ans']);
@@ -107,6 +116,10 @@ export function mergeCompletion(old: Word, incoming: Partial<Word>, depth: 'mid'
   }
   if (isEmptyValue(old.cat) && !isEmptyValue(incoming.cat)) out.cat = incoming.cat;
   if (depth === 'full') out.needsFull = false;
+  if (depth === 'mid') {
+    const notes = withStructureLine(old.notes, incoming.notes);
+    if (notes) out.notes = notes;
+  }
   delete out.suggestedNewCat;
   return out as Word;
 }

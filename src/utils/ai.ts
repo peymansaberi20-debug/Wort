@@ -487,7 +487,7 @@ The object(s) must contain exactly these fields in this exact order:
 11. cat: ${catRule}
 12. ex: A German definition of the target word itself, written in simple, natural German at approximately B1–B2 level. Use one or two complete sentences. Explain the most common meaning first. Do not provide an example sentence here. Do not use sentence fragments, unnatural dictionary shorthand, or words from another language.
 13. exFa: A natural and accurate Persian translation of the entire definition in ex.
-14. ex2: Exactly one short, natural, practical A1–A2 German example sentence or common spoken expression that uses the target word in its correct form. Prefer a realistic everyday context. Avoid awkward, vague, or artificially constructed examples.
+14. ex2: Exactly one short, natural, practical A1–A2 German example sentence or common spoken expression that uses the target word in its correct form. Prefer a realistic everyday context. Avoid awkward, vague, or artificially constructed examples. MANDATORY: if the ساختار line in notes gives a preposition and/or a case (+ AKK / + DAT / + GEN), ex2 MUST demonstrate exactly that FIRST pattern: include the reflexive pronoun (correctly conjugated) if the pattern has "sich", include the same preposition if it has one (a contraction such as zum, zur, beim, vom, ans is allowed), and include a real object in that case whose form makes the case clearly visible through an article, possessive or pronoun (AKK: den, einen, meinen, mich, ihn; DAT: dem, einem, der, meiner, mir, ihm; GEN: des, eines, der). Prefer a form that cannot be confused with another case (e.g. a masculine noun or a personal pronoun). Example: warten auf + AKK → "Ich warte auf den Bus."; sich freuen auf + AKK → "Ich freue mich auf den Urlaub."; helfen + DAT → "Ich helfe meinem Bruder."
 15. ex2Fa: An accurate, natural Persian translation of ex2.
 16. cloze: Copy ex2 exactly, replacing only the target word or its relevant inflected form with exactly five underscores: _____. Preserve all remaining words, punctuation, capitalization, and spacing.
 17. ans: The exact removed word or inflected form, preserving its original spelling and capitalization. It must correctly complete cloze.
@@ -535,7 +535,7 @@ All German content must be grammatical, idiomatic, and appropriate for the speci
 - All values strings ("" when inapplicable); pos/lvl/cat exactly from the allowed lists.
 - de/art/fa/pl/pos mutually consistent; all forms correct for the actual POS.
 - ex = 1–2 complete German sentences, no foreign-language words; exFa translates ex exactly.
-- ex2 natural and A1–A2; ex2Fa translates it; cloze = ex2 with only the target replaced by _____; ans = the exact removed form.
+- ex2 natural and A1–A2, and it visibly uses the preposition/case/sich of the ساختار line; ex2Fa translates it; cloze = ex2 with only the target replaced by _____; ans = the exact removed form.
 - syn/ant/word-family justified; notes = the 4 Persian sections joined with \\n, real content only.
 - No contradictions, invented forms, or padding; the code block contains ONLY the JSON array.
 
@@ -931,8 +931,8 @@ Field rules:
 - en: closest English equivalent translated FROM THE GERMAN, lowercase; "" if none.
 - lvl: CEFR estimate of the word's typical use.`,
   mid: `Return ONLY a valid JSON array with exactly one object, no Markdown, no extra text:
-[{"de":"...","art":"der|die|das|","fa":"...","en":"...","lvl":"A1|A2|B1|B2|C1|C2","pl":"...","pos":"...","syn":"...","synFa":"...","ant":"...","antFa":"...","cat":"..."}]
-Every one of these 12 keys MUST be present in the object (use "" only when a field truly does not apply).
+[{"de":"...","art":"der|die|das|","fa":"...","en":"...","lvl":"A1|A2|B1|B2|C1|C2","pl":"...","pos":"...","syn":"...","synFa":"...","ant":"...","antFa":"...","cat":"...","notes":"ساختار: ..."}]
+Every one of these 13 keys MUST be present in the object (use "" only when a field truly does not apply).
 Field rules:
 - de/art/fa/lvl: same rules as light depth.
 - en: REQUIRED — the closest English equivalent translated FROM THE GERMAN (not via Persian), one natural word or short expression, lowercase. Use "" only if no meaningful equivalent exists.
@@ -941,7 +941,8 @@ Field rules:
 - syn: ONE suitable, commonly used German synonym matching the target's meaning and part of speech. If it is a noun, include its definite article and keep it capitalized (e.g. "der Kummer"); otherwise lowercase. Use "" only if no reliable synonym exists.
 - synFa: accurate Persian translation of syn; "" if syn is empty.
 - ant: ONE genuine German antonym matching the relevant sense (noun → with article, capitalized, e.g. "der Vorteil"; otherwise lowercase). Use "" if there is no real antonym — never invent one.
-- antFa: accurate Persian translation of ant; "" if ant is empty.`
+- antFa: accurate Persian translation of ant; "" if ant is empty.
+- notes: EXACTLY ONE line that starts with "ساختار:" and nothing else (no word family, no explanations). STRICT FORMAT (the app parses this line to build the headword): when the target is a VERB, an ADJECTIVE or a participle-adjective that takes a fixed preposition and/or a fixed case, write the complete pattern in this exact shape: [sich ]<word> <preposition> + <AKK|DAT|GEN> followed by a short Persian gloss in parentheses. Rules: (1) write "sich" first if and only if the verb is reflexive; (2) write the preposition right after the word, exactly once, lowercase; (3) always end the pattern with + AKK, + DAT or + GEN, also for verbs without a preposition (helfen + DAT, essen + AKK); (4) for an adjective write the word, its preposition and the case (stolz auf + AKK, zufrieden mit + DAT); (5) if several prepositions are valid, put the MOST COMMON one first and the others after "؛" in the same line; (6) only when the word truly has no special preposition and no special case, write: ساختار: حرف اضافه یا حالت دستوری ویژه‌ای ندارد. Examples: "ساختار: sich freuen auf + AKK (مشتاقانه منتظر بودن)", "ساختار: abhängen von + DAT (بستگی داشتن به)". For nouns with a fixed preposition: der Sieg über + AKK.`
 };
 
 export function buildSinglePromptDepth(
