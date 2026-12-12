@@ -94,7 +94,7 @@ const GRAM_SELF_MODES: string[] = ['vprep', 'prepcase', 'wsh', 'konnektoren', 'k
 const FullExam = lazy(() => import('./components/FullExam').then(m => ({ default: m.FullExam })));
 
 import { DashboardView } from './views/DashboardView';
-import { ExercisesView, ExerciseMode } from './views/ExercisesView';
+import { ExercisesView, ExerciseMode, EXERCISE_NAMES } from './views/ExercisesView';
 import { VocabularyView } from './views/VocabularyView';
 import { AddWordHost } from './components/AddWordHost';
 import { GlobalWordLookup } from './components/GlobalWordLookup';
@@ -329,11 +329,13 @@ const [toastIsError, setToastIsError] = useState(false);
       return;
     }
     // تمرین‌های معمول ExercisesView
-    const exMode = action as ExerciseMode;
+    // 'vmc' زیرمد تمرین دوگانه است و مستقیم باز نمی‌شود → همان vmix
+    const exMode = (action === 'vmc' ? 'vmix' : action) as ExerciseMode;
     const validModes: ExerciseMode[] = ['flash', 'cloze', 'art', 'conj', 'tense', 'plural', 'synant', 'prod', 'case', 'adjdecl',
       'vprep', 'prepcase', 'konnektoren', 'schreiben', 'schreiben_exam', 'freesent', 'dikt', 'hoeren', 'hoeren_new', 'hoeren_archive',
       'idioms', 'idioms_p', 'konjunktiv', 'passiv', 'trennbar', 'dialog', 'puzzle', 'kpro', 'tstory', 'irrverb', 'wsh', ...ADJ_MODES, ...PRAEP_MODES, ...KONN_MODES, ...SATZ_MODES];
-    if (validModes.includes(exMode)) {
+    // هر تمرینی که در EXERCISE_NAMES تعریف شده (مثل word_family, act, review, daily, n2v, v2n, hard, sent …) هم مجاز است
+    if (validModes.includes(exMode) || Object.prototype.hasOwnProperty.call(EXERCISE_NAMES, exMode)) {
       // درخواست کاربر ۹: ترتیب مهم است — اول به تب prac برو، سپس تمرین را باز کن
       // (navigateToTab در شاخه «بدون activeExercise» قبلی، setActiveExercise(null) را صدا می‌زد
       //  که تمرین جدید ما را override می‌کرد)
