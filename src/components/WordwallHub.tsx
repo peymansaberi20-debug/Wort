@@ -47,7 +47,8 @@ function GoogleResults({ cx, query, onPick }: { cx: string; query: string; onPic
       box.current.innerHTML = '';
       const div = box.current.appendChild(document.createElement('div'));
       const gname = `ww${Date.now()}`;
-      api.render({ div, tag: 'searchresults-only', gname, attributes: { linkTarget: '_blank' } });
+      // نتیجه‌ها در همان پنجرهٔ برنامه مدیریت می‌شوند؛ بازی از طریق onPick داخل iframe باز می‌شود.
+      api.render({ div, tag: 'searchresults-only', gname, attributes: { linkTarget: '_self' } });
       api.getElement(gname).execute(query);
     };
     if (w.google?.search?.cse?.element) { run(); return; }
@@ -61,10 +62,23 @@ function GoogleResults({ cx, query, onPick }: { cx: string; query: string; onPic
   }, [cx, query]);
   const click = (e: React.MouseEvent) => {
     const a = (e.target as HTMLElement).closest('a');
-    const url = a?.getAttribute('data-ctorig') || a?.getAttribute('href') || '';
-    if (!/wordwall\.net\/(?:[a-z-]+\/)?resource\//i.test(url)) return;
-    e.preventDefault(); e.stopPropagation();
-    onPick(url);
+    if (!a) return;
+    const raw = a.getAttribute('data-ctorig') || a.getAttribute('href') || '';
+    let url = raw.replace(/&amp;/g, '&');
+    // لینک‌های CSE گاهی نسبی یا دارای پارامترهای ردیابی‌اند؛ مقصد اصلی را استخراج کن.
+    try {
+      const parsed = new URL(url, window.location.href);
+      if (parsed.hostname === 'wordwall.net' || parsed.hostname.endsWith('.wordwall.net')) {
+        if (/\/(?:[a-z-]+\/)?(?:resource|embed)\//i.test(parsed.pathname)) {
+          parsed.searchParams.delete('sa');
+          url = parsed.toString();
+          e.preventDefault();
+          e.stopPropagation();
+          onPick(url);
+          return;
+        }
+      }
+    } catch { /* لینک نامعتبر است؛ اجازه بده رفتار عادی مرورگر اجرا شود */ }
   };
   return (
     <div dir="ltr" className="rounded-xl bg-white text-black text-left max-h-[55vh] overflow-y-auto" onClickCapture={click}>
