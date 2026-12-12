@@ -53,6 +53,7 @@ import { ADJ_TOPICS, ADJ_MODES, isAdjMode, type AdjMode } from '../data/adjektiv
 import { PRAEP_TOPICS, PRAEP_MODES, isPraepMode, type PraepMode } from '../data/praepData';
 import { KONN_TOPICS, KONN_MODES, isKonnMode, type KonnMode } from '../data/konnData';
 import { SATZ_TOPICS, SATZ_MODES, isSatzMode, type SatzMode } from '../data/satzData';
+import { KASUS_TOPICS, KASUS_MODES, KASUS_CAT_LABEL, isKasusMode, type KasusMode } from '../data/kasusData';
 import { DialogTrainer } from '../components/DialogTrainer';
 
 /** fallback یکدست برای همهٔ Suspenseها — نشانگر بارگذاری ساده */
@@ -120,7 +121,8 @@ export type ExerciseMode =
   | AdjMode
   | PraepMode
   | KonnMode
-  | SatzMode;
+  | SatzMode
+  | KasusMode;
 
 /** تب‌های آموزش و تمرین صفت (AdjektivHub) — عنوان/آیکن/توضیح از adjektivData.ts */
 const ADJ_NAMES = Object.fromEntries(ADJ_TOPICS.map(t => [t.mode, { title: `صفت — ${t.label}`, icon: t.icon, desc: t.desc }])) as Record<AdjMode, { title: string; icon: string; desc: string }>;
@@ -132,11 +134,15 @@ const PRAEP_NAMES = Object.fromEntries(PRAEP_TOPICS.map(t => [t.mode, { title: `
 const KONN_NAMES = Object.fromEntries(KONN_TOPICS.map(t => [t.mode, { title: `حروف ربط — ${t.label}`, icon: t.icon, desc: t.desc }])) as Record<KonnMode, { title: string; icon: string; desc: string }>;
 const SATZ_NAMES = Object.fromEntries(SATZ_TOPICS.map(t => [t.mode, { title: `جمله‌سازی — ${t.label}`, icon: t.icon, desc: t.desc }])) as Record<SatzMode, { title: string; icon: string; desc: string }>;
 
+/** تب‌های حالت‌های دستوری (Kasus) — فعلاً خالی */
+const KASUS_NAMES = Object.fromEntries(KASUS_TOPICS.map(t => [t.mode, { title: `Kasus — ${t.label} (${t.fa})`, icon: t.icon, desc: t.desc }])) as Record<KasusMode, { title: string; icon: string; desc: string }>;
+
 export const EXERCISE_NAMES: Record<ExerciseMode, { title: string; icon: string; desc: string }> = {
   ...ADJ_NAMES,
   ...PRAEP_NAMES,
   ...KONN_NAMES,
   ...SATZ_NAMES,
+  ...KASUS_NAMES,
   flash: { title: 'فلش‌کارت', icon: '🃏', desc: 'کارت واژه با الگوریتم تکرار فاصله‌دار لایتنر' },
   free: { title: 'مرور آزاد دسته', icon: '📚', desc: 'مرور همهٔ واژگان یک دسته، بدون محدودیت و بدون اثر بر لایتنر' },
   daily: { title: 'جلسهٔ روزانه', icon: '🌟', desc: 'سررسیدها + واژه‌های جدید متناسب با سهمیه روزانه' },
@@ -196,7 +202,13 @@ const GRAMMATIK_CATS: GramCat[] = [
       { id: 'tense', label: 'زمان فعل', mode: 'tense' },
       { id: 'irrverb', label: 'فعل‌های بی‌قاعده', mode: 'irrverb' },
       { id: 'tstory', label: 'داستان زمان‌ها', mode: 'tstory' },
+      { id: 'trennbar', label: 'Trennbare Verben', mode: 'trennbar' },
     ],
+  },
+  {
+    // حالت‌های دستوری — فعلاً خالی؛ تمرین‌ها بعداً اضافه می‌شوند
+    icon: '📍', label: KASUS_CAT_LABEL, desc: 'نومیناتیو، اکوزاتیو، داتیو، گنتیو',
+    tabs: KASUS_TOPICS.map(t => ({ id: t.mode, label: `${t.label} — ${t.fa}`, mode: t.mode as ExerciseMode })),
   },
   {
     icon: '🧱', label: 'صفت (Adjektive)', desc: 'پایانه‌ها، درجه و ساخت صفت',
@@ -238,8 +250,7 @@ const GRAMMATIK_CATS: GramCat[] = [
     tabs: [
       // اصطلاحات فقط زیر تب Redemittel (Redewendungen) است
       { id: 'konjunktiv', label: 'Konjunktiv II', mode: 'konjunktiv' },
-      { id: 'passiv', label: 'Passiv', mode: 'passiv' },
-      { id: 'trennbar', label: 'Trennbare Verben', mode: 'trennbar' }
+      { id: 'passiv', label: 'Passiv', mode: 'passiv' }
       // درخواست کاربر ۲: «دیالوگ و مکالمه» از تب گرامر B2 حذف شد — حالا فقط در زیرتب sprechen قابل دسترس است (با امکانات صوتی جدید)
     ],
   },
@@ -264,11 +275,11 @@ const MAIN_TABS: { id: MainTab; icon: string; label: string }[] = [
 ];
 
 const isSelfContainedMode = (m: ExerciseMode | null): boolean =>
-  m === 'freesent' || m === 'schreiben' || m === 'schreiben_exam' || m === 'puzzle' || m === 'dikt' || m === 'errnb' || m === 'vprep' || m === 'prepcase' || m === 'hoeren' || m === 'konnektoren' || m === 'tstory' || m === 'kpro' || m === 'wsh' || m === 'irrverb' || m === 'idioms' || m === 'idioms_p' || m === 'konjunktiv' || m === 'passiv' || m === 'trennbar' || m === 'dialog' || m === 'fullexam' || m === 'synant' || isAdjMode(m) || isPraepMode(m) || isKonnMode(m) || isSatzMode(m);
+  m === 'freesent' || m === 'schreiben' || m === 'schreiben_exam' || m === 'puzzle' || m === 'dikt' || m === 'errnb' || m === 'vprep' || m === 'prepcase' || m === 'hoeren' || m === 'konnektoren' || m === 'tstory' || m === 'kpro' || m === 'wsh' || m === 'irrverb' || m === 'idioms' || m === 'idioms_p' || m === 'konjunktiv' || m === 'passiv' || m === 'trennbar' || m === 'dialog' || m === 'fullexam' || m === 'synant' || isAdjMode(m) || isPraepMode(m) || isKonnMode(m) || isSatzMode(m) || isKasusMode(m);
 
 /** تمرین‌های خودگردان گرامر — بدنهٔ آن‌ها در لایهٔ keep-alive در App.tsx رندر می‌شود
  *  تا با جابجایی تب‌ها باز بمانند (تا وقتی کاربر ضربدر را نزده). */
-const GRAM_SELF_MODES: ExerciseMode[] = ['vprep', 'prepcase', 'wsh', 'konnektoren', 'kpro', 'tstory', 'puzzle', 'irrverb', 'idioms', 'idioms_p', 'konjunktiv', 'passiv', 'trennbar', 'dialog', 'fullexam', 'synant', ...ADJ_MODES, ...PRAEP_MODES, ...KONN_MODES, ...SATZ_MODES];
+const GRAM_SELF_MODES: ExerciseMode[] = ['vprep', 'prepcase', 'wsh', 'konnektoren', 'kpro', 'tstory', 'puzzle', 'irrverb', 'idioms', 'idioms_p', 'konjunktiv', 'passiv', 'trennbar', 'dialog', 'fullexam', 'synant', ...ADJ_MODES, ...PRAEP_MODES, ...KONN_MODES, ...SATZ_MODES, ...KASUS_MODES];
 const isGramSelfMode = (m: ExerciseMode | null): boolean => !!m && GRAM_SELF_MODES.includes(m);
 
 /**
