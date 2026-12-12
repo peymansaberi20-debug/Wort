@@ -1,5 +1,5 @@
 import { AppState, Word, HistItem } from '../types';
-import { findDuplicateWord, parseEntry } from './duplicates';
+import { WordDupIndex } from './duplicates';
 
 /**
  * Lossless merge of two AppState copies (local device ↔ cloud mirror).
@@ -28,17 +28,15 @@ export interface MergeOptions {
 
 const richness = (w: Word): number => JSON.stringify(w || {}).length;
 
-/** Progress score of a word: newer review beats more reviews beats richer content. */
-function scoreWord(w: Word): [number, number, number] {
-  return [Number(w.last) || 0, Number(w.ok) || 0, richness(w)];
-}
-
+/** Newer review beats more reviews beats richer content. `richness` (a JSON.stringify of the
+ *  whole word, images included) is computed only on a real tie — it used to run for every pair. */
 function betterOf(a: Word, b: Word): [Word, Word] {
-  const sa = scoreWord(a);
-  const sb = scoreWord(b);
-  for (let i = 0; i < 3; i++) {
-    if (sa[i] !== sb[i]) return sa[i] > sb[i] ? [a, b] : [b, a];
-  }
+  const la = Number(a.last) || 0, lb = Number(b.last) || 0;
+  if (la !== lb) return la > lb ? [a, b] : [b, a];
+  const oa = Number(a.ok) || 0, ob = Number(b.ok) || 0;
+  if (oa !== ob) return oa > ob ? [a, b] : [b, a];
+  const ra = richness(a), rb = richness(b);
+  if (ra !== rb) return ra > rb ? [a, b] : [b, a];
   return [a, b];
 }
 
@@ -58,11 +56,6 @@ function mergeWordPair(a: Word, b: Word): Word {
   return out as Word;
 }
 
-const natKey = (w: Word): string => {
-  const { de, art } = parseEntry(w.de || '', w.art || '');
-  return `${art}|${de}`;
-};
-
 /**
  * Pure: merges the cloud state into the local state. Nothing on either side is
  * lost (except ids listed in `deletedIds`); the local copy keeps its identity.
@@ -70,35 +63,46 @@ const natKey = (w: Word): string => {
 export function mergeStates(local: AppState, cloud: AppState, opts: MergeOptions = {}): AppState {
   const deleted = opts.deletedIds || new Set<string>();
   const byId = new Map<string, Word>();
-  const byNat = new Map<string, Word>();
+  const dupIdx = new WordDupIndex();
+  const posOf = new Map<Word, number>();
   const outWords: Word[] = [];
 
   const absorb = (cand: Word) => {
     if (!cand || !cand.de || deleted.has(cand.id)) return;
-    const dup = byId.get(cand.id) || findDuplicateWord(cand.de, cand.art, outWords);
+    const dup = byId.get(cand.id) || dupIdx.find(cand.de, cand.art);
     if (!dup) {
       byId.set(cand.id, cand);
-      byNat.set(natKey(cand), cand);
+      posOf.set(cand, outWords.length);
+      dupIdx.add(cand);
       outWords.push(cand);
       return;
     }
     const merged = mergeWordPair(dup, cand);
-    const idx = outWords.indexOf(dup);
-    if (idx >= 0) outWords[idx] = merged;
+    const idx = posOf.get(dup);
+    if (idx !== undefined) outWords[idx] = merged;
     else outWords.push(merged);
-    for (const [k, v] of byNat) if (v === dup) byNat.delete(k);
-    for (const [k, v] of byId) if (v === dup) byId.delete(k);
+    posOf.delete(dup);
+    posOf.set(merged, idx !== undefined ? idx : outWords.length - 1);
+    dupIdx.replace(dup, merged);
+    if (byId.get(dup.id) === dup) byId.delete(dup.id);
     byId.set(merged.id, merged);
-    byNat.set(natKey(merged), merged);
   };
 
   local.words.forEach(absorb);
   (cloud.words || []).forEach(absorb);
 
-  // history: union deduped by item id, newest first
-  const histById = new Map<string, HistItem>();
-  [...(local.hist || []), ...(cloud.hist || [])].forEach(h => { if (h && h.id && !histById.has(h.id)) histById.set(h.id, h); });
-  const hist = Array.from(histById.values()).sort((x, y) => (y.t || 0) - (x.t || 0));
+  // history: union of both sides. NOTE: `id` is the WORD id (many entries share it), so the
+  // dedupe key must be id + time + type — deduping by id alone collapsed the history to one
+  // entry per word and wiped the 7-day statistics. Order is always oldest → newest, because
+  // the app appends new entries at the end and trims (slice/splice) from the front.
+  const histByKey = new Map<string, HistItem>();
+  for (const h of local.hist || []) if (h && h.id) histByKey.set(`${h.id}|${h.t}|${h.type}`, h);
+  for (const h of cloud.hist || []) {
+    if (!h || !h.id) continue;
+    const k = `${h.id}|${h.t}|${h.type}`;
+    if (!histByKey.has(k)) histByKey.set(k, h);
+  }
+  const hist = Array.from(histByKey.values()).sort((x, y) => (x.t || 0) - (y.t || 0));
 
   // daily goal: newer date wins; on the same date keep the maxima
   const ld = local.daily || { d: '', n: 0, r: 0 };
@@ -129,7 +133,7 @@ export function mergeStates(local: AppState, cloud: AppState, opts: MergeOptions
 /** True when the two states hold the same word/history ids, daily goal and settings. */
 export function sameWordSets(a: AppState, b: AppState): boolean {
   const ids = (s: AppState) => s.words.map(w => w.id).sort().join(',');
-  const hids = (s: AppState) => s.hist.map(h => h.id).sort().join(',');
+  const hids = (s: AppState) => s.hist.map(h => `${h.id}|${h.t}|${h.type}`).sort().join(',');
   return ids(a) === ids(b) && hids(a) === hids(b)
     && JSON.stringify(a.daily) === JSON.stringify(b.daily)
     && JSON.stringify(a.set) === JSON.stringify(b.set);

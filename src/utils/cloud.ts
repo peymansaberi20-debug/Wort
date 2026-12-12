@@ -155,6 +155,24 @@ export function mergeTombstones(uid: string, remote: string[]): void {
   saveTombstones(uid, t);
 }
 
+/* ---------- فقط چانک‌های تغییرکرده آپلود می‌شوند ----------
+ * قبلاً با هر پاسخ همهٔ چانک‌های واژه‌ها و تاریخچه دوباره نوشته و کل مجموعه‌ها خوانده می‌شد.
+ * حالا هش آخرین چانکِ آپلودشده در حافظهٔ همین نشست نگه داشته می‌شود و فقط چانک‌های متفاوت نوشته
+ * می‌شوند. هر دانلود از ابر (شروع برنامه، تغییر از دستگاه دیگر) این حافظه را خالی می‌کند تا
+ * آپلود بعدی کامل و امن باشد. */
+const uploadedChunkHash = new Map<string, string>();
+const uploadedChunkCount = new Map<string, number>();
+export const chunkHash = (json: string): string => {
+  let h = 5381;
+  for (let i = 0; i < json.length; i++) h = (Math.imul(h, 33) ^ json.charCodeAt(i)) | 0;
+  return `${json.length}:${h}`;
+};
+export function resetUploadCache(uid?: string): void {
+  if (!uid) { uploadedChunkHash.clear(); uploadedChunkCount.clear(); return; }
+  for (const k of Array.from(uploadedChunkHash.keys())) if (k.startsWith(uid + '|')) uploadedChunkHash.delete(k);
+  for (const k of Array.from(uploadedChunkCount.keys())) if (k.startsWith(uid + '|')) uploadedChunkCount.delete(k);
+}
+
 /**
  * Writes the local state to the cloud mirror — SAFELY:
  *  1) new chunks are written first (old data is never deleted before new data exists),
@@ -192,21 +210,32 @@ export async function uploadStateToCloud(user: User, state: AppState, opts: { fo
     words: chunkBySize(sanitize(state.words)),
     hist: chunkBySize(sanitize(state.hist)),
   };
+  const fresh = new Map<string, string>(); // هشِ چانک‌هایی که در این آپلود نوشته می‌شوند
   for (const col of ['words', 'hist'] as const) {
     for (let i = 0; i < plan[col].length; i++) {
       const items = plan[col][i];
+      const ck = `${user.uid}|${col}|c${i}`;
+      const h = chunkHash(JSON.stringify(items));
+      if (!opts.force && uploadedChunkHash.get(ck) === h) continue; // بدون تغییر نسبت به آخرین آپلود
+      fresh.set(ck, h);
       await add(b => b.set(doc(db, 'users', user.uid, col, `c${i}`), { i, items }));
     }
   }
   await flush();
 
-  // remove only stale chunks (e.g. library shrank)
+  // remove only stale chunks (e.g. library shrank). اگر تعداد چانک‌ها کم نشده و ابر را در این نشست
+  // دانلود نکرده‌ایم/خالی نکرده‌ایم، خواندن کل مجموعه لازم نیست.
   for (const col of ['words', 'hist'] as const) {
+    const ckCount = `${user.uid}|${col}`;
+    const known = uploadedChunkCount.get(ckCount);
+    if (!opts.force && known !== undefined && plan[col].length >= known) { uploadedChunkCount.set(ckCount, plan[col].length); continue; }
     const keep = new Set(plan[col].map((_, i) => `c${i}`));
     const snap = await getDocs(collection(db, 'users', user.uid, col));
     for (const d of snap.docs) if (!keep.has(d.id)) await add(b => b.delete(d.ref));
+    uploadedChunkCount.set(ckCount, plan[col].length);
   }
   await flush();
+  fresh.forEach((h, k) => uploadedChunkHash.set(k, h)); // فقط بعد از موفقیت کامل
 
   try { window.dispatchEvent(new CustomEvent('wort-cloud-synced')); } catch { /* ignore */ }
   await setDoc(metaRef, sanitize({
@@ -250,6 +279,7 @@ export async function downloadCloudBundle(user: User): Promise<CloudBundle | nul
     return parts.flatMap(p => p.items);
   };
 
+  resetUploadCache(user.uid); // ابر تازه دیده شد؛ آپلود بعدی کامل و امن انجام شود
   const words = (await collect('words')) as Word[];
   const hist = (await collect('hist')) as HistItem[];
   if (words.length < (+meta.words || 0)) throw { friendly: 'دریافت از ابر ناقص بود؛ دوباره تلاش می‌شود.' };

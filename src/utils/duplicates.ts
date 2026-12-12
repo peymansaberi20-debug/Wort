@@ -82,3 +82,68 @@ export function findDuplicateWord(
 
 export const isDuplicateEntry = (candidate: Partial<Word>, words: Word[], excludeId?: string | null): boolean =>
   !!findDuplicateWord(candidate.de || '', candidate.art || '', words, excludeId, candidate.pos || '');
+
+
+/**
+ * فهرست سریع برای findDuplicateWord: به‌جای مقایسهٔ خطی با همهٔ واژه‌ها (O(n²) در ادغام ابری)
+ * واژه‌ها با سه شکل قابل مقایسه‌شان (کامل، بدون حالت، برهنه) کلیدگذاری می‌شوند.
+ * نتیجه دقیقاً همان قاعدهٔ findDuplicateWord است، با همان اولویت «اولین در ترتیب آرایه».
+ */
+export class WordDupIndex {
+  private map = new Map<string, Word[]>();
+  private seq = new Map<Word, number>();
+  private counter = 0;
+
+  private keysOf(w: Word): string[] {
+    const e = parseEntry(w.de, w.art);
+    const v = variantsOf(w.de);
+    return Array.from(new Set([e.de, v.noCase, v.bare])).filter(Boolean);
+  }
+
+  add(w: Word, seq?: number): void {
+    this.seq.set(w, seq ?? this.counter++);
+    for (const k of this.keysOf(w)) {
+      const list = this.map.get(k);
+      if (list) list.push(w); else this.map.set(k, [w]);
+    }
+  }
+
+  remove(w: Word): number | undefined {
+    const sq = this.seq.get(w);
+    this.seq.delete(w);
+    for (const k of this.keysOf(w)) {
+      const list = this.map.get(k);
+      if (!list) continue;
+      const i = list.indexOf(w);
+      if (i >= 0) list.splice(i, 1);
+      if (!list.length) this.map.delete(k);
+    }
+    return sq;
+  }
+
+  /** جایگزینی واژه با نسخهٔ ادغام‌شده، با همان جایگاه در ترتیب */
+  replace(oldW: Word, newW: Word): void {
+    const sq = this.remove(oldW);
+    this.add(newW, sq);
+  }
+
+  find(input: string, selectedArt: string, pos = '', excludeId?: string | null): Word | null {
+    const { de, art } = parseEntry(input, selectedArt);
+    if (!de) return null;
+    const list = this.map.get(de);
+    if (!list) return null;
+    const tKind = entryKind(input, selectedArt, pos);
+    let best: Word | null = null;
+    let bestSeq = Infinity;
+    for (const w of list) {
+      if (excludeId && w.id === excludeId) continue;
+      const e = parseEntry(w.de, w.art);
+      const eKind = entryKind(w.de, w.art, w.pos);
+      if (tKind && eKind && tKind !== eKind) continue;
+      if (art && e.art && e.art !== art) continue;
+      const sq = this.seq.get(w) ?? Infinity;
+      if (sq < bestSeq) { best = w; bestSeq = sq; }
+    }
+    return best;
+  }
+}

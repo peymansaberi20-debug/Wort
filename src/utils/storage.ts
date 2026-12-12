@@ -181,6 +181,15 @@ export function loadState(): AppState {
   };
 }
 
+/** نگه‌داری تاریخچه: حداقل ۱۵۰۰ ورودی آخر، ولی هیچ‌وقت ورودیِ ۸ روز اخیر را نمی‌برد (آمار ۷ روز). */
+export function trimHist(h: AppState['hist']): AppState['hist'] {
+  if (h.length <= 1500) return h;
+  const cutoff = Date.now() - 8 * 86400000;
+  let recent = 0;
+  for (let i = h.length - 1; i >= 0 && h[i].t > cutoff; i--) recent++;
+  return h.slice(-Math.max(1500, recent));
+}
+
 export function saveState(st: AppState): boolean {
   try {
     const imgs: Record<string, string> = {};
@@ -190,7 +199,7 @@ export function saveState(st: AppState): boolean {
     });
 
     const words = st.words.map(w => (w.img ? { ...w, img: '' } : w));
-    const hist = Array.isArray(st.hist) ? st.hist.slice(-1500) : [];
+    const hist = Array.isArray(st.hist) ? trimHist(st.hist) : [];
     const _t = Date.now();
 
     // نسخهٔ کامل → IndexedDB (ذخیره‌گاه اصلی و بدون محدودیت عملی)
@@ -1078,6 +1087,10 @@ export async function initStorage(): Promise<void> {
 }
 
 const tsOf = (raw: string): number => {
+  // saveState همیشه `_t` را آخرین کلید می‌نویسد؛ پس از انتهای متن خوانده می‌شود و کل JSON (چند مگابایت)
+  // فقط برای یک عدد پارس نمی‌شود. اگر شکل فرق داشت، همان پارس کامل قبلی.
+  const m = /"_t":\s*(\d+)\s*\}\s*$/.exec(raw.slice(-80));
+  if (m) return +m[1];
   try { return +JSON.parse(raw)._t || 0; } catch { return -1; }
 };
 

@@ -175,6 +175,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const [stageView, setStageView] = React.useState<string | null>(null);
   const [stageQuery, setStageQuery] = React.useState('');
   const [dueQuery, setDueQuery] = React.useState('');
+  const [showAllDue, setShowAllDue] = React.useState(false);
   /* درخواست کاربر ۳: بخش‌های داشبورد به‌جز دو تای اول زیر عنوانشان جمع می‌شوند.
    * همیشه یا هیچ بخشی باز نیست یا فقط یکی. */
   const [openSection, setOpenSection] = React.useState<string | null>(null);
@@ -208,7 +209,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       (!w.last || w.ivl === 0) ? 'newWords' : isWeak(w) ? 'weak' : w.ivl >= 21 ? 'mastered' : w.ivl >= 3 ? 'familiar' : 'learning';
     const stageLists: Record<string, Word[]> = { mastered: [], familiar: [], learning: [], newWords: [], weak: [] };
     const lvlCounts: Record<string, number> = {};
-    const byDay = new Map<string, number>();
+    /* ۷ بستهٔ ۲۴ ساعتهٔ متحرک: بستهٔ ۰ = ۲۴ ساعت اخیر، بستهٔ ۶ = ۶ تا ۷ روز پیش */
+    const buckets = [0, 0, 0, 0, 0, 0, 0];
     let okTotal = 0;
     let clozeTotal = 0;
     let clozeOk = 0;
@@ -228,9 +230,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     for (const x of hist) {
       if (x.ok) okTotal++;
       if (x.type === 'cloze') { clozeTotal++; if (x.ok) clozeOk++; }
-      if (x.t > n - 7 * DAY) { totalLast7++; if (x.ok) okLast7++; }
-      const k = dstr(x.t);
-      byDay.set(k, (byDay.get(k) || 0) + 1);
+      const age = n - x.t;
+      if (age < 7 * DAY) {
+        buckets[Math.min(6, Math.max(0, Math.floor(age / DAY)))]++;
+        totalLast7++;
+        if (x.ok) okLast7++;
+      }
     }
 
     const dueWords = dailyPool.filter(w => w.last && w.due <= n).sort((a, b) => a.due - b.due);
@@ -242,16 +247,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     const dailyReviewRemaining = state.set.rv > 0 ? Math.max(0, state.set.rv - dailyReviewDone) : 0;
     const dailyNewRemaining = state.set.nw > 0 ? Math.max(0, state.set.nw - dailyNewDone) : 0;
     const dailyReviewTasksLeft = Math.min(dailyReviewRemaining, dueReviewWords.length);
+    /* همان صفی که جلسهٔ روزانه می‌سازد: قدیمی‌ترین سررسیدها، حداکثر به اندازهٔ سهمیهٔ مرور امروز */
+    const dueQuotaWords = state.set.rv > 0 ? dueReviewWords.slice(0, dailyReviewRemaining) : dueReviewWords;
     const dailyNewTasksLeft = Math.min(dailyNewRemaining, dailyNewAvailable);
     const dailyTasksLeft = dailyReviewTasksLeft + dailyNewTasksLeft;
     const estimatedMins = Math.ceil((dailyReviewTasksLeft * 20 + dailyNewTasksLeft * 30) / 60);
 
     const last7Days = [6, 5, 4, 3, 2, 1, 0].map(offset => {
-      const timestamp = dayStart(-offset);
-      const dateObj = new Date(timestamp);
+      const dateObj = new Date(n - offset * DAY);
       return {
         offset,
-        count: byDay.get(ymd(-offset)) || 0,
+        count: buckets[offset],
         weekdayFa: dateObj.toLocaleDateString('fa-IR', { weekday: 'short' }),
         shamsiNumeric: formatShamsiDayMonthNumeric(dateObj),
         gregNumeric: formatGregorianMonthDayNumeric(dateObj),
@@ -276,6 +282,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       dailyPool,
       dueWords,
       dueReviewWords,
+      dueQuotaWords,
       overdueWords,
       dailyDueAvailable,
       dailyNewAvailable,
@@ -359,12 +366,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const todayGreg = formatGregorianNumeric(n);
   const todayWeekday = nowDate.toLocaleDateString('fa-IR', { weekday: 'long' });
 
+  const dueBase = showAllDue ? s.dueReviewWords : s.dueQuotaWords;
   const dueFiltered = dueQuery.trim()
-    ? s.dueReviewWords.filter(w => {
+    ? dueBase.filter(w => {
         const q = dueQuery.trim().toLowerCase();
         return w.de.toLowerCase().includes(q) || (w.fa || '').includes(dueQuery.trim()) || (w.cat || '').includes(dueQuery.trim());
       })
-    : s.dueReviewWords;
+    : dueBase;
 
   const lvls = LVL_ORDER.filter(l => (s.lvlCounts[l] || 0) > 0);
   const maxLvl = Math.max(1, ...lvls.map(l => s.lvlCounts[l] || 0));
@@ -444,7 +452,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               onAction={(action) => {
                 switch (action) {
                   case 'daily': onNavigate('daily'); break;
-                  case 'review': if (s.dueReviewWords.length > 0) onPracticeWords(s.dueReviewWords.map(w => w.id), 'review'); else onNavigate('daily'); break;
+                  case 'review': if (s.dueQuotaWords.length > 0) onPracticeWords(s.dueQuotaWords.map(w => w.id), 'review'); else onNavigate('daily'); break;
                   case 'weak': if (s.weakList.length > 0) onPracticeWords(s.weakList.map(w => w.id), 'targeted'); else onNavigate('daily'); break;
                   case 'forgotten': onQuickAction?.('forgotten'); break;
                   case 'new': onNavigate('daily'); break;
@@ -458,7 +466,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             state={state}
             onStart={(q: DailyQuest) => {
               switch (q.kind) {
-                case 'review': if (s.dueReviewWords.length > 0) onPracticeWords(s.dueReviewWords.map(w => w.id), 'review'); else onNavigate('daily'); break;
+                case 'review': if (s.dueQuotaWords.length > 0) onPracticeWords(s.dueQuotaWords.map(w => w.id), 'review'); else onNavigate('daily'); break;
                 case 'weak': if (s.weakList.length > 0) onPracticeWords(s.weakList.map(w => w.id), 'targeted'); else onNavigate('daily'); break;
                 case 'new': onNavigate('daily'); break;
                 case 'writing': onQuickAction?.('schreiben'); break;
@@ -480,12 +488,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
         {/* سه دکمهٔ ثانویه هم‌اندازه کوچک: مرور سررسید + نقاط ضعف + مرور ۶۰ ثانیه */}
         <div className="grid grid-cols-3 gap-1.5 mt-2">
-          {s.dueReviewWords.length > 0 && (
+          {s.dueQuotaWords.length > 0 && (
             <button
-              onClick={() => onPracticeWords(s.dueReviewWords.map(w => w.id), 'review')}
+              onClick={() => onPracticeWords(s.dueQuotaWords.map(w => w.id), 'review')}
               className="bg-accent-solid text-on-accent hover:opacity-90 px-1.5 py-1.5 h-9 rounded-lg text-2xs font-bold transition active:scale-95 flex items-center justify-center gap-1"
             >
-              ⚡ مرور سررسید ({s.dueReviewWords.length})
+              ⚡ مرور سررسید ({s.dueQuotaWords.length})
             </button>
           )}
           {s.weakList.length > 0 && (
@@ -527,6 +535,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="flex items-center gap-2">
             <span className="text-xl">🔥</span>
             <b className="text-base text-slate-900 dark:text-slate-100">فعالیت ۷ روز اخیر</b>
+            <span className="text-2xs text-muted">(۷×۲۴ ساعت متحرک)</span>
           </div>
           <div className="flex items-center gap-2 text-xs text-muted">
             <span className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-sunken" title="مجموع تمرین‌های هفته">
@@ -548,8 +557,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   {item.count}
                 </span>
                 <div
-                  title={`${item.weekdayFa} ${item.shamsiNumeric} (${item.gregNumeric}) — ${item.count} تمرین`}
-                  aria-label={`${item.weekdayFa}: ${item.count} تمرین`}
+                  title={`${item.isToday ? '۲۴ ساعت اخیر' : `${item.offset} تا ${item.offset + 1} روز پیش`} (تا ${item.shamsiNumeric}) — ${item.count} تمرین`}
+                  aria-label={`${item.isToday ? '۲۴ ساعت اخیر' : `${item.offset} روز پیش`}: ${item.count} تمرین`}
                   className={`w-full max-w-[42px] rounded-t-lg transition-all duration-300 ${item.isToday ? 'ring-2 ring-primary ring-offset-1 ring-offset-white dark:ring-offset-card' : ''} ${
                     isZero
                       ? 'bg-slate-200 dark:bg-slate-700'
@@ -559,7 +568,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 />
                 <div className="mt-2 text-center flex flex-col items-center gap-0.5 leading-tight">
                   <span className={`text-xs font-bold ${item.isToday ? 'text-primary dark:text-primary' : 'text-slate-800 dark:text-slate-200'}`}>
-                    {item.isToday ? 'امروز' : item.weekdayFa}
+                    {item.isToday ? '۲۴ ساعت اخیر' : `${item.offset} روز پیش`}
                   </span>
                   <span className="text-2xs text-primary font-medium" dir="ltr">
                     {item.shamsiNumeric}
@@ -730,14 +739,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </AccordionSection>
 
-      <AccordionSection id="review-list" icon="📋" title="فهرست واژه‌های آماده برای مرور" badge={<span className="text-2xs font-bold px-2 py-0.5 rounded-full bg-primary-100 text-primary-700 dark:bg-primary-950/60 dark:text-primary-300">{s.dueReviewWords.length} واژه</span>} openId={openSection} setOpenId={setOpenSection}>
+      <AccordionSection id="review-list" icon="📋" title="فهرست واژه‌های آماده برای مرور" badge={<span className="text-2xs font-bold px-2 py-0.5 rounded-full bg-primary-100 text-primary-700 dark:bg-primary-950/60 dark:text-primary-300">{s.dueQuotaWords.length} واژه</span>} openId={openSection} setOpenId={setOpenSection}>
         <div className="bg-card border border-line rounded-2xl p-5 shadow-sm space-y-3">
-        {s.dueReviewWords.length > 0 && (
+        {dueBase.length > 0 && (
           <button
-            onClick={() => onPracticeWords(s.dueReviewWords.map(w => w.id), 'review')}
+            onClick={() => onPracticeWords(dueBase.map(w => w.id), 'review')}
             className="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold transition shadow-sm flex items-center gap-1.5 w-full sm:w-auto"
           >
-            <span>⚡ همین حالا مرور کن ({s.dueReviewWords.length} واژه)</span>
+            <span>⚡ همین حالا مرور کن ({dueBase.length} واژه)</span>
           </button>
         )}
 
@@ -751,7 +760,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 عقب‌افتاده: {s.overdueWords.length}
               </span>
             )}
-            {s.dueReviewWords.length > 8 && (
+            {s.dueReviewWords.length > s.dueQuotaWords.length && (
+              <button
+                type="button"
+                onClick={() => setShowAllDue(v => !v)}
+                className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-sunken text-slate-700 dark:text-slate-300 font-bold border border-line"
+              >
+                {showAllDue
+                  ? 'فقط سهمیهٔ امروز'
+                  : `+${s.dueReviewWords.length - s.dueQuotaWords.length} واژهٔ دیگر در صف — نمایش همه`}
+              </button>
+            )}
+            {dueBase.length > 8 && (
               <input
                 type="text"
                 value={dueQuery}
@@ -764,9 +784,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
         )}
 
-        {s.dueReviewWords.length === 0 ? (
+        {dueBase.length === 0 ? (
           <div className="text-xs text-emerald-600 dark:text-emerald-400 py-3 text-center bg-emerald-50/70 dark:bg-emerald-950/20 rounded-xl">
-            {s.dailyDueAvailable > 0
+            {s.dueReviewWords.length > 0
+              ? `✅ سهمیهٔ مرور امروز تمام شد — ${s.dueReviewWords.length} واژهٔ دیگر در صف است (برای نمایش، «نمایش همه» را بزن).`
+              : s.dailyDueAvailable > 0
               ? `✅ همهٔ ${s.dailyDueAvailable} سررسید امروز مرور شده‌اند — جلسهٔ امروز کامل است!`
               : '✅ در فهرست فعلی واژهٔ سررسیدشده‌ای برای مرور وجود ندارد.'}
           </div>

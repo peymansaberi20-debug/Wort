@@ -1715,9 +1715,12 @@ function AutoCloudSync({ user, state, showToast, onSyncStatusChange, onApplyStat
       if (bundle) {
         mergeTombstones(u.uid, bundle.del);
         const deletedIds = new Set(Object.keys(getTombstones(u.uid)));
-        const merged = mergeStates(stateRef.current, bundle.state, { deletedIds });
-        if (sigOf(merged) === sigOf(bundle.state)) lastSigRef.current = sigOf(merged); // cloud already identical → no re-upload
-        if (sigOf(merged) !== sigOf(stateRef.current)) onApplyState(prev => mergeStates(prev, bundle.state, { deletedIds }));
+        const base = stateRef.current;
+        const merged = mergeStates(base, bundle.state, { deletedIds });
+        const sigMerged = sigOf(merged);
+        if (sigMerged === sigOf(bundle.state)) lastSigRef.current = sigMerged; // cloud already identical → no re-upload
+        // ادغام فقط یک‌بار محاسبه می‌شود؛ اگر state بین این دو لحظه عوض شده بود، دوباره روی نسخهٔ تازه
+        if (sigMerged !== sigOf(base)) onApplyState(prev => (prev === base ? merged : mergeStates(prev, bundle.state, { deletedIds })));
         lastSeenRef.current = bundle.updatedAt;
       }
       readyRef.current = true;
@@ -1776,7 +1779,13 @@ function AutoCloudSync({ user, state, showToast, onSyncStatusChange, onApplyStat
       const u = userRef.current;
       if (!u || savingRef.current || reconcilingRef.current) return;
       if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
-      await reconcileRef.current();
+      // کل ابر فقط وقتی دانلود می‌شود که دستگاه دیگری چیزی آپلود کرده (مثل poll)؛ قبلاً هر ۵ دقیقه کامل دانلود+ادغام می‌شد
+      if (!readyRef.current) await reconcileRef.current();
+      else {
+        let meta: Awaited<ReturnType<typeof fetchCloudMeta>> = null;
+        try { meta = await fetchCloudMeta(u); } catch { /* offline */ }
+        if (meta && meta.by !== deviceId() && meta.updatedAt > lastSeenRef.current) await reconcileRef.current();
+      }
       const s = stateRef.current;
       const sig = sigOf(s);
       if (!readyRef.current || savingRef.current || reconcilingRef.current) return;
