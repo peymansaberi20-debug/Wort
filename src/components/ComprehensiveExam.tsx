@@ -120,7 +120,7 @@ function genCase(n: number, strict: boolean): ExamItem[] {
 
 /** بخش ۳ — فعل + حرف اضافه: از allVerbPreps */
 function genVPrep(n: number, level: string, strict: boolean): ExamItem[] {
-  const all = allVerbPreps();
+  const all = allVerbPreps().filter(v => v.prep); // فعل‌های گنتیوِ بدون حرف اضافه در «کدام حرف اضافه؟» نمی‌آیند
   // فیلتر سطح: فقط فعل‌های هم‌سطح یا پایین‌تر (سطح A1/A2 → A1–A2؛ B1 → همه تا B1؛ …)
   const lvlOrder = ['A1–A2', 'B1', 'B2', 'C1', 'C2'];
   const target = level === 'A1' || level === 'A2' ? 'A1–A2' : level;

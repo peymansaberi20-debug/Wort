@@ -1,5 +1,5 @@
 /** Verben mit Präpositionen: verb | preposition | case (A = Akkusativ, D = Dativ, G = Genitiv) | Persian | example (preposition appears as its own word). */
-import { splitConj, stripHeadAnnotation } from '../utils/conjugation';
+import { splitConj, stripHeadAnnotation, dropBareG } from '../utils/conjugation';
 
 export interface VP { id: string; verb: string; prep: string; kase: 'A' | 'D' | 'G' | 'A/D'; fa: string; ex: string; custom?: boolean; lvl?: string; editOf?: string }
 /* editOf: وقتی این VP نسخهٔ ویرایش‌شدهٔ یک فعلِ پایه است، شناسهٔ اصلی فعل در دیتاست را نگه می‌دارد
@@ -158,11 +158,17 @@ sich bemächtigen|G|G|تسلط یافتن بر|Die Panik bemächtigte sich der M
 `;
 
 export const makeId = (verb: string, prep: string) => `${verb}|${prep}`;
+/** «G» در ستون حرف اضافه یعنی فعلِ گنتیو «بدون حرف اضافه» (sich schämen) — prep خالی می‌شود؛ شناسه (verb|G) دست‌نخورده می‌ماند */
+export const normPrep = (p: string): string => { const t = String(p || '').trim().toLowerCase(); return t === 'g' ? '' : t; };
+const normVP = (v: VP): VP => ({ ...v, prep: normPrep(v.prep) });
+/** پرسش و پاسخِ نمونه: wofür…/dafür… — برای گنتیو بدون حرف اضافه: Wessen…/dessen، deren */
+export const questionForm = (p: string) => (p ? woForm(p) : 'Wessen');
+export const answerForm = (p: string) => (p ? daForm(p) : 'dessen / deren');
 export const parseVP = (raw: string, custom = false): VP[] =>
   raw.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
     const [verb, prep, k, fa, ex] = l.split('|').map(x => (x || '').trim());
     if (!verb || !prep || (k !== 'A' && k !== 'D' && k !== 'G' && k !== 'A/D') || !ex) return null;
-    return { id: makeId(verb, prep), verb, prep: prep.toLowerCase(), kase: k as 'A' | 'D' | 'G' | 'A/D', fa, ex, custom } as VP;
+    return { id: makeId(verb, prep), verb, prep: normPrep(prep), kase: k as 'A' | 'D' | 'G' | 'A/D', fa, ex, custom } as VP;
   }).filter((x): x is VP => !!x);
 
 export const VERB_PREPS: VP[] = parseVP(RAW);
@@ -178,7 +184,7 @@ const CUSTOM_KEY = 'wb_vprep_custom';
 const loadCustom = (): VP[] => {
   try {
     const v = JSON.parse(localStorage.getItem(CUSTOM_KEY) || '[]');
-    return Array.isArray(v) ? v.filter(x => x && x.verb && x.prep) : [];
+    return Array.isArray(v) ? v.filter(x => x && x.verb && (x.prep || x.kase === 'G')).map(normVP) : [];
   } catch { return []; }
 };
 
@@ -198,7 +204,7 @@ const DELETED_KEY = 'wb_vprep_deleted';
 
 /** ویرایش‌های کاربر روی فعل‌های پایه — کلید: شناسهٔ اصلی دیتاست */
 export const loadVPrepEdits = (): Record<string, VP> => {
-  try { const v = JSON.parse(localStorage.getItem(EDITS_KEY) || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch { return {}; }
+  try { const v = JSON.parse(localStorage.getItem(EDITS_KEY) || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v as Record<string, VP>).map(([k, x]) => [k, normVP(x)])) : {}; } catch { return {}; }
 };
 export const saveVPrepEdits = (m: Record<string, VP>): void => { try { localStorage.setItem(EDITS_KEY, JSON.stringify(m)); } catch { /* ignore */ } };
 /** شناسهٔ فعل‌های پایهٔ حذف‌شده */
@@ -280,7 +286,7 @@ const vpFromHead = (de: string): VP | null => {
 
 /** فعل+حرف اضافهٔ متناظر با این واژه (تطبیق مستقیم، بدون sich، یا با سرِ پسونددار «warten auf +A»؛ بی‌نتیجه = null) */
 export const verbPrepOf = (de: string): VP | null => {
-  const t = (de || '').trim();
+  const t = dropBareG((de || '').trim());
   if (!t) return null;
   const lower = t.toLowerCase();
   if (hasHeadAnnotation(t)) {
@@ -335,6 +341,7 @@ export const daForm = (p: string) => 'da' + (vowel(p) ? 'r' : '') + p;   // dara
 const stripP = (t: string) => t.replace(/^[„"“'(]+|[.,!?;:"“”')]+$/g, '');
 /** Splits the example around the first word equal to the preposition. */
 export const splitEx = (ex: string, prep: string): [string, string, string] | null => {
+  if (!prep) return null;
   const toks = ex.split(' ');
   const i = toks.findIndex(t => stripP(t).toLowerCase() === prep);
   if (i < 0) return null;
@@ -468,7 +475,7 @@ export function prepCaseFromNotes(notes?: string): { prep: string; kase: PrepCas
  * هم پسوند حالت می‌گیرد — منبع: دیتاست (با prep خالی) یا فهرست فعل‌های متعدی/داتیو رایج.
  */
 export function annotatedHeadword(de: string, opts: HeadAnnotationInput = {}): string {
-  const raw = String(de || '').trim().replace(/\s+/g, ' ');
+  const raw = dropBareG(String(de || '').trim().replace(/\s+/g, ' '));
   if (!raw) return raw;
   // از قبل پسوند دارد — فقط حرف اضافهٔ تکراری («von von +D») اصلاح می‌شود
   if (ANNOT_RE.test(raw)) return dedupeHeadPrep(raw);

@@ -32,9 +32,12 @@ const HEAD_PREPS = new Set([
 
 const CASE_SUFFIX_RE = /\s*\+\s*(?:akk|akkusativ|acc|accusative|dat|dativ|dative|gen|genitiv|genitive|a|d|g)\b\.?/gi;
 
+/** پاک‌سازی سرِ واژه‌هایی که قبلاً اشتباهی ذخیره شده‌اند: «sich schämen g +G» → «sich schämen +G» */
+export const dropBareG = (s: string): string => String(s || '').replace(/\s+g(?=\s*\+\s*g(?:en|enitiv)?\b)/gi, '');
+
 /** حذف پسوند «حرف اضافه + حالت» از سر واژه: "warten auf +A" → "warten" | "helfen +D" → "helfen" */
 export function stripHeadAnnotation(de: string): string {
-  let out = String(de || '');
+  let out = dropBareG(de);
   // اول «+A/+AKK/…» حذف می‌شود؛ اگر واژهٔ پیش از آن حرف اضافه بود، آن هم جزو پسوند است
   out = out.replace(CASE_SUFFIX_RE, '+');
   out = out.replace(/\s*([a-zäöüß]+)\s*\+/gi, (m, tok) => (HEAD_PREPS.has(String(tok).toLowerCase()) ? '' : m));
