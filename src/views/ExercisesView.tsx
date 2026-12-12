@@ -5,6 +5,7 @@
 
 import { MainTabBar } from '../components/MainTabBar';
 import React, { useState, useMemo, useEffect, useRef, lazy, Suspense } from 'react';
+import WordwallHub from '../components/WordwallHub';
 import { AppSettings, CaseQuestion, ExerciseTimerCfg, Word } from '../types';
 import { CASEQ, P6 } from '../data/seed';
 import { checkSynAnt, checkWord, familyCands, doneToday, fullWord, getCategories, intervalPreview, isAdjPos, isLeech, isNounPos, isVerbPos, lev, nz, nz2, getTimerCfg } from '../utils/storage';
@@ -2200,6 +2201,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                       <span className="text-slate-400 text-base flex-shrink-0">›</span>
                     </button>
                   ))}
+                  <WordwallHub />
                 </div>
               </>
             ) : (
