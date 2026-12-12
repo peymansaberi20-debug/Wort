@@ -577,6 +577,8 @@ useSwipeSubTabs(
       }
       return { ...prev, words: nextWords };
     });
+// حذف تصویر در فرم ویرایش باید از IndexedDB هم پاک شود، وگرنه بعد از باز کردن دوباره برمی‌گردد
+    if (isEdit && editingWordId && wordData.img === '') void imgDel(editingWordId);
 showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با موفقیت به کتابخانه افزوده شد.');
     // Phase 3: after adding or editing a word, open its profile; closing it returns to the vocabulary view
     if (newWord) {
