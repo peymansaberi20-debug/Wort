@@ -21,6 +21,7 @@ import { ArchivePanel, ArchiveRow, CountChips, LevelChips, MiniChip, PrimaryBtn,
 import { ClickableWords, WordLookupModal } from './WordLookup';
 import { useVocabGate } from './VocabDecisionDialog';
 import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank, omitTop } from '../utils/aiBank';
+import { getExplain, saveExplain } from '../utils/aiCache';
 import { Printer } from 'lucide-react';
 import type { Word } from '../types';
 
@@ -512,11 +513,15 @@ export const WorksheetTrainer: React.FC<{
     if (!sess) return;
     setWhy({ busy: true, text: '', err: '', idx: sess.idx });
     try {
+      const parts = [itemFull(it), it.answers.join(' + ')];
+      const saved = await getExplain('wshwhy', parts);
+      if (saved) { setWhy({ busy: false, text: saved, err: '', idx: sess.idx }); return; }
       const prompt =
         `Du bist ein geduldiger Deutschlehrer. Erkläre KURZ auf Persisch (Farsi), warum im folgenden Satz ` +
         `die Präposition(en) "${it.answers.join(' + ')}" richtig ist/sind:\n"${itemFull(it)}"\n` +
         `Nenne: das Verb / die Wendung, die Präposition(en) und den Kasus. Maximal 3 kurze Sätze.`;
       const t = await askChat(prompt);
+      saveExplain('wshwhy', parts, t.trim());
       setWhy({ busy: false, text: t.trim(), err: '', idx: sess.idx });
     } catch (e) {
       setWhy({ busy: false, text: '', err: aiErr(e), idx: sess.idx });
@@ -534,7 +539,11 @@ export const WorksheetTrainer: React.FC<{
     setChatDraft('');
     setSess({ ...sess, chats: { ...sess.chats, [itemIdx]: [...hist0, { role: 'user', text: q }] } });
     try {
-      const ans = await askChat(buildChatPrompt(sess.level, it, q, hist0));
+      const shared = QUICK_QS.includes(q) && !hist0.some((m) => m.role === 'user' && m.text === q);
+      const parts = [itemFull(it), it.answers.join(' + '), sess.level, q];
+      const saved = shared ? await getExplain('wshq', parts) : null;
+      const ans = saved || await askChat(buildChatPrompt(sess.level, it, q, shared ? [] : hist0));
+      if (shared && !saved) saveExplain('wshq', parts, ans.trim());
       setSess((prev) => prev
         ? { ...prev, chats: { ...prev.chats, [itemIdx]: [...(prev.chats[itemIdx] || []), { role: 'ai', text: ans.trim() }] } }
         : prev);

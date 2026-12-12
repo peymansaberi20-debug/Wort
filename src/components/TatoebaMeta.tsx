@@ -6,6 +6,7 @@
  */
 import React, { useState } from 'react';
 import { generateText, hasApiKey, describeAiError } from '../utils/aiProvider';
+import { getExplain, saveExplain } from '../utils/aiCache';
 
 interface TatoebaMetaProps {
   /** شناسهٔ جمله در Tatoeba */
@@ -25,15 +26,18 @@ export const TatoebaMeta: React.FC<TatoebaMetaProps> = ({ id, text, fa, onTransl
 
   const translate = async () => {
     if (busy) return;
-    if (!hasApiKey()) { onShowToast('برای ترجمه، کلید هوش مصنوعی را در تنظیمات وارد کن.', true); return; }
     setBusy(true);
     try {
+      const saved = await getExplain('tr', [text]);
+      if (saved) { setLocalFa(saved); onTranslated?.(saved); return; }
+      if (!hasApiKey()) { onShowToast('برای ترجمه، کلید هوش مصنوعی را در تنظیمات وارد کن.', true); return; }
       const raw = await generateText(
         `Translate this German sentence into natural Persian (Farsi). Return ONLY the Persian translation, nothing else.\n\n${text}`,
         { timeoutMs: 30000, retries: 1 }
       );
       const out = String(raw || '').trim().replace(/^["«“]+|["»”]+$/g, '');
       if (!out) throw new Error('ترجمه‌ای برنگشت.');
+      saveExplain('tr', [text], out);
       setLocalFa(out);
       onTranslated?.(out);
     } catch (e) {

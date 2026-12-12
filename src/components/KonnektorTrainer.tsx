@@ -27,6 +27,7 @@ import { Printer } from 'lucide-react';
 import { ClickableWords, WordLookupModal } from './WordLookup';
 import { useVocabGate } from './VocabDecisionDialog';
 import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank, omitTop } from '../utils/aiBank';
+import { getExplain, saveExplain } from '../utils/aiCache';
 import type { Word } from '../types';
 
 interface KonnektorTrainerProps {
@@ -335,16 +336,21 @@ export const KonnektorTrainer: React.FC<KonnektorTrainerProps> = ({ onShowToast,
     if (!currentEx || chatBusy) return;
     const q = text.trim();
     if (!q) return;
-    if (!hasAIKey()) {
+    const hist0 = currentEx.chats || [];
+    const shared = QUICK_QS.includes(q) && !hist0.some((m) => m.role === 'user' && m.text === q);
+    if (!shared && !hasAIKey()) {
       onShowToast('معلم در تنظیمات برنامه فعال نیست — از صفحهٔ تنظیمات کلید را وارد و ذخیره کن.', true);
       return;
     }
-    const hist0 = currentEx.chats || [];
     setChatBusy(true);
     setChatDraft('');
     pushChatMsg({ role: 'user', text: q });
     try {
-      const ans = await askChatAI(buildChatPrompt(currentEx, q, hist0));
+      const parts = [completedText(currentEx), currentEx.level || 'B1', q];
+      const saved = shared ? await getExplain('konq', parts) : null;
+      if (!saved && !hasAIKey()) throw new Error('معلم در تنظیمات برنامه فعال نیست.');
+      const ans = saved || await askChatAI(buildChatPrompt(currentEx, q, shared ? [] : hist0));
+      if (shared && !saved) saveExplain('konq', parts, ans.trim());
       pushChatMsg({ role: 'ai', text: ans.trim() });
     } catch (e) {
       onShowToast(aiErr(e), true);

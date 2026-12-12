@@ -27,6 +27,7 @@ import { STORIES, Story } from './tenseStoryBank';
 import { parseBlanks, parseSegments, lookupWord, explainBlank, isCorrect, normalizeAnswer, Blank, Lookup } from './tenseStoryHelpers';
 import { TLvl, TLVL_ORDER, TLVL_INFO, LEVEL_VERBS, LEVEL_PREPS, bandOf } from '../data/tenseStoryVerbs';
 import { generateText, hasApiKey, describeAiError, getActiveProvider, getModel } from '../utils/aiProvider';
+import { getExplain, saveExplain } from '../utils/aiCache';
 import { ArchivePanel, ArchiveRow, CountChips, LevelChips, MiniChip, PrintPreview, Section, ArcBtn, TopicInput, prFa, prG, toFa, useConfirm } from '../components/trainerUI';
 import { Printer } from 'lucide-react';
 import { ClickableWords } from '../components/WordLookup';
@@ -575,18 +576,26 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
     if (!ex || chatGap === null || chatBusy) return;
     const q0 = (override || chatDraft).trim();
     if (!q0) return;
-    if (!aiReady()) { onShowToast('معلم در تنظیمات برنامه فعال نیست.', true); return; }
     const g = gaps.find(x => x.no === chatGap)!;
     const given = (answers[g.no] || '').trim();
     const q = q0;
     const hist = chats[g.no] || [];
+    const shared = QUICK_QS.includes(q) && !hist.some(m => m.role === 'user' && m.text === q);
+    if (!shared && !aiReady()) { onShowToast('معلم در تنظیمات برنامه فعال نیست.', true); return; }
+    const parts = [sentOf(ex.segs, g.no), g.inf, g.ans, ex.tense, ex.lvl, q];
     setChats(c => ({ ...c, [g.no]: [...(c[g.no] || []), { role: 'user', text: q }] }));
     setChatDraft('');
     setChatBusy(true);
     try {
       const convo = hist.map(m => (m.role === 'user' ? 'دانش‌آموز: ' : 'معلم: ') + m.text).join('\n');
-      const sys = buildChatSystem(ex, g, sentOf(ex.segs, g.no), given, checked ? results[g.no] : undefined);
-      const out = await askAIText(`${sys}\n\n${convo ? 'گفتگوی تاکنون:\n' + convo + '\n\n' : ''}پرسش تازهٔ دانش‌آموز: ${q}`);
+      const sys = shared
+        ? buildChatSystem(ex, g, sentOf(ex.segs, g.no), '', undefined)
+          .replace(/پاسخ دانش‌آموز:[^\n]*\n[^\n]*\n/, `شکل درست: «${g.ans}»\n`)
+        : buildChatSystem(ex, g, sentOf(ex.segs, g.no), given, checked ? results[g.no] : undefined);
+      const saved = shared ? await getExplain('tsq', parts) : null;
+      if (!saved && !aiReady()) throw new Error('معلم در تنظیمات برنامه فعال نیست.');
+      const out = saved || await askAIText(`${sys}\n\n${!shared && convo ? 'گفتگوی تاکنون:\n' + convo + '\n\n' : ''}پرسش تازهٔ دانش‌آموز: ${q}`);
+      if (shared && !saved) saveExplain('tsq', parts, out.trim());
       setChats(c => ({ ...c, [g.no]: [...(c[g.no] || []), { role: 'ai', text: out.trim() }] }));
     } catch (err) {
       setChats(c => ({ ...c, [g.no]: [...(c[g.no] || []), { role: 'ai', text: '⚠️ ' + describeAiError(err) }] }));

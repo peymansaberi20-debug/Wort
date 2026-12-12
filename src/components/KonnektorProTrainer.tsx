@@ -29,6 +29,7 @@ import { Printer } from 'lucide-react';
 import { ClickableWords } from './WordLookup';
 import { useVocabGate } from './VocabDecisionDialog';
 import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank, omitTop } from '../utils/aiBank';
+import { getExplain, saveExplain } from '../utils/aiCache';
 
 /* ───────────────────────── پل هوش مصنوعی برنامه ───────────────────────── */
 
@@ -340,7 +341,11 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
         userText: ex.answers[no] || '', question: q,
         correction: corr, history: hist0
       };
-      const ans = await askGeminiChat(buildChatPrompt(ctx, ex.level), SYS_AI);
+      const shared = QUICK_QS.includes(q) && !hist0.some(m => m.role === 'user' && m.text === q);
+      const parts = [item.connector, item.first, ex.level, q];
+      const saved = shared ? await getExplain('kpq', parts) : null;
+      const ans = saved || await askGeminiChat(buildChatPrompt(shared ? { ...ctx, userText: '', correction: null, history: [] } : ctx, ex.level), SYS_AI);
+      if (shared && !saved) saveExplain('kpq', parts, ans.trim());
       setEx(prev => prev
         ? { ...prev, chats: { ...prev.chats, [no]: [...(prev.chats[no] || []), { role: 'ai', text: ans.trim() }] } }
         : prev);
@@ -359,14 +364,21 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
     const cached = wCache.current.get(token.toLowerCase());
     if (cached) { setWCard({ word: token, sentence, info: cached, loading: false }); return; }
     setWCard({ word: token, sentence, info: null, loading: true });
-    if (!hasAIKey()) {
-      setWCard({ word: token, sentence, info: { lemma: token, fa: 'برای ترجمهٔ خودکار، معلم را در تنظیمات برنامه فعال کن.', pos: 'other' }, loading: false });
-      return;
-    }
     const lvl = ex?.level || level;
-    askGemini(buildWordPrompt(token, sentence, lvl), SYS_AI)
-      .then(raw => parseJSONLoose<WInfo>(raw))
+    const parts = [token, sentence, lvl];
+    getExplain<WInfo>('kpw', parts)
+      .then(async saved => {
+        if (saved) return saved;
+        if (!hasAIKey()) return null;
+        const fresh = parseJSONLoose<WInfo>(await askGemini(buildWordPrompt(token, sentence, lvl), SYS_AI));
+        if (fresh?.fa) saveExplain('kpw', parts, fresh);
+        return fresh;
+      })
       .then(info => {
+        if (!info) {
+          setWCard({ word: token, sentence, info: { lemma: token, fa: 'برای ترجمهٔ خودکار، معلم را در تنظیمات برنامه فعال کن.', pos: 'other' }, loading: false });
+          return;
+        }
         wCache.current.set(token.toLowerCase(), info);
         setWCard(prev => (prev && prev.word === token) ? { ...prev, info, loading: false } : prev);
       })

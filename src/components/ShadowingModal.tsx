@@ -11,6 +11,7 @@ const speakSafe = (text: string) => { try { audioAny.speak?.(text); } catch { /*
 const stopSpeakingSafe = () => { try { audioAny.stopSpeaking?.(); } catch { /* ignore */ } };
 const getTtsBaseSafe = (): string => { try { return String(audioAny.getTtsWorkerBase?.() || ''); } catch { return ''; } };
 import { generateWithGemini, parseAI } from '../utils/ai';
+import { getExplain, saveExplain } from '../utils/aiCache';
 import { isSpeechRecognitionSupported, recognizeOnce, scorePronunciation, PronunciationResult } from '../utils/pronunciationScore';
 import { IconBtn } from './IconBtn';
 import { X, Mic, Square, Play, Trash2, Volume2, Wand2, Gauge } from 'lucide-react';
@@ -268,15 +269,19 @@ export const ShadowingModal: React.FC<ShadowingModalProps> = ({ word, onClose, f
     if (aiBusy || !text) return;
     setAiBusy(true); setAiErr(''); setReport(null);
     try {
+      const saved = await getExplain<any>('pron', [text]);
+      if (saved) { setReport(saved); return; }
       const out = await generateWithGemini(`You are a German pronunciation coach for Persian-speaking learners.\nTarget text: "${text}"\nReturn ONLY a JSON array with exactly one object, no markdown:\n[{"ipa":"IPA transcription of the text","syllables":[{"syl":"German syllable in order","stress":true}],"tips_fa":["2-4 short Persian tips: sounds, stress and rhythm Persian speakers typically get wrong in THIS text"],"trap_fa":"one short Persian line: the single most important thing to get right"}]\nRules: syllables in German order; exactly one stress=true (main stressed syllable); Persian explanations concise; German stays German.`, { timeoutMs: 30000, retries: 1 });
       const r: any = parseAI(out)[0];
       if (!r || !r.ipa) throw new Error('پاسخ نامعتبر بود.');
-      setReport({
+      const report = {
         ipa: String(r.ipa || ''),
         syllables: Array.isArray(r.syllables) ? r.syllables : [],
         tips_fa: Array.isArray(r.tips_fa) ? r.tips_fa : [],
         trap_fa: String(r.trap_fa || '')
-      });
+      };
+      saveExplain('pron', [text], report);
+      setReport(report);
     } catch (e: any) {
       setAiErr(e?.message || 'راهنمای تلفظ ناموفق بود.');
     } finally { setAiBusy(false); }

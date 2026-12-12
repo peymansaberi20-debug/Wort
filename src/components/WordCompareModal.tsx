@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Word } from '../types';
 import { AIP, generateWithGemini, parseAI, aiToIMP } from '../utils/ai';
+import { getExplain, saveExplain } from '../utils/aiCache';
 import { findDuplicateWord } from '../utils/duplicates';
 import { statusOf, STATUS_SHORT } from '../utils/wordStatus';
 import { IconBtn } from './IconBtn';
@@ -103,12 +104,20 @@ RULES
 - Only standard verified usage; do not invent meanings.
 - Return exactly one JSON array wrapped in a single json Markdown code block (${FENCE}json ... ${FENCE}), nothing else.`;
     try {
+      const parts = [...list].sort();
+      const saved = await getExplain<CompareRow[]>('cmp', parts);
+      if (saved) {
+        setRows(list.map(w => ({ ...(saved.find(r => r.word === w) || {}), word: w } as CompareRow)));
+        return;
+      }
       const out = await generateWithGemini(prompt, { timeoutMs: 60000, retries: 1 });
       const parsed = parseAI(out) as CompareRow[];
       if (!Array.isArray(parsed) || parsed.length < list.length) {
         throw new Error('پاسخ ناقص بود؛ دوباره «مقایسه» را بزن.');
       }
-      setRows(list.map((w, i) => ({ ...(parsed[i] || {}), word: w } as CompareRow)));
+      const fresh = list.map((w, i) => ({ ...(parsed[i] || {}), word: w } as CompareRow));
+      saveExplain('cmp', parts, fresh);
+      setRows(fresh);
     } catch (e: any) {
       setErrMsg(e?.message || 'مقایسه ممکن نشد؛ اتصال و کلید را بررسی کن.');
     } finally {

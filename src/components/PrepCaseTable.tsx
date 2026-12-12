@@ -10,6 +10,7 @@ import { LEVELS, VP, splitEx } from '../data/verbPrep';
 import { speak } from '../utils/audio';
 import { generateWithGemini, parseAI } from '../utils/ai';
 import { describeAiError, generateText, hasApiKey } from '../utils/aiProvider';
+import { getExplain, saveExplain } from '../utils/aiCache';
 import { PrintPreview, toFa, useConfirm } from './trainerUI';
 import { PageOverlay } from './PageOverlay';
 import { VerbPhrase } from './VerbPhrase';
@@ -258,18 +259,22 @@ export const PrepCaseTable: React.FC<{ onShowToast?: (m: string, e?: boolean) =>
     if (!chatId || chatBusy) return;
     const q0 = (override || chatDraft).trim();
     if (!q0) return;
-    if (!aiReady()) { toast('هوش مصنوعی در تنظیمات برنامه فعال نیست.', true); return; }
     const e = byPrep.get(chatId);
     if (!e) return;
     const hist = chats[chatId] || [];
+    const shared = QUICK_QS.includes(q0) && !hist.some(m => m.role === 'user' && m.text === q0);
+    const parts = [e.prep, e.kase, e.fa, e.ex, e.lvl, q0];
     setChats(c => ({ ...c, [chatId]: [...(c[chatId] || []), { role: 'user', text: q0 }] }));
     setChatDraft(''); setChatBusy(true);
     try {
       const sys = `تو معلم صبور آلمانی برای فارسی‌زبانان هستی؛ موضوع: «حروف اضافه و حالت دستوری (Präpositionen und Kasus)».
 حرف اضافهٔ مورد بحث: «${e.prep} + ${kaseName(e.kase)}» (${e.fa}) — مثال: «${e.ex}» — سطح: ${e.lvl}.${e.kase === 'A/D' ? '\nقاعده: Wohin? (حرکت) → Akkusativ · Wo? (مکان/وضعیت) → Dativ.' : ''}
 پاسخ‌ها: فارسی، کوتاه (۲–۵ جمله)، با مثال آلمانی وقتی کمک می‌کند.`;
-      const convo = hist.map(m => (m.role === 'user' ? 'دانش‌آموز: ' : 'معلم: ') + m.text).join('\n');
-      const out = await generateText(`${sys}\n\n${convo ? 'گفتگوی تاکنون:\n' + convo + '\n\n' : ''}پرسش تازهٔ دانش‌آموز: ${q0}`, { timeoutMs: 60000, retries: 1 });
+      const convo = shared ? '' : hist.map(m => (m.role === 'user' ? 'دانش‌آموز: ' : 'معلم: ') + m.text).join('\n');
+      const saved = shared ? await getExplain('pcq', parts) : null;
+      if (!saved && !aiReady()) throw new Error('هوش مصنوعی در تنظیمات برنامه فعال نیست.');
+      const out = saved || await generateText(`${sys}\n\n${convo ? 'گفتگوی تاکنون:\n' + convo + '\n\n' : ''}پرسش تازهٔ دانش‌آموز: ${q0}`, { timeoutMs: 60000, retries: 1 });
+      if (shared && !saved) saveExplain('pcq', parts, out.trim());
       setChats(c => ({ ...c, [chatId]: [...(c[chatId] || []), { role: 'ai', text: out.trim() }] }));
     } catch (err) {
       setChats(c => ({ ...c, [chatId]: [...(c[chatId] || []), { role: 'ai', text: '⚠️ ' + describeAiError(err) }] }));

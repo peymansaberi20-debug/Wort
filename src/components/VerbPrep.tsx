@@ -6,6 +6,7 @@ import { speak } from '../utils/audio';
 import { addErrors } from '../utils/errorBook';
 import { generateWithGemini, parseAI } from '../utils/ai';
 import { generateText, hasApiKey, describeAiError } from '../utils/aiProvider';
+import { getExplain, saveExplain } from '../utils/aiCache';
 import { CountChips, LevelChips, PrimaryBtn, PrintPreview, Section, toFa, useConfirm } from './trainerUI';
 import { PageOverlay } from './PageOverlay';
 import { VerbPhrase } from './VerbPhrase';
@@ -173,11 +174,14 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
   const [exFaMap, setExFaMap] = useState<Record<string, string>>(() => { try { return JSON.parse(localStorage.getItem('wb_vp_exfa_v1') || '{}') || {}; } catch { return {}; } });
   const [exFaBusy, setExFaBusy] = useState<string | null>(null);
   const translateEx = async (v: VP) => {
-    if (!hasApiKey()) { onShowToast('معلم در تنظیمات فعال نیست.', true); return; }
     setExFaBusy(v.id);
     try {
+      const saved = await getExplain('tr', [v.ex]);
+      if (saved) { setExFaMap(prev => { const n = { ...prev, [v.id]: saved }; try { localStorage.setItem('wb_vp_exfa_v1', JSON.stringify(n)); } catch { /* ignore */ } return n; }); return; }
+      if (!hasApiKey()) { onShowToast('معلم در تنظیمات فعال نیست.', true); return; }
       const out = await generateText(`Übersetze diesen deutschen Satz natürlich ins Persische (nur die Übersetzung, ohne Anführungszeichen, ohne Erklärung):\n${v.ex}`, { timeoutMs: 30000, retries: 1 });
       const t = String(out || '').trim().replace(/^["«»“”]+|["«»“”]+$/g, '');
+      if (t) saveExplain('tr', [v.ex], t);
       if (t) setExFaMap(prev => { const n = { ...prev, [v.id]: t }; try { localStorage.setItem('wb_vp_exfa_v1', JSON.stringify(n)); } catch { /* ignore */ } return n; });
     } catch (e) { onShowToast(describeAiError ? describeAiError(e) : String(e), true); }
     finally { setExFaBusy(null); }
@@ -460,11 +464,14 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
   };
 
   /* ── چرا؟ توضیح معلم برای پاسخ نادرست (سه‌لایه در یک پاسخ کوتاه) ── */
-  const askWhy = async (v: VP, pickP: string, kaseK: '' | 'A' | 'D' | 'G' | 'A/D') => {
+  const askWhy = async (v: VP) => {
     if (aiExpl[v.id] || whyBusy) return;
-    if (!aiReadyFn()) { onShowToast('هوش مصنوعی در تنظیمات برنامه فعال نیست — از صفحهٔ تنظیمات فعالش کن.', true); return; }
     setWhyBusy(v.id);
-    const prompt = `تو معلم آلمانی برای فارسی‌زبانان هستی. در تمرین «فعل + حرف اضافه» دانش‌آموز برای فعل «${v.verb} ___» حرف اضافهٔ «${pickP || '___'}» و حالت «${kaseK ? kName(kaseK) : '—'}» را انتخاب کرده؛ پاسخ درست: «${v.verb} ${v.prep} + ${kName(v.kase)}». جملهٔ مثال: «${v.ex}» (معنی: ${v.fa}).
+    const parts = [v.verb, v.prep, v.kase, v.ex, v.fa];
+    const saved = await getExplain('vpwhy', parts);
+    if (saved) { setAiExpl(m => ({ ...m, [v.id]: saved })); setWhyBusy(null); return; }
+    if (!aiReadyFn()) { setWhyBusy(null); onShowToast('هوش مصنوعی در تنظیمات برنامه فعال نیست — از صفحهٔ تنظیمات فعالش کن.', true); return; }
+    const prompt = `تو معلم آلمانی برای فارسی‌زبانان هستی. در تمرین «فعل + حرف اضافه» دانش‌آموز فعل «${v.verb} ___» را اشتباه جواب داده؛ پاسخ درست: «${v.verb} ${v.prep} + ${kName(v.kase)}». جملهٔ مثال: «${v.ex}» (معنی: ${v.fa}).
 در حداکثر ۴ جملهٔ فارسی توضیح بده:
 ۱) چرا حرف اضافهٔ «${v.prep}» با این فعل می‌آید؛
 ۲) چرا حالت «${kName(v.kase)}» است — با منطق پرسش ${woForm(v.prep)}? / پاسخ ${daForm(v.prep)}?;
@@ -472,6 +479,7 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
 بدون Markdown و بدون سرصفحه؛ فقط متن پاسخ.`;
     try {
       const out = await generateText(prompt, { timeoutMs: 45000, retries: 1 });
+      saveExplain('vpwhy', parts, out.trim());
       setAiExpl(m => ({ ...m, [v.id]: out.trim() }));
     } catch (e) { onShowToast(describeAiError(e), true); }
     finally { setWhyBusy(null); }
@@ -482,10 +490,12 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
     if (!chatId || chatBusy) return;
     const q0 = (override || chatDraft).trim();
     if (!q0) return;
-    if (!aiReadyFn()) { onShowToast('هوش مصنوعی در تنظیمات برنامه فعال نیست.', true); return; }
     const v = byId.get(chatId);
     if (!v) return;
     const hist = chats[chatId] || [];
+    // پرسش‌های آماده (بار اول در این گفتگو) پاسخ مشترک دارند
+    const shared = QUICK_QS.includes(q0) && !hist.some(m => m.role === 'user' && m.text === q0);
+    const parts = [v.verb, v.prep, v.kase, v.fa, v.ex, levelOf(v), q0];
     setChats(c => ({ ...c, [chatId]: [...(c[chatId] || []), { role: 'user', text: q0 }] }));
     setChatDraft('');
     setChatBusy(true);
@@ -494,8 +504,11 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
 فعل مورد بحث: «${v.verb} ${v.prep} + ${kName(v.kase)}» (${v.fa}) — مثال: «${v.ex}» — سطح: ${levelOf(v)}.
 منطق پرسش/پاسخ: ${woForm(v.prep)}? → ${daForm(v.prep)}?
 پاسخ‌ها: فارسی، کوتاه (۲–۵ جمله)، با مثال آلمانی وقتی کمک می‌کند.`;
-      const convo = hist.map(m => (m.role === 'user' ? 'دانش‌آموز: ' : 'معلم: ') + m.text).join('\n');
-      const out = await generateText(`${sys}\n\n${convo ? 'گفتگوی تاکنون:\n' + convo + '\n\n' : ''}پرسش تازهٔ دانش‌آموز: ${q0}`, { timeoutMs: 60000, retries: 1 });
+      const convo = shared ? '' : hist.map(m => (m.role === 'user' ? 'دانش‌آموز: ' : 'معلم: ') + m.text).join('\n');
+      const saved = shared ? await getExplain('vpq', parts) : null;
+      if (!saved && !aiReadyFn()) throw new Error('هوش مصنوعی در تنظیمات برنامه فعال نیست.');
+      const out = saved || await generateText(`${sys}\n\n${convo ? 'گفتگوی تاکنون:\n' + convo + '\n\n' : ''}پرسش تازهٔ دانش‌آموز: ${q0}`, { timeoutMs: 60000, retries: 1 });
+      if (shared && !saved) saveExplain('vpq', parts, out.trim());
       setChats(c => ({ ...c, [chatId]: [...(c[chatId] || []), { role: 'ai', text: out.trim() }] }));
     } catch (e) {
       setChats(c => ({ ...c, [chatId]: [...(c[chatId] || []), { role: 'ai', text: '⚠️ ' + describeAiError(e) }] }));
@@ -779,7 +792,7 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
                             {whyBusy === cur.id ? '🤖 معلم در حال توضیح…' : aiExpl[cur.id]}
                           </div>
                         ) : (
-                          <button onClick={() => askWhy(cur, pick, cur.kase)} disabled={whyBusy !== null} className="w-full h-10 rounded-xl border border-primary/40 text-primary text-xs font-bold disabled:opacity-50">
+                          <button onClick={() => askWhy(cur)} disabled={whyBusy !== null} className="w-full h-10 rounded-xl border border-primary/40 text-primary text-xs font-bold disabled:opacity-50">
                             🤖 چرا؟ توضیح معلم
                           </button>
                         )}
@@ -841,7 +854,7 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
                             {whyBusy === cur.id ? '🤖 معلم در حال توضیح…' : aiExpl[cur.id]}
                           </div>
                         ) : (
-                          <button onClick={() => askWhy(cur, pick, kase)} disabled={whyBusy !== null} className="w-full h-10 rounded-xl border border-primary/40 text-primary text-xs font-bold disabled:opacity-50">
+                          <button onClick={() => askWhy(cur)} disabled={whyBusy !== null} className="w-full h-10 rounded-xl border border-primary/40 text-primary text-xs font-bold disabled:opacity-50">
                             🤖 چرا؟ توضیح معلم
                           </button>
                         )}

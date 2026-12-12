@@ -4,6 +4,7 @@ import type { Word } from '../types';
 import { AIP, aiToIMP, buildSinglePromptDepth, generateWithGemini, getDynamicCategories, parseAI } from '../utils/ai';
 import { getCategories, matchCat } from '../utils/storage';
 import { stripHeadAnnotation } from '../utils/conjugation';
+import { getExplain, saveExplain } from '../utils/aiCache';
 
 /**
  * ترجمهٔ سریع از داخل جستجوی واژگان.
@@ -66,6 +67,8 @@ async function lookupWord(q: string): Promise<Lookup> {
   const key = q.toLocaleLowerCase('de');
   const hit = CACHE.get(key);
   if (hit) return hit;
+  const saved = await getExplain<Lookup>('word', [q]);
+  if (saved) { CACHE.set(key, saved); return saved; }
 
   const prompt = `German-Persian dictionary. Input: "${q}"
 If the input is German, translate it (fix an obvious typo). If it is Persian or English, give the closest standard German word.
@@ -94,6 +97,7 @@ Verbs: infinitive. Only nouns are capitalized. Use "" if unsure; never invent.`;
   };
   if (CACHE.size >= CACHE_MAX) CACHE.delete(CACHE.keys().next().value as string);
   CACHE.set(key, res);
+  saveExplain('word', [q], res);
   return res;
 }
 
