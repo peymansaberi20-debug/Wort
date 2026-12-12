@@ -218,11 +218,10 @@ const GRAMMATIK_CATS: GramCat[] = [
     ],
   },
   {
-    // B2 Spezifisch: اصطلاحات + Konjunktiv II + Passiv + Trennbare Verben — هدف: آمادگی آزمون B2
+    // B2 Spezifisch: Konjunktiv II + Passiv + Trennbare Verben — هدف: آمادگی آزمون B2
     icon: '🎯', label: 'B2 Spezifisch', desc: 'مهم‌ترین مباحث گرامر B2',
     tabs: [
-      { id: 'idioms', label: 'اصطلاحات (یادگیری)', mode: 'idioms' },
-      { id: 'idioms_p', label: 'اصطلاحات (تمرین)', mode: 'idioms_p' },
+      // اصطلاحات فقط زیر تب Redemittel (Redewendungen) است
       { id: 'konjunktiv', label: 'Konjunktiv II', mode: 'konjunktiv' },
       { id: 'passiv', label: 'Passiv', mode: 'passiv' },
       { id: 'trennbar', label: 'Trennbare Verben', mode: 'trennbar' }

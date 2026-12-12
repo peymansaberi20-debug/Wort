@@ -29,6 +29,8 @@ interface B2Item {
   hint?: string;    // راهنمایی کوتاه فارسی
   rule?: string;    // قاعدهٔ گرامری فارسی
   level: string;
+  alt?: string[];   // پاسخ‌های درست دیگر
+  mode?: HubMode;
   chats?: { role: 'user' | 'ai'; text: string }[];
 }
 
@@ -41,7 +43,56 @@ const save = (k: string, v: any) => { try { localStorage.setItem(k, JSON.stringi
 
 const shuffle = <T,>(a: T[]): T[] => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 const norm = (s: string) => (s || '').trim().toLowerCase().replace(/[.,!?;:"„""']+$/g, '').replace(/^[.,!?;:"„""']+/g, '').replace(/\s+/g, ' ');
-const matchAns = (a: string, b: string) => norm(a) === norm(b);
+// علائم نگارشی، نقل‌قول و خط | در مقایسه اثر ندارند
+const loose = (s: string) => norm((s || '').replace(/\|/g, '').replace(/[.,!?;:"„“”'’]/g, ' '));
+const matchAns = (a: string, it: B2Item) => [it.answer, ...(it.alt || [])].some(x => loose(a) === loose(x));
+
+const WRONG_KEY = 'wb_b2grammar_wrong_v1';
+const loadWrong = (m: HubMode) => load<B2Item[]>(WRONG_KEY, []).filter(x => x.mode === m);
+const setWrong = (it: B2Item, m: HubMode, ok: boolean) => {
+  const rest = load<B2Item[]>(WRONG_KEY, []).filter(x => x.prompt !== it.prompt);
+  try { localStorage.setItem(WRONG_KEY, JSON.stringify((ok ? rest : [{ ...it, mode: m }, ...rest]).slice(0, 100))); } catch { /* ignore */ }
+};
+
+const FOCUS: Record<HubMode, string[]> = {
+  konjunktiv: ['ترکیبی', 'Wünsche', 'Irreale Bedingungen', 'Höfliche Bitten & Ratschläge', 'Vergangenheit (hätte/wäre + Partizip II)'],
+  passiv: ['ترکیبی', 'Präsens/Präteritum', 'Perfekt (worden)', 'Passiv mit Modalverben', 'Zustandspassiv (sein)'],
+  trennbar: ['ترکیبی', 'Alltag', 'Beruf', 'Nebensätze', 'Perfekt (ge-)']
+};
+
+const GUIDE: Record<HubMode, [string, string][]> = {
+  konjunktiv: [['آرزو', 'Wenn ich mehr Zeit hätte!'], ['شرط غیرواقعی', 'Wenn ich reich wäre, würde ich reisen.'], ['خواهش مؤدبانه', 'Könnten Sie mir helfen?'], ['گذشته', 'Ich hätte früher kommen sollen.']],
+  passiv: [['Präsens', 'Das Haus wird gebaut.'], ['Präteritum', 'Das Haus wurde gebaut.'], ['Perfekt', 'Das Haus ist gebaut worden.'], ['با Modalverb', 'Das Haus muss gebaut werden.']],
+  trennbar: [['جملهٔ اصلی', 'Ich rufe dich an.'], ['جملهٔ پیرو', '…, weil ich dich anrufe.'], ['Perfekt', 'Ich habe dich angerufen.'], ['با zu', 'Ich versuche, dich anzurufen.']]
+};
+
+// بانک آماده (بدون معلم و اینترنت): [سؤال، پاسخ، ترجمه، قاعده]
+const STATIC: Record<HubMode, [string, string, string, string][]> = {
+  konjunktiv: [
+    ['Ich habe keine Zeit. (Wunsch: Wenn …!)', 'Wenn ich Zeit hätte!', 'کاش وقت داشتم!', 'haben ← hätte'],
+    ['Er ist nicht hier. (Wunsch: Wenn …!)', 'Wenn er hier wäre!', 'کاش اینجا بود!', 'sein ← wäre'],
+    ['Du solltest mehr schlafen. → An deiner Stelle …', 'An deiner Stelle würde ich mehr schlafen.', 'جای تو بودم بیشتر می‌خوابیدم.', 'würde + Infinitiv'],
+    ['Helfen Sie mir! (höflich mit „könnten“)', 'Könnten Sie mir helfen?', 'ممکن است کمکم کنید؟', 'خواهش مؤدبانه: könnten + Infinitiv'],
+    ['Ich habe nicht gelernt. (Wunsch: Wenn … nur …!)', 'Wenn ich nur gelernt hätte!', 'کاش درس خوانده بودم!', 'گذشته: hätte + Partizip II'],
+    ['Sie ist nicht früher gekommen. (Wunsch: Wenn … doch …!)', 'Wenn sie doch früher gekommen wäre!', 'کاش زودتر آمده بود!', 'گذشته: wäre + Partizip II']
+  ],
+  passiv: [
+    ['Der Mechaniker repariert das Auto. (Passiv)', 'Das Auto wird vom Mechaniker repariert.', 'ماشین توسط مکانیک تعمیر می‌شود.', 'wird + Partizip II'],
+    ['Man baute die Brücke 1990. (Passiv)', 'Die Brücke wurde 1990 gebaut.', 'پل در ۱۹۹۰ ساخته شد.', 'wurde + Partizip II'],
+    ['Man hat den Brief verschickt. (Passiv)', 'Der Brief ist verschickt worden.', 'نامه فرستاده شده است.', 'ist + Partizip II + worden'],
+    ['Man muss das Formular ausfüllen. (Passiv)', 'Das Formular muss ausgefüllt werden.', 'فرم باید پر شود.', 'Modalverb + Partizip II + werden'],
+    ['Die Gäste werden vom Chef begrüßt. (Aktiv)', 'Der Chef begrüßt die Gäste.', 'رئیس به مهمان‌ها خوشامد می‌گوید.', 'von + Dativ ← فاعل'],
+    ['Man öffnet das Geschäft. → Ergebnis (Zustandspassiv)', 'Das Geschäft ist geöffnet.', 'مغازه باز است.', 'sein + Partizip II']
+  ],
+  trennbar: [
+    ['Ich rufe dich morgen an.', 'an|rufen', 'فردا به تو زنگ می‌زنم.', 'در جملهٔ اصلی پیشوند آخر می‌آید.'],
+    ['Der Zug fährt pünktlich ab.', 'ab|fahren', 'قطار سر وقت حرکت می‌کند.', 'در جملهٔ اصلی پیشوند آخر می‌آید.'],
+    ['Wir haben gestern eingekauft.', 'ein|kaufen', 'دیروز خرید کردیم.', 'Partizip II: ge بین پیشوند و فعل'],
+    ['Er versucht, früh aufzustehen.', 'auf|stehen', 'سعی می‌کند زود بیدار شود.', 'zu بین پیشوند و فعل'],
+    ['Ich weiß, dass sie heute zurückkommt.', 'zurück|kommen', 'می‌دانم امروز برمی‌گردد.', 'در جملهٔ پیرو فعل جدا نمی‌شود.'],
+    ['Die Firma stellt neue Mitarbeiter ein.', 'ein|stellen', 'شرکت کارمند جدید استخدام می‌کند.', 'در جملهٔ اصلی پیشوند آخر می‌آید.']
+  ]
+};
 
 const MODE_META: Record<HubMode, { label: string; icon: string; desc: string; archLabel: string }> = {
   konjunktiv: { label: 'Konjunktiv II', icon: '🌟', desc: 'تبدیل Indikativ به Konjunktiv II (hätte/wäre/würde + …) — برای شرطی، آرزو، نصیحت', archLabel: 'Konjunktiv II' },
@@ -109,6 +160,10 @@ export const B2GrammarHub: React.FC<Props> = ({ mode, onShowToast }) => {
   const [chatDraft, setChatDraft] = useState('');
   const [chatBusy, setChatBusy] = useState(false);
   const [printOpen, setPrintOpen] = useState(false);
+  const [focus, setFocus] = useState(0);
+  const [tiles, setTiles] = useState(false);
+  const [picked, setPicked] = useState<number[]>([]);
+  const [missed, setMissed] = useState<B2Item[]>([]);
   const { ask: askDel, dialog: delDialog } = useConfirm();
   const meta = MODE_META[mode];
   const card = 'bg-card border border-line rounded-2xl p-4 space-y-3';
@@ -143,7 +198,7 @@ export const B2GrammarHub: React.FC<Props> = ({ mode, onShowToast }) => {
     if (!hasApiKey()) { onShowToast('معلم در تنظیمات فعال نیست.', true); return; }
     setBusy(true);
     try {
-      const raw = await generateText(PROMPTS[mode](level, count), { json: true, timeoutMs: 90000, retries: 1 });
+      const raw = await generateText(PROMPTS[mode](level, count) + (focus ? `\nSchwerpunkt: ${FOCUS[mode][focus]}.` : '') + '\nOptional je Objekt: "alt": Array weiterer korrekter Antworten (z. B. andere Wortstellung).', { json: true, timeoutMs: 90000, retries: 1 });
       let arr: any[] = [];
       try {
         const s = raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
@@ -159,7 +214,8 @@ export const B2GrammarHub: React.FC<Props> = ({ mode, onShowToast }) => {
           fa: String(x.fa || '').trim(),
           hint: String(x.hint || '').trim(),
           rule: String(x.rule || '').trim(),
-          level
+          level,
+          alt: Array.isArray(x.alt) ? x.alt.map(String) : []
         }))
         .slice(0, count);
       if (!its.length) throw new Error('پاسخ معلم ساختار معتبر نداشت — دوباره تلاش کن.');
@@ -167,16 +223,17 @@ export const B2GrammarHub: React.FC<Props> = ({ mode, onShowToast }) => {
       const next = [entry, ...load(ARCH_KEY, [])].slice(0, 30);
       save(ARCH_KEY, next); setArch(next.filter((x: B2Arch) => x.mode === mode));
       pushAiBank(BANK_KEY, entry.id, entry, { kind: mode, level, count: entry.count });
-      setItems(its); setIdx(0); setScore(0); setDone(false); setTyped(''); setRes(null);
+      start(its);
       onShowToast(`${its.length} تمرین ساخته شد ✓`);
     } catch (e) {
       onShowToast(describeAiError ? describeAiError(e) : String(e), true);
     } finally { setBusy(false); }
   };
 
-  const runArch = (a: B2Arch) => {
-    setItems(a.items || []); setIdx(0); setScore(0); setDone(false); setTyped(''); setRes(null);
-  };
+  const clearAnswer = () => { setTyped(''); setRes(null); setPicked([]); setChatMsgs([]); setChatDraft(''); };
+  const start = (list: B2Item[]) => { setItems(list); setIdx(0); setScore(0); setDone(false); setMissed([]); clearAnswer(); };
+  const runArch = (a: B2Arch) => start(a.items || []);
+  const startStatic = () => start(shuffle(STATIC[mode]).slice(0, count).map(([prompt, answer, fa, rule]) => ({ id: prompt, prompt, answer, fa, rule, level: 'B2' })));
   const removeArch = async (a: B2Arch) => {
     if (!await askDel('حذف تمرین', 'این مجموعه از آرشیو حذف شود؟')) return;
     const next = load<B2Arch[]>(ARCH_KEY, []).filter(x => x.id !== a.id);
@@ -185,14 +242,18 @@ export const B2GrammarHub: React.FC<Props> = ({ mode, onShowToast }) => {
 
   const cur = items[idx];
 
+  const words = React.useMemo(() => shuffle((cur?.answer || '').split(/\s+/).map((w, i) => ({ w, i }))), [cur?.id]);
+  const useTiles = tiles && mode !== 'trennbar';
+
   const check = () => {
     if (!cur || res !== null) return;
-    const ok = matchAns(typed, cur.answer);
-    setRes(ok); if (ok) setScore(s => s + 1);
+    const ok = matchAns(typed, cur);
+    setRes(ok); setWrong(cur, mode, ok);
+    if (ok) setScore(s => s + 1); else setMissed(m => [...m, cur]);
   };
   const next = () => {
     if (idx + 1 >= items.length) setDone(true);
-    else { setIdx(idx + 1); setTyped(''); setRes(null); }
+    else { setIdx(idx + 1); clearAnswer(); }
   };
   const restart = () => { setItems([]); setDone(false); setIdx(0); setScore(0); };
 
@@ -233,11 +294,29 @@ export const B2GrammarHub: React.FC<Props> = ({ mode, onShowToast }) => {
                 <button onClick={() => setPrintOpen(true)} className="flex-1 h-10 rounded-xl bg-primary-solid text-white text-xs font-bold flex items-center justify-center gap-1"><Printer size={14} /> چاپ با پاسخنامه</button>
                 <button onClick={restart} className="flex-1 h-10 rounded-xl bg-primary-solid text-white text-xs font-bold">آزمون دوباره</button>
               </div>
+              <button onClick={() => start(items)} className="w-full h-10 mt-2 rounded-xl border border-line text-xs font-bold">↻ تکرار همین مجموعه</button>
+              {missed.length > 0 && <button onClick={() => start(missed)} className="w-full h-10 mt-2 rounded-xl border border-line text-xs font-bold">❌ تمرین دوبارهٔ {toFa(missed.length)} غلط</button>}
             </div>
           )}
           <Section n="۱" label="سطح"><LevelChips value={level} onChange={l => setLevel(l as Lvl)} levels={LVL_ORDER as unknown as string[]} /></Section>
           <Section n="۲" label="تعداد سؤال"><CountChips value={count} onChange={setCount} counts={[3, 5, 8, 10]} /></Section>
+          <Section n="۳" label="تمرکز">
+            <select value={focus} onChange={e => setFocus(Number(e.target.value))} className="w-full bg-card border border-line rounded-xl px-3 py-2 text-xs" dir="auto">
+              {FOCUS[mode].map((f, i) => <option key={f} value={i}>{f}</option>)}
+            </select>
+          </Section>
+          {mode !== 'trennbar' && (
+            <label className="flex items-center gap-2 text-xs font-bold"><input type="checkbox" checked={tiles} onChange={e => setTiles(e.target.checked)} /> 🧩 پاسخ با چیدن کلمه‌ها (به‌جای تایپ)</label>
+          )}
+          <details className="text-xs bg-slate-50 dark:bg-slate-800/60 rounded-xl p-3">
+            <summary className="font-bold cursor-pointer">📘 مرور سریع قاعده</summary>
+            {GUIDE[mode].map(([k, ex]) => <div key={k} className="flex justify-between gap-2 mt-2"><span>{k}</span><span dir="ltr" className="font-sans">{ex}</span></div>)}
+          </details>
           <PrimaryBtn onClick={() => void generate()} busy={busy} busyLabel="⏳ معلم دارد تمرین می‌سازد…" label="🚀 ساخت تمرین" />
+          <button onClick={startStatic} className="w-full h-11 rounded-xl border border-line text-xs font-bold">⚡ تمرین آماده (بدون معلم)</button>
+          {loadWrong(mode).length > 0 && (
+            <button onClick={() => start(shuffle(loadWrong(mode)).slice(0, count))} className="w-full h-11 rounded-xl border border-line text-xs font-bold">🔁 مرور اشتباه‌های قبلی ({toFa(loadWrong(mode).length)})</button>
+          )}
         </div>
 
         {/* آرشیو */}
@@ -304,8 +383,19 @@ export const B2GrammarHub: React.FC<Props> = ({ mode, onShowToast }) => {
         </div>
         {cur.hint && <div className="text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 p-2 rounded-lg">💡 {cur.hint}</div>}
         {/* پاسخ کاربر */}
+        {useTiles ? (
+          <div dir="ltr" className="space-y-2 font-sans">
+            <div className="min-h-[52px] flex flex-wrap gap-1.5 border-2 border-primary rounded-xl p-2">
+              {picked.map(i => <button key={i} disabled={res !== null} onClick={() => { const p = picked.filter(x => x !== i); setPicked(p); setTyped(p.map(j => words.find(t => t.i === j)!.w).join(' ')); }} className="px-2.5 py-1.5 rounded-lg bg-primary-solid text-white text-sm">{words.find(t => t.i === i)?.w}</button>)}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {words.filter(t => !picked.includes(t.i)).map(t => <button key={t.i} disabled={res !== null} onClick={() => { const p = [...picked, t.i]; setPicked(p); setTyped(p.map(j => words.find(x => x.i === j)!.w).join(' ')); }} className="px-2.5 py-1.5 rounded-lg border border-line text-sm">{t.w}</button>)}
+            </div>
+          </div>
+        ) : (
         <input dir="ltr" value={typed} onChange={e => setTyped(e.target.value)} disabled={res !== null} onKeyDown={e => { if (e.key === 'Enter') check(); }}
           placeholder="پاسخت را اینجا بنویس…" className="w-full bg-card dark:bg-sunken border-2 border-primary rounded-xl px-3 py-2.5 font-sans text-base outline-none" />
+        )}
         {res === null ? (
           <div className="flex gap-2">
             <button onClick={check} disabled={!typed.trim()} className="flex-1 h-12 rounded-xl bg-emerald-600 text-white font-bold text-sm disabled:opacity-40">✅ بررسی</button>
@@ -316,6 +406,11 @@ export const B2GrammarHub: React.FC<Props> = ({ mode, onShowToast }) => {
             <div className={`p-3 md:p-4 rounded-xl text-sm md:text-base font-bold leading-7 ${res ? 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800' : 'bg-rose-50 dark:bg-rose-950/30 text-rose-800'}`}>
               {res ? '✅ درست!' : '❌ پاسخ درست:'}
               {!res && <div dir="ltr" className="font-sans mt-1">{cur.answer}</div>}
+              {!res && typed && (
+                <div dir="ltr" className="font-sans text-sm mt-1">
+                  {typed.trim().split(/\s+/).map((w, i) => <span key={i} className={loose(w) === loose(cur.answer.split(/\s+/)[i] || '') ? '' : 'underline decoration-wavy'}>{w} </span>)}
+                </div>
+              )}
             </div>
             {cur.rule && <div className="text-xs leading-6 text-muted bg-slate-50 dark:bg-slate-800/60 p-2 rounded-lg">📋 {cur.rule}</div>}
             {cur.fa && <div className="text-xs text-muted">ترجمه: {cur.fa}</div>}
