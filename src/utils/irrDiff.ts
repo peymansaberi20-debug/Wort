@@ -211,75 +211,90 @@ export interface AnsSeg {
   state: 'same' | 'bad' | 'fix';
 }
 
-/** مقایسهٔ دو کلمه حرف‌به‌حرف: [قطعه‌های پاسخ کاربر، قطعه‌های پاسخ درست] */
+/** جدول LCS (طولانی‌ترین زیردنبالهٔ مشترک) بین دو رشته */
+const lcsTable = (a: string, b: string): number[][] => {
+  const dp: number[][] = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
+  for (let i = a.length - 1; i >= 0; i--) {
+    for (let j = b.length - 1; j >= 0; j--) {
+      dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    }
+  }
+  return dp;
+};
+
+/** حرف‌های هم‌پشت با وضعیت یکسان در یک قطعه */
+const toSegs = (t: string, ok: boolean[], wrong: 'bad' | 'fix'): AnsSeg[] => {
+  const out: AnsSeg[] = [];
+  for (let i = 0; i < t.length; i++) {
+    const state: AnsSeg['state'] = ok[i] ? 'same' : wrong;
+    const last = out[out.length - 1];
+    if (last && last.state === state) last.text += t[i]; else out.push({ text: t[i], state });
+  }
+  return out;
+};
+
+/** مقایسهٔ دو کلمه حرف‌به‌حرف؛ بزرگی/کوچکی غلط حساب نمی‌شود: [پاسخ کاربر، پاسخ درست] */
 const charPairDiff = (a: string, b: string): [AnsSeg[], AnsSeg[]] => {
-  const p = commonPrefix(a, b);
-  const s = commonSuffix(a, b, Math.min(a.length, b.length) - p);
-  const cut = (t: string, st: AnsSeg['state']): AnsSeg[] => (t.length ? [{ text: t, state: st }] : []);
-  return [
-    [...cut(a.slice(0, p), 'same'), ...cut(a.slice(p, a.length - s), 'bad'), ...cut(a.slice(a.length - s), 'same')],
-    [...cut(b.slice(0, p), 'same'), ...cut(b.slice(p, b.length - s), 'fix'), ...cut(b.slice(b.length - s), 'same')],
-  ];
+  // ae/ä و ss/ß مثل تصحیح اصلی پذیرفته‌اند
+  if (normDe(a) === normDe(b)) return [[{ text: a, state: 'same' }], [{ text: b, state: 'same' }]];
+  const x = a.toLowerCase();
+  const y = b.toLowerCase();
+  const dp = lcsTable(x, y);
+  const okA = new Array<boolean>(a.length).fill(false);
+  const okB = new Array<boolean>(b.length).fill(false);
+  let i = 0, j = 0;
+  while (i < x.length && j < y.length) {
+    if (x[i] === y[j]) { okA[i++] = true; okB[j++] = true; }
+    else if (dp[i + 1][j] >= dp[i][j + 1]) i++;
+    else j++;
+  }
+  return [toSegs(a, okA, 'bad'), toSegs(b, okB, 'fix')];
+};
+
+/** شباهت دو کلمه بین ۰ و ۱ */
+const similarity = (a: string, b: string): number => {
+  const x = normDe(a);
+  const y = normDe(b);
+  return (2 * lcsTable(x, y)[0][0]) / (x.length + y.length);
 };
 
 /**
- * مقایسهٔ پاسخ کاربر با پاسخ درست، کلمه‌به‌کلمه و داخل هر کلمه حرف‌به‌حرف.
- * تطبیق کلمه‌ها با LCS روی شکل نرمال‌شده (بی‌حساس به بزرگی/کوچکی و اُم‌لاوت)
- * تا «Hat» با «hat» یکی شود و فقط تفاوت واقعی هایلایت شود.
+ * مقایسهٔ پاسخ کاربر با پاسخ درست: اول کلمه‌ها بر اساس «شباهت» جفت می‌شوند
+ * (نه فقط برابری کامل)، بعد داخل هر جفت فقط حرف‌های غلط علامت می‌خورند.
+ * کلمهٔ جاافتاده یا اضافه کامل رنگی می‌شود.
  */
 export function answerDiff(given: string, expected: string): { g: AnsSeg[]; e: AnsSeg[] } {
   const gt = given.trim().split(/\s+/).filter(Boolean);
   const et = expected.trim().split(/\s+/).filter(Boolean);
-  const g: AnsSeg[] = [];
-  const e: AnsSeg[] = [];
-  const pushGap = (arr: AnsSeg[], tok: string, st: 'bad' | 'fix'): void => {
-    if (arr.length) arr.push({ text: ' ', state: 'same' });
-    arr.push({ text: tok, state: st });
-  };
-  const pushAll = (arr: AnsSeg[], segs: AnsSeg[]): void => {
-    if (!segs.length) return;
-    if (arr.length) arr.push({ text: ' ', state: 'same' });
-    arr.push(...segs);
-  };
-
   const n = gt.length, m = et.length;
-
-  // اگر تعداد کلمه‌ها برابر است ولی هیچ کدام تطابق ندارند → مقایسهٔ حرف‌به‌حرف موضعی
-  // («ginge» با «ging» فقط حرف اضافه را نشان می‌دهد، نه کل کلمه را)
-  const anyEqual = gt.some((t, k) => et.some(u => normDe(t) === normDe(u)));
-  if (n === m && n > 0 && !anyEqual) {
-    for (let k = 0; k < n; k++) {
-      const [gs, es] = charPairDiff(gt[k], et[k]);
-      pushAll(g, gs);
-      pushAll(e, es);
-    }
-    return { g, e };
-  }
-
-  // LCS روی توکن‌ها
+  const score = (i: number, j: number): number => {
+    const v = similarity(gt[i], et[j]);
+    return v >= 0.5 ? v : -Infinity;
+  };
   const dp: number[][] = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(0));
   for (let i = n - 1; i >= 0; i--) {
     for (let j = m - 1; j >= 0; j--) {
-      dp[i][j] = normDe(gt[i]) === normDe(et[j]) ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+      dp[i][j] = Math.max(dp[i + 1][j], dp[i][j + 1], score(i, j) + dp[i + 1][j + 1]);
     }
   }
+  const g: AnsSeg[] = [];
+  const e: AnsSeg[] = [];
+  const push = (arr: AnsSeg[], segs: AnsSeg[]): void => {
+    if (arr.length) arr.push({ text: ' ', state: 'same' });
+    arr.push(...segs);
+  };
   let i = 0, j = 0;
-  while (i < n && j < m) {
-    if (normDe(gt[i]) === normDe(et[j])) {
-      const [gs, es] = charPairDiff(gt[i], et[j]);
-      pushAll(g, gs);
-      pushAll(e, es);
-      i++; j++;
-    } else if (dp[i + 1][j] >= dp[i][j + 1]) {
-      pushGap(g, gt[i], 'bad');
-      i++;
+  while (i < n || j < m) {
+    if (i < n && j < m && dp[i][j] === score(i, j) + dp[i + 1][j + 1]) {
+      const [gs, es] = charPairDiff(gt[i++], et[j++]);
+      push(g, gs);
+      push(e, es);
+    } else if (i < n && (j >= m || dp[i][j] === dp[i + 1][j])) {
+      push(g, [{ text: gt[i++], state: 'bad' }]);
     } else {
-      pushGap(e, et[j], 'fix');
-      j++;
+      push(e, [{ text: et[j++], state: 'fix' }]);
     }
   }
-  for (; i < n; i++) pushGap(g, gt[i], 'bad');
-  for (; j < m; j++) pushGap(e, et[j], 'fix');
   return { g, e };
 }
 

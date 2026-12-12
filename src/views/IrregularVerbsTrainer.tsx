@@ -629,21 +629,28 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
       </div>
 
       {/* زنجیرهٔ سه زمان — قدم‌به‌قدم پر می‌شود */}
-      <div className="bg-card border border-line rounded-2xl p-3 flex items-center justify-center gap-2 flex-wrap" dir="ltr">
+      <div className="bg-card border border-line rounded-2xl p-3 flex flex-col gap-2" dir="ltr">
+        <div className="flex items-center gap-3">
+        <span className="w-24 shrink-0 text-left text-2xs font-bold text-muted">Infinitiv</span>
         <span className="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-sunken font-sans font-extrabold text-slate-900 dark:text-slate-100 text-lg cursor-pointer rounded-lg px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" onClick={() => setLookup(current.inf)}>{current.inf}</span>
-        <span className="text-subtle font-bold">→</span>
+        </div>
+        <div className="flex items-center gap-3">
+        <span className="w-24 shrink-0 text-left text-2xs font-bold text-muted">Präteritum</span>
         {prtDone ? (
           <span className="px-3 py-1.5 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200/70 dark:border-red-900/40 cursor-pointer rounded-lg px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" onClick={() => setLookup(current.prt)}><MarkedForm form={current.prt} verb={current} kind="prt" size="lg" /></span>
         ) : (
           <span className="px-4 py-1.5 rounded-xl border-2 border-dashed border-line text-subtle font-bold">؟</span>
         )}
-        <span className="text-subtle font-bold">→</span>
+        </div>
+        <div className="flex items-center gap-3">
+        <span className="w-24 shrink-0 text-left text-2xs font-bold text-muted">Perfekt</span>
         {/* Perfekt فقط بعد از پاسخ به قدم دوم نشان داده می‌شود — وگرنه جواب قدم بعدی لو می‌رود */}
         {verdict && step === 'pp' ? (
           <span className="px-3 py-1.5 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200/70 dark:border-red-900/40 cursor-pointer rounded-lg px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" onClick={() => setLookup(current.pp)}><PerfektForm verb={current} size="lg" /></span>
         ) : (
           <span className="px-4 py-1.5 rounded-xl border-2 border-dashed border-line text-subtle font-bold">؟</span>
         )}
+        </div>
       </div>
 
       {/* کارت فعل */}
@@ -668,6 +675,9 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
               onChange={e => setInput(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter') check(); }}
               autoFocus
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               dir="ltr"
               placeholder={step === 'prt' ? 'Präteritum …' : 'ist/hat + Partizip II …'}
               className="w-full px-3.5 py-3 rounded-xl border border-line bg-slate-50 dark:bg-sunken text-slate-900 dark:text-slate-100 font-sans font-bold text-lg outline-none focus:border-primary"
