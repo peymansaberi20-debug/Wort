@@ -182,7 +182,7 @@ export default function WordwallHub() {
       const key = `${level || ALL}|${topic}`;
       const list = saved[key] || [];
       if (!list.some(x => x.src === r.src)) persist({ ...saved, [key]: [...list, { src: r.src, title: r.title || `تمرین ${list.length + 1}` }] });
-      setPlaying(r.src); setInput(''); setSearching(false);
+      setPlaying(r.src); setInput('');
     } catch (e) { setInput(text); setMsg((e as Error).message); }
     setBusy(false);
   };
