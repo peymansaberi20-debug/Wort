@@ -96,7 +96,7 @@ const saveOutbox = (o: OutboxRec[]): void => {
   try { localStorage.setItem(OUTBOX_KEY, JSON.stringify(o.slice(-OUTBOX_MAX))); } catch { /* ignore */ }
 };
 
-async function writeDoc(skill: string, id: string, data: any, meta: AiBankMeta): Promise<void> {
+export async function writeDoc(skill: string, id: string, data: any, meta: AiBankMeta): Promise<void> {
   const payload = sanitize(data);
   const chars = JSON.stringify(payload || '').length;
   if (chars > MAX_DOC_CHARS) throw new Error('ai_bank_too_big');
