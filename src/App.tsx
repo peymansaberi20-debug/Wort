@@ -316,6 +316,7 @@ const [toastIsError, setToastIsError] = useState(false);
       setForgottenWordIds(ids);
       setPracticeWordIds(ids);
       setExerciseHidden(false);
+      setExMenuMode(false);
       setActiveExercise('review');
       return;
     }
@@ -342,6 +343,7 @@ const [toastIsError, setToastIsError] = useState(false);
       navigateToTab('prac');
       setActiveExercise(exMode);
       setExerciseHidden(false);
+      setExMenuMode(false); // اگر از تمرین قبلی در حالت منو مانده بودیم، تمرین جدید باید واقعاً باز شود
     } else {
       showToast(`عملیات «${action}» پشتیبانی نمی‌شود.`, true);
     }
@@ -1172,7 +1174,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
               vprepTab={vprepTab}
               onSetVprepTab={setVprepTab}
               onSelectMode={handleSelectExercise}
-              onStartHard={ids => { setPracticeWordIds(ids); setExerciseHidden(false); setActiveExercise('hard'); }}
+              onStartHard={ids => { setPracticeWordIds(ids); setExerciseHidden(false); setExMenuMode(false); setActiveExercise('hard'); }}
               onRecordResult={handleRecordResult}
               onOpenHelp={setActiveHelpTopic}
               onShowToast={showToast}
@@ -1194,6 +1196,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
                   onNavigate={tab => {
                     if (tab === 'daily') {
                       setExerciseHidden(false);
+                      setExMenuMode(false);
                       setActiveExercise('daily');
                     } else if (tab === 'prac') {
                       navigateToTab('prac');
@@ -1211,6 +1214,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
                       }
                       setPracticeWordIds(hardIds);
                       setExerciseHidden(false);
+                      setExMenuMode(false);
                       setActiveExercise('hard');
                       return;
                     }
@@ -1226,6 +1230,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
                       }
                       setPracticeWordIds(dueIds);
                       setExerciseHidden(false);
+                      setExMenuMode(false);
                       setActiveExercise('review');
                       return;
                     }
@@ -1254,6 +1259,8 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
                     const selected = choices[Math.floor(Math.random() * choices.length)];
                     setLastTargetedMode(selected.mode);
                     setPracticeWordIds(selected.ids);
+                    setExerciseHidden(false);
+                    setExMenuMode(false);
                     setActiveExercise(selected.mode);
                   }}
                   onUpdateDailyNewTarget={target => {
@@ -1282,7 +1289,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
                   vprepTab={vprepTab}
                   onSetVprepTab={setVprepTab}
                   onSelectMode={handleSelectExercise}
-                  onStartHard={ids => { setPracticeWordIds(ids); setExerciseHidden(false); setActiveExercise('hard'); }}
+                  onStartHard={ids => { setPracticeWordIds(ids); setExerciseHidden(false); setExMenuMode(false); setActiveExercise('hard'); }}
                   onRecordResult={handleRecordResult}
                   onOpenHelp={setActiveHelpTopic}
                   onShowToast={showToast}
