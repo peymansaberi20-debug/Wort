@@ -24,6 +24,7 @@ import { LevelChips, MiniChip, PrintPreview, toFa } from '../components/trainerU
 import { ClickableWords, WordLookupModal } from '../components/WordLookup';
 import { useVocabGate } from '../components/VocabDecisionDialog';
 import { Printer, X } from 'lucide-react';
+import { IrrLearnGuide } from '../components/IrrLearnGuide';
 
 /* ───────────────────────── قطعهٔ قرمزشده ───────────────────────── */
 
@@ -149,7 +150,7 @@ interface IrregularVerbsTrainerProps {
   onClose?: () => void;
 }
 
-type Phase = 'setup' | 'play' | 'result' | 'table';
+type Phase = 'setup' | 'play' | 'result' | 'table' | 'learn';
 
 /** گزینهٔ «همهٔ سطوح» کنار A1…C2 */
 const ALL_LVL = 'همه' as const;
@@ -434,6 +435,12 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
           </span>
           <div className="flex gap-1.5 flex-shrink-0">
             <button
+              onClick={() => setPhase('learn')}
+              className="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-muted"
+            >
+              📚 آموزش
+            </button>
+            <button
               onClick={() => setPhase('table')}
               className="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-muted"
             >
@@ -481,6 +488,8 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
   }
 
   /* ── برگهٔ مرور کل سطح ── */
+  if (phase === 'learn') return <IrrLearnGuide onBack={() => setPhase('setup')} />;
+
   if (phase === 'table') {
     return (
       <>
@@ -501,9 +510,9 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ wo
         </p>
         {SearchBox}
         {levelVerbs.length === 0 && <p className="text-xs text-muted text-center py-3">فعلی پیدا نشد.</p>}
-        <div className="overflow-x-auto bg-card border border-line rounded-2xl">
+        <div className="overflow-auto max-h-[65vh] bg-card border border-line rounded-2xl">
           <table className="w-full text-sm" dir="ltr">
-            <thead>
+            <thead className="[&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-card [&_th]:shadow-sm">
               <tr className="text-2xs text-muted border-b border-line">
                 <th className="px-2.5 py-2 text-left font-bold">Infinitiv</th>
                 <th className="px-2.5 py-2 text-left font-bold">Präteritum</th>
