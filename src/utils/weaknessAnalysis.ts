@@ -82,7 +82,18 @@ const MODE_LABELS: Record<string, { label: string; icon: string; rec: string }> 
   konnektoren: { label: 'متن جای‌خالی (Konnektoren)', icon: '📝', rec: 'تمرین حروف ربط در متن' },
   prod: { label: 'فارسی ← آلمانی', icon: '🔁', rec: 'تایپ معادل آلمانی از روی فارسی' },
   vmix: { label: 'تمرین دوگانه', icon: '🧠', rec: 'تمرین تولیدی/شناختی واژگان' },
-  flash: { label: 'فلش‌کارت', icon: '🃏', rec: 'مرور فلش‌کارت با الگوریتم لایتنر' }
+  flash: { label: 'فلش‌کارت', icon: '🃏', rec: 'مرور فلش‌کارت با الگوریتم لایتنر' },
+  word_family: { label: 'خانوادهٔ واژگان', icon: '🔄', rec: 'نوشتن معادل آلمانی اعضای هم‌خانواده (فعل، صفت، اسم)' },
+  act: { label: 'فعال‌سازی (کاندید → فعال)', icon: '🚀', rec: 'نوشتن معادل آلمانی واژه‌های کاندید' },
+  vmc: { label: 'انتخاب معنی', icon: '👁', rec: 'انتخاب معنی درست واژه' },
+  review: { label: 'مرور سررسیدها', icon: '🔁', rec: 'مرور واژه‌هایی که موعدشان رسیده' },
+  daily: { label: 'جلسهٔ روزانه', icon: '🌟', rec: 'سررسیدها + واژه‌های جدید امروز' },
+  free: { label: 'مرور آزاد دسته', icon: '📚', rec: 'مرور آزاد واژه‌های یک دسته' },
+  dict: { label: 'دیکته واژه', icon: '🔊', rec: 'تشخیص واژه از روی صدا' },
+  n2v: { label: 'اسم ← فعل', icon: '🔁', rec: 'ساخت فعل هم‌خانوادهٔ اسم' },
+  v2n: { label: 'فعل ← اسم', icon: '🔁', rec: 'ساخت اسم هم‌خانوادهٔ فعل' },
+  hard: { label: 'تمرین ترکیبی واژه‌های سخت', icon: '🩸', rec: 'تمرین روی واژه‌های پراشتباه' },
+  sent: { label: 'تولید جمله', icon: '🗣', rec: 'ساختن جمله با واژه' }
 };
 
 function analyzeByExerciseType(hist: HistItem[], recentOnlyDays?: number): WeakCategory[] {
