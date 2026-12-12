@@ -103,13 +103,19 @@ export const PrintPreview: React.FC<{
       <div className="wpr-pages">
         {pages.map((p, i) => (
           <div className="wpr-page" key={i}>
-            {p.title !== undefined && (
-              <div className="wpr-head">
-                <div className="wpr-title">{p.title}</div>
-                {p.meta && <div className="wpr-meta">{p.meta}</div>}
-              </div>
-            )}
-            {p.content}
+            <table className="wpr-sheet" role="presentation">
+              {p.title !== undefined && (
+                <thead>
+                  <tr><td>
+                    <div className="wpr-head">
+                      <div className="wpr-title">{p.title}</div>
+                      {p.meta && <div className="wpr-meta">{p.meta}</div>}
+                    </div>
+                  </td></tr>
+                </thead>
+              )}
+              <tbody><tr><td>{p.content}</td></tr></tbody>
+            </table>
           </div>
         ))}
       </div>

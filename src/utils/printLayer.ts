@@ -29,6 +29,11 @@ export const PRINT_PREVIEW_CSS = `
 .wpr-meta { font-size: 10.5px; }
 /* عنوان/متا مخلوط آلمانی-فارسی است: پایهٔ هر خط از اولین نویسهٔ قوی */
 .wpr-title, .wpr-meta { unicode-bidi: plaintext; }
+/* ───── برگهٔ سراسری: سرصفحه در thead است تا در همهٔ صفحه‌های چاپ تکرار شود ───── */
+.wpr-screen { --wpr-zoom: .88; }
+.wpr-sheet { width: 100%; border-collapse: collapse; table-layout: fixed; zoom: var(--wpr-zoom); }
+.wpr-sheet > thead { display: table-header-group; }
+.wpr-sheet > thead > tr > td, .wpr-sheet > tbody > tr > td { padding: 0 !important; border: 0 !important; vertical-align: top; text-align: start; }
 .wpr-page li { break-inside: avoid; page-break-inside: avoid; }
 /* همهٔ محتوای برگه تک‌رنگ: بدون پس‌زمینه، بدون سایه، متن و حاشیه مشکی — از تم و حالت تیره تأثیر نمی‌گیرد */
 .wpr-screen .wpr-page, .wpr-screen .wpr-page * { background-color: transparent !important; background-image: none !important; color: #000 !important; border-color: #000 !important; box-shadow: none !important; text-shadow: none !important; }
@@ -53,9 +58,14 @@ export const PRINT_PREVIEW_CSS = `
   .wpr-pages { max-width: none; margin: 0; padding: 0; }
   .wpr-page { border: 0 !important; margin: 0 !important; padding: 0 !important; min-height: 0 !important; }
   .wpr-page:not(:last-child) { page-break-after: always; break-after: page; }
+  .wpr-sheet > thead, .wpr-sheet > thead > tr { break-inside: avoid; page-break-inside: avoid; }
   /* صفحه‌ای که <WriteLines/> دارد: ارتفاع دقیق A4 عمودی منهای حاشیه‌ها */
   .wpr-page:has(.wpr-write) { display: flex; flex-direction: column; height: 271mm; overflow: hidden; }
   .wpr-landscape .wpr-page:has(.wpr-write) { height: 194mm; }
+  /* برگهٔ نوشتن یک‌صفحه‌ای است: جدول به ستون flex تبدیل می‌شود تا خط‌ها تا پایین صفحه پر شوند */
+  .wpr-page:has(.wpr-write) .wpr-sheet, .wpr-page:has(.wpr-write) .wpr-sheet > tbody, .wpr-page:has(.wpr-write) .wpr-sheet > tbody > tr, .wpr-page:has(.wpr-write) .wpr-sheet > tbody > tr > td { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+  .wpr-page:has(.wpr-write) .wpr-sheet > thead { display: block; }
+  .wpr-page:has(.wpr-write) .wpr-sheet > thead > tr, .wpr-page:has(.wpr-write) .wpr-sheet > thead > tr > td { display: block; }
   .wpr-page:has(.wpr-write) .wpr-write { height: auto !important; flex: 1 1 auto; min-height: 40mm; }
 }
 `;

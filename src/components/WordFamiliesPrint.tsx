@@ -193,6 +193,7 @@ const CSS = `
 .wf-table th{background:#fff;border:1px solid #000;padding:calc(6 * var(--u)) calc(${CELL_PAD} * var(--u));font-size:calc(12 * var(--u));font-weight:800;text-align:center;color:#000}
 .wf-table th small{display:block;font-weight:400;color:#000;font-size:calc(10 * var(--u));margin-top:1px}
 .wf-table td{border:1px solid #000;padding:calc(6 * var(--u)) calc(${CELL_PAD} * var(--u));vertical-align:top;text-align:left;color:#000;background:#fff;overflow:hidden}
+.wf-table .wf-title-row th{border:0;padding:0;text-align:left}
 .wf-fam>tr:first-child>td{border-top:2px solid #000}
 .wf-table td.wf-head{text-align:center;vertical-align:middle}
 .wf-it{margin-bottom:calc(6 * var(--u));break-inside:avoid;page-break-inside:avoid}
@@ -210,7 +211,8 @@ const CSS = `
   .wf-stage{padding:0!important}
   .wf-scaler{width:auto!important;height:auto!important;margin:0!important}
   .wf-paper{transform:none!important;width:100%!important;margin:0!important;padding:0!important;border:0!important}
-  thead{display:table-header-group}
+  thead{display:table-header-group;break-inside:avoid;page-break-inside:avoid}
+  .wf-paper{zoom:.9}
   tr,.wf-fam{break-inside:avoid;page-break-inside:avoid}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
@@ -329,11 +331,6 @@ export const FamilyPrintOverlay: React.FC<Props> = ({ families, subtitle, onClos
             style={{ width: (PAPER_W + 2 * PAPER_PAD) * scale, height: paperH ? paperH * scale : undefined }}
           >
           <div className="wf-paper" ref={paperRef} style={{ transform: `scale(${scale})` }}>
-            <div className="wf-title" dir="ltr">
-              <span>Wortfamilien{subtitle ? ` · ${subtitle}` : ''}</span>
-              <small>{items.length} · {today}</small>
-            </div>
-
             {items.length === 0 ? (
               <div className="wf-empty">خانواده‌ای برای چاپ وجود ندارد.</div>
             ) : (
@@ -345,6 +342,14 @@ export const FamilyPrintOverlay: React.FC<Props> = ({ families, subtitle, onClos
                   <col style={{ width: pct(COLS.adj) }} />
                 </colgroup>
                 <thead>
+                  <tr className="wf-title-row">
+                    <th colSpan={4}>
+                      <div className="wf-title" dir="ltr">
+                        <span>Wortfamilien{subtitle ? ` · ${subtitle}` : ''}</span>
+                        <small>{items.length} · {today}</small>
+                      </div>
+                    </th>
+                  </tr>
                   <tr>
                     <th>سرشاخه<small>Stamm</small></th>
                     <th>فعل<small>Verb</small></th>
