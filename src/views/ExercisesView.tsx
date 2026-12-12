@@ -6,6 +6,8 @@
 import { MainTabBar } from '../components/MainTabBar';
 import React, { useState, useMemo, useEffect, useRef, lazy, Suspense } from 'react';
 import WordwallHub from '../components/WordwallHub';
+import WordwallCategoryTab from '../components/WordwallCategoryTab';
+import { WW_CAT_TOPICS } from '../utils/wordwallStore';
 import { AppSettings, CaseQuestion, ExerciseTimerCfg, Word } from '../types';
 import { CASEQ, P6 } from '../data/seed';
 import { checkSynAnt, checkWord, familyCands, doneToday, fullWord, getCategories, intervalPreview, isAdjPos, isLeech, isNounPos, isVerbPos, lev, nz, nz2, getTimerCfg } from '../utils/storage';
@@ -924,6 +926,11 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     try { const v = sessionStorage.getItem('wb_gram_cat'); return v === null || v === '' ? null : Number(v); } catch { return null; }
   });
   useEffect(() => { try { sessionStorage.setItem('wb_gram_cat', gramCat === null ? '' : String(gramCat)); } catch { /* ignore */ } }, [gramCat]);
+  /** تب اضافهٔ «بازی و گرامر» در هر دستهٔ گرامر (فهرست دسته‌ای که بازش کرده‌ایم) */
+  const [wwCatOpen, setWwCatOpen] = useState<number | null>(null);
+  const wwOverlay = wwCatOpen !== null && GRAMMATIK_CATS[wwCatOpen] ? (
+    <WordwallCategoryTab key={wwCatOpen} label={GRAMMATIK_CATS[wwCatOpen].label} topics={WW_CAT_TOPICS[GRAMMATIK_CATS[wwCatOpen].label] || []} onClose={() => setWwCatOpen(null)} />
+  ) : null;
   /** دستهٔ گرامر انتخاب‌شده در نوار چسبان تمرین (null = دنبال کردن تمرین فعال) */
   const [exCat, setExCat] = useState<number | null>(null);
   // تب فعال VerbPrep در App نگه داشته می‌شود تا با جابجایی تب‌ها تمرین باز بماند
@@ -1929,7 +1936,12 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
               className={`px-3 py-1.5 rounded-lg text-2xs font-bold whitespace-nowrap transition flex-shrink-0 ${t.id === activeGramTabId ? 'bg-primary-solid text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-muted dark:text-muted'}`}
             >{t.label}</button>
           ))}
+          <button
+            onClick={() => setWwCatOpen(GRAMMATIK_CATS.indexOf(shown))}
+            className="px-3 py-1.5 rounded-lg text-2xs font-bold whitespace-nowrap transition flex-shrink-0 bg-slate-100 dark:bg-slate-800 text-muted dark:text-muted"
+          >🎮 بازی و گرامر</button>
         </div>
+        {wwOverlay}
       </div>
     );
   })() : undefined;
@@ -2223,7 +2235,12 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                       </React.Fragment>
                     );
                   })}
+                  <button
+                    onClick={() => setWwCatOpen(GRAMMATIK_CATS.indexOf(gramSec))}
+                    className="px-3 py-2.5 rounded-xl text-xs font-bold transition text-center bg-slate-100 dark:bg-slate-800 text-muted hover:bg-slate-200 dark:hover:bg-slate-700"
+                  >🎮 بازی و گرامر</button>
                 </div>
+                {wwOverlay}
               </>
             )}
           </div>
