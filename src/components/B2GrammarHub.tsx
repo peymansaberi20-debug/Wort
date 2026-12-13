@@ -17,6 +17,7 @@ import { describeAiError, generateText, hasApiKey } from '../utils/aiProvider';
 import { Lvl, LVL_ORDER } from '../data/konnektorenData';
 import { ArchivePanel, ArchiveRow, CountChips, LevelChips, MiniChip, PrimaryBtn, PrintPreview, Section, ArcBtn, faDate, prFa, prG, toFa, useConfirm } from './trainerUI';
 import { Printer, X } from 'lucide-react';
+import { EXTRA } from '../data/konjPassivData';
 import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank } from '../utils/aiBank';
 
 type HubMode = 'konjunktiv' | 'passiv' | 'trennbar';
@@ -55,8 +56,8 @@ const setWrong = (it: B2Item, m: HubMode, ok: boolean) => {
 };
 
 const FOCUS: Record<HubMode, string[]> = {
-  konjunktiv: ['ترکیبی', 'Wünsche', 'Irreale Bedingungen', 'Höfliche Bitten & Ratschläge', 'Vergangenheit (hätte/wäre + Partizip II)'],
-  passiv: ['ترکیبی', 'Präsens/Präteritum', 'Perfekt (worden)', 'Passiv mit Modalverben', 'Zustandspassiv (sein)'],
+  konjunktiv: ['ترکیبی', 'Wünsche', 'Irreale Bedingungen', 'Höfliche Bitten & Ratschläge', 'Vergangenheit (hätte/wäre + Partizip II)', 'Konjunktiv I (indirekte Rede)', 'als ob / irreale Folgen'],
+  passiv: ['ترکیبی', 'Präsens/Präteritum', 'Perfekt (worden)', 'Passiv mit Modalverben', 'Zustandspassiv (sein)', 'Plusquamperfekt & Futur', 'Passiversatzformen'],
   trennbar: ['ترکیبی', 'Alltag', 'Beruf', 'Nebensätze', 'Perfekt (ge-)']
 };
 
@@ -93,6 +94,9 @@ const STATIC: Record<HubMode, [string, string, string, string][]> = {
     ['Die Firma stellt neue Mitarbeiter ein.', 'ein|stellen', 'شرکت کارمند جدید استخدام می‌کند.', 'در جملهٔ اصلی پیشوند آخر می‌آید.']
   ]
 };
+
+STATIC.konjunktiv.push(...EXTRA.konjunktiv);
+STATIC.passiv.push(...EXTRA.passiv);
 
 const MODE_META: Record<HubMode, { label: string; icon: string; desc: string; archLabel: string }> = {
   konjunktiv: { label: 'Konjunktiv II', icon: '🌟', desc: 'تبدیل Indikativ به Konjunktiv II (hätte/wäre/würde + …) — برای شرطی، آرزو، نصیحت', archLabel: 'Konjunktiv II' },

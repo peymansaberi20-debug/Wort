@@ -61,7 +61,7 @@ const WeeklyReportModal = lazy(() => import('./components/WeeklyReportModal').th
 import { VerbPrep } from './components/VerbPrep';
 import { PrepCaseTable } from './components/PrepCaseTable';
 import { IdiomTrainer } from './components/IdiomTrainer';
-import { B2GrammarHub } from './components/B2GrammarHub';
+import { KonjPassivHub } from './components/KonjPassivHub';
 import { TrennbarHub } from './components/TrennbarHub';
 import { AdjektivHub } from './components/AdjektivHub';
 import { ADJ_TOPICS, ADJ_MODES } from './data/adjektivData';
@@ -1439,10 +1439,10 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
                 <IdiomTrainer key={`idioms_p-${gramResets.idioms_p || 0}`} vTab="practice" onShowToast={showToast} />
               </div>
               <div className={activeExercise === 'konjunktiv' ? '' : 'hidden'}>
-                <B2GrammarHub key={`konj-${gramResets.konjunktiv || 0}`} mode="konjunktiv" onShowToast={showToast} />
+                <KonjPassivHub key={`konj-${gramResets.konjunktiv || 0}`} mode="konjunktiv" onShowToast={showToast} />
               </div>
               <div className={activeExercise === 'passiv' ? '' : 'hidden'}>
-                <B2GrammarHub key={`passiv-${gramResets.passiv || 0}`} mode="passiv" onShowToast={showToast} />
+                <KonjPassivHub key={`passiv-${gramResets.passiv || 0}`} mode="passiv" onShowToast={showToast} />
               </div>
               <div className={activeExercise === 'trennbar' ? '' : 'hidden'}>
                 <TrennbarHub key={`trenn-${gramResets.trennbar || 0}`} onShowToast={showToast} />
