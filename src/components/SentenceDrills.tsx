@@ -1,8 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Word } from '../types';
 import { speak } from '../utils/audio';
-import { generateText, hasApiKey, describeAiError } from '../utils/aiProvider';
-import { generateWithGemini } from '../utils/ai';
+import { generateText, hasApiKey, describeAiError, unwrapChatText } from '../utils/aiProvider';
 import { Lvl, LVL_ORDER } from '../data/konnektorenData';
 import { ArchivePanel, ArchiveRow, CountChips, LevelChips, MiniChip, PrimaryBtn, Section, ArcBtn, TopicInput, faDate, toFa, useConfirm } from './trainerUI';
 import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank } from '../utils/aiBank';
@@ -367,8 +366,8 @@ Antworte NUR mit einem JSON-Array: [{"de":"...","fa":"...","distractors":["...",
       const sys = `تو معلم صبور آلمانی برای فارسی‌زبانان هستی. در تمرین «چیدن جمله» دانش‌آموز جملهٔ آلمانیِ
 «${cur.de}» (ترجمهٔ فارسی: ${cur.fa || '—'}) را می‌چیند. دربارهٔ ترتیب کلمه‌ها، جایگاه فعل، قواعد آلمانی پاسخ بده.
 پاسخ‌ها: فارسی، کوتاه (۲–۵ جمله)، با مثال آلمانی وقتی کمک می‌کند.`;
-      const out = await generateWithGemini(`${sys}\n\nپرسش دانش‌آموز: ${q}`, { timeoutMs: 60000, retries: 1 });
-      setChatMsgs(m => [...m, { role: 'ai', text: String(out || '').trim() }]);
+      const out = await generateText(`${sys}\n\nپرسش دانش‌آموز: ${q}`, { json: false, timeoutMs: 60000, retries: 1 });
+      setChatMsgs(m => [...m, { role: 'ai', text: unwrapChatText(out) }]);
     } catch (e) {
       setChatMsgs(m => [...m, { role: 'ai', text: '⚠️ ' + (describeAiError(e) || String(e)) }]);
     } finally {

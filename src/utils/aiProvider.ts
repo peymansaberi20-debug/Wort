@@ -703,6 +703,33 @@ export async function generateText(prompt: string, opts: GenerateOpts = {}): Pro
   throw friendlyErr(last);
 }
 
+/**
+ * جواب چت‌های متنی (معلم) باید متن ساده باشد. اگر مدل/سرویس باز هم JSON برگرداند
+ * (مثلاً {"answer":"..."} یا یک رشتهٔ JSON یا بلوک ```json```)، فقط متن جواب را بیرون می‌کشد.
+ */
+export function unwrapChatText(raw: string): string {
+  let s = String(raw || '').trim();
+  if (!s) return s;
+  s = s.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+  if (!/^[\[{"]/.test(s)) return s;
+  try {
+    const v: any = JSON.parse(s);
+    const pick = (x: any): string => {
+      if (typeof x === 'string') return x;
+      if (Array.isArray(x)) return x.map(pick).filter(Boolean).join('\n\n');
+      if (x && typeof x === 'object') {
+        for (const k of ['answer', 'response', 'reply', 'text', 'message', 'content', 'output', 'result', 'پاسخ']) {
+          if (typeof x[k] === 'string' && x[k].trim()) return x[k];
+        }
+        const vals = Object.values(x).filter(t => typeof t === 'string' && (t as string).trim()) as string[];
+        if (vals.length) return vals.join('\n\n');
+      }
+      return '';
+    };
+    return pick(v).trim() || s;
+  } catch { return s; }
+}
+
 /** مثل generateText ولی با تصویر (OCR/تصحیح عکس) */
 export async function generateWithImages(
   prompt: string,

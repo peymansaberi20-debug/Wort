@@ -22,8 +22,7 @@ import {
   deletedCount, isCustom, isEditedBase, type UserRec
 } from '../utils/phraseStore';
 import { speak } from '../utils/audio';
-import { generateWithGemini } from '../utils/ai';
-import { hasApiKey } from '../utils/aiProvider';
+import { generateText, hasApiKey, unwrapChatText } from '../utils/aiProvider';
 import { CountChips, LevelChips, PrimaryBtn, PrintPreview, Section, toFa, useConfirm, prG, prFa } from './trainerUI';
 import { PhraseEditor, type PhraseDraft } from './PhraseEditor';
 
@@ -434,8 +433,8 @@ export const PhraseTrainer: React.FC<PhraseTrainerProps> = ({ onShowToast, initi
     setChatDraft(''); setChatBusy(true);
     try {
       const sys = `تو معلم آلمانی هستی. دربارهٔ ${KIND_LABEL[chatPhrase.kind]} «${plain(chatPhrase.de)}» (به‌معنی: ${chatPhrase.fa}) که در آزمون B2/C1 مهم است، توضیح بده. پاسخ فارسی، کوتاه (۲–۵ جمله)، با مثال آلمانی.`;
-      const out = await generateWithGemini(`${sys}\n\nپرسش: ${q}`, { timeoutMs: 60000, retries: 1 });
-      setChatMsgs(m => [...m, { role: 'ai', text: String(out || '').trim() }]);
+      const out = await generateText(`${sys}\n\nپرسش: ${q}`, { json: false, timeoutMs: 60000, retries: 1 });
+      setChatMsgs(m => [...m, { role: 'ai', text: unwrapChatText(out) }]);
     } catch (e: any) {
       setChatMsgs(m => [...m, { role: 'ai', text: 'خطا: ' + (e?.message || 'پاسخ دریافت نشد.') }]);
     } finally { setChatBusy(false); }

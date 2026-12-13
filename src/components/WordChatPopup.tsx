@@ -2,8 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MessageCircle, SendHorizontal, X } from 'lucide-react';
 import type { Word } from '../types';
-import { generateWithGemini } from '../utils/ai';
-import { hasApiKey } from '../utils/aiProvider';
+import { generateText, hasApiKey, unwrapChatText } from '../utils/aiProvider';
 
 /**
  * پاپ‌آپ «چت با معلم» دربارهٔ یک واژه (پشت فلش‌کارت).
@@ -39,8 +38,8 @@ export const WordChatPopup: React.FC<{ word: Word; onClose: () => void; onShowTo
       const convo = history.slice(-8).map(m => `${m.role === 'user' ? 'زبان‌آموز' : 'معلم'}: ${m.text}`).join('\n');
       const sys = `تو معلم مهربان و دقیق زبان آلمانی هستی و با یک زبان‌آموز فارسی‌زبان دربارهٔ همین واژه گفتگو می‌کنی.\n${wordContext(word)}\n` +
         `قواعد: پاسخ را فارسی بده (نمونه‌جمله‌ها آلمانی با ترجمه)، کوتاه و روشن (حداکثر ۶ جمله)، فقط دربارهٔ پرسش فعلی.`;
-      const out = await generateWithGemini(`${sys}\n\nگفتگو تا اینجا:\n${convo}\n\nمعلم:`, { timeoutMs: 60000, retries: 1 });
-      setMsgs(m => [...m, { role: 'ai', text: String(out || '').trim() }]);
+      const out = await generateText(`${sys}\n\nگفتگو تا اینجا:\n${convo}\n\nمعلم:`, { json: false, timeoutMs: 60000, retries: 1 });
+      setMsgs(m => [...m, { role: 'ai', text: unwrapChatText(out) }]);
     } catch (e: any) {
       setMsgs(m => [...m, { role: 'ai', text: 'خطا: ' + (e?.message || 'پاسخ دریافت نشد.') }]);
     } finally { setBusy(false); }
