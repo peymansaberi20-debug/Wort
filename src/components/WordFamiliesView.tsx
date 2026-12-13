@@ -21,6 +21,7 @@ import { processBatchWordsWithGemini } from '../utils/ai';
 import { getActiveProvider, hasApiKey } from '../utils/aiProvider';
 import { isDuplicateEntry } from '../utils/duplicates';
 import { FamilyPrintOverlay } from './WordFamiliesPrint';
+import { QuickTranslatePopup } from './QuickTranslatePopup';
 
 interface Props {
   words: Word[];
@@ -28,6 +29,7 @@ interface Props {
   onAddWord?: (de: string, art?: string, fa?: string, pos?: string) => void;
   openFamilyId?: string | null;
   onOpenFamilyChange?: (id: string | null) => void;
+  onShowToast?: (msg: string, isErr?: boolean) => void;
 }
 
 /* ───────────── فیلتر / مرتب‌سازی ───────────── */
@@ -64,7 +66,7 @@ const PrinterIcon: React.FC = () => (
   </svg>
 );
 
-export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWord, openFamilyId, onOpenFamilyChange }) => {
+export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWord, openFamilyId, onOpenFamilyChange, onShowToast }) => {
   const [query, setQuery] = useState('');
   const [internalFamilyId, setInternalFamilyId] = useState<string | null>(null);
   const [levelFilter, setLevelFilter] = useState('');
@@ -320,6 +322,7 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
           onClose={() => setSelectedFamilyId(null)}
           onSelectWord={onSelectWord}
           onAddWord={onAddWord}
+          onShowToast={onShowToast}
           selectedFamilyId={selectedFamilyId}
         />
       ) : (
@@ -377,8 +380,9 @@ const FamilyTreeFixedPanel: React.FC<{
   onSelectWord: (w: Word) => void;
   onAddWord?: (de: string, art?: string, fa?: string, pos?: string) => void;
   selectedFamilyId: string | null;
-}> = ({ family, allWords, onClose, onSelectWord, onAddWord, selectedFamilyId }) => {
-  const [addPrompt, setAddPrompt] = useState<{ de: string; art: string; fa: string; pos: string } | null>(null);
+  onShowToast?: (msg: string, isErr?: boolean) => void;
+}> = ({ family, allWords, onClose, onSelectWord, onAddWord, selectedFamilyId, onShowToast }) => {
+  const [addQuery, setAddQuery] = useState<string | null>(null);
 
   /* ── چاپ همین یک خانواده ── */
   const [printOpen, setPrintOpen] = useState(false);
@@ -432,23 +436,22 @@ const FamilyTreeFixedPanel: React.FC<{
 
   const handleMemberClick = (m: FamilyMember) => {
     if (m.isGhost) {
-      setAddPrompt({ de: m.word.de, art: m.word.art || '', fa: m.fa, pos: m.word.pos || '' });
+      let noKey = false;
+      try { noKey = !hasApiKey(getActiveProvider()); } catch { /* ignore */ }
+      // بدون کلید هوش مصنوعی، همان فرم دستی قبلی باز می‌شود
+      if (noKey && onAddWord) {
+        if (selectedFamilyId) localStorage.setItem('active_family_card', selectedFamilyId);
+        onAddWord(m.word.de, m.word.art || '', m.fa, m.word.pos || '');
+        onClose();
+        return;
+      }
+      setAddQuery(m.word.art ? `${m.word.art} ${m.word.de}` : m.word.de);
     } else {
       if (selectedFamilyId) {
         localStorage.setItem('active_family_card', selectedFamilyId);
       }
       onSelectWord(m.word);
     }
-  };
-
-  const confirmAddWord = () => {
-    if (!addPrompt) return;
-    if (selectedFamilyId) {
-      localStorage.setItem('active_family_card', selectedFamilyId);
-    }
-    onAddWord?.(addPrompt.de, addPrompt.art, addPrompt.fa, addPrompt.pos);
-    setAddPrompt(null);
-    onClose();
   };
 
   /* ── افزودن دسته‌ای با هوش مصنوعی ── */
@@ -646,31 +649,20 @@ const FamilyTreeFixedPanel: React.FC<{
         </div>
       </div>
 
-      {/* پنجرهٔ تأیید افزودن واژه (Ghost) */}
-      {addPrompt && (
-        <div className="fixed inset-0 z-[120] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget) setAddPrompt(null); }}>
-          <div className="bg-card rounded-2xl p-5 max-w-md w-full shadow-lg space-y-4" dir="rtl">
-            <div className="flex items-center justify-between">
-              <h3 className="font-extrabold text-base text-slate-900 dark:text-slate-100">⚠️ واژه در واژگان نیست</h3>
-              <button onClick={() => setAddPrompt(null)} className="text-red-500 text-sm font-bold px-2 py-1 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30">✕</button>
-            </div>
-            <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-xl p-3 text-center">
-              <b className="text-lg font-bold text-slate-900 dark:text-slate-100" dir="ltr">
-                {addPrompt.art ? `${addPrompt.art} ` : ''}{addPrompt.de}
-              </b>
-              {addPrompt.fa && <p className="text-sm text-muted mt-1">{addPrompt.fa}</p>}
-            </div>
-            <p className="text-sm text-slate-700 dark:text-slate-200 leading-7">
-              این واژه در واژگان شما وجود ندارد. می‌خواهی اضافه‌اش کنی؟
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              <button onClick={() => setAddPrompt(null)} className="h-11 rounded-xl border border-slate-300 dark:border-slate-600 text-sm font-bold">بعداً</button>
-              <button onClick={confirmAddWord} className="h-11 rounded-xl bg-primary-solid text-white text-sm font-bold shadow-sm">
-                ✚ افزودن به واژگان
-              </button>
-            </div>
-          </div>
-        </div>
+      {/* افزودن واژهٔ نبوده: انتخاب دسته + سریع / نیمه / کامل؛ کارت خانواده باز می‌ماند */}
+      {addQuery && (
+        <QuickTranslatePopup
+          query={addQuery}
+          words={allWords}
+          defaultCat={headCat}
+          onClose={() => setAddQuery(null)}
+          onSaveWord={data => {
+            window.dispatchEvent(new CustomEvent('wb-add-words', { detail: [{ ...data, added: Date.now() }] }));
+            onShowToast?.(`«${data.de}» به واژگان اضافه شد.`);
+          }}
+          onSelectWord={onSelectWord}
+          onShowToast={(msg, isErr) => onShowToast?.(msg, isErr)}
+        />
       )}
 
       {/* پنجرهٔ افزودن دسته‌ایِ اعضای نبوده با هوش مصنوعی */}

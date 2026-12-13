@@ -2536,6 +2536,7 @@ onShowToast={onShowToast}
           openFamilyId={openFamilyId}
           onOpenFamilyChange={handleOpenFamilyChange}
           onSelectWord={onSelectWord}
+          onShowToast={onShowToast}
           onAddWord={(de, art, fa, pos) => {
             // درخواست کاربر ۲: باز کردن فرم افزودن واژه با de و art از پیش پر شده
             // درخواست کاربر این دور: قبل از بستن کارت خانواده، آن را به‌عنوان مقصد بازگشت ذخیره کن
