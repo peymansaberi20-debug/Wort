@@ -2780,7 +2780,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                       <>
                         {onCompleteWord && wordIncomplete(w) && (
                           <div className="mb-2 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/30 p-2.5 space-y-2">
-                            <div className="text-xs font-bold text-amber-800 dark:text-amber-200 text-center">این واژه هنوز کامل نیست؛ همین‌جا با هوش مصنوعی کامل کن:</div>
+                            <div className="text-xs font-bold text-amber-800 dark:text-amber-200 text-center">این واژه هنوز کامل نیست؛ میخوای کاملش کنی؟</div>
                             <div className="grid grid-cols-2 gap-2">
                               <button
                                 type="button"
