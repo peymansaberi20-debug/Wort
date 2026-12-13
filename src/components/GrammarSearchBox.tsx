@@ -16,9 +16,11 @@ interface GameHit { src: string; title: string; topic: string; lvl: string; hit:
 interface Props {
   /** تب انتخاب‌شده: تب با تمرین ← باز شدن تمرین؛ تب خالی ← صفحهٔ «به‌زودی» */
   onOpen: (hit: GramHit) => void;
+  /** هنگام تایپ true؛ با خالی شدن باکس false */
+  onSearching?: (active: boolean) => void;
 }
 
-export default function GrammarSearchBox({ onOpen }: Props) {
+export default function GrammarSearchBox({ onOpen, onSearching }: Props) {
   const [q, setQ] = useState('');
   const [data, setData] = useState<WwData>({});
   const [playing, setPlaying] = useState<string | null>(null);
@@ -48,6 +50,9 @@ export default function GrammarSearchBox({ onOpen }: Props) {
   }, [q, data, miscLeaf]);
 
   const active = q.trim().length > 0;
+  useEffect(() => { onSearching?.(active); }, [active, onSearching]);
+  // با بسته شدن صفحه، حالت جستجو پاک شود
+  useEffect(() => () => onSearching?.(false), [onSearching]);
   const safe = { paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' };
 
   return (

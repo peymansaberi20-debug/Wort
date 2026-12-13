@@ -964,6 +964,8 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   const activeGramTabId = activeMode && gramSec
     ? (catLeaves(gramSec).find(t => t.mode === activeMode && (t.mode !== 'vprep' || t.vTab === vprepTab)) || findLeafByMode(activeMode, vprepTab)?.leaf)?.id
     : undefined;
+  /** هنگام جستجوی گرامر، تب‌های دسته‌ها پنهان می‌شوند */
+  const [gramSearching, setGramSearching] = useState(false);
   const [currentCardDir, setCurrentCardDir] = useState<'de' | 'fa'>('de');
   /** نسخهٔ هم‌زمانِ جهت کارت — handleRevealCard از این می‌خواند تا حتی با کلیکِ بسیار سریع مقدارِ کهنه (کارت قبلی) نبیند */
   const currentCardDirRef = useRef<'de' | 'fa'>('de');
@@ -2208,9 +2210,9 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
         {mainTab === 'grammatik' && (
           <div className="space-y-4">
             {/* باکس جستجو: موضوع را بنویس؛ تمرین مربوطه و نزدیک‌ها فهرست می‌شوند (فارسی و آلمانی) */}
-            <GrammarSearchBox onOpen={openGramHit} />
+            <GrammarSearchBox onOpen={openGramHit} onSearching={setGramSearching} />
             {/* هر دسته با کلیک در همین صفحه اکاردئونی باز می‌شود؛ گروه‌ها و تب‌ها پله‌پله جلوتر می‌آیند */}
-            <div className="space-y-3">
+            <div className={gramSearching ? 'hidden' : 'space-y-3'}>
               <GrammarAccordion
                 activeLeafId={activeGramTabId}
                 onOpenLeaf={openGramTab}
