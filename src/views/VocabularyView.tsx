@@ -10,7 +10,7 @@ import { packColumns, pagesFromColumns } from '../utils/printLayout';
 import { Word, WordStatus } from '../types';
 import { addExtraCat, removeExtraCat, renameExtraCat, getCategories, resolveCat, isLeech, isVerbPos } from '../utils/storage';
 import { statusOf, STATUS_SHORT, STATUS_BADGE, WORD_STATUSES } from '../utils/wordStatus';
-import { AIP, generateWithGemini, parseAI, aiToIMP, quickTranslateWithGemini, buildSinglePromptDepth } from "../utils/ai";
+import { AIP, FA_RULE, generateWithGemini, parseAI, aiToIMP, quickTranslateWithGemini, buildSinglePromptDepth } from "../utils/ai";
 import { withStructureLine } from '../utils/vocabMerge';
 import { VerbPhrase, headVPFor } from '../components/VerbPhrase';
 import { bareHead, bareHeadNoPrep, hasHeadAnnotation } from '../data/verbPrep';
@@ -1118,13 +1118,14 @@ return words
       setTranslateLoading(true);
       try {
         const src = fa ? `Persian meaning: "${fa}"` : `English word or phrase: "${en}"`;
-        let r: any = await getExplain('rev', [src]);
+        let r: any = await getExplain('rev2', [src]);
         if (!r) {
           r = parseAI(await generateWithGemini(`You are a German vocabulary assistant. Given the input, find the single closest standard German dictionary word.
  ${src}
 Answer ONLY a JSON array, no code fence, no commentary:
-[{"de":"German word without article","art":"der|die|das|","fa":"natural Persian translation","en":"closest English equivalent, lowercase"}]`, { timeoutMs: 15000, retries: 0 }))[0];
-          if (r?.de) saveExplain('rev', [src], r);
+[{"de":"German word without article","art":"der|die|das|","fa":"...","en":"closest English equivalent, lowercase"}]
+fa: ${FA_RULE}`, { timeoutMs: 15000, retries: 0 }))[0];
+          if (r?.de) saveExplain('rev2', [src], r);
         }
         if (!r || !r.de) throw new Error('معادلی پیدا نشد.');
         const m = /^(der|die|das)\s+(.+)$/i.exec(String(r.de).trim());

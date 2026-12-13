@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CompletionIcon, COMPLETION_BTN } from './CompletionIcon';
 import { X } from 'lucide-react';
 import type { Word } from '../types';
-import { AIP, aiToIMP, buildSinglePromptDepth, generateWithGemini, getDynamicCategories, parseAI } from '../utils/ai';
+import { AIP, FA_RULE, aiToIMP, buildSinglePromptDepth, generateWithGemini, getDynamicCategories, parseAI } from '../utils/ai';
 import { getCategories, matchCat } from '../utils/storage';
 import { stripHeadAnnotation } from '../utils/conjugation';
 import { getExplain, saveExplain } from '../utils/aiCache';
@@ -68,13 +68,14 @@ async function lookupWord(q: string): Promise<Lookup> {
   const key = q.toLocaleLowerCase('de');
   const hit = CACHE.get(key);
   if (hit) return hit;
-  const saved = await getExplain<Lookup>('word', [q]);
+  const saved = await getExplain<Lookup>('word2', [q]);
   if (saved) { CACHE.set(key, saved); return saved; }
 
   const prompt = `German-Persian dictionary. Input: "${q}"
 If the input is German, translate it (fix an obvious typo). If it is Persian or English, give the closest standard German word.
 Reply ONLY a JSON array with one object:
-[{"de":"German word without article","art":"der|die|das|","fa":"short natural Persian meaning, max 3 meanings separated by «،»","en":"English, lowercase","lvl":"A1|A2|B1|B2|C1|C2|","pos":"Nomen|Verb|Adjektiv|Adverb|Präposition|Redewendung"}]
+[{"de":"German word without article","art":"der|die|das|","fa":"...","en":"English, lowercase","lvl":"A1|A2|B1|B2|C1|C2|","pos":"Nomen|Verb|Adjektiv|Adverb|Präposition|Redewendung"}]
+fa: ${FA_RULE}
 Verbs: infinitive. Only nouns are capitalized. Use "" if unsure; never invent.`;
 
   const text = await generateWithGemini(prompt, { timeoutMs: 15000, retries: 1, lean: true });
@@ -98,7 +99,7 @@ Verbs: infinitive. Only nouns are capitalized. Use "" if unsure; never invent.`;
   };
   if (CACHE.size >= CACHE_MAX) CACHE.delete(CACHE.keys().next().value as string);
   CACHE.set(key, res);
-  saveExplain('word', [q], res);
+  saveExplain('word2', [q], res);
   return res;
 }
 

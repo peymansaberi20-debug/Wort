@@ -25,6 +25,9 @@ export function getDynamicCategories(existingWords: Word[]): string[] {
   return Array.from(customCats).sort((a, b) => a.localeCompare(b, 'fa'));
 }
 
+/** قالب واحد ترجمهٔ فارسی خودِ واژه (سریع / نیمه / کامل) */
+export const FA_RULE = `1 to 3 Persian equivalents of the German word, ordered from the most important and closest one (most common everyday meaning first), separated by " / " (space, slash, space). Give only as many as are really main, distinct equivalents: if there is one clear equivalent, give only that one (essen → خوردن); if there are two, give two; never pad with weak or near-duplicate words; if there are more than three, keep the three most important. Example: großzügig → دست‌ودلباز / بخشنده / سخاوتمند. Do not use commas or «،» between them and add no explanation.`;
+
 export const MASTER_PROMPT_STATIC = `German Vocabulary Master Prompt — Final Comprehensive Version
 
 1. Role and Objective
@@ -477,7 +480,7 @@ The object(s) must contain exactly these fields in this exact order:
 
 1. de: German dictionary form, without an article where applicable. For non-nouns (verbs, adjectives, adverbs, prepositions, expressions) write the word with a LOWERCASE first letter (e.g. "machen", "schön"); only nouns are capitalized.
 2. art: For nouns, exactly der, die, or das. Otherwise, "".
-3. fa: Precise, natural Persian translation. Include the most relevant meanings without listing unnecessary synonyms.
+3. fa: Precise, natural Persian translation: ${FA_RULE}
 4. syn: One suitable, commonly used German synonym matching the target's meaning and part of speech, or "" if no reliable synonym is available. If the synonym is a NOUN, you MUST include its definite article and keep the noun capitalized — ALWAYS, without exception (correct: "der Kummer", "die Möglichkeit", "das Ergebnis"; WRONG: "Kummer"). Non-noun synonyms are lowercase.
 5. synFa: Accurate Persian translation of syn, matching its intended meaning in context, or "" if syn is empty.
 6. ant: One meaningful German antonym matching the target's part of speech and relevant sense, or "" if no reliable antonym exists. If the antonym is a NOUN, you MUST include its definite article and keep the noun capitalized — ALWAYS, without exception (correct: "der Vorteil", "die Annahme"; WRONG: "Vorteil"). Non-noun antonyms are lowercase.
@@ -776,13 +779,13 @@ export interface QuickTranslation {
 export async function quickTranslateWithGemini(de: string): Promise<QuickTranslation | null> {
   const word = (de || '').trim();
   if (!word) return null;
-  const saved = await getExplain<QuickTranslation>('qt', [word]);
+  const saved = await getExplain<QuickTranslation>('qt2', [word]);
   if (saved) return saved;
   const prompt = `You are a German-Persian dictionary. Target: "${word}"
 Return ONLY a valid JSON array with exactly one object, no Markdown, no extra text:
 [{"fa":"...","art":"der|die|das|","pos":"Nomen|Verb|Adjektiv|Adverb|Präposition|Redewendung","lvl":"A1|A2|B1|B2|C1|C2","en":"..."}]
 Rules:
-- fa: precise, natural Persian meaning, the most common everyday meaning first (a few short meanings separated by «،» at most).
+- fa: ${FA_RULE}
 - art: exactly der|die|das for nouns, otherwise "".
 - pos: exactly one of the listed Persian labels.
 - lvl: CEFR estimate of the word's typical use; "" if unsure.
@@ -793,7 +796,7 @@ Rules:
   if (!r || typeof r !== 'object') return null;
   const str = (v: any) => (typeof v === 'string' ? v.trim() : '');
   const res = { fa: str(r.fa), art: str(r.art).toLowerCase(), pos: str(r.pos), lvl: str(r.lvl).toUpperCase(), en: str(r.en) };
-  if (res.fa) saveExplain('qt', [word], res);
+  if (res.fa) saveExplain('qt2', [word], res);
   return res;
 }
 
@@ -932,7 +935,7 @@ const DEPTH_FIELD_SPEC: Record<'light' | 'mid', string> = {
 Field rules:
 - de: German dictionary form. Non-nouns (verbs/adjectives/adverbs) start lowercase (machen, schön); only nouns are capitalized.
 - art: exactly der|die|das for nouns, otherwise "".
-- fa: natural Persian translation, most common everyday meaning first.
+- fa: ${FA_RULE}
 - en: closest English equivalent translated FROM THE GERMAN, lowercase; "" if none.
 - lvl: CEFR estimate of the word's typical use.`,
   mid: `Return ONLY a valid JSON array with exactly one object, no Markdown, no extra text:
