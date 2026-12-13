@@ -14,7 +14,7 @@ import { ALL_LEAVES, isEmptyLeaf, searchGrammar, wwTitleMatches, type GramHit } 
 interface GameHit { src: string; title: string; topic: string; lvl: string; hit: GramHit }
 
 interface Props {
-  /** تب انتخاب‌شده: تب با تمرین ← باز شدن تمرین؛ تب خالی ← فهرست بازی‌های همان تب */
+  /** تب انتخاب‌شده: تب با تمرین ← باز شدن تمرین؛ تب خالی ← صفحهٔ «به‌زودی» */
   onOpen: (hit: GramHit) => void;
 }
 
@@ -91,7 +91,7 @@ export default function GrammarSearchBox({ onOpen }: Props) {
                   <span className="text-2xs leading-5 text-muted block">{h.cat.fa} › {h.group.fa}</span>
                 </div>
                 {empty
-                  ? <span className="text-2xs font-bold text-muted flex-shrink-0">🎮</span>
+                  ? <span className="text-2xs font-bold text-muted flex-shrink-0">به‌زودی</span>
                   : <span className="text-slate-400 text-base flex-shrink-0">›</span>}
               </button>
             );

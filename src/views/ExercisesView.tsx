@@ -12,6 +12,7 @@ import WordwallCategoryTab from '../components/WordwallCategoryTab';
 import GrammarSearchBox from '../components/GrammarSearchBox';
 import GrammarAccordion from '../components/GrammarAccordion';
 import GrammarGamesModal from '../components/GrammarGamesModal';
+import GrammarComingSoon from '../components/GrammarComingSoon';
 import { GRAM_CATEGORIES, catLeaves, catWwTopics, findLeafByMode, isEmptyLeaf, leafTitle, type GramCategory, type GramHit, type GramLeaf } from '../data/grammarCategories';
 import { AppSettings, CaseQuestion, ExerciseTimerCfg, Word } from '../types';
 import { CASEQ, P6 } from '../data/seed';
@@ -908,7 +909,14 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   ) : null;
   /** پنجرهٔ 🎮 بازی‌های یک زیرتب گرامر (جستجو + ذخیره + حذف همان‌جا) */
   const [gamesLeaf, setGamesLeaf] = useState<GramLeaf | null>(null);
-  const gamesOverlay = gamesLeaf ? <GrammarGamesModal key={gamesLeaf.id} leaf={gamesLeaf} onClose={() => setGamesLeaf(null)} /> : null;
+  /** تب بدون تمرین ← صفحهٔ «به‌زودی»؛ پنجرهٔ بازی‌ها (z بالاتر) می‌تواند روی آن باز شود */
+  const [soonLeaf, setSoonLeaf] = useState<GramLeaf | null>(null);
+  const gamesOverlay = (
+    <>
+      {soonLeaf && <GrammarComingSoon leaf={soonLeaf} onClose={() => setSoonLeaf(null)} onOpenGames={() => setGamesLeaf(soonLeaf)} />}
+      {gamesLeaf && <GrammarGamesModal key={gamesLeaf.id} leaf={gamesLeaf} onClose={() => setGamesLeaf(null)} />}
+    </>
+  );
   /** دستهٔ گرامر انتخاب‌شده در نوار چسبان تمرین (null = دنبال کردن تمرین فعال) */
   const [exCat, setExCat] = useState<number | null>(null);
   // تب فعال VerbPrep در App نگه داشته می‌شود تا با جابجایی تب‌ها تمرین باز بماند
@@ -916,12 +924,12 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   const setVprepTab = (t: 'learn' | 'practice' | 'add') => onSetVprepTab?.(t);
   /** نمایش منو به‌جای تمرین: وقتی تمرینی باز نیست یا کاربر از داخل تمرین به تب اصلی رفته است */
   const showMenu = !activeMode || !!menuModeProp;
-  /** باز کردن یک تب گرامر: تب با تمرین ← خود تمرین؛ تب خالی ← فهرست بازی‌های همان موضوع */
+  /** باز کردن یک تب گرامر: تب با تمرین ← خود تمرین؛ تب خالی ← صفحهٔ «به‌زودی» */
   const openGramTab = (t: GramTab): void => {
     if (isEmptyLeaf(t)) {
       const cat = GRAMMATIK_CATS.find(c => catLeaves(c).some(l => l.id === t.id));
       if (cat) setGramCat(GRAMMATIK_CATS.indexOf(cat));
-      setGamesLeaf(t);
+      setSoonLeaf(t);
       return;
     }
     // «ترکیب‌های اسم + فعل»: تمرینش همان تمرین تب Redemittel است (یک منبع، بدون کپیِ تکراری)

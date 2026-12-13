@@ -104,7 +104,7 @@ export default function GrammarAccordion({ activeLeafId, onOpenLeaf, onOpenGames
                               /* سطح ۳: تب + آیکون بازی */
                               <div key={t.id} className="flex items-stretch gap-1.5">
                                 <button
-                                  onClick={() => (empty ? onOpenGames(t) : onOpenLeaf(t))}
+                                  onClick={() => onOpenLeaf(t)}
                                   className={`flex-1 min-w-0 text-right rounded-xl px-3 py-2 transition ${isActive
                                     ? 'bg-primary-solid text-white shadow-md'
                                     : empty
