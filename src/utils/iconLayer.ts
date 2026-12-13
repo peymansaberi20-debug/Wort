@@ -20,6 +20,8 @@ for (const [name, c] of Object.entries(ICONS)) {
   c.classes.forEach(k => CLASS.set(k, name));
 }
 
+/** متن‌های «بازگشت / بازگشت به …» (با یا بدون ←/↩) → فقط ایکون ↩ */
+const BACK_TEXT = /^(?:[←→↩⬅]\s*)?بازگشت(?:\s+به\s+(?!پیش‌فرض|حالت|نسخه|اصل|داده).+?)?(?:\s*🔄)?$/;
 const norm = (s: string) => s.replace(/\uFE0F/g, '').replace(/\s+/g, ' ').trim();
 
 function nameFromSvg(svg: Element): string {
@@ -27,11 +29,22 @@ function nameFromSvg(svg: Element): string {
   return 'generic';
 }
 
+/** آیا این ✕ پنجره/صفحه را می‌بندد (نه پاک‌کردن ورودی یا حذف یک چیپ کوچک)؟ */
+function isWindowExit(btn: HTMLElement): boolean {
+  const par = btn.parentElement;
+  if (par && par.querySelector(':scope > input, :scope > textarea, :scope > select')) return false;
+  if (btn.closest('[role="alert"], [role="status"], .toast, [data-chip]')) return false;
+  if (/(^|\s)(w|h)-(3|4|5|6)(\s|$)/.test(btn.className || '')) return false;
+  return true;
+}
+
 function classify(btn: HTMLElement): void {
   btn.removeAttribute('data-ico');
   btn.removeAttribute('data-ico-emoji');
   btn.removeAttribute('data-ico-label');
   btn.removeAttribute('data-ico-dir');
+  btn.removeAttribute('data-ico-list');
+  btn.removeAttribute('data-ico-exit');
   if (btn.hasAttribute('data-keep-bg') || btn.hasAttribute('data-no-ico')) return;
   // دکمه‌های ناوبری/تب‌ها (نوار پایین، سایدبار، tablist) نام فارسی دارند و نباید به ایکون خالی تبدیل شوند
   if (btn.closest('nav, [role="tablist"], [role="tab"]') || btn.hasAttribute('aria-current')) return;
@@ -43,12 +56,15 @@ function classify(btn: HTMLElement): void {
   let emoji = false;
   let label = '';
 
+  let backByText = false;
   if (svgs.length === 1) {
     if (!text) name = nameFromSvg(svgs[0]);
+    else if (BACK_TEXT.test(text)) { name = 'back'; label = text; backByText = true; }
     else if (LABELS.has(text)) { name = nameFromSvg(svgs[0]); label = text; }
   } else if (svgs.length === 0 && text) {
     const whole = EMOJI.get(text);
-    if (whole) { name = whole; emoji = true; }
+    if (BACK_TEXT.test(text)) { name = 'back'; emoji = true; label = text; backByText = true; }
+    else if (whole) { name = whole; emoji = true; }
     else {
       const parts = text.split(' ');
       if (parts.length === 2) {
@@ -62,7 +78,17 @@ function classify(btn: HTMLElement): void {
   // دکمهٔ شناور بزرگ (FAB) دست‌نخورده می‌ماند؛ فقط ضربدر استثناست
   if (name === 'generic' && btn.classList.contains('fixed')) return;
 
+  // هر ✕ی که پنجره/صفحه را می‌بندد در واقع «یک صفحه برگشت» است → ایکون بازگشت ↩ (قرمز). ✕ِ پاک‌کردنِ فیلد و چیپ‌های کوچک دست‌نخورده می‌مانند.
+  let exit = false;
+  if (name === 'close' && isWindowExit(btn)) { name = 'back'; exit = true; label = label || 'بازگشت'; }
+  if (backByText) exit = true;
+
   btn.setAttribute('data-ico', name);
+  if (exit) btn.setAttribute('data-ico-exit', '');
+  if (name === 'back' && !btn.getAttribute('aria-label')) btn.setAttribute('aria-label', 'بازگشت');
+  if (name === 'back' && (!btn.getAttribute('title') || /^(بستن|خروج|بازگشت.*)$/.test(btn.getAttribute('title') || ''))) btn.setAttribute('title', 'بازگشت');
+  // داخل لیست‌ها (واژگان، مدیریت گروهی، …) ایکون‌ها بدون کادر، کوچک‌تر و نزدیک‌تر
+  if (name !== 'close' && name !== 'back' && btn.closest('.divide-y, ul, ol, table, [data-list]')) btn.setAttribute('data-ico-list', '');
   // جهت ردیف والد: در ردیف‌های dir=ltr ترتیب ایکون‌ها در CSS برعکس می‌شود تا ✕ همیشه چپ و ترتیب همه‌جا یکسان بماند
   const par = btn.parentElement;
   if (par && getComputedStyle(par).direction === 'ltr') btn.setAttribute('data-ico-dir', 'ltr');

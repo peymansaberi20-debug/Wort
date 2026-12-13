@@ -1,22 +1,23 @@
 /* هماهنگ با icon-config.json (منبع نام‌ها و ترتیب). اسکریپت gen-icons.mjs در مخزن موجود نیست؛ هر دو فایل را با هم ویرایش کنید. */
 /* لایهٔ سراسری ایکون‌ها: بدون پس‌زمینه، هم‌اندازه، هم‌وزن، ترتیب ثابت، ضربدر منتهی‌الیه چپ */
-:root { --ico-size: 18px; --ico-box: 36px; --ico-fg: var(--c-muted); --ico-fg-hover: var(--c-primary); }
+:root { --ico-size: 18px; --ico-box: 36px; --ico-fg: var(--c-muted); --ico-fg-hover: var(--c-primary); --ico-border: #000; --ico-red: #dc2626; }
+html.dark { --ico-border: #e5e7eb; }
 
 button[data-ico], [role="button"][data-ico] {
-  background: transparent !important; border: 1px solid currentColor !important; box-shadow: none !important;
+  background: transparent !important; border: 1px solid var(--ico-border) !important; box-shadow: none !important;
   width: var(--ico-box); height: var(--ico-box); min-width: var(--ico-box); padding: 0 !important;
   display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
-  border-radius: 10px; color: var(--ico-c, var(--ico-fg)) !important; cursor: pointer; line-height: 1;
+  border-radius: 10px; color: var(--ico-fg); cursor: pointer; line-height: 1;
   -webkit-tap-highlight-color: transparent;
 }
-button[data-ico]:hover, [role="button"][data-ico]:hover { color: var(--ico-c, var(--ico-fg-hover)) !important; }
-button[data-ico][data-ico="delete"]:hover { color: var(--c-danger) !important; }
+button[data-ico]:hover, [role="button"][data-ico]:hover { color: var(--ico-fg-hover); }
+button[data-ico="delete"]:hover { color: var(--c-danger); }
 button[data-ico]:active { transform: scale(.94); }
 button[data-ico]:disabled { opacity: .4; cursor: default; }
-button[data-ico][aria-pressed="true"] { color: var(--c-primary) !important; }
+button[data-ico][aria-pressed="true"] { color: var(--c-primary); }
 /* روی سرصفحه‌های تیره (bg-primary-solid) ایکون سفید */
-.bg-primary-solid button[data-ico] { color: #fff !important; }
-.bg-primary-solid button[data-ico]:hover { color: rgba(255,255,255,.75) !important; }
+.bg-primary-solid button[data-ico] { color: #fff; background: transparent !important; }
+.bg-primary-solid button[data-ico]:hover { color: rgba(255,255,255,.75); }
 
 /* ایکون‌های lucide: همه یک اندازه و یک ضخامت */
 button[data-ico] > svg, button[data-ico] svg.lucide { width: var(--ico-size) !important; height: var(--ico-size) !important; stroke-width: 1.75 !important; flex: 0 0 auto; }
@@ -28,13 +29,22 @@ button[data-ico][data-ico-emoji]::before {
   background-color: currentColor; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
   -webkit-mask-position: center; mask-position: center; -webkit-mask-size: contain; mask-size: contain;
 }
+/* ایکون بازگشت همیشه همان ↩ (حتی اگر دکمه از اول فلش/ضربدر lucide داشته باشد) */
+button[data-ico="back"] { font-size: 0 !important; gap: 0 !important; }
+button[data-ico="back"] > svg, button[data-ico="back"] svg.lucide { display: none !important; }
+button[data-ico="back"] > :not(svg) { display: none !important; }
+button[data-ico="back"]::before {
+  content: ""; display: block; width: var(--ico-size); height: var(--ico-size);
+  background-color: currentColor; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-position: center; mask-position: center; -webkit-mask-size: contain; mask-size: contain;
+}
 /* برچسب فارسیِ کنار ایکون (بازگشت، بستن، چاپ …) پنهان؛ فقط ایکون با tooltip */
 button[data-ico][data-ico-label] { font-size: 0 !important; gap: 0 !important; }
 button[data-ico][data-ico-label] > :not(svg) { display: none !important; }
 
 /* ضربدر: همیشه منتهی‌الیه چپ پنجره (استاندارد UI راست‌به‌چپ: دکمهٔ پایان/بستن در انتهای خط = چپ؛ مثل ویندوز/اندروید با زبان فارسی و عربی) */
-button[data-ico="close"] { margin-right: auto; }
-button[data-ico="close"].absolute, button[data-ico="close"].fixed { right: auto !important; left: .75rem; margin-right: 0; }
+button[data-ico="close"], button[data-ico="back"][data-ico-exit] { margin-right: auto; }
+button[data-ico="close"].absolute, button[data-ico="close"].fixed, button[data-ico="back"][data-ico-exit].absolute, button[data-ico="back"][data-ico-exit].fixed { right: auto !important; left: .75rem; margin-right: 0; }
 
 /* ترتیب ثابت ایکون‌ها در هر ردیف: --o کوچک‌تر = نزدیک‌تر به راست.
    در ردیف‌های dir=ltr (که لایهٔ ایکون با data-ico-dir="ltr" علامت می‌زند) علامت --o برعکس می‌شود تا ظاهر همه‌جا یکی بماند. */
@@ -59,14 +69,14 @@ button[data-ico="close"].absolute, button[data-ico="close"].fixed { right: auto 
 [data-ico="help"] { --o: 180; }
 [data-ico="more"] { --o: 190; }
 [data-ico="check"] { --o: 200; }
-[data-ico="close"] { --o: 990; }
+[data-ico="close"], [data-ico="back"][data-ico-exit] { --o: 990; }
 [data-ico="image"] { --o: 60; }
 [data-ico="aiFull"] { --o: 100; }
 [data-ico="aiQuick"] { --o: 110; }
 [data-ico="wordSettings"] { --o: 120; }
 [data-ico="family"] { --o: 130; }
 
-[data-ico="back"]::before { -webkit-mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.75%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M5%2012h14%27%2F%3E%3Cpath%20d%3D%27m12%205%207%207-7%207%27%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.75%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M5%2012h14%27%2F%3E%3Cpath%20d%3D%27m12%205%207%207-7%207%27%2F%3E%3C%2Fsvg%3E"); }
+[data-ico="back"]::before { -webkit-mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.75%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M9%2014%204%209l5-5%27%2F%3E%3Cpath%20d%3D%27M4%209h10.5a5.5%205.5%200%200%201%205.5%205.5a5.5%205.5%200%200%201-5.5%205.5H11%27%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.75%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M9%2014%204%209l5-5%27%2F%3E%3Cpath%20d%3D%27M4%209h10.5a5.5%205.5%200%200%201%205.5%205.5a5.5%205.5%200%200%201-5.5%205.5H11%27%2F%3E%3C%2Fsvg%3E"); }
 [data-ico="eye"]::before { -webkit-mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.75%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M2.062%2012.348a1%201%200%200%201%200-.696%2010.75%2010.75%200%200%201%2019.876%200%201%201%200%200%201%200%20.696%2010.75%2010.75%200%200%201-19.876%200%27%2F%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%273%27%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.75%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M2.062%2012.348a1%201%200%200%201%200-.696%2010.75%2010.75%200%200%201%2019.876%200%201%201%200%200%201%200%20.696%2010.75%2010.75%200%200%201-19.876%200%27%2F%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%273%27%2F%3E%3C%2Fsvg%3E"); }
 [data-ico="eyeOff"]::before { -webkit-mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.75%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M10.733%205.076a10.744%2010.744%200%200%201%2011.205%206.575%201%201%200%200%201%200%20.696%2010.747%2010.747%200%200%201-1.444%202.49%27%2F%3E%3Cpath%20d%3D%27M14.084%2014.158a3%203%200%200%201-4.242-4.242%27%2F%3E%3Cpath%20d%3D%27M17.479%2017.499a10.75%2010.75%200%200%201-15.417-5.151%201%201%200%200%201%200-.696%2010.75%2010.75%200%200%201%204.446-5.143%27%2F%3E%3Cpath%20d%3D%27m2%202%2020%2020%27%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.75%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M10.733%205.076a10.744%2010.744%200%200%201%2011.205%206.575%201%201%200%200%201%200%20.696%2010.747%2010.747%200%200%201-1.444%202.49%27%2F%3E%3Cpath%20d%3D%27M14.084%2014.158a3%203%200%200%201-4.242-4.242%27%2F%3E%3Cpath%20d%3D%27M17.479%2017.499a10.75%2010.75%200%200%201-15.417-5.151%201%201%200%200%201%200-.696%2010.75%2010.75%200%200%201%204.446-5.143%27%2F%3E%3Cpath%20d%3D%27m2%202%2020%2020%27%2F%3E%3C%2Fsvg%3E"); }
 [data-ico="speak"]::before { -webkit-mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.75%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M11%204.702a.705.705%200%200%200-1.203-.498L6.413%207.587A1.4%201.4%200%200%201%205.416%208H3a1%201%200%200%200-1%201v6a1%201%200%200%200%201%201h2.416a1.4%201.4%200%200%201%20.997.413l3.383%203.384A.705.705%200%200%200%2011%2019.298z%27%2F%3E%3Cpath%20d%3D%27M16%209a5%205%200%200%201%200%206%27%2F%3E%3Cpath%20d%3D%27M19.364%2018.364a9%209%200%200%200%200-12.728%27%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.75%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M11%204.702a.705.705%200%200%200-1.203-.498L6.413%207.587A1.4%201.4%200%200%201%205.416%208H3a1%201%200%200%200-1%201v6a1%201%200%200%200%201%201h2.416a1.4%201.4%200%200%201%20.997.413l3.383%203.384A.705.705%200%200%200%2011%2019.298z%27%2F%3E%3Cpath%20d%3D%27M16%209a5%205%200%200%201%200%206%27%2F%3E%3Cpath%20d%3D%27M19.364%2018.364a9%209%200%200%200%200-12.728%27%2F%3E%3C%2Fsvg%3E"); }
@@ -87,15 +97,23 @@ button[data-ico="close"].absolute, button[data-ico="close"].fixed { right: auto 
 [data-ico="check"]::before { -webkit-mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.75%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M20%206%209%2017l-5-5%27%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.75%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M20%206%209%2017l-5-5%27%2F%3E%3C%2Fsvg%3E"); }
 [data-ico="close"]::before { -webkit-mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.75%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M18%206%206%2018%27%2F%3E%3Cpath%20d%3D%27m6%206%2012%2012%27%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.75%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M18%206%206%2018%27%2F%3E%3Cpath%20d%3D%27m6%206%2012%2012%27%2F%3E%3C%2Fsvg%3E"); }
 
-/* خط دور هم‌رنگ خود ایکون */
-button[data-ico]:has(> svg[class*="text-red"]) { --ico-c: #ef4444; }
-button[data-ico]:has(> svg[class*="text-rose"]) { --ico-c: #e11d48; }
-button[data-ico]:has(> svg[class*="text-amber"]) { --ico-c: #f59e0b; }
-button[data-ico]:has(> svg[class*="text-teal"]) { --ico-c: #0d9488; }
-button[data-ico]:has(> svg[class*="text-emerald"]) { --ico-c: #059669; }
-button[data-ico]:has(> svg[class*="text-violet"]) { --ico-c: #7c3aed; }
-button[data-ico]:has(> svg[class*="text-sky"]) { --ico-c: #0284c7; }
-button[data-ico]:has(> svg[class*="text-primary"]) { --ico-c: var(--c-primary); }
+/* قرمز: ایکون خروج (✕) و بازگشت (↩) — هم خود ایکون و هم کادر دورش، همه‌جا (حتی روی سرصفحهٔ رنگی با زمینهٔ سفید) */
+button[data-ico="close"], button[data-ico="back"],
+.bg-primary-solid button[data-ico="close"], .bg-primary-solid button[data-ico="back"] {
+  color: var(--ico-red) !important; border-color: var(--ico-red) !important;
+}
+button[data-ico="close"] svg, button[data-ico="back"] svg { color: var(--ico-red) !important; }
+button[data-ico="close"]:hover, button[data-ico="back"]:hover { color: #b91c1c !important; border-color: #b91c1c !important; }
+.bg-primary-solid button[data-ico="close"], .bg-primary-solid button[data-ico="back"] { background: #fff !important; }
+
+/* ایکون‌های داخل لیست (لیست واژگان، مدیریت گروهی، …): بدون کادر، کوچک‌تر و نزدیک به هم */
+button[data-ico][data-ico-list], button.list-ico {
+  border: 0 !important; background: transparent !important; box-shadow: none !important;
+  width: 24px !important; height: 24px !important; min-width: 24px !important; border-radius: 6px !important;
+}
+button[data-ico][data-ico-list] > svg, button[data-ico][data-ico-list] svg.lucide,
+button.list-ico > svg { width: 15px !important; height: 15px !important; }
+button[data-ico][data-ico-list][data-ico-emoji]::before { width: 15px; height: 15px; }
 
 /* نوار ایکون‌های پروفایل واژه در گوشی: فشرده و همیشه داخل صفحه */
 @media (max-width: 639px) {
@@ -104,4 +122,4 @@ button[data-ico]:has(> svg[class*="text-primary"]) { --ico-c: var(--c-primary); 
   .profile-toolbar button { width: 30px !important; height: 30px !important; min-width: 0 !important; flex: 0 1 30px !important; border-radius: 8px !important; }
   .profile-toolbar button svg { width: 16px !important; height: 16px !important; }
 }
-.profile-toolbar button { border: 1px solid currentColor !important; }
+.profile-toolbar button { border: 1px solid var(--ico-border) !important; }

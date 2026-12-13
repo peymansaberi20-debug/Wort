@@ -17,6 +17,7 @@ import { hasHeadAnnotation, stripHeadAnnotation } from '../data/verbPrep';
 import { splitList } from '../utils/synAnt';
 import { X, Pencil, Trash2, Mic, MessageCircle, Sparkles, Volume2, Eye, EyeOff, Camera, Network, ExternalLink } from 'lucide-react';
 import { VerbTable } from './VerbTable';
+import { EyeOn } from './EyeGlyph';
 import {
   statusOf, clusterOf, clusterGuide, promotionReady, activationReady, PROMO_STREAK, AKT_STREAK,
   STATUS_LABELS, STATUS_SHORT, STATUS_BADGE, STATUS_BADGE_HERO, STATUS_HINTS,
@@ -424,7 +425,7 @@ const seg = pluralSegments2();
                 {/* ۱٫۵) فاز ۲: آمار دوگانهٔ تسلط + پیشنهاد ارتقای دریافتی → کاندید */}
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
                   <span>📈 <b className="text-emerald-700 dark:text-emerald-400">تولیدی</b>: ✅{word.pOk || 0} ❌{word.pBad || 0}</span>
-                  <span>👁 <b className="text-sky-700 dark:text-sky-400">شناختی</b>: ✅{word.rOk || 0} ❌{word.rBad || 0}</span>
+                  <span><EyeOn /> <b className="text-sky-700 dark:text-sky-400">شناختی</b>: ✅{word.rOk || 0} ❌{word.rBad || 0}</span>
                   {statusOf(word) === 'passiv' && (word.rStreak || 0) > 0 && (
                     <span>🔥 زنجیره: {word.rStreak}/{PROMO_STREAK}</span>
                   )}

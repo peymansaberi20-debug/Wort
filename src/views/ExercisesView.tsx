@@ -80,6 +80,7 @@ import { stripHeadAnnotation, hasHeadAnnotation } from '../data/verbPrep';
 import { VerbPhrase, headVPFor } from '../components/VerbPhrase';
 import { ClickableWords, WordLookupModal } from '../components/WordLookup';
 
+import { EyeOn } from '../components/EyeGlyph';
 export type ExerciseMode =
   | 'nvv'
   | 'flash'
@@ -2447,7 +2448,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
       onClick={() => setFaShown(true)}
       className="px-3.5 py-1 rounded-full bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/40 text-sky-800 dark:text-sky-200 border border-sky-200 dark:border-sky-800 text-xs font-bold transition"
     >
-      👁 مشاهدهٔ ترجمه
+      <EyeOn /> مشاهدهٔ ترجمه
     </button>
   );
 

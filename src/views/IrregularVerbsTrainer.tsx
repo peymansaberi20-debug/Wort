@@ -27,6 +27,7 @@ import { useVocabGate } from '../components/VocabDecisionDialog';
 import { Printer, X } from 'lucide-react';
 import { IrrLearnGuide } from '../components/IrrLearnGuide';
 
+import { EyeOn } from '../components/EyeGlyph';
 /* ───────────────────────── قطعهٔ قرمزشده ───────────────────────── */
 
 const CHANGED_CLS = 'text-red-600 dark:text-red-400 font-black underline decoration-red-500/60 decoration-2 underline-offset-4';
@@ -760,7 +761,7 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ se
                 بررسی ✓
               </button>
               <button onClick={reveal} className="px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-muted">
-                نمی‌دونم 👁
+                نمی‌دونم <EyeOn />
               </button>
             </div>
           </>

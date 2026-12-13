@@ -308,7 +308,7 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
                             onClick={e => toggleFa(w.id, e)}
                             aria-label={shownFa.has(w.id) ? 'پنهان‌کردن ترجمه' : 'نمایش ترجمه'}
                             title={shownFa.has(w.id) ? 'پنهان‌کردن ترجمه' : 'نمایش ترجمه'}
-                            className="w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0 text-slate-500 hover:bg-slate-200 dark:text-slate-300 dark:hover:bg-slate-700 transition"
+                            className="list-ico w-6 h-6 flex items-center justify-center flex-shrink-0 text-slate-500 dark:text-slate-300 transition"
                           >
                             {shownFa.has(w.id) ? <EyeOff size={14} /> : <Eye size={14} />}
                           </button>

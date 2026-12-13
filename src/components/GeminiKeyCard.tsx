@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { EyeOffG, EyeOn } from './EyeGlyph';
 import {
   PROVIDERS,
   PROVIDER_IDS,
@@ -150,7 +151,7 @@ export function GeminiKeyCard() {
             className="px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm"
             aria-label={show ? 'پنهان کردن کلید' : 'نمایش کلید'}
           >
-            {show ? '🙈' : '👁'}
+            {show ? <EyeOffG size={16} /> : <EyeOn size={16} />}
           </button>
         </div>
       </label>

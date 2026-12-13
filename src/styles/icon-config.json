@@ -1,7 +1,7 @@
 {
   "_doc": "منبع واحد ایکون‌های برنامه. هر ایکون: نام معنایی، فایل lucide، ترتیب ثابت در ردیف‌ها (order کوچک‌تر = راست‌تر در RTL)، ایموجی‌هایی که خودکار جایگزین می‌شوند، و کلاس‌های lucide که با آن یکی حساب می‌شوند. ترتیب در ردیف: عدد کوچک‌تر = نزدیک‌تر به لبهٔ راست (در ردیف‌های LTR خودکار برعکس می‌شود تا ظاهر یکسان بماند)؛ ✕ همیشه منتهی‌الیه چپ. icons.css را دستی با همین فایل هماهنگ نگه دارید (اسکریپت gen-icons در مخزن نیست).",
   "icons": {
-    "back": { "lucide": "arrow-right", "order": 0, "emojis": ["↩", "↩️", "⬅", "⬅️"], "classes": ["lucide-arrow-right", "lucide-chevron-right"] },
+    "back": { "lucide": "undo-2", "order": 0, "emojis": ["↩", "↩️", "⬅", "⬅️", "←", "→"], "classes": ["lucide-undo-2", "lucide-undo2", "lucide-arrow-right", "lucide-arrow-left", "lucide-chevron-right"] },
     "eye": { "lucide": "eye", "order": 10, "emojis": ["👁", "👁️"], "classes": ["lucide-eye"] },
     "eyeOff": { "lucide": "eye-off", "order": 10, "emojis": ["🙈"], "classes": ["lucide-eye-off"] },
     "speak": { "lucide": "volume-2", "order": 20, "emojis": ["🔊", "🔈", "🔉"], "classes": ["lucide-volume-2", "lucide-volume2"] },
@@ -27,5 +27,5 @@
     "wordSettings": { "lucide": "sparkles", "order": 120, "emojis": [], "classes": ["lucide-sparkles"] },
     "family": { "lucide": "network", "order": 130, "emojis": [], "classes": ["lucide-network"] }
   },
-  "redundantLabels": ["بازگشت", "بستن", "خروج", "چاپ", "افزودن", "معنی", "ویرایش", "حذف", "پخش", "کپی", "دانلود"]
+  "redundantLabels": ["بازگشت", "بازگشت به لیست", "بازگشت به فهرست", "بازگشت به منو", "بازگشت به تنظیمات", "بازگشت به منوی تنظیمات", "بازگشت به فهرست گرامر", "بازگشت به مرکز تمرین‌ها", "بازگشت به واژگان", "بازگشت به تمرین", "بستن", "خروج", "چاپ", "افزودن", "معنی", "ویرایش", "حذف", "پخش", "کپی", "دانلود"]
 }

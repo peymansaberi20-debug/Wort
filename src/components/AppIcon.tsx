@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, Eye, EyeOff, Volume2, Mic, MessageCircle, Pencil, Copy, Printer, Plus, Trash2, RotateCcw, Save, Download, Upload, Settings, CircleQuestionMark, EllipsisVertical, Check, X } from 'lucide-react';
+import { Undo2, Eye, EyeOff, Volume2, Mic, MessageCircle, Pencil, Copy, Printer, Plus, Trash2, RotateCcw, Save, Download, Upload, Settings, CircleQuestionMark, EllipsisVertical, Check, X } from 'lucide-react';
 
 /**
  * ایکون‌های یکپارچهٔ Wort — فقط از همین‌جا (یا مستقیم lucide) استفاده کن؛
@@ -10,7 +10,7 @@ import { ArrowRight, Eye, EyeOff, Volume2, Mic, MessageCircle, Pencil, Copy, Pri
  *        <IconBtn name="close" label="بستن" onClick={close} />   ← خودکار سمت چپ
  */
 export const ICON_MAP = {
-  back: ArrowRight, eye: Eye, eyeOff: EyeOff, speak: Volume2, mic: Mic, chat: MessageCircle, edit: Pencil,
+  back: Undo2, eye: Eye, eyeOff: EyeOff, speak: Volume2, mic: Mic, chat: MessageCircle, edit: Pencil,
   copy: Copy, print: Printer, add: Plus, delete: Trash2, refresh: RotateCcw, save: Save, download: Download,
   upload: Upload, settings: Settings, help: CircleQuestionMark, more: EllipsisVertical, check: Check, close: X
 } as const;

@@ -31,6 +31,7 @@ import type { Word } from '../types';
 // درخواست کاربر ۵: ادغام DialogTrainer — استفاده از همان کامپوننت موجود
 import { DialogTrainer } from './DialogTrainer';
 
+import { EyeOn } from './EyeGlyph';
 interface SprechenTrainerProps {
   onClose: () => void;
   onShowToast: (msg: string, isErr?: boolean) => void;
@@ -722,7 +723,7 @@ Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"v
               <p className="text-base font-extrabold font-sans" dir="ltr"><ClickableWords text={parts[partIdx]?.task_de || ''} onWord={setLookup} /></p>
               {!limited && (showFa
                 ? <p className="text-xs text-subtle">{parts[partIdx]?.task_fa}</p>
-                : <button onClick={() => setShowFa(true)} className="text-xs font-bold text-primary">👁 نمایش فارسی</button>)}
+                : <button onClick={() => setShowFa(true)} className="text-xs font-bold text-primary"><EyeOn /> نمایش فارسی</button>)}
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <span className="px-3 py-1 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 text-amber-800 text-xs font-mono font-bold flex items-center gap-1">

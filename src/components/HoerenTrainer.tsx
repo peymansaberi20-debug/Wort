@@ -17,6 +17,7 @@ import { Printer } from 'lucide-react';
 import { hoerenDetail } from '../utils/skillDetail';
 import type { Word } from '../types';
 
+import { EyeOffG, EyeOn } from './EyeGlyph';
 type ExamType = 'Standard' | 'Goethe' | 'OESD' | 'Telc' | 'EPD';
 type TF = { statement: string; answer: boolean; explanation: string; translation?: string };
 type MC = { question: string; options: string[]; answerIndex: number; explanation: string; translation?: string };
@@ -712,7 +713,7 @@ ${numbered}`,
   const inp = 'w-full bg-card dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-sans outline-none';
   const faBtn = (id: string, t?: string) => (!t || (limited && !submitted)) ? null : (showFa[id]
     ? <p className="text-xs text-slate-400">{t}</p>
-    : <button onClick={() => setShowFa(p => ({ ...p, [id]: true }))} className="text-xs font-bold text-primary">👁 نمایش فارسی</button>);
+    : <button onClick={() => setShowFa(p => ({ ...p, [id]: true }))} className="text-xs font-bold text-primary"><EyeOn /> نمایش فارسی</button>);
   const fb = (id: string) => {
     const d = result?.details?.[id];
     if (!submitted || !d) return null;
@@ -952,8 +953,8 @@ ${numbered}`,
           {(!limited || submitted) && (
             <div className={box + ' space-y-2'}>
               <div className="flex items-center gap-4 flex-wrap">
-                <button onClick={() => setShowTranscript(v => !v)} className="text-sm font-bold text-primary">{showTranscript ? '🙈 مخفی کردن متن' : '📄 نمایش متن شنیداری (Transcript)'}</button>
-                {showTranscript && <button onClick={toggleTr} className="text-sm font-bold text-primary">{showTr ? '🙈 مخفی کردن ترجمه فارسی' : '🌐 مشاهده ترجمه فارسی'}</button>}
+                <button onClick={() => setShowTranscript(v => !v)} className="text-sm font-bold text-primary">{showTranscript ? <><EyeOffG /> مخفی کردن متن</> : '📄 نمایش متن شنیداری (Transcript)'}</button>
+                {showTranscript && <button onClick={toggleTr} className="text-sm font-bold text-primary">{showTr ? <><EyeOffG /> مخفی کردن ترجمه فارسی</> : '🌐 مشاهده ترجمه فارسی'}</button>}
               </div>
               {showTranscript && (
                 <>

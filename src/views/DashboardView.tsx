@@ -26,6 +26,7 @@ import { ExamGoalCard } from '../components/ExamGoalCard';
 import { daysUntil } from '../utils/examPlan';
 import type { DailyQuest } from '../utils/dailyQuest';
 
+import { EyeOffG, EyeOn } from '../components/EyeGlyph';
 interface DashboardViewProps {
   state: AppState;
   ignoredQualityIds: Record<string, number>;
@@ -969,7 +970,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           title={shown ? 'پنهان کردن معنی' : 'نمایش معنی'}
                           className="text-lg sm:text-xl leading-none px-1 py-0.5 rounded-lg opacity-75 hover:opacity-100 active:scale-90 transition cursor-pointer select-none flex-shrink-0"
                         >
-                          {shown ? '🙈' : '👁️'}
+                          {shown ? <EyeOffG size={16} /> : <EyeOn size={16} />}
                         </span>
                       </span>
                     </button>

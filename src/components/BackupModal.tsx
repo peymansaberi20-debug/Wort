@@ -6,6 +6,7 @@ import { loadSnapshotsMeta, loadSnapshotData, deleteSnapshot, createSnapshot, sn
 // درخواست کاربر ۱۷: اشتراک‌گذاری دستهٔ واژگان
 import { createShareCode, parseShareCode, previewShareCode, estimateShareSize } from '../utils/shareCategory';
 
+import { EyeOn } from './EyeGlyph';
 const buildAnkiText = (ws: Word[]): string => {
   const rows = ws.map(w => {
     const front = fullWord(w);
@@ -329,7 +330,7 @@ const ShareCategorySection: React.FC<{ words: Word[]; onShowToast: (m: string, e
         <textarea value={importCode} onChange={e => { setImportCode(e.target.value); setPreview(null); }} rows={2} dir="ltr" placeholder="WORT:..."
           className="w-full bg-card border border-slate-200 dark:border-slate-700 rounded-xl px-2 py-1.5 text-2xs font-mono outline-none break-all" />
         <div className="flex gap-1.5">
-          <button onClick={handlePreview} disabled={!importCode.trim()} className="flex-1 h-9 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold disabled:opacity-40">👁 پیش‌نمایش</button>
+          <button onClick={handlePreview} disabled={!importCode.trim()} className="flex-1 h-9 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold disabled:opacity-40"><EyeOn /> پیش‌نمایش</button>
           <button onClick={handleImport} disabled={!importCode.trim()} className="flex-1 h-9 rounded-xl bg-emerald-600 text-white text-xs font-bold disabled:opacity-40">📥 وارد کردن</button>
         </div>
         {preview && (

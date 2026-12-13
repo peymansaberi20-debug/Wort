@@ -13,6 +13,7 @@ import { PageOverlay } from './PageOverlay';
 import { VerbPhrase } from './VerbPhrase';
 import { Printer, Eye, EyeOff, Check, Search, RotateCcw, X } from 'lucide-react';
 
+import { EyeOffG, EyeOn } from './EyeGlyph';
 const STATS_KEY = 'wb_vprep_stats';
 const CUSTOM_KEY = 'wb_vprep_custom';
 const DAY = 86400000;
@@ -592,7 +593,7 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
             onClick={() => { setHideMode(v => !v); setRevealedRows(new Set()); }}
             className={`w-full py-2.5 rounded-xl border-2 text-sm font-bold transition ${hideMode ? 'border-primary bg-primary/10 text-primary' : 'border-dashed border-primary/50 text-primary'}`}
           >
-            {hideMode ? '👁 نمایش دوبارهٔ حرف اضافه‌ها' : '🙈 خودآزمایی: حرف اضافه و حالت را بپوشان و حدس بزن'}
+            {hideMode ? <><EyeOn /> نمایش دوبارهٔ حرف اضافه‌ها</> : <><EyeOffG /> خودآزمایی: حرف اضافه و حالت را بپوشان و حدس بزن</>}
           </button>
 
           <div className={card + ' !p-3'}>

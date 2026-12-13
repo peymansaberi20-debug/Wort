@@ -9,6 +9,7 @@ import { ArchiveEntry, ComparePanel, DetailBlocks, ExamArchive, PrintCompare, fi
 import { Printer } from 'lucide-react';
 import type { Word } from '../types';
 
+import { EyeOn } from './EyeGlyph';
 type Org = 'ÖSD' | 'Goethe' | 'telc' | 'EPD';
 /** ts اختیاری است تا رکوردهای قدیمی (فقط id مثل fe_1733…) هم کار کنند */
 interface HistoryRec { id: string; ts?: number; date: string; org: Org; level: string; results: Partial<Record<Skill, SkillResult>>; avg: number }
@@ -153,7 +154,7 @@ export const FullExam: React.FC<Props> = ({ onShowToast, onQuickAddWord, onExit 
     return (
       <div className={card + ' space-y-3 text-right'} dir="rtl">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="font-extrabold text-sm">👁 سؤال‌ها و پاسخ‌ها — {viewRec.org} {viewRec.level} · {viewRec.date}</h3>
+          <h3 className="font-extrabold text-sm"><EyeOn /> سؤال‌ها و پاسخ‌ها — {viewRec.org} {viewRec.level} · {viewRec.date}</h3>
           <button onClick={() => setViewRec(null)} className="px-3 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">↩ بازگشت</button>
         </div>
         {ORDER.filter(s => viewRec.results[s]).map(s => {
@@ -275,7 +276,7 @@ export const FullExam: React.FC<Props> = ({ onShowToast, onQuickAddWord, onExit 
         </div>
         {ORDER.some(s => results[s]?.detail) && (
           <details className="rounded-2xl border border-line">
-            <summary className="cursor-pointer select-none p-3 text-sm font-extrabold">👁 سؤال‌ها و پاسخ‌های این آزمون (ذخیره شد)</summary>
+            <summary className="cursor-pointer select-none p-3 text-sm font-extrabold"><EyeOn /> سؤال‌ها و پاسخ‌های این آزمون (ذخیره شد)</summary>
             <div className="px-3 pb-3 space-y-3">
               {ORDER.filter(s => results[s]?.detail).map(s => {
                 const m = SKILLS.find(x => x.id === s)!;

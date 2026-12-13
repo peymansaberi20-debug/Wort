@@ -19,6 +19,7 @@ import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank } f
 import { schreibenDetail } from '../utils/skillDetail';
 import type { Word } from '../types';
 
+import { EyeOn } from './EyeGlyph';
 /** Shrinks a photo to max 1800px JPEG so the upload stays small and reliable. */
 const shrinkImage = (file: File): Promise<{ dataUrl: string; mimeType: string; base64: string }> =>
   new Promise((resolve, reject) => {
@@ -1063,7 +1064,7 @@ Return ONLY a valid JSON array with one object:
                     </div>
                   )}
                 </>
-              ) : <button onClick={() => setShowFa(true)} className="text-xs font-bold text-primary">👁 نمایش توضیح فارسی</button>)}
+              ) : <button onClick={() => setShowFa(true)} className="text-xs font-bold text-primary"><EyeOn /> نمایش توضیح فارسی</button>)}
               {/* درخواست کاربر: ته کارت، دکمهٔ ایده برای وقتی چیزی برای گفتن ندارد */}
               {!exam && (
                 <div className="pt-1 space-y-3">

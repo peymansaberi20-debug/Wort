@@ -9,6 +9,7 @@ import type { Word } from '../types';
 import { buildPool, hintFor, judgeTyped, makeChoices, pickSession, splitList, type Choices, type Item, type Verdict } from '../utils/synAnt';
 import { speak } from '../utils/audio';
 
+import { EyeOn } from './EyeGlyph';
 const card = 'bg-card border border-line rounded-2xl p-4';
 const chip = (on: boolean) => `px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border transition ${on ? 'bg-primary-solid text-white border-primary' : 'bg-card dark:bg-sunken border-line text-slate-700 dark:text-slate-300'}`;
 const toFa = (n: number) => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[+d]);
@@ -231,7 +232,7 @@ export const SynAntTrainer: React.FC<Props> = ({ words, focusIds, onRecord, onCl
             <span className="text-2xl md:text-3xl font-extrabold" dir="ltr">{cur.prompt}</span>
             <button onClick={() => say(cur.prompt)} aria-label="پخش" className="w-9 h-9 rounded-full bg-primary-solid text-white text-sm">🔊</button>
           </div>
-          {cur.promptFa && (faOn || verdict ? <div className="text-sm font-semibold text-primary">{cur.promptFa}</div> : <button onClick={() => setFaOn(true)} className="text-xs font-bold text-muted underline">👁️ نمایش معنی</button>)}
+          {cur.promptFa && (faOn || verdict ? <div className="text-sm font-semibold text-primary">{cur.promptFa}</div> : <button onClick={() => setFaOn(true)} className="text-xs font-bold text-muted underline"><EyeOn /> نمایش معنی</button>)}
         </div>
 
         {qMode === 'mc' && choices && (

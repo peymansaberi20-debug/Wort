@@ -7,6 +7,7 @@ import { ShadowingModal } from './ShadowingModal';
 import { ErrorBoundary } from './ErrorBoundary';
 import { X, Mic } from 'lucide-react';
 
+import { EyeOffG, EyeOn } from './EyeGlyph';
 interface SentenceBuilderModalProps {
   word: Word | null;
   onClose: () => void;
@@ -160,7 +161,7 @@ JSON REQUIREMENTS
                 onClick={() => setShowFa(v => !v)}
                 className="mt-1 text-xs font-bold text-slate-600 dark:text-slate-300 bg-card dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1 transition"
               >
-                {showFa ? '🙈 مخفی کردن معنی' : '👁 نمایش معنی'}
+                {showFa ? <><EyeOffG /> مخفی کردن معنی</> : <><EyeOn /> نمایش معنی</>}
               </button>
             </div>
           </div>

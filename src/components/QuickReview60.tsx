@@ -19,6 +19,7 @@ import { advanceDailyQuest } from '../utils/dailyQuest';
 import { IconBtn } from './IconBtn';
 import { X, Volume2, Check, X as XIcon, ChevronRight } from 'lucide-react';
 
+import { EyeOn } from './EyeGlyph';
 interface Props {
   open: boolean;
   words: Word[];
@@ -192,7 +193,7 @@ export const QuickReview60: React.FC<Props> = ({ open, words, onClose, onShowToa
         {/* دکمه‌ها */}
         {!revealed ? (
           <div className="grid grid-cols-2 gap-2">
-            <button onClick={() => setRevealed(true)} className="py-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">👁 معنی</button>
+            <button onClick={() => setRevealed(true)} className="py-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold"><EyeOn /> معنی</button>
             <button onClick={() => nextCard(null)} className="py-3 rounded-xl border border-slate-300 dark:border-slate-600 text-sm font-bold flex items-center justify-center gap-1">
               رد <ChevronRight size={16} />
             </button>

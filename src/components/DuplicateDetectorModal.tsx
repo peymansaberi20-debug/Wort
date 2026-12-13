@@ -5,6 +5,7 @@ import { lev, fullWord } from '../utils/storage';
 import { generateWithGemini } from '../utils/ai';
 import { WordDetailModal } from './WordDetailModal';
 
+import { EyeOn } from './EyeGlyph';
 export interface DuplicateGroup {
   id: string;
   type: 'exact' | 'likely' | 'similar';
@@ -595,7 +596,7 @@ Reply with ONLY a valid JSON object matching these keys:
                             className="bg-primary-50 hover:bg-primary-100 text-primary-800 dark:bg-primary-950/60 dark:text-primary-300 border border-primary-200 dark:border-primary-800 px-2 py-1 rounded-lg text-sm font-bold transition"
                             title="مشاهدهٔ شناسنامهٔ کامل واژه"
                           >
-                            👁 مشاهده
+                            <EyeOn /> مشاهده
                           </button>
                           <button
                             onClick={() => handlePickCanonical(w, group)}

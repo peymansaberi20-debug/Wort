@@ -30,6 +30,7 @@ import { X, HelpCircle, Timer as TimerIcon, Printer } from 'lucide-react';
 import { stripHeadAnnotation } from '../data/verbPrep';
 import { ArchivePanel, ArchiveRow, MiniChip, PrintPreview, ArcBtn, faDate, prFa, prG, useConfirm } from './trainerUI';
 
+import { EyeOn } from './EyeGlyph';
 const card = 'bg-card border border-line rounded-2xl p-4';
 const chip = (on: boolean) => `px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border transition ${on ? 'bg-primary-solid text-white border-primary' : 'bg-card dark:bg-sunken border-line text-slate-700 dark:text-slate-300'}`;
 const toFa = (n: number) => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[+d]);
@@ -802,7 +803,7 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
             <div className="text-2xl md:text-3xl font-extrabold font-sans" dir="ltr">{cur.givenDe}</div>
             {(faShown || !!results)
               ? <div className="text-base font-bold text-primary">{cur.givenFa}</div>
-              : <button onClick={() => setFaShown(true)} className="text-sm font-bold text-muted underline" title="نمایش معنی فارسی">👁️ نمایش معنی</button>}
+              : <button onClick={() => setFaShown(true)} className="text-sm font-bold text-muted underline" title="نمایش معنی فارسی"><EyeOn /> نمایش معنی</button>}
           </div>
         </div>
 

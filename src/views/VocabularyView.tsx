@@ -18,7 +18,7 @@ import { bareHead, bareHeadNoPrep, hasHeadAnnotation } from '../data/verbPrep';
 import { copyText } from '../utils/clipboard';
 import { IconBtn } from '../components/IconBtn';
 import { WordCompareModal } from '../components/WordCompareModal';
-import { X, Save, HelpCircle, Eye, EyeOff, Printer, Camera, TreeDeciduous } from 'lucide-react';
+import { X, Save, HelpCircle, Eye, EyeOff, Printer, Camera, Network } from 'lucide-react';
 import { familyIndexOf } from '../utils/wordFamily';
 import { ImageCropper } from '../components/ImageCropper';
 import { PrintPreview, prG, prFa, toFa } from '../components/trainerUI';
@@ -2356,10 +2356,6 @@ onShowToast={onShowToast}
       {/*
         Fulfills User Request #27 and Part F duplicate button
       */}
-      {searchQuery && (
-        <div className="text-2xs text-emerald-600 dark:text-emerald-400 font-normal px-1">(دسته‌های حاوی نتیجه باز شدند)</div>
-      )}
-
       <label className="!mt-2 flex items-center gap-2.5 text-sm font-bold cursor-pointer bg-card border border-line rounded-xl px-3 py-2.5">
         <input type="checkbox" checked={flatView} onChange={e => setFlatView(e.target.checked)} className="w-5 h-5 accent-primary" />
         <span>📃 مشاهده کل واژگان بدون دسته‌بندی</span>
@@ -2437,8 +2433,9 @@ onShowToast={onShowToast}
                         >
                           {/* ردیف واژه: روی موبایل به‌صورت ستونی چیده می‌شود تا ترجمه زیر واژه بیاید (درخواست کاربر)؛ روی دسکتاپ همان ردیف افقی قبلی */}
                           <div className="flex flex-col gap-1 min-w-0 flex-1">
-                            <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
-                              <div className="flex items-center gap-1.5" dir="ltr">
+                            <div className="flex items-center gap-1 min-w-0 flex-wrap">
+                              <div className="flex items-center gap-1" dir="ltr">
+                                <VipStar word={w} compact />
                                 {w.art && (
                                   <span className={`px-1.5 py-0.5 rounded-lg font-bold text-xs ${
                                     w.art === 'der' ? 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300' :
@@ -2459,30 +2456,17 @@ onShowToast={onShowToast}
                                     </span>
                                   );
                                 })()}
-                                <VipStar word={w} />
-                                {/* فاز ۱: نشان وضعیت واژگانی (فعال/دریافتی/کاندید) */}
-                                <span
-                                  className={`w-5 h-5 shrink-0 inline-flex items-center justify-center rounded-md font-bold text-2xs ${STATUS_BADGE[statusOf(w)]}`}
-                                  aria-label={STATUS_SHORT[statusOf(w)]}
-                                  title={`تسلط: ${STATUS_SHORT[statusOf(w)]}`}
-                                >
-                                  {STATUS_SHORT[statusOf(w)].charAt(0)}
-                                </span>
                               </div>
 
                               {/* بازگردانی قابلیت چشم (این قابلیت در فاز ۴ حذف شده بود): درخواست کاربر: ترجمه به‌جای ردیفِ کنار واژه، زیر واژه نمایش داده شود */}
                               <button
                                 type="button"
                                 onClick={e => toggleFaVisibility(w.id, e)}
-                                className={`w-7 h-7 rounded-lg border flex items-center justify-center flex-shrink-0 transition ${
-                                  isShowFa
-                                    ? 'bg-amber-50 hover:bg-amber-100 text-amber-600 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900 dark:hover:bg-amber-900/60'
-                                    : 'bg-slate-100 hover:bg-slate-200 text-slate-500 border-transparent dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300'
-                                }`}
+                                className={`list-ico w-6 h-6 flex items-center justify-center flex-shrink-0 transition ${isShowFa ? 'text-amber-600' : 'text-slate-500 dark:text-slate-300'}`}
                                 title={isShowFa ? 'پنهان‌کردن ترجمه' : 'نمایش ترجمه (همان‌جا، بدون باز کردن پروفایل)'}
                                 aria-label={isShowFa ? 'پنهان‌کردن ترجمه' : 'نمایش ترجمه'}
                               >
-                                {isShowFa ? <EyeOff size={15} /> : <Eye size={15} />}
+                                {isShowFa ? <EyeOff size={14} /> : <Eye size={14} />}
                               </button>
                               {(() => {
                                 const famId = familyIds.get(w);
@@ -2491,15 +2475,11 @@ onShowToast={onShowToast}
                                     type="button"
                                     onClick={e => famId ? openTreeFromList(famId, e) : e.stopPropagation()}
                                     aria-disabled={!famId}
-                                    className={`w-7 h-7 rounded-lg border border-transparent flex items-center justify-center flex-shrink-0 transition ${
-                                      famId
-                                        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
-                                        : 'bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500 opacity-40 cursor-default'
-                                    }`}
+                                    className={`list-ico w-6 h-6 flex items-center justify-center flex-shrink-0 transition ${famId ? 'text-teal-600 dark:text-teal-400' : 'text-slate-400 dark:text-slate-500 opacity-40 cursor-default'}`}
                                     title={famId ? 'درخت خانوادهٔ واژگان' : 'این واژه درخت ندارد'}
                                     aria-label={famId ? 'درخت خانوادهٔ واژگان' : 'این واژه درخت ندارد'}
                                   >
-                                    <TreeDeciduous size={15} />
+                                    <Network size={14} />
                                   </button>
                                 );
                               })()}

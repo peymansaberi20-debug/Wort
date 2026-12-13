@@ -16,6 +16,7 @@ import { PageOverlay } from './PageOverlay';
 import { VerbPhrase } from './VerbPhrase';
 import { VPP_PRINT_CSS } from './VerbPrep';
 
+import { EyeOffG, EyeOn } from './EyeGlyph';
 /**
  * تب آموزشی «جدول حروف اضافه و حالت‌ها» زیر دستهٔ حروف اضافه (کنار «یادگیری فعل‌ها»).
  * همان جدول داخلی (data/prepCases.ts) که علامت +A/+D/+G را در واژگان کنار حروف اضافه می‌گذارد
@@ -375,7 +376,7 @@ export const PrepCaseTable: React.FC<{ onShowToast?: (m: string, e?: boolean) =>
         onClick={() => { setHideCase(v => !v); setRevealed(new Set()); }}
         className={`w-full py-2.5 rounded-xl border-2 text-sm font-bold transition ${hideCase ? 'border-primary bg-primary/10 text-primary' : 'border-dashed border-primary/50 text-primary'}`}
       >
-        {hideCase ? '👁 نمایش دوبارهٔ حالت‌ها' : '🙈 خودآزمایی: حالت‌ها را بپوشان و حدس بزن'}
+        {hideCase ? <><EyeOn /> نمایش دوبارهٔ حالت‌ها</> : <><EyeOffG /> خودآزمایی: حالت‌ها را بپوشان و حدس بزن</>}
       </button>
 
       <div className="bg-card border border-line rounded-2xl p-3 space-y-2">
