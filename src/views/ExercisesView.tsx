@@ -3,6 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { CompletionIcon, COMPLETION_BTN } from '../components/CompletionIcon';
+import { isMidFilled } from '../utils/completion';
 import { MainTabBar } from '../components/MainTabBar';
 import React, { useState, useMemo, useEffect, useRef, lazy, Suspense } from 'react';
 import WordwallHub from '../components/WordwallHub';
@@ -2713,18 +2715,18 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                               <button
                                 type="button"
                                 onClick={() => void completeWord(w, 'mid')}
-                                disabled={!!completing}
-                                className="py-2.5 rounded-xl text-sm font-bold bg-primary-solid text-white disabled:opacity-50 active:scale-95 transition"
+                                disabled={!!completing || isMidFilled(w)}
+                                className={`py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-1 disabled:opacity-40 active:scale-95 transition ${COMPLETION_BTN.mid}`}
                               >
-                                {completing === 'mid' ? '⏳ در حال تکمیل…' : '⚙️ تکمیل نیمه'}
+                                {completing === 'mid' ? '⏳ در حال تکمیل…' : <><CompletionIcon depth="mid" />تکمیل نیمه</>}
                               </button>
                               <button
                                 type="button"
                                 onClick={() => void completeWord(w, 'full')}
                                 disabled={!!completing}
-                                className="py-2.5 rounded-xl text-sm font-bold bg-primary-solid text-white disabled:opacity-50 active:scale-95 transition"
+                                className={`py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-1 disabled:opacity-40 active:scale-95 transition ${COMPLETION_BTN.full}`}
                               >
-                                {completing === 'full' ? '⏳ در حال تکمیل…' : '💎 تکمیل کامل'}
+                                {completing === 'full' ? '⏳ در حال تکمیل…' : <><CompletionIcon depth="full" />تکمیل کامل</>}
                               </button>
                             </div>
                           </div>

@@ -1,4 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { CompletionIcon } from './CompletionIcon';
+import { isMidFilled } from '../utils/completion';
 import { createPortal } from 'react-dom';
 import { Word, WordStatus } from '../types';
 import { dueText } from '../utils/dates';
@@ -16,7 +18,7 @@ import { PerfektText } from './PerfektText';
 import { VerbPhrase, headVPFor } from './VerbPhrase';
 import { hasHeadAnnotation, stripHeadAnnotation } from '../data/verbPrep';
 import { splitList } from '../utils/synAnt';
-import { X, Pencil, Trash2, Mic, MessageCircle, Sparkles, Volume2, Eye, EyeOff, Camera, Network, ExternalLink, Gem, Zap } from 'lucide-react';
+import { X, Pencil, Trash2, Mic, MessageCircle, Sparkles, Volume2, Eye, EyeOff, Camera, Network, ExternalLink } from 'lucide-react';
 import {
   statusOf, clusterOf, clusterGuide, promotionReady, activationReady, PROMO_STREAK, AKT_STREAK,
   STATUS_LABELS, STATUS_SHORT, STATUS_BADGE, STATUS_BADGE_HERO, STATUS_HINTS,
@@ -639,15 +641,15 @@ const seg = pluralSegments2();
                     active={completing === 'full'}
                     title="تکمیل کامل واژه با هوش مصنوعی"
                   >
-                    <Gem size={18} className={`text-primary-600 dark:text-primary-400 ${completing === 'full' ? 'animate-pulse' : ''}`} />
+                    <CompletionIcon depth="full" size={18} className={completing === 'full' ? 'animate-pulse' : ''} />
                   </IconBtn>
                   <IconBtn
                     onClick={() => void runComplete('mid')}
-                    disabled={!!completing}
+                    disabled={!!completing || isMidFilled(word)}
                     active={completing === 'mid'}
                     title="تکمیل نیمهٔ واژه با هوش مصنوعی (سریع‌تر)"
                   >
-                    <Zap size={18} className={`text-primary-500 dark:text-primary-400 ${completing === 'mid' ? 'animate-pulse' : ''}`} />
+                    <CompletionIcon depth="mid" size={18} className={completing === 'mid' ? 'animate-pulse' : ''} />
                   </IconBtn>
                 </>
               )}

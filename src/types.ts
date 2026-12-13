@@ -33,6 +33,8 @@ export interface Word {
   tags: string;
   notes: string;
   def?: string; // German definition (B1–B2 wording), shown above examples
+  fullAt?: number; // زمان آخرین «تکمیل کامل»
+  midAt?: number; // زمان «تکمیل نیمه»
   needsFull?: boolean; // fast-completion word — full 28-field profile not yet generated
   en?: string; // closest English equivalent (translated FROM the German), optional
   status?: WordStatus; // aktiv = تولید/استفاده؛ passiv = فقط فهم هنگام دیدن/شنیدن؛ kandidat = بین این دو

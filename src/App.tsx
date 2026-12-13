@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { isMidFilled } from './utils/completion';
 import { applyPalette, isDarkOnlyPalette } from './utils/palettes';
 import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
 import { onCloudUserChanged, uploadStateToCloud, downloadCloudBundle, fetchCloudMeta, deviceId, getTombstones, addTombstones, mergeTombstones } from './utils/cloud';
@@ -666,7 +667,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
   const runBatchEnrich = async (wordIds: string[], depth: 'full' | 'mid') => {
     if (enrichBusyRef.current) { showToast('یک تکمیل گروهی در حال اجراست؛ صبر کن تمام شود.', true); return; }
     const idSet = new Set(wordIds);
-    const selectedWords = state.words.filter(w => idSet.has(w.id));
+    const selectedWords = state.words.filter(w => idSet.has(w.id) && (depth !== 'mid' || !isMidFilled(w)));
     if (selectedWords.length === 0) return;
     enrichBusyRef.current = true;
 

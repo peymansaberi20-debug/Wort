@@ -1,5 +1,6 @@
 import { Word } from '../types';
 import { findDuplicateWord } from './duplicates';
+import { isFullDone } from './completion';
 import { annotatedHeadword, isVerbHead, hasHeadAnnotation } from '../data/verbPrep';
 
 /**
@@ -102,12 +103,14 @@ export function withStructureLine(oldNotes?: string, incoming?: string): string 
 export function mergeCompletion(old: Word, incoming: Partial<Word>, depth: 'mid' | 'full'): Word {
   const out: any = { ...old };
   const SKIP = new Set(['de', 'needsFull', 'cloze', 'ans']);
+  // بار اول: فقط جاهای خالی؛ دفعه‌های بعدِ «تکمیل کامل»: بازنویسی همه (مقدار خالی چیزی را پاک نمی‌کند)
+  const rewrite = depth === 'full' && isFullDone(old);
   CONTENT_FIELDS.forEach(f => {
     if (SKIP.has(String(f))) return;
     const v = (incoming as any)[f];
-    if (isEmptyValue((old as any)[f]) && !isEmptyValue(v)) out[f] = typeof v === 'string' ? v.trim() : v;
+    if ((rewrite || isEmptyValue((old as any)[f])) && !isEmptyValue(v)) out[f] = typeof v === 'string' ? v.trim() : v;
   });
-  if (isEmptyValue(old.cloze) && !isEmptyValue(incoming.cloze) && !isEmptyValue(incoming.ans)) {
+  if ((rewrite || isEmptyValue(old.cloze)) && !isEmptyValue(incoming.cloze) && !isEmptyValue(incoming.ans)) {
     out.cloze = String(incoming.cloze).trim();
     out.ans = String(incoming.ans).trim();
     if (Array.isArray(incoming.acc) && incoming.acc.length) {
@@ -115,8 +118,9 @@ export function mergeCompletion(old: Word, incoming: Partial<Word>, depth: 'mid'
     }
   }
   if (isEmptyValue(old.cat) && !isEmptyValue(incoming.cat)) out.cat = incoming.cat;
-  if (depth === 'full') out.needsFull = false;
+  if (depth === 'full') { out.needsFull = false; out.fullAt = Date.now(); }
   if (depth === 'mid') {
+    out.midAt = Date.now();
     const notes = withStructureLine(old.notes, incoming.notes);
     if (notes) out.notes = notes;
   }

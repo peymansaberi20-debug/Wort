@@ -1,4 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { CompletionIcon, COMPLETION_BTN } from './CompletionIcon';
+import { isMidFilled } from '../utils/completion';
 import { SORT_LABELS, SortKey, hasTimestamp, sortWords, splitCategoryName } from '../utils/wordSort';
 import { Word } from '../types';
 import { getCategories, resolveCat } from '../utils/storage';
@@ -373,18 +375,20 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
                 <button
                   onClick={handleFull}
                   disabled={selectedIds.size === 0}
-                  className="bg-primary-solid hover:opacity-95 text-white h-11 px-2 rounded-xl text-xs md:text-sm font-bold shadow-sm disabled:opacity-40 transition flex items-center justify-center gap-1 whitespace-nowrap"
+                  className={`${COMPLETION_BTN.full} h-11 px-2 rounded-xl text-xs md:text-sm font-bold shadow-sm disabled:opacity-40 transition flex items-center justify-center gap-1 whitespace-nowrap`}
                 >
-                  <span>💎 تکمیل کامل</span>
+                  <CompletionIcon depth="full" />
+                  <span>تکمیل کامل</span>
                 </button>
               )}
               {onBatchMid && (
                 <button
                   onClick={handleMid}
-                  disabled={selectedIds.size === 0}
-                  className="bg-amber-700 hover:bg-amber-800 text-white h-11 px-2 rounded-xl text-xs md:text-sm font-bold shadow-sm disabled:opacity-40 transition flex items-center justify-center gap-1 whitespace-nowrap"
+                  disabled={!words.some(w => selectedIds.has(w.id) && !isMidFilled(w))}
+                  className={`${COMPLETION_BTN.mid} h-11 px-2 rounded-xl text-xs md:text-sm font-bold shadow-sm disabled:opacity-40 transition flex items-center justify-center gap-1 whitespace-nowrap`}
                 >
-                  <span>⚙️ تکمیل نیمه</span>
+                  <CompletionIcon depth="mid" />
+                  <span>تکمیل نیمه</span>
                 </button>
               )}
             </div>

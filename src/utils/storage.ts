@@ -76,6 +76,8 @@ export function norm(w: any): Word | null {
     def: s('def'),
     en: s('en'),
     needsFull: !!w.needsFull,
+    fullAt: +w.fullAt || undefined,
+    midAt: +w.midAt || undefined,
     // فاز ۱: وضعیت واژگانی — وضعیت دستی کاربر حفظ می‌شود؛ واژهٔ بی‌وضعیت پیشنهاد خودکار می‌گیرد (مهاجرت idempotent)
     status: parseStatus(w.status) || suggestStatus(w.de),
     register: s('register'),

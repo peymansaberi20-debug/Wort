@@ -1,5 +1,7 @@
 import { MainTabBar } from '../components/MainTabBar';
-import React, { useState, useMemo, useRef, useLayoutEffect } from 'react';
+import { CompletionIcon, COMPLETION_BTN } from '../components/CompletionIcon';
+import { isMidFilled, isFullDone } from '../utils/completion';
+import React, { useState, useEffect, useMemo, useRef, useLayoutEffect } from 'react';
 import { packColumns, pagesFromColumns } from '../utils/printLayout';
 import { Word, WordStatus } from '../types';
 import { addExtraCat, removeExtraCat, renameExtraCat, getCategories, resolveCat, isLeech, isVerbPos } from '../utils/storage';
@@ -468,6 +470,14 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
   const aiDepthRef = useRef<'light' | 'mid' | 'full'>('full');
   wordsRef.current = words;
   const [needsFullFlag, setNeedsFullFlag] = useState(false);
+  const [formFullAt, setFormFullAt] = useState<number | undefined>(undefined);
+  const [formMidAt, setFormMidAt] = useState<number | undefined>(undefined);
+  // تازه کردن وضعیت تکمیل هنگام باز شدن واژه برای ویرایش
+  useEffect(() => {
+    const w = words.find(x => x.id === editingWordId);
+    setFormFullAt(w && isFullDone(w) ? (w.fullAt || Date.now()) : undefined);
+    setFormMidAt(w?.midAt);
+  }, [editingWordId]);
 
   const checkForDuplicate = (input = formDe, art = formArt): Word | null => {
     const duplicate = findExistingDuplicate(input, art, wordsRef.current, editingWordId);
@@ -697,6 +707,8 @@ return words
     setFormFa('');
     setFormEn('');
     setNeedsFullFlag(false);
+    setFormFullAt(undefined);
+    setFormMidAt(undefined);
     setFormCat('');
     setNewCatInput('');
     setFormSyn('');
@@ -939,33 +951,35 @@ return words
             }
           }
         }
-        if (item.art) setFormArt(item.art);
-        if (item.fa) setFormFa(item.fa);
-        if (item.en) setFormEn(item.en);
-        if (item.syn) setFormSyn(item.syn);
-        if (item.synFa) setFormSynFa(item.synFa);
-        if (item.ant) setFormAnt(item.ant);
-        if (item.antFa) setFormAntFa(item.antFa);
-        if (item.pl) setFormPl(item.pl);
-        if (item.pos) setFormPos(item.pos);
-        if (item.lvl) setFormLvl(item.lvl);
-        if (item.ex) setFormEx(item.ex);
-        if (item.exFa) setFormExFa(item.exFa);
-        if (item.ex2) setFormEx2(item.ex2);
-        if (item.ex2Fa) setFormEx2Fa(item.ex2Fa);
-        if (item.cloze) setFormCloze(item.cloze);
-        if (item.ans) setFormAns(item.ans);
-        if (item.conj) setFormConj(item.conj);
-        if (item.prat) setFormPrat(item.prat);
-        if (item.perf) setFormPerf(item.perf);
-        if (item.komparativ) setFormKomparativ(item.komparativ);
-        if (item.superlativ) setFormSuperlativ(item.superlativ);
-        if (item.imperativDu) setFormImperativDu(item.imperativDu);
-        if (item.imperativIhr) setFormImperativIhr(item.imperativIhr);
-        if (item.imperativSie) setFormImperativSie(item.imperativSie);
-        if (item.sep) setFormSep(item.sep);
+        // تکمیل کامل بار اول: فقط جاهای خالی؛ دفعه‌های بعد: بازنویسی
+        const keep = aiDepthRef.current === 'full' && !formFullAt;
+        if (item.art) setFormArt(prev => (keep && prev.trim() ? prev : item.art!));
+        if (item.fa) setFormFa(prev => (keep && prev.trim() ? prev : item.fa!));
+        if (item.en) setFormEn(prev => (keep && prev.trim() ? prev : item.en!));
+        if (item.syn) setFormSyn(prev => (keep && prev.trim() ? prev : item.syn!));
+        if (item.synFa) setFormSynFa(prev => (keep && prev.trim() ? prev : item.synFa!));
+        if (item.ant) setFormAnt(prev => (keep && prev.trim() ? prev : item.ant!));
+        if (item.antFa) setFormAntFa(prev => (keep && prev.trim() ? prev : item.antFa!));
+        if (item.pl) setFormPl(prev => (keep && prev.trim() ? prev : item.pl!));
+        if (item.pos) setFormPos(prev => (keep && isEditing && prev.trim() ? prev : item.pos!));
+        if (item.lvl) setFormLvl(prev => (keep && isEditing && prev.trim() ? prev : item.lvl!));
+        if (item.ex) setFormEx(prev => (keep && prev.trim() ? prev : item.ex!));
+        if (item.exFa) setFormExFa(prev => (keep && prev.trim() ? prev : item.exFa!));
+        if (item.ex2) setFormEx2(prev => (keep && prev.trim() ? prev : item.ex2!));
+        if (item.ex2Fa) setFormEx2Fa(prev => (keep && prev.trim() ? prev : item.ex2Fa!));
+        if (item.cloze) setFormCloze(prev => (keep && prev.trim() ? prev : item.cloze!));
+        if (item.ans) setFormAns(prev => (keep && prev.trim() ? prev : item.ans!));
+        if (item.conj) setFormConj(prev => (keep && prev.trim() ? prev : item.conj!));
+        if (item.prat) setFormPrat(prev => (keep && prev.trim() ? prev : item.prat!));
+        if (item.perf) setFormPerf(prev => (keep && prev.trim() ? prev : item.perf!));
+        if (item.komparativ) setFormKomparativ(prev => (keep && prev.trim() ? prev : item.komparativ!));
+        if (item.superlativ) setFormSuperlativ(prev => (keep && prev.trim() ? prev : item.superlativ!));
+        if (item.imperativDu) setFormImperativDu(prev => (keep && prev.trim() ? prev : item.imperativDu!));
+        if (item.imperativIhr) setFormImperativIhr(prev => (keep && prev.trim() ? prev : item.imperativIhr!));
+        if (item.imperativSie) setFormImperativSie(prev => (keep && prev.trim() ? prev : item.imperativSie!));
+        if (item.sep) setFormSep(prev => (keep && prev.trim() ? prev : item.sep!));
         if (item.notes) {
-          if (aiDepthRef.current === 'full') setFormNotes(item.notes);
+          if (aiDepthRef.current === 'full') setFormNotes(prev => (keep && prev.trim() ? prev : item.notes!));
           else setFormNotes(prev => withStructureLine(prev, item.notes)); // نیمه/سبک: یادداشت قبلی حفظ می‌شود
         }
         if (item.cat && !formCat) setFormCat(item.cat);
@@ -978,7 +992,8 @@ return words
           const fd = (item.de && item.de.trim()) || formDe.trim();
           if (!nounLike && fd && /^[A-ZÄÖÜ]/.test(fd)) setFormDe(fd.charAt(0).toLocaleLowerCase('de') + fd.slice(1));
         }
-        if (aiDepthRef.current === 'full') setNeedsFullFlag(false); // 💎 → the word is now fully profiled
+        if (aiDepthRef.current === 'full') { setNeedsFullFlag(false); setFormFullAt(Date.now()); } // 💎 → the word is now fully profiled
+        if (aiDepthRef.current === 'mid') setFormMidAt(Date.now());
         // درخواست کاربر: باکس واژه پس از تکمیل، خودِ فعل با sich + حرف اضافه/حالت دستوری را نشان بدهد
         // (warten → warten auf +A | sich freuen → sich freuen auf +A | gratulieren → gratulieren zu +D)
         // فقط وقتی پایهٔ واژه همان چیزی است که کاربر نوشته/انتخاب کرده (تا املای درست‌شده هم داخل باکس بیاید)
@@ -1289,6 +1304,8 @@ FILE SIZE
         fa: formFa.trim(),
         en: formEn.trim(),
         needsFull: needsFullFlag,
+        fullAt: formFullAt,
+        midAt: formMidAt,
         cat: finalCat,
         syn: formSyn.trim(),
         synFa: formSynFa.trim(),
@@ -1562,9 +1579,9 @@ onShowToast={onShowToast}
                 type="button"
                 onClick={() => { aiDepthRef.current = 'full'; void handleAiAutoFill(); }}
                 disabled={aiLoading || translateLoading || !formDe.trim()}
-                className="bg-primary-solid text-white px-2 h-11 rounded-xl text-xs font-bold shadow-sm hover:opacity-95 disabled:opacity-40 transition flex items-center justify-center gap-1"
+                className={`${COMPLETION_BTN.full} px-2 h-11 rounded-xl text-xs font-bold shadow-sm hover:opacity-95 disabled:opacity-40 transition flex items-center justify-center gap-1`}
               >
-                {aiLoading && aiDepthRef.current === 'full' ? <span className="inline-block animate-spin">⏳</span> : <span>💎 تکمیل کامل</span>}
+                {aiLoading && aiDepthRef.current === 'full' ? <span className="inline-block animate-spin">⏳</span> : <><CompletionIcon depth="full" /><span>تکمیل کامل</span></>}
               </button>
               <button
                 type="button"
@@ -1577,10 +1594,10 @@ onShowToast={onShowToast}
               <button
                 type="button"
                 onClick={() => { aiDepthRef.current = 'mid'; void handleAiAutoFill(); }}
-                disabled={aiLoading || translateLoading || !formDe.trim()}
-                className="bg-amber-700 hover:bg-amber-800 text-white px-2 h-11 rounded-xl text-xs font-bold shadow-sm disabled:opacity-40 transition flex items-center justify-center gap-1"
+                disabled={aiLoading || translateLoading || !formDe.trim() || isMidFilled({ midAt: formMidAt, fullAt: formFullAt, fa: formFa, en: formEn, pos: formPos, lvl: formLvl, syn: formSyn, art: formArt, pl: formPl, notes: formNotes })}
+                className={`${COMPLETION_BTN.mid} px-2 h-11 rounded-xl text-xs font-bold shadow-sm disabled:opacity-40 transition flex items-center justify-center gap-1`}
               >
-                {aiLoading && aiDepthRef.current === 'mid' ? <span className="inline-block animate-spin">⏳</span> : <span>⚙️ تکمیل نیمه</span>}
+                {aiLoading && aiDepthRef.current === 'mid' ? <span className="inline-block animate-spin">⏳</span> : <><CompletionIcon depth="mid" /><span>تکمیل نیمه</span></>}
               </button>
             </div>
             <div className="grid grid-cols-2 gap-2">
