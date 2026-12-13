@@ -23,7 +23,7 @@ import { LVL_INFO, type Lvl } from '../data/konnektorenData';
 import type { AdjLesson, AdjQ, AdjTable } from '../data/adjektivData';
 import type { AppSettings } from '../types';
 import {
-  ArchivePanel, ArchiveRow, MiniChip, PrimaryBtn, PrintPreview, Section, SqBtn,
+  ArchivePanel, ArchiveRow, LevelChips, MiniChip, PrimaryBtn, PrintPreview, Section, SqBtn,
   chipCls, faDate, prFa, prG, toFa, useConfirm,
 } from './trainerUI';
 
@@ -119,7 +119,7 @@ export const LessonCard: React.FC<{ l: AdjLesson }> = ({ l }) => (
 export const GrammarTopicHub: React.FC<Props> = ({ cfg, settings, onUpdateSettings, onShowToast }) => {
   const { topic, buildSet, archKey, bankKey, errType, docTag } = cfg;
   const mode = topic.mode;
-  const [tab, setTab] = useState<'learn' | 'practice'>('learn');
+  const [tab, setTab] = useState<'learn' | 'practice' | 'table'>('learn');
   const [lessonLvl, setLessonLvl] = useState<string>('all');
 
   // تنظیمات تمرین
@@ -377,11 +377,7 @@ Antworte NUR mit einem JSON-Array: [{"prompt":"...","answer":"...","opts":["..",
           </button>
         </div>
         <Section n="۱" label="سطح">
-          <div className="flex gap-1.5 flex-wrap">
-            {[...topic.levels, 'all'].map(l => (
-              <button key={l} onClick={() => setLvl(l)} className={`${chipCls(lvl === l)} px-3.5 py-2 text-2xs font-sans`}>{l === 'all' ? 'همه' : l}</button>
-            ))}
-          </div>
+          <LevelChips value={lvl === 'all' ? 'همه' : lvl} onChange={l => setLvl(l === 'همه' ? 'all' : l)} levels={[...topic.levels, 'همه']} />
         </Section>
         <Section n="۲" label="تعداد سؤال">
           <div className="flex gap-2 flex-wrap">
@@ -507,12 +503,15 @@ Antworte NUR mit einem JSON-Array: [{"prompt":"...","answer":"...","opts":["..",
     <div className="space-y-3 text-right max-w-2xl mx-auto">
       {/* سوئیچ آموزش/تمرین — در حین اجرای آزمون پنهان */}
       {phase === 'home' && !topic.lessonOnly && (
-        <div className="bg-card border border-line rounded-2xl p-1.5 grid grid-cols-2 gap-1.5">
+        <div className="bg-card border border-line rounded-2xl p-1.5 grid grid-flow-col auto-cols-fr gap-1.5">
           <button onClick={() => setTab('learn')} className={`py-2.5 rounded-xl text-xs font-bold ${tab === 'learn' ? 'bg-primary-solid text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800 text-muted'}`}>📖 آموزش</button>
           <button onClick={() => setTab('practice')} className={`py-2.5 rounded-xl text-xs font-bold ${tab === 'practice' ? 'bg-primary-solid text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800 text-muted'}`}>✍️ تمرین</button>
+          {topic.lessons.some(l => l.table) && <button onClick={() => setTab('table')} className={`py-2.5 rounded-xl text-xs font-bold ${tab === 'table' ? 'bg-primary-solid text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800 text-muted'}`}>📋 جدول</button>}
         </div>
       )}
-      {phase === 'run' ? runView : phase === 'done' ? doneView : (tab === 'learn' || topic.lessonOnly) ? learnView : homeView}
+      {phase === 'run' ? runView : phase === 'done' ? doneView : (tab === 'learn' || topic.lessonOnly) ? learnView : tab === 'table' ? (
+        <div className="space-y-3">{topic.lessons.filter(l => l.table).map((l, i) => <div key={i} className={card}><h4 className="text-sm font-extrabold">{l.level} · {l.title}</h4><LessonTable t={l.table!} /></div>)}</div>
+      ) : homeView}
 
       {delDialog}
       {printNode}

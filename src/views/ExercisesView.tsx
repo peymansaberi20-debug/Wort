@@ -5,6 +5,7 @@
 
 import { CompletionIcon, COMPLETION_BTN } from '../components/CompletionIcon';
 import { isMidFilled } from '../utils/completion';
+import { GramStart, OLD_GRAM, gramHas } from '../components/GramStart';
 import { MainTabBar } from '../components/MainTabBar';
 import React, { useState, useMemo, useEffect, useRef, lazy, Suspense } from 'react';
 import WordwallHub from '../components/WordwallHub';
@@ -841,6 +842,13 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     return allWords.filter(w => allowed.has(w.cat));
   }, [allWords, settings?.activeCats, activeMode, practiceWordIds]);
 
+  // صفحهٔ شروع تمرین‌های قدیمی گرامر (سطح + تعداد)
+  const [gramStarted, setGramStarted] = useState<string | null>(null);
+  const [gramLvl, setGramLvl] = useState('همه');
+  const [gramCount, setGramCount] = useState(10);
+  useEffect(() => { if (gramStarted && activeMode !== gramStarted) setGramStarted(null); }, [activeMode, gramStarted]);
+  const needsGramStart = !!activeMode && OLD_GRAM.includes(activeMode) && gramStarted !== activeMode && !(practiceWordIds && practiceWordIds.length);
+
   const pausedRef = useRef<boolean>(!!paused);
   pausedRef.current = !!paused;
   const [faShown, setFaShown] = useState(false);
@@ -1059,6 +1067,12 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
 
     hardCountedRef.current = new Set();
 
+    const isOld = !!activeMode && OLD_GRAM.includes(activeMode) && !(practiceWordIds && practiceWordIds.length);
+    if (isOld) {
+      if (gramStarted !== activeMode) return;
+      pool = pool.filter(w => gramHas(activeMode!, w) && (gramLvl === 'همه' || w.lvl === gramLvl));
+    }
+
     if (activeMode === 'hard') {
       // فاز ۵: آستانهٔ استخر واژهٔ سخت از تنظیمات (leechN) — به‌جای عدد ثابت ۳؛
       // عمداً روی words است نه pool: واژه‌های سختِ تعلیق‌شده هم اینجا تمرین‌پذیرند و راه بازیابی دارند
@@ -1086,9 +1100,12 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
       // تمرین خانوادهٔ واژگان صف و جلسهٔ خودش را در WordFamilyTrainer دارد
       qIds = [];
     } else if (activeMode === 'case') {
-      qIds = pickCaseQueue();
+      // سطح A→۱، B→۲، C→۳ (درجهٔ دشواری بانک)
+      const cs = gramLvl === 'همه' ? 0 : gramLvl[0] === 'A' ? 1 : gramLvl[0] === 'B' ? 2 : 3;
+      const ids = pickCaseQueue().filter(id => !cs || (ALL_CASEQ.find(q => q.id === id)?.cs || 1) === cs);
+      qIds = shuffleArr(ids).slice(0, gramCount);
     } else if (activeMode === 'adjdecl') {
-      qIds = buildAdjQueue(pool, 15);
+      qIds = buildAdjQueue(pool, gramCount);
     } else if (activeMode === 'free') {
       return;
     } else if (activeMode === 'flash' || activeMode === 'review') {
@@ -1173,15 +1190,15 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
       const kands = pool.filter(w => statusOf(w) === 'kandidat').sort((a, b) => (a.last || 0) - (b.last || 0));
       qIds = kands.map(w => `${w.id}::prod::`);
     } else if (activeMode === 'art') {
-      qIds = pool.filter(w => !!w.art).sort(() => Math.random() - 0.5).slice(0, 15).map(w => w.id);
+      qIds = pool.filter(w => !!w.art).sort(() => Math.random() - 0.5).slice(0, gramCount).map(w => w.id);
     } else if (activeMode === 'cloze') {
       qIds = pool.filter(w => !!w.cloze || !!w.ans).sort(() => Math.random() - 0.5).slice(0, 15).map(w => w.id);
     } else if (activeMode === 'plural') {
-      qIds = pool.filter(w => !!w.pl).sort(() => Math.random() - 0.5).slice(0, 15).map(w => w.id);
+      qIds = pool.filter(w => !!w.pl).sort(() => Math.random() - 0.5).slice(0, gramCount).map(w => w.id);
     } else if (activeMode === 'conj') {
-      qIds = pool.filter(w => !!w.conj).sort(() => Math.random() - 0.5).slice(0, 15).map(w => w.id);
+      qIds = pool.filter(w => !!w.conj).sort(() => Math.random() - 0.5).slice(0, gramCount).map(w => w.id);
     } else if (activeMode === 'tense') {
-      qIds = pool.filter(w => !!w.prat || !!w.perf).sort(() => Math.random() - 0.5).slice(0, 15).map(w => w.id);
+      qIds = pool.filter(w => !!w.prat || !!w.perf).sort(() => Math.random() - 0.5).slice(0, gramCount).map(w => w.id);
     } else if (activeMode === 'dict' || activeMode === 'prod') {
       qIds = pool.slice().sort(() => Math.random() - 0.5).slice(0, 15).map(w => w.id);
     } else if (activeMode === 'sent') {
@@ -1203,7 +1220,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     setHintLevel(0);
     setFaShown(false);
     setConjPron(Math.floor(Math.random() * 6));
-  }, [activeMode, practiceWordIds, isFlashConfigured, flashCat, settings?.order, settings?.activeCats, settings?.leechAct, settings?.leechN]);
+  }, [activeMode, practiceWordIds, isFlashConfigured, flashCat, settings?.order, settings?.activeCats, settings?.leechAct, settings?.leechN, gramStarted]);
 
   const currentItem = useMemo(() => {
     if (queue.length === 0 || currentIndex >= queue.length) return null;
@@ -2278,6 +2295,16 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
           );
         })()}
         {lookupModal}
+      </div>
+    );
+  }
+
+  if (needsGramStart) {
+    return (
+      <div ref={topRef} className="relative z-0 space-y-4 max-w-2xl mx-auto pb-10">
+        {!showMenu ? gramStickyBars : renderTabHeader(mainTab === 'grammatik' ? gramStickyBars : undefined)}
+        <GramStart mode={activeMode!} words={words} level={gramLvl} count={gramCount}
+          onLevel={setGramLvl} onCount={setGramCount} onStart={() => setGramStarted(activeMode)} onClose={() => onSelectMode(null)} />
       </div>
     );
   }

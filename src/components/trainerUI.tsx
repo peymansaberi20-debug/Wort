@@ -205,8 +205,8 @@ export const LevelChips: React.FC<{
   levels: string[];
   disabled?: boolean;
 }> = ({ value, onChange, levels, disabled }) => (
-  <div className={`grid gap-1.5 ${disabled ? 'opacity-45 pointer-events-none' : ''}`} style={{ gridTemplateColumns: `repeat(${Math.min(levels.length, 6)}, minmax(0, 1fr))` }}>
-    {levels.map(l => (
+  <div className={`grid gap-1.5 ${disabled ? 'opacity-45 pointer-events-none' : ''}`} style={{ gridTemplateColumns: `repeat(${Math.min(levels.length, 7)}, minmax(0, 1fr))` }}>
+    {[...levels.filter(l => /^[ABC][12]/.test(l)), ...levels.filter(l => !/^[ABC][12]/.test(l))].map(l => (
       <button key={l} onClick={() => onChange(l)} className={`${chipCls(value === l)} py-2 px-1 text-2xs text-center whitespace-nowrap`}>
         {l}
       </button>
