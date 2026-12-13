@@ -8,7 +8,11 @@ import { ExamGoalCard } from './ExamGoalCard';
 import { EXAM_HISTORY, loadList, minutesFor } from '../utils/trainerKit';
 
 type Seg = 'goal' | 'full' | 'comp';
-const SEGS: { id: Seg; label: string }[] = [{ id: 'goal', label: '🎯 هدف و برنامه' }, { id: 'full', label: '🏁 آزمون کامل ۴ مهارت' }, { id: 'comp', label: '🧪 آزمون واژگان و گرامر' }];
+const SEGS: { id: Seg; icon: string; label: string; desc: string }[] = [
+  { id: 'goal', icon: '🎯', label: 'هدف و برنامه', desc: 'آزمون و سطح هدف، تاریخ آزمون و برنامهٔ مطالعه' },
+  { id: 'full', icon: '🏁', label: 'آزمون کامل ۴ مهارت', desc: 'شبیه‌سازی کامل Lesen ← Hören ← Schreiben ← Sprechen' },
+  { id: 'comp', icon: '🧪', label: 'آزمون واژگان و گرامر', desc: 'آزمون چندبخشی از تمرین‌های واژگان و گرامر' },
+];
 const card = 'bg-card border border-line rounded-2xl p-4';
 
 export const ExamHub: React.FC<{
@@ -18,19 +22,45 @@ export const ExamHub: React.FC<{
   onStartFull: () => void;
   renderComp: () => React.ReactNode;
 }> = ({ words, settings, onUpdateSettings, onStartFull, renderComp }) => {
-  const [seg, setSeg] = useState<Seg>(() => { const v = sessionStorage.getItem('wb_exam_seg'); return v === 'full' || v === 'comp' || v === 'goal' ? v : 'goal'; });
-  const pick = (s: Seg) => { setSeg(s); try { sessionStorage.setItem('wb_exam_seg', s); } catch { /* ignore */ } };
+  // پیش‌فرض: لیست گزینه‌ها (مثل بقیهٔ تب‌ها). فقط اگر جای دیگری (مثلاً داشبورد) مقصد مشخص کرده باشد، یک‌بار مستقیم همان را باز می‌کند.
+  const [seg, setSeg] = useState<Seg | null>(() => {
+    try {
+      const v = sessionStorage.getItem('wb_exam_seg');
+      sessionStorage.removeItem('wb_exam_seg');
+      return v === 'full' || v === 'comp' || v === 'goal' ? v : null;
+    } catch { return null; }
+  });
+  const pick = (s: Seg | null) => setSeg(s);
   const level = settings.examLevel || 'B2';
   const hist = loadList<{ id: string; date: string; org: string; level: string; avg: number }>(EXAM_HISTORY).slice(0, 5);
   const goethe = (settings.examOrg || 'Goethe') === 'Goethe' && level === 'B2';
 
   return (
     <div className="space-y-3 text-right" dir="rtl">
-      <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] p-1 bg-slate-100 dark:bg-sunken rounded-xl border border-line">
-        {SEGS.map(s => (
-          <button key={s.id} onClick={() => pick(s.id)} className={`flex-1 min-w-[110px] py-2 px-2 rounded-lg text-2xs font-bold whitespace-nowrap transition ${seg === s.id ? 'bg-primary-solid text-white shadow-sm' : 'text-slate-700 dark:text-slate-300'}`}>{s.label}</button>
-        ))}
-      </div>
+      {seg === null ? (
+        <div className="space-y-3">
+          {SEGS.map(it => (
+            <button
+              key={it.id}
+              onClick={() => pick(it.id)}
+              className="w-full p-3 rounded-xl bg-card border border-line hover:border-primary text-right transition flex items-center gap-2.5 shadow-sm"
+            >
+              <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">{it.icon}</span>
+              <div className="min-w-0 flex-1">
+                <div className="text-sm font-bold leading-snug">{it.label}</div>
+                <div className="text-2xs leading-5 text-muted mt-0.5">{it.desc}</div>
+              </div>
+              <span className="text-slate-400 text-base flex-shrink-0">›</span>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="flex items-center gap-2 bg-card border border-line rounded-xl px-3 py-2 shadow-sm">
+          <button onClick={() => pick(null)} aria-label="بستن" title="بستن"
+            className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-lg flex items-center justify-center flex-shrink-0 order-last">✕</button>
+          <h2 className="flex-1 text-sm font-extrabold truncate">{SEGS.find(x => x.id === seg)?.icon} {SEGS.find(x => x.id === seg)?.label}</h2>
+        </div>
+      )}
 
       {seg === 'goal' && <ExamGoalCard words={words} settings={settings} onUpdateSettings={onUpdateSettings} onOpenExamTab={() => pick('full')} />}
 
