@@ -8,7 +8,7 @@
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import { wwLoad, wwSubscribe, type WwData } from '../utils/wordwallStore';
-import { catLeaves, catWwTopics, isEmptyLeaf, isMappedWwTopic, type GramCategory, type GramLeaf } from '../data/grammarCategories';
+import { catLeaves, catWwTopics, isEmptyLeaf, isMappedWwTopic, leafTopic, type GramCategory, type GramLeaf } from '../data/grammarCategories';
 
 const faNum = (n: number): string => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
 
@@ -36,7 +36,7 @@ export function useWwTopicCounts(): Record<string, number> {
 export const leafGameCount = (leaf: GramLeaf, counts: Record<string, number>): number =>
   leaf.rest
     ? Object.entries(counts).filter(([n]) => !isMappedWwTopic(n)).reduce((a, [, c]) => a + c, 0)
-    : (leaf.ww || []).reduce((a, n) => a + (counts[n] || 0), 0);
+    : Array.from(new Set([...(leaf.ww || []), leafTopic(leaf)])).reduce((a, n) => a + (counts[n] || 0), 0);
 
 interface Props {
   cat: GramCategory;

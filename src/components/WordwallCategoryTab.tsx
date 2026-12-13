@@ -28,7 +28,7 @@ export default function WordwallCategoryTab({ topics, label, onClose, rest = fal
   // ترتیب موضوع‌ها مطابق فهرست اصلی؛ زیر هر موضوع، سطح‌ها از A1 به بالا
   const names: string[] = rest
     ? Array.from(new Set([...WW_TOPICS.map(t => t[0]), ...Object.keys(data || {}).map(k => k.split('|')[1])])).filter(n => n && !isMappedWwTopic(n))
-    : WW_TOPICS.map(t => t[0]).filter(n => topics.includes(n));
+    : [...WW_TOPICS.map(t => t[0]).filter(n => topics.includes(n)), ...topics.filter(n => !WW_TOPICS.some(t => t[0] === n))]; // + موضوع‌های اختصاصی هر تب
   const sections = names.map(name => ({
     name,
     levels: Object.keys(data || {})

@@ -38,9 +38,19 @@ test('هر موضوع «بازی و گرامر» دقیقاً به یک تب و�
   assert.equal(ALL_LEAVES.filter(h => h.leaf.rest).length, 1);
 });
 
+test('تمرین آرتیکل و جمع زیر «آرتیکل و اسم» هستند و اسم + فعل به تمرین Redemittel لینک است', () => {
+  const byId = (id: string) => ALL_LEAVES.find(h => h.leaf.id === id)!;
+  assert.equal(byId('artikel').leaf.mode, 'art');
+  assert.equal(byId('plural').leaf.mode, 'plural');
+  assert.equal(byId('artikel').group.id, 'artikel');
+  assert.equal(byId('plural').group.id, 'artikel');
+  assert.equal(byId('nvv').leaf.link, 'phrases-nvv');
+  assert.ok(!isEmptyLeaf(byId('nvv').leaf));
+});
+
 test('تب‌های بدون تمرین وجود دارند و خالی شناخته می‌شوند', () => {
   const empty = ALL_LEAVES.filter(h => isEmptyLeaf(h.leaf)).map(h => h.leaf.id);
-  for (const id of ['artikel', 'pronomen', 'kasus_nom', 'kasus_akk', 'kasus_dat', 'kasus_gen', 'modal', 'reflexiv', 'imperativ', 'konj1', 'nvv', 'nominalisierung', 'misc']) {
+  for (const id of ['pronomen', 'kasus_nom', 'kasus_akk', 'kasus_dat', 'kasus_gen', 'modal', 'reflexiv', 'imperativ', 'konj1', 'nominalisierung', 'misc']) {
     assert.ok(empty.includes(id), id);
   }
 });

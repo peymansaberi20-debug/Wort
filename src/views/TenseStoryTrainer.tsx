@@ -1,5 +1,5 @@
 /**
- * TenseStoryTrainer.tsx — تمرین «داستان همهٔ زمان‌ها» (نسخهٔ Pro)
+ * TenseStoryTrainer.tsx — تمرین «متن جای‌خالی زمان‌ها» (قبلاً «داستان همهٔ زمان‌ها»؛ نسخهٔ Pro)
  * دقیقاً مثل تمرین کتاب: «Ergänzen Sie die Verben im Präteritum!»
  * متن داستانی یکپارچه با جای خالیِ فعل؛ فعل مصدر داخل پرانتز؛ شما شکل درست را می‌نویسید.
  *
@@ -800,23 +800,16 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
 
           {/* ۲. زمان دستوری — چیپ‌ها در یک خط (کشیدنی افقی) */}
           <Section n="۲" label="زمان دستوری">
-            <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
+            <select
+              value={tense}
+              onChange={e => setTense(e.target.value as Tense)}
+              aria-label="زمان دستوری"
+              className="w-full bg-slate-50 dark:bg-sunken border border-line rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none focus:border-primary"
+            >
               {TENSE_ORDER.map(t => (
-                <button
-                  key={t}
-                  onClick={() => setTense(t)}
-                  title={TENSE_INFO[t].expl}
-                  className={`flex-shrink-0 min-w-[80px] py-2.5 rounded-xl text-xs font-bold border transition leading-4 ${
-                    tense === t
-                      ? 'bg-primary-solid text-white border-transparent shadow-sm'
-                      : 'bg-slate-50 dark:bg-sunken border-line text-ink'
-                  }`}
-                >
-                  {TENSE_INFO[t].de}
-                  <span className="block text-2xs font-medium opacity-80">{TENSE_INFO[t].fa}</span>
-                </button>
+                <option key={t} value={t}>{TENSE_INFO[t].de} — {TENSE_INFO[t].fa}</option>
               ))}
-            </div>
+            </select>
             <p className="text-xs text-muted dark:text-subtle mt-2 leading-5">{TENSE_INFO[tense].expl}</p>
           </Section>
 

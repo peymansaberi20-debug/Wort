@@ -5,7 +5,7 @@ import { IconBtn } from '../components/IconBtn';
 import { WW_KEY, WW_LEVELS, WW_ALL, WW_TOPICS, wwDbGet, wwDbSet, wwNotify, type WwSaved } from '../utils/wordwallStore';
 
 /** شناسهٔ عمومی موتور جست‌وجوی گوگل (محدود به wordwall.net) */
-const cx = '3023d7e33af364cf4';
+export const cx = '3023d7e33af364cf4';
 const LEVELS = WW_LEVELS;
 const TOPICS = WW_TOPICS;
 type Saved = WwSaved;
@@ -14,7 +14,7 @@ const dbGet = wwDbGet;
 const dbSet = wwDbSet;
 
 /** فهرست نتایج گوگل داخل خود برنامه (Programmable Search Element رایگان) */
-function GoogleResults({ cx, query, onPick }: { cx: string; query: string; onPick: (url: string) => void }) {
+export function GoogleResults({ cx, query, onPick }: { cx: string; query: string; onPick: (url: string) => void }) {
   const box = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -87,7 +87,7 @@ const embedSrc = (s: string) => {
   return match?.[0].replace(/&amp;/g, '&') || null;
 };
 
-async function resolve(input: string): Promise<Saved> {
+export async function resolve(input: string): Promise<Saved> {
   const cleaned = input.trim().replace(/&amp;/g, '&');
   const direct = embedSrc(cleaned);
   if (direct) return { src: direct.replace(/^http:\/\//i, 'https://'), title: '' };
@@ -115,9 +115,9 @@ async function resolve(input: string): Promise<Saved> {
 }
 
 /** جست‌وجو از طریق گوگل است؛ جست‌وجوی داخلی Wordwall اشتراک پولی می‌خواهد */
-const searchText = (topic: string, level: string) =>
+export const searchText = (topic: string, level: string) =>
   `Wordwall Deutsch ${topic === 'Konjunktiv II' ? 'Konjunktiv 2' : topic === 'Konjunktiv I' ? 'Konjunktiv 1' : topic}${level ? ` ${level}` : ''}`;
-const searchUrl = (topic: string, level: string) =>
+export const searchUrl = (topic: string, level: string) =>
   `https://www.google.com/search?q=${encodeURIComponent(searchText(topic, level))}`;
 const session = (k: string) => { try { return sessionStorage.getItem(k) || ''; } catch { return ''; } };
 const ALL = WW_ALL;

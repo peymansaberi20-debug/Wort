@@ -8,7 +8,8 @@ import React, { useState, useMemo, useEffect, useRef, lazy, Suspense } from 'rea
 import WordwallHub from '../components/WordwallHub';
 import WordwallCategoryTab from '../components/WordwallCategoryTab';
 import GrammarSearchBox from '../components/GrammarSearchBox';
-import GrammarCategoryPage from '../components/GrammarCategoryPage';
+import GrammarAccordion from '../components/GrammarAccordion';
+import GrammarGamesModal from '../components/GrammarGamesModal';
 import { GRAM_CATEGORIES, catLeaves, catWwTopics, findLeafByMode, isEmptyLeaf, leafTitle, type GramCategory, type GramHit, type GramLeaf } from '../data/grammarCategories';
 import { AppSettings, CaseQuestion, ExerciseTimerCfg, Word } from '../types';
 import { CASEQ, P6 } from '../data/seed';
@@ -177,7 +178,7 @@ export const EXERCISE_NAMES: Record<ExerciseMode, { title: string; icon: string;
   vprep: { title: 'فعل + حرف اضافه (Verben mit Präpositionen)', icon: '🔗', desc: '۱۰۰+ فعل مهم با حرف اضافه و حالت دستوری؛ سه تمرین جدا: یادگیری با فیلتر و مثال لمس‌پذیر، تمرین فاصله‌دار و افزودن فعل جدید' },
   prepcase: { title: 'جدول حروف اضافه و حالت‌ها', icon: '📐', desc: 'همهٔ حروف اضافهٔ مهم آلمانی با حالت دستوری (A نارنجی، D سبز، G آبی، دوحالته A/D)، مثال، سطح، جستجو و حالت خودآزمایی؛ همین علامت‌ها در واژگان کنار حروف اضافه هم دیده می‌شود' },
   konnektoren: { title: 'متن جای‌خالی (Konnektoren)', icon: '📝', desc: 'متن جای‌خالی با حروف ربط؛ سطح و تعداد جای خالی را انتخاب کن تا معلم هر بار متن تازه بسازد؛ کشیدن/کلیک کلمه‌ها، تصحیح فوری، چت با معلم، برگهٔ A4 دوسطحی و تمرین‌های ذخیره‌شده' },
-  tstory: { title: 'داستان همهٔ زمان‌ها', icon: '📖', desc: 'مثل تمرین کتاب: داستان کوتاه با جاهای خالی فعل؛ سطح A1 تا C2 و همهٔ زمان‌ها + ذخیره و برگهٔ A4' },
+  tstory: { title: 'متن جای‌خالی زمان‌ها', icon: '📖', desc: 'مثل تمرین کتاب: متن کوتاه با جاهای خالی فعل؛ سطح A1 تا C2 و همهٔ زمان‌ها + ذخیره و برگهٔ A4' },
   kpro: { title: 'تکمیل جمله', icon: '🧾', desc: 'طرف اول جمله + حرف ربطِ هدف را می‌بینی و ادامه را خودت می‌نویسی؛ حروف ربط را می‌توانی خودت انتخاب کنی (یکی یا چندتا از همهٔ سطوح) یا به سطح وابسته باشی؛ تصحیح سه‌لایه + برداشت یک آلمانی + «چیزهایی که درست نوشتی» + ایرادهای آیتم‌به‌آیتم، ترجمهٔ فارسی، پاسخ نمونه با ترجمه، گفتگو با معلم، آزمون دوباره و برگهٔ A4 — سطح A1 تا C2' },
   wsh: { title: 'جای‌خالی فعل + حرف اضافه (با معلم)', icon: '📄', desc: 'معلم هر بار با سطح و تعدادِ انتخابیِ تو یک برگهٔ جای‌خالی فعل+حرف اضافه می‌سازد؛ بررسی فوری، «چرا این جواب؟»، ترجمهٔ فارسی بعد از بررسی، چت با معلم، تولید جملهٔ آزاد و برگهٔ A4' },
   hoeren: { title: 'Hörverstehen', icon: '🎧', desc: 'Hörtexte, Richtig/Falsch und Lückentexte' },
@@ -192,7 +193,8 @@ export const EXERCISE_NAMES: Record<ExerciseMode, { title: string; icon: string;
   dialog: { title: 'دیالوگ و مکالمه', icon: '🎭', desc: 'AI سناریوی واقعی می‌سازد (رستوران، دکتر، مصاحبه…)؛ نقش B را تایپ کن و معلم در بافت دیالوگ تصحیح می‌کند — مهم برای Sprechen B2' }
 };
 
-const WORTSCHATZ_MODES: ExerciseMode[] = ['flash', 'vmix', 'act', 'review', 'daily', 'free', 'sent', 'cloze', 'prod', 'word_family', 'synant', 'plural', 'art'];
+// «تمرین جمع» و «تمرین آرتیکل» به تب گرامر ← «آرتیکل و اسم» منتقل شدند (grammarCategories.ts)
+const WORTSCHATZ_MODES: ExerciseMode[] = ['flash', 'vmix', 'act', 'review', 'daily', 'free', 'sent', 'cloze', 'prod', 'word_family', 'synant'];
 /** ساختار تب گرامر: دسته ← گروه ← تب (نام فارسی + آلمانی) — تعریف کامل در data/grammarCategories.ts */
 type GramTab = GramLeaf;
 const GRAMMATIK_CATS: GramCategory[] = GRAM_CATEGORIES;
@@ -902,6 +904,9 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
       onClose={() => setWwView(null)}
     />
   ) : null;
+  /** پنجرهٔ 🎮 بازی‌های یک زیرتب گرامر (جستجو + ذخیره + حذف همان‌جا) */
+  const [gamesLeaf, setGamesLeaf] = useState<GramLeaf | null>(null);
+  const gamesOverlay = gamesLeaf ? <GrammarGamesModal key={gamesLeaf.id} leaf={gamesLeaf} onClose={() => setGamesLeaf(null)} /> : null;
   /** دستهٔ گرامر انتخاب‌شده در نوار چسبان تمرین (null = دنبال کردن تمرین فعال) */
   const [exCat, setExCat] = useState<number | null>(null);
   // تب فعال VerbPrep در App نگه داشته می‌شود تا با جابجایی تب‌ها تمرین باز بماند
@@ -913,9 +918,12 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   const openGramTab = (t: GramTab): void => {
     if (isEmptyLeaf(t)) {
       const cat = GRAMMATIK_CATS.find(c => catLeaves(c).some(l => l.id === t.id));
-      if (cat) { setGramCat(GRAMMATIK_CATS.indexOf(cat)); setWwView({ cat, leaf: t }); }
+      if (cat) setGramCat(GRAMMATIK_CATS.indexOf(cat));
+      setGamesLeaf(t);
       return;
     }
+    // «ترکیب‌های اسم + فعل»: تمرینش همان تمرین تب Redemittel است (یک منبع، بدون کپیِ تکراری)
+    if (t.link === 'phrases-nvv') { handleMainTab('phrases'); setPhraseKind('nvv'); return; }
     if (t.vTab) setVprepTab(t.vTab);
     setExCat(null);
     onSelectMode(t.mode as ExerciseMode);
@@ -924,8 +932,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   const openGramHit = (h: GramHit): void => {
     const idx = GRAMMATIK_CATS.findIndex(c => c.id === h.cat.id);
     if (idx >= 0) setGramCat(idx);
-    if (isEmptyLeaf(h.leaf)) setWwView({ cat: GRAMMATIK_CATS[idx], leaf: h.leaf });
-    else openGramTab(h.leaf);
+    openGramTab(h.leaf);
   };
   const gramSec = activeMode && !showMenu
     ? GRAMMATIK_CATS.find(c => catLeaves(c).some(t => t.mode === activeMode)) || null
@@ -1928,6 +1935,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
           >🎮 بازی و گرامر</button>
         </div>
         {wwOverlay}
+        {gamesOverlay}
       </div>
     );
   })() : undefined;
@@ -2177,42 +2185,20 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
 
         {mainTab === 'grammatik' && (
           <div className="space-y-4">
-            {gramSec === null ? (
-              <>
-                {/* باکس جستجو: موضوع را بنویس؛ تمرین مربوطه و نزدیک‌ها فهرست می‌شوند (فارسی و آلمانی) */}
-                <GrammarSearchBox onOpen={openGramHit} />
-                {/* یک دکمه + یک خط توضیح برای هر دسته — هم‌شکل با بقیهٔ تب‌ها (نام تمرین‌ها اینجا نوشته نمی‌شود) */}
-                <div className="space-y-3">
-                  {GRAMMATIK_CATS.map((sec, si) => (
-                    <button
-                      key={sec.id}
-                      onClick={() => setGramCat(si)}
-                      className="w-full bg-card border border-line rounded-xl p-3 hover:border-primary transition flex items-center gap-2.5 text-right shadow-sm"
-                    >
-                      <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">{sec.icon}</span>
-                      <div className="min-w-0 flex-1">
-                        <b className="text-sm font-bold text-slate-900 dark:text-slate-100 block leading-snug">{sec.fa} <span dir="ltr" className="font-sans text-2xs font-semibold text-muted">· {sec.de}</span></b>
-                        <span className="text-2xs leading-5 text-muted block mt-0.5">{sec.desc}</span>
-                      </div>
-                      <span className="text-slate-400 text-base flex-shrink-0">›</span>
-                    </button>
-                  ))}
-                  <WordwallHub />
-                </div>
-              </>
-            ) : (
-              <>
-                <GrammarCategoryPage
-                  key={gramSec.id}
-                  cat={gramSec}
-                  activeLeafId={activeGramTabId}
-                  onBack={() => setGramCat(null)}
-                  onOpenLeaf={openGramTab}
-                  onOpenGames={leaf => setWwView({ cat: gramSec, leaf })}
-                />
-                {wwOverlay}
-              </>
-            )}
+            {/* باکس جستجو: موضوع را بنویس؛ تمرین مربوطه و نزدیک‌ها فهرست می‌شوند (فارسی و آلمانی) */}
+            <GrammarSearchBox onOpen={openGramHit} />
+            {/* هر دسته با کلیک در همین صفحه اکاردئونی باز می‌شود؛ گروه‌ها و تب‌ها پله‌پله جلوتر می‌آیند */}
+            <div className="space-y-3">
+              <GrammarAccordion
+                activeLeafId={activeGramTabId}
+                onOpenLeaf={openGramTab}
+                onOpenGames={setGamesLeaf}
+                onOpenCatGames={cat => setWwView({ cat, leaf: null })}
+              />
+              <WordwallHub />
+            </div>
+            {wwOverlay}
+            {gamesOverlay}
           </div>
         )}
 

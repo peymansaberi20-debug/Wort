@@ -31,6 +31,8 @@ export interface GramLeaf {
   kw?: string[];
   /** فقط برای تب «متفرقه»: همهٔ موضوع‌های بازی که به تب دیگری وصل نیستند */
   rest?: boolean;
+  /** تبی که تمرینش در بخش دیگری از برنامه است و از همین‌جا فقط به آن لینک می‌شود (بدون کپیِ تکراری) */
+  link?: 'phrases-nvv';
 }
 
 export interface GramGroup { id: string; icon: string; fa: string; de: string; tabs: GramLeaf[] }
@@ -48,8 +50,8 @@ export const GRAM_CATEGORIES: GramCategory[] = [
       {
         id: 'artikel', icon: '🏷', fa: 'آرتیکل و اسم', de: 'Artikel & Nomen',
         tabs: [
-          { id: 'artikel', fa: 'آرتیکل (der / die / das)', de: 'Artikel', ww: ['Artikel'], kw: ['معین', 'نامعین', 'ein', 'kein', 'bestimmt', 'unbestimmt', 'genus', 'نفی آرتیکل'] },
-          { id: 'plural', fa: 'جمع و جنس اسم', de: 'Plural & Genus', kw: ['جمع بستن', 'pluralformen', 'مذکر', 'مونث', 'خنثی', 'endungen', 'ung', 'heit', 'keit'] },
+          { id: 'artikel', fa: 'آرتیکل (der / die / das)', de: 'Artikel', mode: 'art', ww: ['Artikel'], kw: ['معین', 'نامعین', 'ein', 'kein', 'bestimmt', 'unbestimmt', 'genus', 'نفی آرتیکل'] },
+          { id: 'plural', fa: 'جمع و جنس اسم', de: 'Plural & Genus', mode: 'plural', kw: ['جمع بستن', 'pluralformen', 'مذکر', 'مونث', 'خنثی', 'endungen', 'ung', 'heit', 'keit'] },
           { id: 'pronomen', fa: 'ضمایر', de: 'Pronomen', kw: ['ضمیر شخصی', 'ملکی', 'اشاره', 'انعکاسی', 'personalpronomen', 'possessiv', 'reflexiv', 'demonstrativ', 'indefinit', 'man', 'es'] },
         ],
       },
@@ -76,7 +78,7 @@ export const GRAM_CATEGORIES: GramCategory[] = [
           { id: 'conj', fa: 'صرف فعل', de: 'Konjugation', mode: 'conj', ww: ['Verben konjugieren'], kw: ['präsens', 'حال', 'ضمایر', 'ich du er', 'verben konjugieren'] },
           { id: 'tense', fa: 'زمان گذشته (Präteritum و Perfekt)', de: 'Vergangenheit', mode: 'tense', ww: ['Perfekt'], kw: ['گذشته', 'perfekt', 'präteritum', 'haben', 'sein', 'partizip', 'تمرین زمان'] },
           { id: 'irrverb', fa: 'فعل‌های بی‌قاعده', de: 'Unregelmäßige Verben', mode: 'irrverb', kw: ['starke verben', 'ablaut', 'سه زمان', 'präteritum', 'partizip ii'] },
-          { id: 'tstory', fa: 'داستان همهٔ زمان‌ها', de: 'Zeiten-Geschichte', mode: 'tstory', kw: ['متن', 'جای خالی', 'lückentext', 'zeitformen', 'داستان'] },
+          { id: 'tstory', fa: 'متن جای‌خالی زمان‌ها', de: 'Zeiten-Lückentext', mode: 'tstory', kw: ['متن', 'جای خالی', 'lückentext', 'zeitformen', 'داستان', 'داستان همه زمان‌ها', 'zeiten geschichte'] },
           { id: 'futur', fa: 'آینده و Plusquamperfekt', de: 'Futur & Plusquamperfekt', kw: ['werden', 'آینده', 'گذشتهٔ کامل', 'hatte', 'war gewesen', 'futur i', 'futur ii'] },
         ],
       },
@@ -229,7 +231,7 @@ export const GRAM_CATEGORIES: GramCategory[] = [
       {
         id: 'b2_stil', icon: '🖋', fa: 'سبک نوشتار', de: 'Schriftlicher Stil',
         tabs: [
-          { id: 'nvv', fa: 'ترکیب‌های اسم + فعل', de: 'Nomen-Verb-Verbindungen', ww: ['Nomen-Verb-Verbindungen'], kw: ['funktionsverbgefüge', 'in anspruch nehmen', 'zur verfügung stellen', 'entscheidung treffen', 'redemittel'] },
+          { id: 'nvv', fa: 'ترکیب‌های اسم + فعل', de: 'Nomen-Verb-Verbindungen', link: 'phrases-nvv', ww: ['Nomen-Verb-Verbindungen'], kw: ['funktionsverbgefüge', 'in anspruch nehmen', 'zur verfügung stellen', 'entscheidung treffen', 'redemittel'] },
           { id: 'nominalisierung', fa: 'اسم‌سازی و سبک اسمی', de: 'Nominalisierung & Nominalstil', ww: ['Nominalisierung'], kw: ['nominalstil', 'verbalstil', 'اسمی‌سازی', 'نوشتار رسمی', 'ung', 'schreiben'] },
         ],
       },
@@ -258,15 +260,23 @@ export interface GramHit { cat: GramCategory; group: GramGroup; leaf: GramLeaf }
 /** همهٔ تب‌های یک دسته به‌ترتیب گروه‌ها */
 export const catLeaves = (c: GramCategory): GramLeaf[] => c.groups.flatMap(g => g.tabs);
 /** تب «خالی» = بدون تمرین (فقط بازی) */
-export const isEmptyLeaf = (l: GramLeaf): boolean => !l.mode;
+export const isEmptyLeaf = (l: GramLeaf): boolean => !l.mode && !l.link;
 /** همهٔ تب‌ها به‌صورت تخت با دسته و گروه */
 export const ALL_LEAVES: GramHit[] = GRAM_CATEGORIES.flatMap(cat => cat.groups.flatMap(group => group.tabs.map(leaf => ({ cat, group, leaf }))));
 /** نام فارسی + آلمانی برای عنوان‌ها */
 export const leafTitle = (l: GramLeaf): string => `${l.fa} · ${l.de}`;
-/** موضوع‌های بازی که صریحاً به یک تب وصل شده‌اند */
-export const MAPPED_WW_TOPICS: string[] = ALL_LEAVES.flatMap(h => h.leaf.ww || []);
+/**
+ * نام موضوعی که بازی‌های ذخیره‌شده از پنجرهٔ 🎮 همین تب زیرش نگه داشته می‌شوند.
+ * تبی که موضوع «بازی و گرامر» دارد از همان استفاده می‌کند (تا با تب اصلی «بازی و گرامر» یکی باشد)؛
+ * تبی که ندارد با نام آلمانی خودش ذخیره می‌کند (همین نام در تب اصلی هم به‌عنوان موضوع دیده می‌شود).
+ */
+export const leafTopic = (l: GramLeaf): string => (l.ww && l.ww[0]) || l.de;
+/** موضوع‌های بازی که صریحاً به یک تب وصل شده‌اند (موضوع‌های «بازی و گرامر» + نام موضوع هر تب) */
+export const MAPPED_WW_TOPICS: string[] = Array.from(new Set(
+  ALL_LEAVES.flatMap(h => (h.leaf.rest ? [] : [...(h.leaf.ww || []), leafTopic(h.leaf)])),
+));
 /** موضوع‌های بازی یک دسته (برای نمای کل دسته) */
-export const catWwTopics = (c: GramCategory): string[] => catLeaves(c).flatMap(l => l.ww || []);
+export const catWwTopics = (c: GramCategory): string[] => Array.from(new Set(catLeaves(c).flatMap(l => (l.rest ? [] : [...(l.ww || []), leafTopic(l)]))));
 
 /** پیدا کردن دسته/گروه/تبی که این mode (و vTab) را دارد */
 export const findLeafByMode = (mode: string | null | undefined, vTab?: string): GramHit | null => {

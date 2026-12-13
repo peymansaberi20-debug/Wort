@@ -20,7 +20,7 @@ import { speak } from '../utils/audio';
 import { IrrVerb, IrrLvl, IRR_LVL_ORDER, IRR_LVL_INFO, IRR_VERBS, irrVerbsOf } from '../data/irregularVerbs';
 import { markForm, eqDe, normDe, answerDiff, AnsSeg } from '../utils/irrDiff';
 import { libIrregularVerbs } from '../utils/irrLibrary';
-import { LevelChips, MiniChip, PrintPreview, toFa } from '../components/trainerUI';
+import { LevelChips, MiniChip, PrintPreview, Section, toFa } from '../components/trainerUI';
 import { ClickableWords, WordLookupModal } from '../components/WordLookup';
 import { useVocabGate } from '../components/VocabDecisionDialog';
 import { Printer, X } from 'lucide-react';
@@ -436,132 +436,129 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ se
     />
   );
 
-  /* ── صفحهٔ انتخاب سطح ── */
+  /* سوئیچ آموزش / تمرین / جدول — هم‌شکل بقیهٔ تمرین‌های گرامر (مثل تمرین‌های صفت) */
+  const irrSwitch = (
+    <div className="bg-card border border-line rounded-2xl p-1.5 grid grid-cols-3 gap-1.5">
+      {([['learn', '📖 آموزش'], ['setup', '✍️ تمرین'], ['table', '🗂 جدول مرور']] as const).map(([id, label]) => (
+        <button
+          key={id}
+          onClick={() => setPhase(id)}
+          className={`py-2.5 rounded-xl text-xs font-bold ${phase === id ? 'bg-primary-solid text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800 text-muted'}`}
+        >{label}</button>
+      ))}
+    </div>
+  );
+
+  /* ── صفحهٔ انتخاب سطح (تب «تمرین») ── */
   if (phase === 'setup') {
     return (
       <>
         {irrPrintPreview}
-        <div className="space-y-4">
-        <div className="bg-card border border-line rounded-2xl p-4 space-y-2.5">
-          <p className="text-sm font-bold text-slate-900 dark:text-slate-100 leading-6">
-            🎢 زنجیرهٔ سه زمان را کامل کن: مصدر ← Präteritum ← Perfekt
-          </p>
-          <p className="text-xs text-muted leading-6">
-            هر فعل دو قدم دارد: اول شکل <b>Präteritum</b> (er/sie/es) را می‌نویسی، بعد <b>Perfekt</b> با فعل کمکی
-            (<AuxWord aux="sein" /> یا <AuxWord aux="haben" /> + Partizip II). بعد از هر پاسخ، زنجیره تا جای پاسخ‌داده‌شده
-            نشان داده می‌شود و <span className="text-red-600 dark:text-red-400 font-bold">قسمت‌هایی که تغییر کرده‌اند قرمز</span> هستند.
-          </p>
-        </div>
+        <div className="space-y-3 text-right max-w-2xl mx-auto">
+          {irrSwitch}
+          <div className="bg-card border border-line rounded-2xl p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-extrabold text-base flex items-center gap-2"><span>🎢</span> تمرین — فعل‌های بی‌قاعده</h3>
+              <button
+                onClick={() => setPrintOpen(true)}
+                title={`برگهٔ A4 فعل‌های بی‌قاعده — ${lvlText}`}
+                aria-label="برگهٔ A4"
+                className="w-9 h-9 rounded-xl border border-line bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-slate-500"
+              ><Printer size={17} /></button>
+            </div>
+            <p className="text-2xs text-muted leading-5">
+              مصدر ← <b>Präteritum</b> ← <b>Perfekt</b> (با <AuxWord aux="sein" /> یا <AuxWord aux="haben" />)؛
+              بخش‌هایی که تغییر می‌کنند <span className="text-red-600 dark:text-red-400 font-bold">قرمز</span> نشان داده می‌شوند.
+            </p>
 
-        {/* «همه» کنار دکمه‌های سطح؛ جستجو فهرست بازی/جدول/چاپ را محدود می‌کند */}
-        <LevelChips value={lvlSel} onChange={l => setLvlSel(l as IrrLvl | typeof ALL_LVL)} levels={[ALL_LVL, ...(IRR_LVL_ORDER as unknown as string[])]} />
-        <p className="text-xs text-muted dark:text-subtle -mt-1 leading-5">{isAll ? 'همهٔ فعل‌های بی‌قاعده از A1 تا C2' : IRR_LVL_INFO[lvl].label}</p>
-        {SearchBox}
+            <Section n="۱" label="سطح">
+              <LevelChips value={lvlSel} onChange={l => setLvlSel(l as IrrLvl | typeof ALL_LVL)} levels={[ALL_LVL, ...(IRR_LVL_ORDER as unknown as string[])]} />
+              <p className="text-2xs text-muted dark:text-subtle mt-1.5 leading-5">{isAll ? 'همهٔ فعل‌های بی‌قاعده از A1 تا C2' : IRR_LVL_INFO[lvl].label}</p>
+              <div className="mt-2">{SearchBox}</div>
+            </Section>
 
-        <div className="flex items-center justify-between gap-2 bg-slate-50 dark:bg-sunken rounded-xl px-3.5 py-2.5 border border-line">
-          <span className="text-sm font-bold text-ink">
-            🎯 {toFa(levelVerbs.length)} فعل بی‌قاعده{q.trim() ? ' (طبق جستجو)' : ''} — {lvlText}
-            {useLib && libForLevel.length > 0 && (
-              <span className="text-xs font-bold text-muted">
-                {' '}(بانک: {toFa(bankVerbs.length)} + واژگان تو: {toFa(libForLevel.length)})
+            <div className="flex items-center justify-between gap-2 bg-slate-50 dark:bg-sunken rounded-xl px-3.5 py-2.5 border border-line">
+              <span className="text-xs font-bold text-ink">
+                🎯 {toFa(levelVerbs.length)} فعل بی‌قاعده{q.trim() ? ' (طبق جستجو)' : ''} — {lvlText}
+                {useLib && libForLevel.length > 0 && (
+                  <span className="block text-2xs font-medium text-muted mt-0.5">
+                    بانک: {toFa(bankVerbs.length)} + واژگان تو: {toFa(libForLevel.length)}
+                  </span>
+                )}
               </span>
+            </div>
+
+            {libVerbs.length > 0 && (
+              <button
+                onClick={() => setUseLib(x => !x)}
+                className="w-full flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 border transition bg-card border-line"
+              >
+                <span className="text-xs font-bold text-ink text-right">
+                  📖 فعل‌های بی‌قاعدهٔ کتاب واژگان خودت
+                  <span className="block text-2xs font-medium text-muted leading-4 mt-0.5">
+                    {toFa(libVerbs.length)} فعل از واژگان تو شناسایی شده — فعل جدید هم خودکار می‌آید
+                  </span>
+                </span>
+                <span className={`px-2.5 py-1 rounded-lg text-2xs font-extrabold flex-shrink-0 ${useLib ? 'bg-green-100 dark:bg-green-950/40 text-green-700 dark:text-green-400' : 'bg-slate-100 dark:bg-slate-800 text-muted dark:text-muted'}`}>
+                  {useLib ? '✓ اضافه می‌شوند' : 'خاموش'}
+                </span>
+              </button>
             )}
-          </span>
-          <div className="flex gap-1.5 flex-shrink-0">
+
+            <Section n="۲" label="تعداد فعل">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {COUNT_OPTS.map(n => (
+                  <button key={n} type="button" onClick={() => changeCount(n)}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold ${count === n ? 'bg-primary-solid text-white' : 'bg-slate-100 dark:bg-slate-800 text-muted'}`}>
+                    {n ? toFa(n) : 'همه'}
+                  </button>
+                ))}
+                <input type="number" min={1} inputMode="numeric" aria-label="تعداد دلخواه" placeholder="دلخواه"
+                  value={COUNT_OPTS.includes(count) ? '' : count}
+                  onChange={e => changeCount(Math.max(0, Math.floor(Number(e.target.value) || 0)))}
+                  className="w-20 bg-card border border-line rounded-xl px-2 py-2 text-xs outline-none focus:border-primary" />
+              </div>
+            </Section>
+
             <button
-              onClick={() => setPhase('learn')}
-              className="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-muted"
+              onClick={startLevel}
+              disabled={!levelVerbs.length}
+              className="w-full bg-emerald-600 text-white py-3 rounded-xl font-bold text-sm shadow-sm active:scale-[.99] transition disabled:opacity-50"
             >
-              📚 آموزش
+              ▶ شروع بازی ({toFa(roundSize(levelVerbs.length))} فعل — {toFa(roundSize(levelVerbs.length) * 2)} امتیاز)
             </button>
-            <button
-              onClick={() => setPhase('table')}
-              className="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-muted"
-            >
-              🗂 جدول مرور
-            </button>
-            <button
-              onClick={() => setPrintOpen(true)}
-              title={`برگهٔ A4 فعل‌های بی‌قاعده — ${lvlText}`}
-              aria-label="برگهٔ A4"
-              className="px-2.5 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-muted flex items-center justify-center"
-            >
-              <Printer size={14} />
+          </div>
+
+          <div className="flex items-center justify-between gap-2 rounded-2xl px-3.5 py-3 border border-amber-300/70 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30">
+            <span className="text-xs font-bold text-ink">
+              📦 جعبهٔ مرور اشتباه‌ها
+              <span className="block text-2xs font-medium text-muted mt-0.5">
+                {reviewVerbs.length ? `${toFa(reviewVerbs.length)} فعل آمادهٔ مرور — از قدیمی‌ترین` : 'فعلاً خالی است'}
+              </span>
+            </span>
+            <button type="button" onClick={startReview} disabled={!reviewVerbs.length}
+              className="px-3.5 py-2 rounded-xl bg-amber-500 text-white text-xs font-extrabold disabled:opacity-40">
+              آمادهٔ مرور ({toFa(roundSize(reviewVerbs.length))})
             </button>
           </div>
         </div>
-
-        {libVerbs.length > 0 && (
-          <button
-            onClick={() => setUseLib(x => !x)}
-            className="w-full flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 border transition bg-card border-line"
-          >
-            <span className="text-sm font-bold text-ink text-right">
-              📖 فعل‌های بی‌قاعدهٔ کتاب واژگان خودت
-              <span className="block text-xs font-bold text-muted leading-4 mt-0.5">
-                {toFa(libVerbs.length)} فعل از واژگان تو شناسایی شده — فعل جدیدی هم که اضافه کنی خودکار می‌آید
-              </span>
-            </span>
-            <span className={`px-2.5 py-1 rounded-lg text-xs font-extrabold flex-shrink-0 ${useLib ? 'bg-green-100 dark:bg-green-950/40 text-green-700 dark:text-green-400' : 'bg-slate-100 dark:bg-slate-800 text-muted dark:text-muted'}`}>
-              {useLib ? '✓ اضافه می‌شوند' : 'خاموش'}
-            </span>
-          </button>
-        )}
-
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="text-xs font-bold text-muted">تعداد فعل:</span>
-          {COUNT_OPTS.map(n => (
-            <button key={n} type="button" onClick={() => changeCount(n)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold ${count === n ? 'bg-primary-solid text-white' : 'bg-slate-100 dark:bg-slate-800 text-muted'}`}>
-              {n ? toFa(n) : 'همه'}
-            </button>
-          ))}
-          <input type="number" min={1} inputMode="numeric" aria-label="تعداد دلخواه" placeholder="دلخواه"
-            value={COUNT_OPTS.includes(count) ? '' : count}
-            onChange={e => changeCount(Math.max(0, Math.floor(Number(e.target.value) || 0)))}
-            className="w-20 bg-card border border-line rounded-xl px-2 py-1.5 text-xs outline-none focus:border-primary" />
-        </div>
-
-        <div className="flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 border border-amber-300/70 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30">
-          <span className="text-sm font-bold text-ink">
-            📦 جعبهٔ مرور اشتباه‌ها
-            <span className="block text-xs text-muted mt-0.5">
-              {reviewVerbs.length ? `${toFa(reviewVerbs.length)} فعل آمادهٔ مرور — از قدیمی‌ترین` : 'فعلاً خالی است'}
-            </span>
-          </span>
-          <button type="button" onClick={startReview} disabled={!reviewVerbs.length}
-            className="px-3.5 py-2 rounded-xl bg-amber-500 text-white text-xs font-extrabold disabled:opacity-40">
-            آمادهٔ مرور ({toFa(roundSize(reviewVerbs.length))})
-          </button>
-        </div>
-
-        <button
-          onClick={startLevel}
-          disabled={!levelVerbs.length}
-          className="w-full py-3 rounded-2xl bg-primary-solid text-white text-sm font-extrabold shadow-sm disabled:opacity-50"
-        >
-          🎮 شروع بازی ({toFa(roundSize(levelVerbs.length))} فعل — {toFa(roundSize(levelVerbs.length) * 2)} امتیاز)
-        </button>
-        </div>
-      {lookupNodes}
+        {lookupNodes}
       </>
     );
   }
 
   /* ── برگهٔ مرور کل سطح ── */
-  if (phase === 'learn') return <IrrLearnGuide onBack={() => setPhase('setup')} />;
+  if (phase === 'learn') return <div className="space-y-3 text-right max-w-2xl mx-auto">{irrSwitch}<IrrLearnGuide /></div>;
 
   if (phase === 'table') {
     return (
       <>
         {irrPrintPreview}
-        <div className="space-y-3">
+        <div className="space-y-3 text-right max-w-2xl mx-auto">
+        {irrSwitch}
         <div className="flex items-center justify-between gap-2">
-          <div className="flex gap-1.5">
-            <button onClick={() => setPhase('setup')} className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">→ انتخاب سطح</button>
-            <button onClick={() => setPrintOpen(true)} title={`برگهٔ A4 فعل‌های بی‌قاعده — ${lvlText}`} aria-label="برگهٔ A4" className="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold flex items-center justify-center"><Printer size={15} /></button>
-          </div>
           <b className="text-xs text-muted">🗂 فعل‌های بی‌قاعده — {lvlText} — {toFa(levelVerbs.length)} فعل</b>
+          <button onClick={() => setPrintOpen(true)} title={`برگهٔ A4 فعل‌های بی‌قاعده — ${lvlText}`} aria-label="برگهٔ A4" className="w-9 h-9 rounded-xl border border-line bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-slate-500"><Printer size={17} /></button>
         </div>
         <p className="text-2xs text-muted dark:text-subtle leading-5">
           <span className="text-red-600 dark:text-red-400 font-bold">قرمز</span> = بخشی که نسبت به مصدر تغییر می‌کند •

@@ -294,7 +294,7 @@ export const HELP_CONTENT: Record<string, { title: string; points: string[] }> =
     ]
   },
   tstory: {
-    title: '📖 داستان همهٔ زمان‌ها',
+    title: '📖 متن جای‌خالی زمان‌ها',
     points: [
       'مثل تمرین کتاب: داستان کوتاه با جاهای خالیِ فعل (Ergänzen Sie die Verben!)؛ سطح A1 تا C2 و زمان‌های مختلف.',
       'شکل درست فعل را بنویس؛ پایانه‌ها و فعل کمکی مهم‌اند و تصحیح فوری می‌گیری.',
