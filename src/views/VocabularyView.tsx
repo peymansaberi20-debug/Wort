@@ -750,6 +750,10 @@ return words
     return map;
   }, [filteredWords]);
 
+  // هنگام جستجو: بدون سرِ دسته‌ها، همهٔ نتایج در یک فهرست و نام دسته کنار هر واژه؛ با پاک کردن جستجو به حالت عادی برمی‌گردد
+  const searchActive = !!searchQuery.trim();
+  const showFlat = flatView || searchActive;
+
   const categoryNames = useMemo(() => {
     return Array.from(wordsByCategory.keys()).sort((a, b) => {
       if (a === 'بدون دسته') return 1;
@@ -2071,7 +2075,7 @@ onShowToast={onShowToast}
             type="button"
             data-keep-bg
             onClick={() => { setSearchQuery(''); setCollapsedInSearch(new Set()); }}
-            className="absolute -top-[1.4rem] right-2 z-10 text-xs font-extrabold text-red-600 dark:text-red-400 hover:underline leading-none"
+            className="absolute -top-[0.9rem] right-2 z-10 text-xs font-extrabold text-red-600 dark:text-red-400 hover:underline leading-none"
           >
             پاک کردن جستجو
           </button>
@@ -2363,22 +2367,22 @@ onShowToast={onShowToast}
 
       {/* Words List Grouped by Category */}
       <div className="space-y-3">
-        {(flatView ? filteredWords.length === 0 : categoryNames.length === 0) ? (
+        {(showFlat ? filteredWords.length === 0 : categoryNames.length === 0) ? (
           <div className="text-center py-12 text-muted bg-card border rounded-2xl">
             واژه‌ای با این شرایط یافت نشد.
           </div>
         ) : (
-          (flatView ? ['__flat'] : categoryNames).map(cat => {
-            const catWords = flatView ? filteredWords : (wordsByCategory.get(cat) || []);
+          (showFlat ? ['__flat'] : categoryNames).map(cat => {
+            const catWords = showFlat ? filteredWords : (wordsByCategory.get(cat) || []);
             // Fulfills Requirement 14: when search is active, categories with matches are auto-expanded
-            const isOpen = flatView ? true : searchQuery.trim() ? !collapsedInSearch.has(cat) : openCat === cat;
+            const isOpen = showFlat ? true : openCat === cat;
             return (
               <div
                 key={cat}
                 className="bg-card border border-line rounded-2xl overflow-hidden shadow-sm"
               >
                 {/* Category Header */}
-                <div className={`${flatView ? 'hidden ' : ''}w-full px-4 py-3 flex items-center justify-between text-right font-bold text-sm bg-slate-50/70 hover:bg-slate-100/70 dark:bg-slate-800/40 dark:hover:bg-slate-800/80 transition`}>
+                <div className={`${showFlat ? 'hidden ' : ''}w-full px-4 py-3 flex items-center justify-between text-right font-bold text-sm bg-slate-50/70 hover:bg-slate-100/70 dark:bg-slate-800/40 dark:hover:bg-slate-800/80 transition`}>
                   <button
                     type="button"
                     onClick={() => {
@@ -2494,6 +2498,11 @@ onShowToast={onShowToast}
 
                           {/* Quick indicators */}
                           <div className="flex items-center gap-1.5 text-2xs text-muted flex-shrink-0">
+                            {searchActive && (
+                              <span className="max-w-[7rem] truncate px-1.5 py-0.5 rounded-lg text-2xs font-semibold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300" title={w.cat || 'بدون دسته'}>
+                                {w.cat || 'بدون دسته'}
+                              </span>
+                            )}
                             {w.lvl && (
                               <span className={`px-1.5 py-0.5 rounded-lg text-2xs font-bold ${LVL_COLORS[String(w.lvl).trim().toUpperCase()] || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}>
                                 {w.lvl}
