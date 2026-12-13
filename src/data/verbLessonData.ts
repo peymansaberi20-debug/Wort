@@ -1,0 +1,615 @@
+/**
+ * @license SPDX-License-Identifier: Apache-2.0
+ *
+ * verbLessonData.ts — آموزش کامل «صرف فعل» (Konjugation) و «زمان گذشته» (Perfekt + Präteritum)
+ *
+ *  - ساختار همان درس‌های صفت و حروف اضافه است (AdjLesson): توضیح فارسی + جدول + مثال آلمانی
+ *  - نمایش در GramStart (تب 📖 آموزش) با LessonCard
+ *  - قرارداد نشانه‌گذاری: متنِ داخل [ ] قسمت مهم است و در رابط قرمز/پررنگ نشان داده می‌شود
+ */
+
+import type { AdjLesson } from './adjektivData';
+
+/** ─────────────────────────── ۱) صرف فعل (Präsens) ─────────────────────────── */
+const CONJ: AdjLesson[] = [
+  {
+    level: 'A1', title: 'ریشه + پایانه (فعل‌های باقاعده)',
+    points: [
+      'مصدر آلمانی معمولاً با -en تمام می‌شود. برای صرف، -en را حذف کن؛ آنچه می‌ماند «ریشه» است: machen ← mach.',
+      'به ریشه پایانهٔ ضمیر را بچسبان: ich -e، du -st، er/sie/es -t، wir -en، ihr -t، sie/Sie -en.',
+      'wir و sie/Sie همیشه مثل مصدر هستند. ضمیر Sie (شما، رسمی) و sie (آن‌ها) هر دو پایانهٔ -en می‌گیرند.',
+      'ihr و er/sie/es هر دو -t می‌گیرند؛ فرقشان فقط ضمیر است.',
+    ],
+    table: {
+      caption: 'machen (ریشه: mach)',
+      head: ['', 'پایانه', 'machen'],
+      rows: [
+        ['ich', '-e', 'mach[e]'],
+        ['du', '-st', 'mach[st]'],
+        ['er / sie / es', '-t', 'mach[t]'],
+        ['wir', '-en', 'mach[en]'],
+        ['ihr', '-t', 'mach[t]'],
+        ['sie / Sie', '-en', 'mach[en]'],
+      ],
+    },
+    ex: [
+      ['Ich lern[e] Deutsch.', 'من آلمانی یاد می‌گیرم.'],
+      ['Du wohn[st] in Berlin.', 'تو در برلین زندگی می‌کنی.'],
+      ['Er kauf[t] Brot.', 'او نان می‌خرد.'],
+      ['Wir spiel[en] Fußball.', 'ما فوتبال بازی می‌کنیم.'],
+      ['Ihr komm[t] aus Iran.', 'شما (جمع) اهل ایران هستید.'],
+    ],
+  },
+  {
+    level: 'A1', title: 'sein، haben و werden (کاملاً بی‌قاعده)',
+    points: [
+      'این سه فعل را باید عیناً حفظ کرد؛ هم فعل مستقل‌اند و هم فعل کمکی (Perfekt، Passiv، Futur).',
+      'sein = بودن، haben = داشتن، werden = شدن / (ساخت آینده و مجهول).',
+      'در haben حرف b در du و er می‌افتد: du hast، er hat. در werden حرف d در du و er تغییر می‌کند: du wirst، er wird.',
+    ],
+    table: {
+      head: ['', 'sein', 'haben', 'werden'],
+      rows: [
+        ['ich', '[bin]', 'hab[e]', 'werd[e]'],
+        ['du', '[bist]', 'ha[st]', 'wi[rst]'],
+        ['er / sie / es', '[ist]', 'ha[t]', 'wi[rd]'],
+        ['wir', '[sind]', 'haben', 'werden'],
+        ['ihr', '[seid]', 'habt', 'werdet'],
+        ['sie / Sie', '[sind]', 'haben', 'werden'],
+      ],
+    },
+    ex: [
+      ['Ich [bin] müde.', 'من خسته‌ام.'],
+      ['Du [hast] Hunger.', 'تو گرسنه‌ای.'],
+      ['Sie [wird] Ärztin.', 'او پزشک می‌شود.'],
+      ['Wir [sind] zu Hause.', 'ما خانه هستیم.'],
+      ['Ihr [habt] Zeit.', 'شما وقت دارید.'],
+    ],
+  },
+  {
+    level: 'A1', title: 'جایگاه فعل صرف‌شده در جمله',
+    points: [
+      'در جملهٔ خبری، فعل صرف‌شده همیشه در جایگاه دوم است؛ چیز دیگری هم اول بیاید، فعل جایش را عوض نمی‌کند: Heute lerne ich.',
+      'در سؤال بله/خیر، فعل در جایگاه اول است: Lernst du Deutsch?',
+      'در سؤال با کلمهٔ پرسشی (W-Frage)، کلمهٔ پرسشی اول و فعل دوم است: Was lernst du?',
+      'فاعل بعد از فعل می‌آید اگر جملهٔ خبری با قید یا مفعول شروع شود (وارونگی): Morgen komme ich.',
+    ],
+    ex: [
+      ['Ich lern[e] Deutsch.', 'جملهٔ خبری: ضمیر، فعل (جایگاه ۲).'],
+      ['Heute [lerne] ich Deutsch.', 'قید اول، فعل دوم، بعد فاعل.'],
+      ['[Lernst] du Deutsch?', 'سؤال بله/خیر: فعل اول.'],
+      ['Wo [wohnst] du?', 'W-Frage: کلمهٔ پرسشی، بعد فعل.'],
+      ['Warum [lernt] ihr Deutsch?', 'چرا آلمانی یاد می‌گیرید؟'],
+    ],
+  },
+  {
+    level: 'A2', title: 'ریشه‌های ویژه: -t/-d، -n، و صداهای s',
+    points: [
+      'اگر ریشه به t یا d ختم شود، یا به همخوان + m/n ختم شود (غیر از l، r، h: rechnen، öffnen، atmen، regnen)، پیش از -st و -t یک e می‌آید تا تلفظ ممکن شود: du arbeit(e)st، er arbeit(e)t، ihr arbeit(e)t.',
+      'اگر ریشه به s، ß، z یا x ختم شود، در du فقط -t می‌آید (نه -st): du reist، du heißt، du tanzt، du mixt.',
+      'فعل‌های -eln و -ern: در ich حرف e ریشه می‌افتد: ich sammle، ich lächle، ich ändere. در wir/sie/Sie مثل مصدرند: wir sammeln.',
+      'در er/sie/es و ihr شکل یکی است: er arbeitet، ihr arbeitet.',
+    ],
+    table: {
+      caption: 'افزودن e برای راحتی تلفظ',
+      head: ['', 'arbeiten', 'finden', 'öffnen', 'atmen'],
+      rows: [
+        ['ich', 'arbeit[e]', 'find[e]', 'öffn[e]', 'atm[e]'],
+        ['du', 'arbeit[e]st', 'find[e]st', 'öffn[e]st', 'atm[e]st'],
+        ['er / sie / es', 'arbeit[e]t', 'find[e]t', 'öffn[e]t', 'atm[e]t'],
+        ['wir', 'arbeiten', 'finden', 'öffnen', 'atmen'],
+        ['ihr', 'arbeit[e]t', 'find[e]t', 'öffn[e]t', 'atm[e]t'],
+        ['sie / Sie', 'arbeiten', 'finden', 'öffnen', 'atmen'],
+      ],
+    },
+    ex: [
+      ['Du arbeit[e]st viel.', 'تو زیاد کار می‌کنی.'],
+      ['Er find[e]t den Schlüssel nicht.', 'او کلید را پیدا نمی‌کند.'],
+      ['Du reis[t] nach Wien.', 'تو به وین سفر می‌کنی.'],
+      ['Du heiß[t] Ali.', 'نام تو علی است.'],
+      ['Ich sammle Briefmarken.', 'من تمبر جمع می‌کنم.'],
+    ],
+  },
+  {
+    level: 'A2', title: 'تغییر واکه در du و er/sie/es',
+    points: [
+      'بعضی فعل‌ها فقط در du و er/sie/es واکهٔ ریشه را عوض می‌کنند؛ در ich، wir، ihr و sie/Sie ریشه ثابت می‌ماند.',
+      'سه الگوی اصلی: e ← i (sprechen، helfen، essen، geben، nehmen، treffen)، e ← ie (sehen، lesen)، a ← ä (fahren، schlafen، tragen، laufen ← äu، waschen).',
+      'nehmen علاوه بر واکه، همخوان هم عوض می‌کند: du nimmst، er nimmt. essen: du isst، er isst (ss + st = sst).',
+      'همهٔ فعل‌های e یا a تغییر نمی‌کنند (gehen، stehen، kommen، machen). تغییر را در فرهنگ لغت یا همراه فعل حفظ کن.',
+    ],
+    table: {
+      head: ['Infinitiv', 'ich', 'du', 'er / sie / es', 'تغییر'],
+      rows: [
+        ['sprechen', 'spreche', 'spr[i]chst', 'spr[i]cht', 'e ← i'],
+        ['helfen', 'helfe', 'h[i]lfst', 'h[i]lft', 'e ← i'],
+        ['essen', 'esse', '[i]sst', '[i]sst', 'e ← i'],
+        ['geben', 'gebe', 'g[i]bst', 'g[i]bt', 'e ← i'],
+        ['nehmen', 'nehme', 'n[imm]st', 'n[imm]t', 'e ← i + mm'],
+        ['treffen', 'treffe', 'tr[i]ffst', 'tr[i]fft', 'e ← i'],
+        ['sehen', 'sehe', 's[ie]hst', 's[ie]ht', 'e ← ie'],
+        ['lesen', 'lese', 'l[ie]st', 'l[ie]st', 'e ← ie'],
+        ['fahren', 'fahre', 'f[ä]hrst', 'f[ä]hrt', 'a ← ä'],
+        ['schlafen', 'schlafe', 'schl[ä]fst', 'schl[ä]ft', 'a ← ä'],
+        ['tragen', 'trage', 'tr[ä]gst', 'tr[ä]gt', 'a ← ä'],
+        ['laufen', 'laufe', 'l[äu]fst', 'l[äu]ft', 'au ← äu'],
+        ['waschen', 'wasche', 'w[ä]schst', 'w[ä]scht', 'a ← ä'],
+      ],
+    },
+    ex: [
+      ['Er spr[i]cht gut Deutsch.', 'او خوب آلمانی صحبت می‌کند.'],
+      ['Du n[imm]st den Bus.', 'تو سوار اتوبوس می‌شوی.'],
+      ['Sie l[ie]st ein Buch.', 'او کتاب می‌خواند.'],
+      ['Er f[ä]hrt nach Köln.', 'او به کلن می‌رود.'],
+      ['Ich fahre, aber du f[ä]hrst nicht.', 'من می‌روم، ولی تو نمی‌روی.'],
+    ],
+    warn: 'تغییر واکه فقط در Präsens و فقط در du و er/sie/es است؛ wir/ihr/sie/Sie همیشه ریشهٔ مصدر را دارند: wir fahren، ihr fahrt.',
+  },
+  {
+    level: 'A2', title: 'فعل‌های وجهی و wissen',
+    points: [
+      'فعل‌های وجهی (können، müssen، wollen، dürfen، sollen، mögen) در ich و er/sie/es پایانه نمی‌گیرند و ریشهٔ مفرد‌شان با ریشهٔ جمع فرق دارد.',
+      'فعل وجهی در جایگاه دوم می‌آید و فعل اصلی به شکل مصدر در انتهای جمله: Ich kann gut schwimmen.',
+      'möchten (می‌خواهم/دوست دارم) مثل فعل باقاعده صرف می‌شود: ich möchte، du möchtest، er möchte، wir möchten، ihr möchtet، sie möchten.',
+      'wissen هم مثل فعل‌های وجهی است: ich weiß، du weißt، er weiß، wir wissen، ihr wisst، sie wissen.',
+    ],
+    table: {
+      head: ['', 'können', 'müssen', 'wollen', 'dürfen', 'sollen', 'mögen'],
+      rows: [
+        ['ich', 'k[a]nn', 'm[u]ss', 'w[i]ll', 'd[a]rf', 's[o]ll', 'm[a]g'],
+        ['du', 'k[a]nnst', 'm[u]sst', 'w[i]llst', 'd[a]rfst', 's[o]llst', 'm[a]gst'],
+        ['er / sie / es', 'k[a]nn', 'm[u]ss', 'w[i]ll', 'd[a]rf', 's[o]ll', 'm[a]g'],
+        ['wir', 'können', 'müssen', 'wollen', 'dürfen', 'sollen', 'mögen'],
+        ['ihr', 'könnt', 'müsst', 'wollt', 'dürft', 'sollt', 'mögt'],
+        ['sie / Sie', 'können', 'müssen', 'wollen', 'dürfen', 'sollen', 'mögen'],
+      ],
+    },
+    ex: [
+      ['Ich k[a]nn gut schwimmen.', 'من خوب شنا می‌کنم (توانایی).'],
+      ['Du m[u]sst jetzt gehen.', 'تو باید الان بروی (اجبار).'],
+      ['Sie w[i]ll Ärztin werden.', 'او می‌خواهد پزشک شود.'],
+      ['Hier d[a]rf man nicht rauchen.', 'اینجا نباید سیگار کشید (ممنوع).'],
+      ['Wir s[o]llen leise sein.', 'ما باید ساکت باشیم (سفارش/دستور).'],
+      ['Ich möchte einen Kaffee.', 'من یک قهوه می‌خواهم (مؤدبانه).'],
+    ],
+  },
+  {
+    level: 'A2', title: 'فعل‌های جداشدنی و انعکاسی در صرف',
+    points: [
+      'فعل جداشدنی در جملهٔ خبری دو تکه می‌شود: ریشهٔ صرف‌شده در جایگاه دوم، پیشوند در انتهای جمله: Ich stehe um 7 Uhr auf.',
+      'فعل جدانشدنی (be-، ge-، er-، ver-، zer-، ent-، emp-، miss-) هرگز جدا نمی‌شود: Ich besuche meine Oma.',
+      'فعل انعکاسی همراه ضمیر انعکاسی صرف می‌شود: ich wasche mich، du wäschst dich، er wäscht sich …',
+      'ضمیر انعکاسی بعد از فعل صرف‌شده می‌آید: Ich freue mich auf das Wochenende.',
+      'برای فهرست کامل پیشوندها به تب «فعل‌های جداشدنی» برو.',
+    ],
+    table: {
+      caption: 'فعل انعکاسی (Akkusativ)',
+      head: ['', 'sich waschen', 'sich freuen'],
+      rows: [
+        ['ich', 'wasche [mich]', 'freue [mich]'],
+        ['du', 'wäschst [dich]', 'freust [dich]'],
+        ['er / sie / es', 'wäscht [sich]', 'freut [sich]'],
+        ['wir', 'waschen [uns]', 'freuen [uns]'],
+        ['ihr', 'wascht [euch]', 'freut [euch]'],
+        ['sie / Sie', 'waschen [sich]', 'freuen [sich]'],
+      ],
+    },
+    ex: [
+      ['Ich steh[e] um sieben Uhr [auf].', 'من ساعت هفت بلند می‌شوم.'],
+      ['Er ruf[t] mich jeden Tag [an].', 'او هر روز به من زنگ می‌زند.'],
+      ['Wir kauf[en] am Samstag [ein].', 'ما شنبه خرید می‌کنیم.'],
+      ['Ich besuch[e] meine Oma.', 'من به دیدن مادربزرگم می‌روم. (جدانشدنی)'],
+      ['Du freu[st] [dich] auf die Ferien.', 'تو منتظر تعطیلات هستی.'],
+    ],
+  },
+  {
+    level: 'A2', title: 'امر (Imperativ) — صرف',
+    points: [
+      'امر سه شکل دارد: du (تو)، ihr (شما، جمع)، Sie (شما، رسمی).',
+      'du: ریشه بدون ضمیر (Komm!). فعل‌هایی که e ← i یا e ← ie می‌کنند، همین تغییر را حفظ می‌کنند (Sprich! Lies!)، ولی a ← ä نمی‌آید (Fahr!).',
+      'ریشه‌های -t/-d/-chn/-ffn … در du یک e می‌گیرند: Arbeite! Warte! Öffne!',
+      'ihr: مثل ihr در Präsens بدون ضمیر (Kommt!). Sie: فعل + Sie (Kommen Sie!).',
+      'sein بی‌قاعده است: Sei! Seid! Seien Sie!',
+    ],
+    table: {
+      head: ['', 'du', 'ihr', 'Sie'],
+      rows: [
+        ['kommen', 'Komm!', 'Kommt!', 'Kommen Sie!'],
+        ['machen', 'Mach!', 'Macht!', 'Machen Sie!'],
+        ['sprechen', 'Spr[i]ch!', 'Sprecht!', 'Sprechen Sie!'],
+        ['lesen', 'L[ie]s!', 'Lest!', 'Lesen Sie!'],
+        ['fahren', 'Fahr!', 'Fahrt!', 'Fahren Sie!'],
+        ['arbeiten', 'Arbeit[e]!', 'Arbeitet!', 'Arbeiten Sie!'],
+        ['aufstehen', 'Steh [auf]!', 'Steht [auf]!', 'Stehen Sie [auf]!'],
+        ['sein', '[Sei]!', '[Seid]!', '[Seien] Sie!'],
+      ],
+    },
+    ex: [
+      ['Komm bitte schnell!', 'لطفاً زود بیا!'],
+      ['L[ie]s den Text laut!', 'متن را بلند بخوان!'],
+      ['Seid bitte leise!', 'لطفاً ساکت باشید!'],
+      ['Öffn[e] das Fenster, bitte.', 'لطفاً پنجره را باز کن.'],
+      ['Nehmen Sie Platz.', 'بنشینید (جای خود را بگیرید).'],
+    ],
+  },
+  {
+    level: 'B1', title: 'کاربردهای Präsens',
+    points: [
+      'Präsens فقط «الان» نیست. چهار کاربرد اصلی: (۱) عمل جاری یا عادت، (۲) آینده با قید زمان، (۳) کاری که از گذشته شروع شده و ادامه دارد (با seit)، (۴) حقیقت‌های عمومی.',
+      'آینده: وقتی قید زمان (morgen، nächste Woche، bald) هست، آلمانی‌ها معمولاً از Präsens استفاده می‌کنند و Futur لازم نیست.',
+      'کار ادامه‌دار: seit / schon + Präsens (نه گذشته!). فارسی‌زبان‌ها اینجا اغلب اشتباه می‌کنند.',
+      'در روایت (روزنامه، تعریف داستان) Präsens گاهی برای گذشته به کار می‌رود تا صحنه زنده شود.',
+    ],
+    ex: [
+      ['Ich [lerne] jeden Tag eine Stunde.', 'من هر روز یک ساعت یاد می‌گیرم. (عادت)'],
+      ['Morgen [fahre] ich nach Hamburg.', 'فردا به هامبورگ می‌روم. (آینده)'],
+      ['Ich [wohne] seit drei Jahren in Berlin.', 'سه سال است که در برلین زندگی می‌کنم.'],
+      ['Er [arbeitet] schon lange hier.', 'او مدت‌هاست اینجا کار می‌کند.'],
+      ['Wasser [kocht] bei 100 Grad.', 'آب در ۱۰۰ درجه می‌جوشد. (حقیقت عمومی)'],
+    ],
+    warn: 'اشتباه رایج: «Ich habe seit drei Jahren in Berlin gewohnt» برای کاری که هنوز ادامه دارد غلط است؛ درست: Ich wohne seit drei Jahren in Berlin.',
+  },
+  {
+    level: 'B1', title: 'فعل صرف‌شده در جملهٔ پیرو',
+    points: [
+      'در جملهٔ پیرو (با dass، weil، wenn، ob، obwohl …) فعل صرف‌شده به انتهای جمله می‌رود.',
+      'در فعل جداشدنی، در جملهٔ پیرو پیشوند و ریشه به هم می‌چسبند و با هم در انتها می‌آیند: …, weil ich früh aufstehe.',
+      'در جملهٔ پایه جایگاه فعل دوم است؛ بعد از جملهٔ پیرو که اول جمله آمده، فعل جملهٔ پایه فوراً بعد از ویرگول می‌آید: Wenn du Zeit hast, komme ich.',
+      'اگر جملهٔ پیرو دو فعل داشته باشد (فعل وجهی)، فعل صرف‌شده آخر می‌آید: …, dass er gut schwimmen kann.',
+    ],
+    ex: [
+      ['Ich weiß, dass er jeden Tag Deutsch [lernt].', 'می‌دانم که او هر روز آلمانی یاد می‌گیرد.'],
+      ['Ich bleibe zu Hause, weil ich krank [bin].', 'خانه می‌مانم چون مریض هستم.'],
+      ['Er kommt später, weil er noch [einkauft].', 'او دیرتر می‌آید چون هنوز خرید می‌کند.'],
+      ['Wenn du Zeit [hast], [komme] ich zu dir.', 'اگر وقت داشته باشی، پیش تو می‌آیم.'],
+      ['Sie sagt, dass sie gut kochen [kann].', 'او می‌گوید که خوب می‌تواند آشپزی کند.'],
+    ],
+  },
+];
+
+/** ─────────────────────────── ۲) زمان گذشته (Perfekt + Präteritum) ─────────────────────────── */
+const TENSE: AdjLesson[] = [
+  {
+    level: 'A1', title: 'ساخت Perfekt: haben / sein + Partizip II',
+    points: [
+      'Perfekt رایج‌ترین گذشته در گفتار است. ساختش: فعل کمکی haben یا sein (صرف‌شده، جایگاه دوم) + Partizip II (آخر جمله).',
+      'فعل کمکی بسته به فعل اصلی haben یا sein است (درس بعد). فاعل و بقیهٔ جمله بین این دو قرار می‌گیرند.',
+      'Partizip II همیشه آخر جملهٔ خبری می‌آید و صرف نمی‌شود؛ فقط فعل کمکی صرف می‌شود.',
+      'قیدهای زمانی گذشته: gestern، vorgestern، letzte Woche، letztes Jahr، vor drei Tagen، schon، noch nicht.',
+    ],
+    table: {
+      head: ['', 'haben + Partizip II', 'sein + Partizip II'],
+      rows: [
+        ['ich', '[habe] gemacht', '[bin] gegangen'],
+        ['du', '[hast] gemacht', '[bist] gegangen'],
+        ['er / sie / es', '[hat] gemacht', '[ist] gegangen'],
+        ['wir', '[haben] gemacht', '[sind] gegangen'],
+        ['ihr', '[habt] gemacht', '[seid] gegangen'],
+        ['sie / Sie', '[haben] gemacht', '[sind] gegangen'],
+      ],
+    },
+    ex: [
+      ['Ich [habe] gestern Pizza [gegessen].', 'من دیروز پیتزا خوردم.'],
+      ['Er [hat] seine Hausaufgaben [gemacht].', 'او تکالیفش را انجام داد.'],
+      ['Wir [sind] nach Berlin [gefahren].', 'ما به برلین رفتیم.'],
+      ['[Hast] du schon [gefrühstückt]?', 'تو صبحانه خوردی؟'],
+      ['Sie [ist] gestern früh [aufgestanden].', 'او دیروز زود بیدار شد.'],
+    ],
+  },
+  {
+    level: 'A2', title: 'ساخت Partizip II: ضعیف، قوی و مختلط',
+    points: [
+      'فعل ضعیف (باقاعده): ge + ریشه + -t ← machen → gemacht. اگر ریشه به t/d ختم شود: ge + ریشه + -et ← arbeiten → gearbeitet.',
+      'فعل قوی (بی‌قاعده): ge + ریشه (اغلب تغییر‌یافته) + -en ← gehen → gegangen، sprechen → gesprochen.',
+      'فعل مختلط: ge + ریشهٔ تغییر‌یافته + -t ← bringen → gebracht، denken → gedacht، kennen → gekannt، wissen → gewusst.',
+      'تغییر ریشهٔ فعل‌های قوی و مختلط را باید حفظ کرد؛ فهرست کامل در تب «فعل‌های بی‌قاعده» است.',
+    ],
+    table: {
+      head: ['نوع', 'Infinitiv', 'Partizip II', 'تغییر ریشه'],
+      rows: [
+        ['ضعیف', 'machen', '[ge]mach[t]', 'ندارد'],
+        ['ضعیف', 'lernen', '[ge]lern[t]', 'ندارد'],
+        ['ضعیف', 'arbeiten', '[ge]arbeit[et]', 'ندارد (e برای تلفظ)'],
+        ['قوی', 'gehen', '[ge]gang[en]', 'e ← a'],
+        ['قوی', 'sehen', '[ge]seh[en]', 'ندارد'],
+        ['قوی', 'kommen', '[ge]komm[en]', 'ندارد'],
+        ['قوی', 'essen', '[ge]gess[en]', 'ندارد'],
+        ['قوی', 'sprechen', '[ge]sproch[en]', 'e ← o'],
+        ['قوی', 'nehmen', '[ge]nomm[en]', 'e ← o'],
+        ['قوی', 'trinken', '[ge]trunk[en]', 'i ← u'],
+        ['قوی', 'schreiben', '[ge]schrieb[en]', 'ei ← ie'],
+        ['مختلط', 'bringen', '[ge]brach[t]', 'i ← a'],
+        ['مختلط', 'denken', '[ge]dach[t]', 'e ← a'],
+        ['مختلط', 'kennen', '[ge]kann[t]', 'e ← a'],
+        ['مختلط', 'wissen', '[ge]wuss[t]', 'i ← u'],
+      ],
+    },
+    ex: [
+      ['Ich habe Deutsch [gelernt].', 'من آلمانی یاد گرفتم.'],
+      ['Er hat lange [gearbeitet].', 'او مدت زیادی کار کرد.'],
+      ['Wir haben einen Film [gesehen].', 'ما یک فیلم دیدیم.'],
+      ['Sie hat viel [gesprochen].', 'او زیاد صحبت کرد.'],
+      ['Ich habe das nicht [gewusst].', 'من این را نمی‌دانستم.'],
+    ],
+  },
+  {
+    level: 'A2', title: 'haben یا sein؟',
+    points: [
+      'قاعدهٔ اصلی: sein برای (۱) حرکت از جایی به جای دیگر (gehen، fahren، fliegen، kommen، laufen)، (۲) تغییر حالت (aufstehen، einschlafen، werden، sterben)، (۳) فعل‌های ویژه: sein، bleiben، passieren، geschehen.',
+      'haben برای همهٔ بقیه: فعل‌های دارای مفعول مستقیم (Akkusativ)، فعل‌های انعکاسی، فعل‌های وجهی و فعل‌های بدون تغییر مکان یا حالت (schlafen، arbeiten، lernen).',
+      'برای حفظ: اگر فعل «از یک نقطه به نقطهٔ دیگر» یا «از یک حالت به حالت دیگر» است، احتمالاً sein.',
+      'برای هر فعل جدید، فعل کمکی را همراه Partizip II یاد بگیر: ist gefahren، hat gemacht.',
+    ],
+    table: {
+      head: ['فعل', 'Perfekt', 'دلیل'],
+      rows: [
+        ['gehen', '[ist] gegangen', 'حرکت'],
+        ['fahren', '[ist] gefahren', 'حرکت'],
+        ['kommen', '[ist] gekommen', 'حرکت'],
+        ['aufstehen', '[ist] aufgestanden', 'تغییر حالت'],
+        ['einschlafen', '[ist] eingeschlafen', 'تغییر حالت'],
+        ['werden', '[ist] geworden', 'تغییر حالت'],
+        ['bleiben', '[ist] geblieben', 'استثنا'],
+        ['sein', '[ist] gewesen', 'استثنا'],
+        ['passieren', '[ist] passiert', 'رویداد'],
+        ['machen', '[hat] gemacht', 'متعدی (مفعول مستقیم)'],
+        ['schlafen', '[hat] geschlafen', 'بدون تغییر مکان/حالت'],
+        ['sich freuen', '[hat] sich gefreut', 'انعکاسی'],
+        ['können', '[hat] gekonnt', 'فعل وجهی'],
+      ],
+    },
+    ex: [
+      ['Ich [bin] nach Berlin gefahren.', 'من به برلین رفتم.'],
+      ['Er [ist] zu Hause geblieben.', 'او خانه ماند.'],
+      ['Es [ist] etwas Schlimmes passiert.', 'اتفاق بدی افتاد.'],
+      ['Wir [haben] lange geschlafen.', 'ما مدت زیادی خوابیدیم.'],
+      ['Ich [habe] mich gewaschen.', 'من خودم را شستم.'],
+    ],
+    warn: 'fahren و fliegen با مفعول مستقیم haben می‌گیرند: Ich habe das Auto gefahren. ولی بدون مفعول و با مقصد sein: Ich bin nach Köln gefahren. در جنوب آلمان و اتریش برای sitzen، stehen، liegen هم bin gesessen شنیده می‌شود؛ در آلمانی استاندارد hat gesessen درست است.',
+  },
+  {
+    level: 'A2', title: 'Partizip II با پیشوند',
+    points: [
+      'فعل جداشدنی (an-، auf-، ein-، mit-، aus- …): ge بین پیشوند و ریشه می‌آید ← auf + ge + standen = aufgestanden.',
+      'فعل جدانشدنی (be-، ge-، er-، ver-، zer-، ent-، emp-، miss-): ge نمی‌گیرد ← besuchen → besucht، verstehen → verstanden.',
+      'فعل‌های -ieren هم ge نمی‌گیرند: studieren → studiert، telefonieren → telefoniert، passieren → passiert.',
+      'فعل کمکی با پیشوند عوض نمی‌شود؛ بر اساس معنا انتخاب می‌شود: aufstehen ← sein، anrufen ← haben.',
+    ],
+    table: {
+      head: ['نوع', 'Infinitiv', 'Partizip II'],
+      rows: [
+        ['جداشدنی', 'aufstehen', 'auf[ge]standen'],
+        ['جداشدنی', 'anrufen', 'an[ge]rufen'],
+        ['جداشدنی', 'einkaufen', 'ein[ge]kauft'],
+        ['جداشدنی', 'mitkommen', 'mit[ge]kommen'],
+        ['جدانشدنی', 'besuchen', 'besucht'],
+        ['جدانشدنی', 'verstehen', 'verstanden'],
+        ['جدانشدنی', 'bekommen', 'bekommen'],
+        ['جدانشدنی', 'erzählen', 'erzählt'],
+        ['جدانشدنی', 'vergessen', 'vergessen'],
+        ['جدانشدنی', 'gefallen', 'gefallen'],
+        ['-ieren', 'studieren', 'studiert'],
+        ['-ieren', 'telefonieren', 'telefoniert'],
+      ],
+    },
+    ex: [
+      ['Ich habe dich gestern [angerufen].', 'من دیروز به تو زنگ زدم.'],
+      ['Wir haben im Supermarkt [eingekauft].', 'ما در سوپرمارکت خرید کردیم.'],
+      ['Er hat seine Oma [besucht].', 'او به دیدن مادربزرگش رفت.'],
+      ['Ich habe den Text nicht [verstanden].', 'من متن را نفهمیدم.'],
+      ['Sie hat in Wien [studiert].', 'او در وین درس خواند.'],
+    ],
+  },
+  {
+    level: 'A2', title: 'جایگاه کلمات در Perfekt',
+    points: [
+      'جملهٔ خبری: فاعل + haben/sein (جایگاه ۲) + بقیه + Partizip II (آخر): Ich habe gestern einen Film gesehen.',
+      'اگر چیز دیگری اول جمله بیاید، فعل کمکی همچنان دوم است: Gestern habe ich einen Film gesehen.',
+      'سؤال بله/خیر: فعل کمکی اول، Partizip II آخر: Hast du den Film gesehen?',
+      'سؤال با W-Frage: Was hast du gestern gemacht?',
+      'نفی: nicht معمولاً قبل از Partizip II می‌آید: Ich habe den Film nicht gesehen.',
+    ],
+    ex: [
+      ['Ich [habe] gestern einen Film [gesehen].', 'من دیروز یک فیلم دیدم.'],
+      ['Gestern [habe] ich einen Film [gesehen].', 'دیروز من یک فیلم دیدم. (قید اول)'],
+      ['[Hast] du den Film [gesehen]?', 'تو فیلم را دیدی؟'],
+      ['Was [hast] du am Wochenende [gemacht]?', 'آخر هفته چه کار کردی؟'],
+      ['Er [hat] das Buch nicht [gelesen].', 'او کتاب را نخوانده است.'],
+    ],
+    warn: 'Partizip II همیشه آخر جملهٔ خبری است، حتی اگر جمله طولانی باشد: Ich habe gestern Abend mit meiner Schwester im Park lange gesprochen.',
+  },
+  {
+    level: 'A2', title: 'Präteritum: sein، haben و werden',
+    points: [
+      'Präteritum فرم نوشتاری گذشته است؛ اما برای sein و haben (و فعل‌های وجهی) در گفتار هم Präteritum رایج‌تر از Perfekt است.',
+      'ich و er/sie/es شکل یکسان دارند (war، hatte، wurde)؛ wir و sie/Sie با -(e)n ختم می‌شوند.',
+      'این سه فعل را باید عیناً حفظ کرد: sein ← war، haben ← hatte، werden ← wurde.',
+    ],
+    table: {
+      head: ['', 'sein', 'haben', 'werden'],
+      rows: [
+        ['ich', 'war', 'hatte', 'wurde'],
+        ['du', 'war[st]', 'hatte[st]', 'wurde[st]'],
+        ['er / sie / es', 'war', 'hatte', 'wurde'],
+        ['wir', 'war[en]', 'hatte[n]', 'wurde[n]'],
+        ['ihr', 'war[t]', 'hatte[t]', 'wurde[t]'],
+        ['sie / Sie', 'war[en]', 'hatte[n]', 'wurde[n]'],
+      ],
+    },
+    ex: [
+      ['Gestern [war] ich krank.', 'دیروز من مریض بودم.'],
+      ['Wir [waren] im Kino.', 'ما در سینما بودیم.'],
+      ['Ich [hatte] keine Zeit.', 'من وقت نداشتم.'],
+      ['Er [hatte] Hunger.', 'او گرسنه بود.'],
+      ['Sie [wurde] Lehrerin.', 'او معلم شد.'],
+    ],
+  },
+  {
+    level: 'A2', title: 'Präteritum: فعل‌های وجهی',
+    points: [
+      'ریشهٔ فعل‌های وجهی در Präteritum بدون Umlaut است: können → konnte، müssen → musste، dürfen → durfte، sollen → sollte، wollen → wollte، mögen → mochte.',
+      'پایانه: -te / -test / -te / -ten / -tet / -ten. ich و er/sie/es یکی هستند.',
+      'فعل وجهی در Präteritum همان جایگاه Präsens را دارد: فعل وجهی دوم، فعل اصلی (مصدر) آخر: Ich musste lange warten.',
+      'در گفتار هم برای وجهی‌ها اغلب Präteritum به کار می‌رود، نه Perfekt.',
+    ],
+    table: {
+      head: ['', 'können', 'müssen', 'wollen', 'dürfen', 'sollen', 'mögen'],
+      rows: [
+        ['ich', 'konn[te]', 'muss[te]', 'woll[te]', 'durf[te]', 'soll[te]', 'moch[te]'],
+        ['du', 'konn[test]', 'muss[test]', 'woll[test]', 'durf[test]', 'soll[test]', 'moch[test]'],
+        ['er / sie / es', 'konn[te]', 'muss[te]', 'woll[te]', 'durf[te]', 'soll[te]', 'moch[te]'],
+        ['wir', 'konn[ten]', 'muss[ten]', 'woll[ten]', 'durf[ten]', 'soll[ten]', 'moch[ten]'],
+        ['ihr', 'konn[tet]', 'muss[tet]', 'woll[tet]', 'durf[tet]', 'soll[tet]', 'moch[tet]'],
+        ['sie / Sie', 'konn[ten]', 'muss[ten]', 'woll[ten]', 'durf[ten]', 'soll[ten]', 'moch[ten]'],
+      ],
+    },
+    ex: [
+      ['Als Kind [konnte] ich nicht schwimmen.', 'در کودکی نمی‌توانستم شنا کنم.'],
+      ['Gestern [musste] ich lange arbeiten.', 'دیروز مجبور شدم مدت زیادی کار کنم.'],
+      ['Wir [wollten] ins Kino gehen.', 'ما می‌خواستیم به سینما برویم.'],
+      ['Er [durfte] nicht kommen.', 'او اجازهٔ آمدن نداشت.'],
+      ['Ich [mochte] keinen Fisch.', 'من ماهی دوست نداشتم.'],
+    ],
+    warn: 'könnte ≠ konnte: «könnte» (با Umlaut) Konjunktiv II است و معنای «می‌توانستم/می‌توانم (مؤدبانه)» دارد، نه گذشتهٔ ساده.',
+  },
+  {
+    level: 'B1', title: 'Präteritum فعل‌های ضعیف و مختلط',
+    points: [
+      'فعل ضعیف: ریشه + -te + پایانه‌ها (ich -te، du -test، er -te، wir -ten، ihr -tet، sie -ten). ریشه تغییر نمی‌کند.',
+      'اگر ریشه به t/d … ختم شود، پیش از -te یک e می‌آید: arbeitete، wartete، öffnete.',
+      'فعل مختلط: مثل ضعیف‌ها با -te صرف می‌شوند، ولی ریشه تغییر می‌کند: bringen → brachte، denken → dachte، kennen → kannte، nennen → nannte، rennen → rannte، wissen → wusste.',
+      'تمیز دادن ضعیف از قوی: ضعیف‌ها همیشه -te دارند (machte)، قوی‌ها ندارند (ging).',
+    ],
+    table: {
+      head: ['', 'machen', 'arbeiten', 'lernen'],
+      rows: [
+        ['ich', 'mach[te]', 'arbeit[ete]', 'lern[te]'],
+        ['du', 'mach[test]', 'arbeit[etest]', 'lern[test]'],
+        ['er / sie / es', 'mach[te]', 'arbeit[ete]', 'lern[te]'],
+        ['wir', 'mach[ten]', 'arbeit[eten]', 'lern[ten]'],
+        ['ihr', 'mach[tet]', 'arbeit[etet]', 'lern[tet]'],
+        ['sie / Sie', 'mach[ten]', 'arbeit[eten]', 'lern[ten]'],
+      ],
+    },
+    ex: [
+      ['Er [machte] die Hausaufgaben.', 'او تکالیفش را انجام داد.'],
+      ['Wir [lernten] zusammen.', 'ما با هم یاد گرفتیم.'],
+      ['Sie [arbeitete] bis spät in die Nacht.', 'او تا دیر وقت شب کار کرد.'],
+      ['Ich [wusste] die Antwort nicht.', 'من جواب را نمی‌دانستم.'],
+      ['Er [brachte] Blumen mit.', 'او گل آورد.'],
+    ],
+  },
+  {
+    level: 'B1', title: 'Präteritum فعل‌های قوی (Ablaut)',
+    points: [
+      'فعل قوی: ریشه تغییر واکه می‌دهد (Ablaut) و -te نمی‌گیرد: gehen → ging، kommen → kam، sehen → sah.',
+      'پایانه‌ها: ich و er/sie/es بدون پایانه (ging)، du -st (gingst)، wir -en (gingen)، ihr -t (gingt)، sie/Sie -en (gingen).',
+      'اگر ریشه به t/d ختم شود، در du یک e می‌آید: du fandest. اگر به s/ß ختم شود، du -t می‌گیرد: du aßt.',
+      'سه شکل اصلی (Infinitiv – Präteritum – Partizip II) را همیشه با هم حفظ کن؛ فهرست کامل در تب «فعل‌های بی‌قاعده» است.',
+    ],
+    table: {
+      head: ['Infinitiv', 'Präteritum', 'Partizip II'],
+      rows: [
+        ['gehen', 'g[i]ng', 'gegangen'],
+        ['kommen', 'k[a]m', 'gekommen'],
+        ['sehen', 's[a]h', 'gesehen'],
+        ['sprechen', 'spr[a]ch', 'gesprochen'],
+        ['schreiben', 'schr[ie]b', 'geschrieben'],
+        ['trinken', 'tr[a]nk', 'getrunken'],
+        ['finden', 'f[a]nd', 'gefunden'],
+        ['fahren', 'f[u]hr', 'gefahren'],
+        ['essen', '[a]ß', 'gegessen'],
+        ['geben', 'g[a]b', 'gegeben'],
+        ['nehmen', 'n[a]hm', 'genommen'],
+        ['lesen', 'l[a]s', 'gelesen'],
+        ['schlafen', 'schl[ie]f', 'geschlafen'],
+        ['laufen', 'l[ie]f', 'gelaufen'],
+        ['bleiben', 'bl[ie]b', 'geblieben'],
+        ['helfen', 'h[a]lf', 'geholfen'],
+        ['treffen', 'tr[a]f', 'getroffen'],
+      ],
+    },
+    ex: [
+      ['Er [ging] nach Hause.', 'او به خانه رفت.'],
+      ['Ich [sah] einen Mann auf der Straße.', 'من مردی را در خیابان دیدم.'],
+      ['Wir [fuhren] mit dem Zug.', 'ما با قطار رفتیم.'],
+      ['Sie [schrieb] einen langen Brief.', 'او نامهٔ بلندی نوشت.'],
+      ['Du [bliebst] zu Hause.', 'تو خانه ماندی.'],
+    ],
+    warn: 'غلط رایج: «ich gehte» یا «er kommte». فعل قوی هرگز -te نمی‌گیرد؛ درست: ich ging، er kam.',
+  },
+  {
+    level: 'B1', title: 'گذشته با فعل جداشدنی و در جملهٔ پیرو',
+    points: [
+      'Präteritum + فعل جداشدنی در جملهٔ اصلی: ریشه جایگاه دوم، پیشوند آخر جمله: Ich stand um 7 Uhr auf. Er rief mich an.',
+      'در جملهٔ پیرو پیشوند و ریشه به هم می‌چسبند و آخر می‌آیند: Als ich aufstand, regnete es.',
+      'در Perfekt وقتی جمله پیرو باشد، فعل کمکی (haben/sein) به انتها می‌رود و بعد از Partizip II می‌آید: …, weil er gestern gearbeitet hat.',
+      'als برای یک رویداد یا حالت در گذشته (Als ich Kind war …)، wenn برای تکرار یا زمان حال/آینده.',
+    ],
+    ex: [
+      ['Ich [stand] um sieben Uhr [auf].', 'من ساعت هفت بیدار شدم. (Präteritum)'],
+      ['Er [rief] mich gestern [an].', 'او دیروز به من زنگ زد.'],
+      ['Als ich [aufstand], regnete es.', 'وقتی بیدار شدم، باران می‌بارید.'],
+      ['Ich weiß, dass er gestern nach Hause [gegangen ist].', 'می‌دانم که او دیروز به خانه رفت. (Perfekt)'],
+      ['Sie ist zu spät gekommen, weil sie den Bus [verpasst hat].', 'او دیر آمد چون اتوبوس را از دست داد.'],
+    ],
+  },
+  {
+    level: 'B1', title: 'کی Perfekt؟ کی Präteritum؟',
+    points: [
+      'هر دو یک معنا دارند (رویداد تمام‌شده در گذشته)؛ فرقشان سبک و موقعیت است.',
+      'Perfekt: گفتار، مکالمهٔ روزمره، پیام و ایمیل غیررسمی، تعریف کردن اتفاقات.',
+      'Präteritum: نوشتار رسمی، داستان، گزارش، خبر و کتاب.',
+      'sein، haben و فعل‌های وجهی (و es gab) معمولاً حتی در گفتار با Präteritum می‌آیند: Ich war krank. Ich hatte Zeit. Ich konnte nicht kommen.',
+      'در جنوب آلمان، اتریش و سوئیس در گفتار تقریباً فقط Perfekt شنیده می‌شود.',
+      'در یک متن یکدست بمان: اگر با Perfekt شروع کردی، در همان متن بی‌دلیل به Präteritum نپر (به‌جز sein/haben/وجهی).',
+    ],
+    table: {
+      caption: 'فرم پررنگ = رایج‌تر در گفتار',
+      head: ['', 'Perfekt', 'Präteritum'],
+      rows: [
+        ['machen', '[ich habe gemacht]', 'ich machte'],
+        ['gehen', '[ich bin gegangen]', 'ich ging'],
+        ['aufstehen', '[ich bin aufgestanden]', 'ich stand auf'],
+        ['sein', 'ich bin gewesen', '[ich war]'],
+        ['haben', 'ich habe gehabt', '[ich hatte]'],
+        ['können', 'ich habe gekonnt', '[ich konnte]'],
+      ],
+    },
+    ex: [
+      ['Gestern [habe] ich Pizza [gegessen].', 'گفتار: دیروز پیتزا خوردم.'],
+      ['Er [aß] eine Pizza und [ging] nach Hause.', 'نوشتار/روایت: او پیتزایی خورد و به خانه رفت.'],
+      ['Ich [war] gestern im Kino.', 'sein: حتی در گفتار Präteritum.'],
+      ['Ich [hatte] keine Zeit.', 'haben: Präteritum رایج‌تر.'],
+    ],
+  },
+  {
+    level: 'B2', title: 'Perfekt با فعل وجهی و جایگزین مصدر',
+    points: [
+      'برای فعل وجهی معمولاً Präteritum به کار می‌رود (Ich konnte nicht kommen). Perfekt فقط وقتی فعل وجهی تنهاست، با Partizip II می‌آید: Ich habe es nicht gewollt.',
+      'اگر فعل اصلی هم باشد، به‌جای Partizip II از مصدر استفاده می‌شود (Ersatzinfinitiv): Ich habe nicht kommen können.',
+      'همین ساخت با lassen، sehen، hören، helfen هم هست: Ich habe ihn kommen sehen. Ich habe das Auto reparieren lassen.',
+      'در جملهٔ پیرو، فعل کمکی (haben) قبل از دو مصدر می‌آید، نه بعد از آن‌ها: …, dass er nicht hat kommen können.',
+    ],
+    table: {
+      head: ['ساخت', 'مثال'],
+      rows: [
+        ['وجهی تنها (Partizip II)', 'Ich habe das nicht [gewollt].'],
+        ['وجهی + فعل اصلی (Ersatzinfinitiv)', 'Ich habe nicht kommen [können].'],
+        ['lassen + فعل اصلی', 'Er hat das Auto reparieren [lassen].'],
+        ['sehen / hören + فعل اصلی', 'Sie hat ihn kommen [sehen].'],
+        ['جملهٔ پیرو', '…, dass er nicht [hat] kommen können.'],
+      ],
+    },
+    ex: [
+      ['Ich habe leider nicht kommen [können].', 'متأسفانه نتوانستم بیایم.'],
+      ['Wir haben lange warten [müssen].', 'مجبور شدیم مدت زیادی صبر کنیم.'],
+      ['Er hat sich die Haare schneiden [lassen].', 'او موهایش را کوتاه کرد (کوتاه کردن داد).'],
+      ['Ich habe sie lachen [hören].', 'من صدای خندهٔ او را شنیدم.'],
+    ],
+    warn: 'در این ساخت‌ها هرگز «gekonnt/gemusst» همراه مصدر نمی‌آید: غلط: Ich habe nicht kommen gekonnt؛ درست: Ich habe nicht kommen können.',
+  },
+];
+
+export type VerbLessonMode = 'conj' | 'tense';
+export const VERB_LESSONS: Record<VerbLessonMode, AdjLesson[]> = { conj: CONJ, tense: TENSE };
