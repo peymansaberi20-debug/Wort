@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, HelpCircle, ChevronDown } from 'lucide-react';
 import { IconBtn } from '../components/IconBtn';
+import { gameQuery } from '../utils/gameQuery';
 import { WW_KEY, WW_LEVELS, WW_ALL, WW_TOPICS, wwDbGet, wwDbSet, wwNotify, type WwSaved } from '../utils/wordwallStore';
 
 /** شناسهٔ عمومی موتور جست‌وجوی گوگل (محدود به wordwall.net) */
@@ -115,8 +116,7 @@ export async function resolve(input: string): Promise<Saved> {
 }
 
 /** جست‌وجو از طریق گوگل است؛ جست‌وجوی داخلی Wordwall اشتراک پولی می‌خواهد */
-export const searchText = (topic: string, level: string) =>
-  `Wordwall Deutsch ${topic === 'Konjunktiv II' ? 'Konjunktiv 2' : topic === 'Konjunktiv I' ? 'Konjunktiv 1' : topic}${level ? ` ${level}` : ''}`;
+export const searchText = (topic: string, level: string) => gameQuery(topic, level);
 export const searchUrl = (topic: string, level: string) =>
   `https://www.google.com/search?q=${encodeURIComponent(searchText(topic, level))}`;
 const session = (k: string) => { try { return sessionStorage.getItem(k) || ''; } catch { return ''; } };
