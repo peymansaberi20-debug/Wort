@@ -404,7 +404,7 @@ export const PrepCaseTable: React.FC<{ onShowToast?: (m: string, e?: boolean) =>
                 <button onClick={() => delPrep(e)} className="text-base opacity-80 hover:opacity-100" aria-label="حذف حرف اضافه" title={e.custom ? 'حذف (با تأییدیه)' : 'حذف از جدول (قابل بازیابی)'}>🗑️</button>
                 <button onClick={() => openEdit(e)} className="text-base opacity-80 hover:opacity-100" aria-label="ویرایش حرف اضافه" title="ویرایش حرف اضافه">✏️</button>
                 <button onClick={() => setChatId(e.prep)} className="text-base" aria-label="گفتگو با معلم" title="گفتگو با معلم">💬</button>
-                <button onClick={() => speak(e.ex)} className="text-base" aria-label="پخش">🔊</button>
+                <button onClick={() => speak(e.ex)} disabled={!shown} title={!shown ? 'بعد از دیدن پاسخ فعال می‌شود' : 'پخش'} className="text-base disabled:opacity-25 disabled:cursor-not-allowed" aria-label="پخش">🔊</button>
                 {hideCase && (
                   <button onClick={() => toggleReveal(e.prep)} title={shown ? 'پنهان‌کردن' : 'نمایش حالت'} aria-label={shown ? 'پنهان‌کردن' : 'نمایش حالت'} className="w-7 h-7 rounded-lg border border-line bg-slate-50 dark:bg-slate-800 flex items-center justify-center">
                     {shown ? <EyeOff size={14} /> : <Eye size={14} />}

@@ -626,7 +626,7 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
                     <button onClick={() => delVerb(v)} className="text-base opacity-80 hover:opacity-100" aria-label="حذف فعل" title={v.custom ? 'حذف فعل (با تأییدیه)' : 'حذف فعل از فهرست (قابل بازیابی)'}>🗑️</button>
                     <button onClick={() => openEdit(v)} className="text-base opacity-80 hover:opacity-100" aria-label="ویرایش فعل" title="ویرایش فعل">✏️</button>
                     <button onClick={() => setChatId(v.id)} className="text-base" aria-label="گفتگو با معلم">💬</button>
-                    <button onClick={() => speak(v.ex)} className="text-base" aria-label="پخش">🔊</button>
+                    <button onClick={() => speak(v.ex)} disabled={hideMode && !revealed} title={hideMode && !revealed ? 'بعد از دیدن پاسخ فعال می‌شود' : 'پخش'} className="text-base disabled:opacity-25 disabled:cursor-not-allowed" aria-label="پخش">🔊</button>
                     {hideMode && (
                       <button onClick={() => toggleRowReveal(v.id)} title={revealed ? 'پنهان‌کردن' : 'نمایش حرف اضافه، حالت و مثال'} aria-label={revealed ? 'پنهان‌کردن' : 'نمایش'}>
                         {revealed ? <EyeOff size={14} /> : <Eye size={14} />}

@@ -728,7 +728,8 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ se
             {current.src === 'lib' && <MiniChip tone="blue">📖 از واژگان تو</MiniChip>}
             <span className="text-2xs text-muted" dir="rtl">{current.fa}</span>
           </div>
-          <button onClick={() => speakChain(current)} title="خواندن زنجیره" className="text-base opacity-70 hover:opacity-100">🔊</button>
+          {/* بلندگو هر سه زمان را می‌خواند، پس تا پاسخ قدم دوم غیرفعال است */}
+          <button onClick={() => speakChain(current)} disabled={!(verdict && step === 'pp')} title={verdict && step === 'pp' ? 'خواندن زنجیره' : 'بعد از پاسخ دادن فعال می‌شود'} aria-label="خواندن زنجیره" className="text-base opacity-70 hover:opacity-100 disabled:opacity-25 disabled:cursor-not-allowed">🔊</button>
         </div>
 
         {!verdict ? (
