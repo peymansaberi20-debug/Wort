@@ -1,6 +1,7 @@
 import { VipStar } from '../components/VipStar';
 import { MainTabBar } from '../components/MainTabBar';
 import { getExplain, saveExplain } from '../utils/aiCache';
+import { findByVerbForm } from '../utils/verbFormSearch';
 import { CompletionIcon, COMPLETION_BTN } from '../components/CompletionIcon';
 import { isMidFilled, isFullDone } from '../utils/completion';
 import React, { useState, useEffect, useMemo, useRef, useLayoutEffect } from 'react';
@@ -635,6 +636,12 @@ return words
 .slice(0, 5)
 .map(x => x.w);
 }, [words, searchQuery]);
+  // Präteritum / Perfekt / Partizip ↔ مصدر
+  const formMatches = useMemo(() => findByVerbForm(searchQuery, words), [searchQuery, words]);
+  const suggestions = useMemo(() => [
+    ...formMatches,
+    ...similarWords.filter(w => !formMatches.some(m => m.word.id === w.id)).map(w => ({ word: w, hint: '' }))
+  ], [formMatches, similarWords]);
   const addSimilar = (w: Word) => {
     // chip click = open the word's profile; closing it returns to the same search
     onSelectWord(w);
@@ -654,6 +661,26 @@ return words
     window.scrollTo({ top: 0, behavior: 'smooth' });
     onShowToast(`فرم باز شد؛ واژهٔ جستجوشده پیش‌پر شد.`, false);
   };
+
+  const suggestionChips = (
+    <div className="mb-2 last:mb-0">
+      <div className="text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">شاید منظورت یکی از این‌ها بود؟ (کلیک → پروفایل واژه)</div>
+      <div className="flex flex-wrap gap-1.5">
+        {(noResults ? suggestions : formMatches).map(({ word: sw, hint }) => (
+          <button
+            key={sw.id}
+            type="button"
+            onClick={() => addSimilar(sw)}
+            className="bg-card dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl px-2.5 py-1 text-xs font-sans text-left"
+            dir="ltr"
+          >
+            <span className="block font-bold">{sw.art ? sw.art + ' ' : ''}{sw.de}</span>
+            {hint && <span className="block text-2xs text-muted">{hint}</span>}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 
   // Group by category
   const wordsByCategory = useMemo(() => {
@@ -1392,24 +1419,7 @@ FILE SIZE
 <div className="text-muted mb-2">
 «{searchQuery.trim()}» در واژگان شما نیست — می‌توانی همین حالا اضافه‌اش کنی (تکمیل دستی یا با هوش مصنوعی در فرم).
 </div>
-{similarWords.length > 0 && (
-<div className="mb-2">
-<div className="text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">شاید منظورت یکی از این‌ها بود؟ (کلیک → پروفایل واژه) </div>
-<div className="flex flex-wrap gap-1.5">
-{similarWords.map(sw => (
-<button
-key={sw.id}
-type="button"
-onClick={() => addSimilar(sw)}
-className="bg-card dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl px-2.5 py-1 text-xs font-sans"
-dir="ltr"
->
-{sw.art ? sw.art + ' ' : ''}{sw.de}
-</button>
-))}
-</div>
-</div>
-)}
+{suggestions.length > 0 && suggestionChips}
 <button
 type="button"
 onClick={addFromSearch}
@@ -1417,6 +1427,11 @@ className="bg-primary-solid text-white px-4 py-2 rounded-xl text-xs md:text-sm f
 >
 ➕ افزودن «{searchQuery.trim()}»
 </button>
+</div>
+)}
+{tab === 'list' && !noResults && formMatches.length > 0 && (
+<div className="mb-3 p-3 rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/30 text-sm">
+{suggestionChips}
 </div>
 )}
 {tab === 'list' && qtOpen && searchQuery.trim() && (
@@ -1582,27 +1597,27 @@ onShowToast={onShowToast}
             <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
-                onClick={() => { aiDepthRef.current = 'full'; void handleAiAutoFill(); }}
-                disabled={aiLoading || translateLoading || !formDe.trim()}
-                className={`${COMPLETION_BTN.full} px-2 h-11 rounded-xl text-xs font-bold shadow-sm hover:opacity-95 disabled:opacity-40 transition flex items-center justify-center gap-1`}
-              >
-                {aiLoading && aiDepthRef.current === 'full' ? <span className="inline-block animate-spin">⏳</span> : <><CompletionIcon depth="full" /><span>تکمیل کامل</span></>}
-              </button>
-              <button
-                type="button"
                 onClick={() => { aiDepthRef.current = 'light'; void handleAiAutoFill(); }}
                 disabled={aiLoading || translateLoading || !formDe.trim()}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white px-2 h-11 rounded-xl text-xs font-bold shadow-sm disabled:opacity-40 transition flex items-center justify-center gap-1"
+                className={`${COMPLETION_BTN.light} px-2 h-11 rounded-xl text-2xs font-bold shadow-sm disabled:opacity-40 transition flex items-center justify-center gap-1`}
               >
-                {aiLoading && aiDepthRef.current === 'light' ? <span className="inline-block animate-spin">⏳</span> : <span>⚡ تکمیل سبک</span>}
+                {aiLoading && aiDepthRef.current === 'light' ? <span className="inline-block animate-spin">⏳</span> : <><CompletionIcon depth="light" size={14} /><span>تکمیل سبک</span></>}
               </button>
               <button
                 type="button"
                 onClick={() => { aiDepthRef.current = 'mid'; void handleAiAutoFill(); }}
                 disabled={aiLoading || translateLoading || !formDe.trim() || isMidFilled({ midAt: formMidAt, fullAt: formFullAt, fa: formFa, en: formEn, pos: formPos, lvl: formLvl, syn: formSyn, art: formArt, pl: formPl, notes: formNotes })}
-                className={`${COMPLETION_BTN.mid} px-2 h-11 rounded-xl text-xs font-bold shadow-sm disabled:opacity-40 transition flex items-center justify-center gap-1`}
+                className={`${COMPLETION_BTN.mid} px-2 h-11 rounded-xl text-2xs font-bold shadow-sm disabled:opacity-40 transition flex items-center justify-center gap-1`}
               >
-                {aiLoading && aiDepthRef.current === 'mid' ? <span className="inline-block animate-spin">⏳</span> : <><CompletionIcon depth="mid" /><span>تکمیل نیمه</span></>}
+                {aiLoading && aiDepthRef.current === 'mid' ? <span className="inline-block animate-spin">⏳</span> : <><CompletionIcon depth="mid" size={14} /><span>تکمیل نیمه</span></>}
+              </button>
+              <button
+                type="button"
+                onClick={() => { aiDepthRef.current = 'full'; void handleAiAutoFill(); }}
+                disabled={aiLoading || translateLoading || !formDe.trim()}
+                className={`${COMPLETION_BTN.full} px-2 h-11 rounded-xl text-2xs font-bold shadow-sm hover:opacity-95 disabled:opacity-40 transition flex items-center justify-center gap-1`}
+              >
+                {aiLoading && aiDepthRef.current === 'full' ? <span className="inline-block animate-spin">⏳</span> : <><CompletionIcon depth="full" size={14} /><span>تکمیل کامل</span></>}
               </button>
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -1611,7 +1626,7 @@ onShowToast={onShowToast}
                 type="button"
                 onClick={handleCopyPrompt}
                 disabled={!formDe.trim()}
-                className="bg-primary-solid hover:bg-primary-strong text-white px-2 h-11 rounded-xl text-xs font-bold shadow-sm disabled:opacity-40 transition flex items-center justify-center gap-1 whitespace-nowrap"
+                className="bg-primary-solid hover:bg-primary-strong text-white px-2 h-11 rounded-xl text-2xs font-bold shadow-sm disabled:opacity-40 transition flex items-center justify-center gap-1 whitespace-nowrap"
               >
                 📋 کپی دستور هوش مصنوعی
               </button>
@@ -1619,7 +1634,7 @@ onShowToast={onShowToast}
                 type="button"
                 onClick={() => void handleCopyImageCardPrompt()}
                 disabled={!formDe.trim()}
-                className="bg-rose-700 hover:bg-rose-800 text-white px-2 h-11 rounded-xl text-xs font-bold shadow-sm disabled:opacity-40 transition flex items-center justify-center gap-1 whitespace-nowrap"
+                className="bg-rose-700 hover:bg-rose-800 text-white px-2 h-11 rounded-xl text-2xs font-bold shadow-sm disabled:opacity-40 transition flex items-center justify-center gap-1 whitespace-nowrap"
                 title="پرامت ساخت کارت واژه را کپی می‌کند تا در هوش مصنوعی بیرونی (ChatGPT و…) استفاده کنی"
               >
                 🎨 پرامت کارت عکس (کپی)

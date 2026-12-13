@@ -1,6 +1,6 @@
 import { VipStar } from './VipStar';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { CompletionIcon } from './CompletionIcon';
+import { CompletionIcon, COMPLETION_BTN } from './CompletionIcon';
 import { isMidFilled } from '../utils/completion';
 import { createPortal } from 'react-dom';
 import { Word, WordStatus } from '../types';
@@ -556,22 +556,30 @@ const seg = pluralSegments2();
               )}
               {onCompleteWord && (
                 <>
-                  <IconBtn
+                  <button
+                    type="button"
+                    data-keep-bg
+                    style={{ order: -101 }}
                     onClick={() => void runComplete('full')}
                     disabled={!!completing}
-                    active={completing === 'full'}
                     title="تکمیل کامل واژه با هوش مصنوعی"
+                    aria-label="تکمیل کامل واژه با هوش مصنوعی"
+                    className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 transition disabled:opacity-40 ${COMPLETION_BTN.full}`}
                   >
                     <CompletionIcon depth="full" size={18} className={completing === 'full' ? 'animate-pulse' : ''} />
-                  </IconBtn>
-                  <IconBtn
+                  </button>
+                  <button
+                    type="button"
+                    data-keep-bg
+                    style={{ order: -100 }}
                     onClick={() => void runComplete('mid')}
                     disabled={!!completing || isMidFilled(word)}
-                    active={completing === 'mid'}
                     title="تکمیل نیمهٔ واژه با هوش مصنوعی (سریع‌تر)"
+                    aria-label="تکمیل نیمهٔ واژه با هوش مصنوعی (سریع‌تر)"
+                    className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 transition disabled:opacity-40 ${COMPLETION_BTN.mid}`}
                   >
                     <CompletionIcon depth="mid" size={18} className={completing === 'mid' ? 'animate-pulse' : ''} />
-                  </IconBtn>
+                  </button>
                 </>
               )}
               <VipStar word={word} />

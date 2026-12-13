@@ -206,7 +206,7 @@ export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, on
   };
 
   const DEPTHS: { id: Depth; label: string; hint: string }[] = [
-    { id: 'light', label: '⚡ سریع', hint: 'فقط معنی، آرتیکل و سطح' },
+    { id: 'light', label: 'سریع', hint: 'فقط معنی، آرتیکل و سطح' },
     { id: 'mid', label: 'نیمه', hint: 'جمع و نوع واژه هم' },
     { id: 'full', label: 'کامل', hint: 'پروفایل کامل با مثال‌ها' }
   ];
@@ -311,9 +311,9 @@ export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, on
                     onClick={() => void add(d.id)}
                     disabled={!!busy}
                     title={d.hint}
-                    className={`py-2.5 px-1 rounded-xl text-xs font-bold disabled:opacity-50 flex flex-col items-center gap-0.5 ${d.id === 'light' ? 'bg-primary-solid text-white' : COMPLETION_BTN[d.id]}`}
+                    className={`py-2.5 px-1 rounded-xl text-xs font-bold disabled:opacity-50 flex flex-col items-center gap-0.5 ${COMPLETION_BTN[d.id]}`}
                   >
-                    {busy === d.id ? <span className="inline-block animate-spin">⏳</span> : <span className="flex items-center gap-1">{d.id !== 'light' && <CompletionIcon depth={d.id} size={14} />}{d.label}</span>}
+                    {busy === d.id ? <span className="inline-block animate-spin">⏳</span> : <span className="flex items-center gap-1"><CompletionIcon depth={d.id} size={14} />{d.label}</span>}
                     <span className="text-2xs font-normal opacity-80 leading-tight">{d.hint}</span>
                   </button>
                 ))}

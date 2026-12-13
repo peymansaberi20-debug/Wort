@@ -378,16 +378,6 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
             {(onBatchFull || onBatchMid) && (
             /* دو دکمهٔ تکمیل: هم‌اندازه، در یک خط کامل، هم‌رنگ دکمه‌های پروفایل/فرم واژه */
             <div className={`grid gap-2 w-full ${onBatchFull && onBatchMid ? 'grid-cols-2' : 'grid-cols-1'}`}>
-              {onBatchFull && (
-                <button
-                  onClick={handleFull}
-                  disabled={selectedIds.size === 0}
-                  className={`${COMPLETION_BTN.full} h-11 px-2 rounded-xl text-xs md:text-sm font-bold shadow-sm disabled:opacity-40 transition flex items-center justify-center gap-1 whitespace-nowrap`}
-                >
-                  <CompletionIcon depth="full" />
-                  <span>تکمیل کامل</span>
-                </button>
-              )}
               {onBatchMid && (
                 <button
                   onClick={handleMid}
@@ -396,6 +386,16 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
                 >
                   <CompletionIcon depth="mid" />
                   <span>تکمیل نیمه</span>
+                </button>
+              )}
+              {onBatchFull && (
+                <button
+                  onClick={handleFull}
+                  disabled={selectedIds.size === 0}
+                  className={`${COMPLETION_BTN.full} h-11 px-2 rounded-xl text-xs md:text-sm font-bold shadow-sm disabled:opacity-40 transition flex items-center justify-center gap-1 whitespace-nowrap`}
+                >
+                  <CompletionIcon depth="full" />
+                  <span>تکمیل کامل</span>
                 </button>
               )}
             </div>
