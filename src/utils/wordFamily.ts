@@ -469,3 +469,22 @@ export const wordFamilyOf = (w: Word, words: Word[]): WordFamily | undefined => 
     families.find(f => f.id === lemmaKey(w.de))
   );
 };
+
+/** فهرست سریع «کدام واژه درخت دارد» (یک بار ساخت برای کل لیست؛ همان قاعدهٔ wordFamilyOf) */
+export const familyIndexOf = (words: Word[]): { get: (w: Word) => string | undefined } => {
+  const families = buildWordFamilies(words);
+  const byMember = new Map<string, string>();
+  const ids = new Set<string>();
+  for (const f of families) {
+    ids.add(f.id);
+    for (const m of f.members) if (!m.isGhost && !byMember.has(m.word.id)) byMember.set(m.word.id, f.id);
+  }
+  return {
+    get: w => {
+      const hit = byMember.get(w.id);
+      if (hit) return hit;
+      const key = lemmaKey(w.de);
+      return ids.has(key) ? key : undefined;
+    }
+  };
+};
