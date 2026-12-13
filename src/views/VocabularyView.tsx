@@ -1,3 +1,4 @@
+import { VipStar } from '../components/VipStar';
 import { MainTabBar } from '../components/MainTabBar';
 import { getExplain, saveExplain } from '../utils/aiCache';
 import { CompletionIcon, COMPLETION_BTN } from '../components/CompletionIcon';
@@ -2360,6 +2361,7 @@ onShowToast={onShowToast}
                                     {w.art}
                                   </span>
                                 )}
+                                <VipStar word={w} />
                                 {(() => {
                                   const vp = headVPFor(w);
                                   return vp ? (

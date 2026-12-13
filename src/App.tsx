@@ -1,3 +1,5 @@
+import { dayStart } from './utils/dates';
+import { VIP_MAX, VIP_EVENT } from './components/VipStar';
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -861,6 +863,27 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
   };
 
   // Batch operations from WordManagerModal
+  useEffect(() => {
+    const onVip = (e: Event) => {
+      const { ids, vip } = (e as CustomEvent<{ ids: string[]; vip: boolean }>).detail;
+      const set = new Set(ids);
+      setState(prev => {
+        let room = VIP_MAX - prev.words.filter(w => w.vip).length;
+        let full = false;
+        const words = prev.words.map(w => {
+          if (!set.has(w.id) || !!w.vip === vip) return w;
+          if (vip && room <= 0) { full = true; return w; }
+          room--;
+          return { ...w, vip, vipDirs: undefined };
+        });
+        if (full) setTimeout(() => showToast(`سقف ${VIP_MAX} واژهٔ حیاتی پر است؛ اول ستارهٔ چند واژه را بردارید.`, true), 0);
+        return { ...prev, words };
+      });
+    };
+    window.addEventListener(VIP_EVENT, onVip);
+    return () => window.removeEventListener(VIP_EVENT, onVip);
+  }, []);
+
   const handleBatchMoveWords = (wordIds: string[], targetCat: string) => {
     const idSet = new Set(wordIds);
     setState(prev => ({
@@ -941,6 +964,13 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
         if (targetIdx >= 0) {
           const clone = { ...nextWords[targetIdx] };
           const isFirstTime = sched(clone, grade, prev.set.ivlMod || 1.0, prev.set.leechN || 4);
+          // واژهٔ حیاتی: تا هر دو جهت درست جواب داده نشده، فاصله از ۱ روز بیشتر نمی‌شود
+          const vipDir = (item as any).vipDir as string | undefined;
+          if (clone.vip) {
+            if (grade === 0) clone.vipDirs = '';
+            else if (grade >= 2 && vipDir && !(clone.vipDirs || '').includes(vipDir)) clone.vipDirs = (clone.vipDirs || '') + vipDir;
+            if (vipDir && (clone.vipDirs || '').length < 4 && clone.stage === 0) { clone.ivl = 1; clone.due = dayStart(1); }
+          }
           // فاز ۵: ثبت پاسخ در پنجرهٔ اخیر + زنجیرهٔ موفقیت — پایهٔ خروج علمی از لیست واژهٔ سخت (🩸)
           // درخواست کاربر: برای adjdecl این فراخوانی skip می‌شود تا مستقل از هدف روزانه باشد
           if (!isAdjDecl) recordRecent(clone, grade > 0);
@@ -1723,7 +1753,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
 const wordsSignature = (ws: Word[]): number => {
   let h = 0;
   for (const w of ws) {
-    const s = [w.id, w.de, w.art, w.fa, w.cat, w.pos, w.notes, w.ex, w.exFa, w.ex2, w.ex2Fa, w.syn, w.ant, w.pl, w.conj, w.status, w.last, w.due, w.ok, w.bad, (w.img || '').length].join('|');
+    const s = [w.id, w.de, w.art, w.fa, w.cat, w.pos, w.notes, w.ex, w.exFa, w.ex2, w.ex2Fa, w.syn, w.ant, w.pl, w.conj, w.status, w.last, w.due, w.vip, w.vipDirs, w.ok, w.bad, (w.img || '').length].join('|');
     for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0;
   }
   return h;

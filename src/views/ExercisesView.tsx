@@ -1,3 +1,4 @@
+import { VipStar, vipFirst } from '../components/VipStar';
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -1114,37 +1115,40 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
       return;
     } else if (activeMode === 'flash' || activeMode === 'review') {
       if (!isFlashConfigured && activeMode === 'flash') return;
-      if (flashCat) pool = pool.filter(w => w.cat === flashCat);
+      if (flashCat) pool = pool.filter(w => flashCat === '__vip__' ? !!w.vip : w.cat === flashCat);
 
-      if (activeMode === 'review') {
+      if (flashCat === '__vip__') {
+        pool = [...pool].sort((a, b) => (a.due || 0) - (b.due || 0));
+      } else if (activeMode === 'review') {
         pool = pool.filter(w => w.last && w.due <= n && !doneToday(w)).sort((a, b) => a.due - b.due);
       } else if (!flashCat) {
         const day = today();
         const dp = dailyProgress && dailyProgress.d ? dailyProgress : { d: '', n: 0, r: 0, sn: 0, sr: 0 };
         // سهمیهٔ مرورِ باقی‌ماندهٔ امروز؛ واژه‌هایی که امروز پاسخ درست گرفته‌اند دوباره نمی‌آیند
         const revLeft = Math.max(0, (settings?.rv || 20) - (dp.sr || 0));
-        const dueSel = pool.filter(w => w.last && w.due <= n && !doneToday(w)).sort((a, b) => a.due - b.due).slice(0, revLeft);
+        const dueSel = pool.filter(w => w.last && w.due <= n && !doneToday(w)).sort((a, b) => a.due - b.due);
+        const dueCut = vipFirst(dueSel).slice(0, revLeft);
         const unseen = pool.filter(w => !w.last);
         const ord = settings?.order || 'due';
         // سهمیهٔ ذخیره‌شده حفظ می‌شود، ولی اگر سهمیه/دسته‌ها/واژه‌ها عوض شده باشند، تا باقی‌ماندهٔ امروز تکمیل (یا کوتاه) می‌شود
         const allocSet = new Set(readAlloc(day) || []);
         const cand = ord === 'rand' || ord === 'randnew' ? unseen.slice().sort(() => Math.random() - 0.5) : unseen;
         const take = Math.max(0, (settings?.nw ?? 10) - (dp.sn || 0));
-        const newSel = [...cand.filter(w => allocSet.has(w.id)), ...cand.filter(w => !allocSet.has(w.id))].slice(0, take);
+        const newSel = vipFirst([...cand.filter(w => allocSet.has(w.id)), ...cand.filter(w => !allocSet.has(w.id))]).slice(0, take);
         writeAlloc(day, newSel.map(w => w.id));
         if (ord === 'new') {
-          pool = [...newSel, ...dueSel];
+          pool = [...newSel, ...dueCut];
         } else if (ord === 'rand') {
-          pool = [...dueSel, ...newSel].sort(() => Math.random() - 0.5);
+          pool = [...dueCut, ...newSel].sort(() => Math.random() - 0.5);
         } else if (ord === 'mix') {
           const mixed: Word[] = [];
-          for (let i = 0; i < Math.max(dueSel.length, newSel.length); i++) {
-            if (i < dueSel.length) mixed.push(dueSel[i]);
+          for (let i = 0; i < Math.max(dueCut.length, newSel.length); i++) {
+            if (i < dueCut.length) mixed.push(dueCut[i]);
             if (i < newSel.length) mixed.push(newSel[i]);
           }
           pool = mixed;
         } else {
-          pool = [...dueSel, ...newSel];
+          pool = [...dueCut, ...newSel];
         }
       } else {
         const dueWords = pool.filter(w => w.last && w.due <= n && !doneToday(w));
@@ -1169,7 +1173,8 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
           pool = [...dueWords, ...newWords];
         }
       }
-      qIds = activeMode === 'flash' && !flashCat ? pool.map(w => w.id) : pool.map(w => w.id).slice(0, settings?.rv || 20);
+      if (flashCat !== '__vip__') pool = vipFirst(pool);
+      qIds = activeMode === 'flash' && !flashCat ? pool.map(w => w.id) : pool.map(w => w.id).slice(0, flashCat === '__vip__' ? undefined : settings?.rv || 20);
     } else if (activeMode === 'daily') {
       // سهمیهٔ «باقی‌ماندهٔ امروز» (نه کل سهمیه): قبلاً هر ورود دوباره ۱۰ لغت جدید و ۲۰ مرور تازه می‌ساخت
       // و جلسه هیچ‌وقت تمام نمی‌شد. واژهٔ امروز-درست‌شده هم دوباره سررسید حساب نمی‌شود.
@@ -1178,7 +1183,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
       const nw = pool.filter(w => !w.last);
       const dailyNewLeft = Math.max(0, (settings?.nw ?? 10) - (dp.sn || 0));
       const dailyRevLeft = Math.max(0, (settings?.rv ?? 20) - (dp.sr || 0));
-      qIds = [...due.slice(0, dailyRevLeft), ...nw.slice(0, dailyNewLeft)].map(w => w.id);
+      qIds = vipFirst([...vipFirst(due).slice(0, dailyRevLeft), ...vipFirst(nw).slice(0, dailyNewLeft)]).map(w => w.id);
     } else if (activeMode === 'vmix') {
       // فاز ۲: صف دوگانه — فعال/کاندید: تولید (تایپ معادل)؛ دریافتی: انتخاب معنی (vmc)؛ درهم‌بافته
       const akt = pool.filter(w => statusOf(w) !== 'passiv').sort(() => Math.random() - 0.5).slice(0, 10);
@@ -1290,6 +1295,9 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
       nextCardDir = hardFlashDir;
     } else if (activeMode === 'free') {
       nextCardDir = freeRnd ? (Math.random() > 0.5 ? 'de' : 'fa') : freeDir;
+    } else if ((currentItem as Word).vip && ((currentItem as Word).vipDirs || '').length === 2) {
+      // واژهٔ حیاتی: جهتی که هنوز درست جواب داده نشده
+      nextCardDir = (currentItem as Word).vipDirs === 'de' ? 'fa' : 'de';
     } else if (defaultDir === 'rand') {
       nextCardDir = Math.random() > 0.5 ? 'de' : 'fa';
     } else if (activeMode === 'flash') {
@@ -1403,7 +1411,8 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
 
   const handleFlashGrade = (grade: number) => {
     if (!currentItem) return;
-    record(currentItem, qMode || 'flash', grade);
+    const vw = currentItem as Word;
+    record(vw.vip ? ({ ...vw, vipDir: currentCardDirRef.current } as Word) : currentItem, qMode || 'flash', grade);
     if (grade === 0) {
       setQueue(prev => [...prev, currentKey]);
     }
@@ -2327,12 +2336,20 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
 
         <div>
           <label className="block text-sm font-bold mb-1.5">تمرین مخصوص یک دستهٔ خاص (اختیاری):</label>
+          <button
+            type="button"
+            onClick={() => setFlashCat(flashCat === '__vip__' ? '' : '__vip__')}
+            className={`w-full mb-2 rounded-xl px-3.5 py-2.5 text-sm font-bold border ${flashCat === '__vip__' ? 'bg-amber-500 text-white border-amber-500' : 'border-line text-amber-600'}`}
+          >
+            ⭐ فقط حیاتی‌ها ({words.filter(w => w.vip).length})
+          </button>
           <select
             value={flashCat}
             onChange={e => setFlashCat(e.target.value)}
             className="w-full bg-slate-50 dark:bg-sunken border border-line rounded-xl px-3.5 py-2.5 text-sm outline-none"
           >
             <option value="">همهٔ دسته‌ها (کلیت واژگان)</option>
+            <option value="__vip__">⭐ فقط حیاتی‌ها ({words.filter(w => w.vip).length} واژه)</option>
             {categories.map(([c, n]) => (
               <option key={c} value={c}>
                 {c} ({n} واژه)
@@ -2636,6 +2653,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
 
           return (
             <div className="space-y-2">
+              <div className="flex justify-end"><VipStar word={w} /></div>
               <div key={currentKey} className="fc-scene transition-all duration-300" style={{ height: 'min(42dvh, 380px)', minHeight: 260 }}>
                 <div className={'fc-card h-full transition-transform duration-500 ' + (isCardRevealed ? 'flipped' : '')}>
                   <div data-no-lookup className="fc-face rounded-2xl border border-line shadow-md bg-card flex flex-col items-center justify-center gap-3 p-6 text-center cursor-pointer select-none" onClick={() => { if (!isCardRevealed) handleRevealCard(); }}>

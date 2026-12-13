@@ -81,6 +81,8 @@ export function mergeWordUpdate(old: Word, incoming: Partial<Word>, opts: MergeO
   out.ok = old.ok;
   out.bad = old.bad;
   out.res = old.res;
+  out.vip = old.vip;
+  out.vipDirs = old.vipDirs;
   delete out.suggestedNewCat;
   return out as Word;
 }

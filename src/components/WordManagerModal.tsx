@@ -1,3 +1,4 @@
+import { setVip } from './VipStar';
 import React, { useState, useMemo, useEffect } from 'react';
 import { CompletionIcon, COMPLETION_BTN } from './CompletionIcon';
 import { isMidFilled } from '../utils/completion';
@@ -251,6 +252,12 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
             <span className="font-bold text-primary">
               {selectedIds.size} واژه انتخاب شده
             </span>
+            {selectedIds.size > 0 && (
+              <span className="flex gap-2">
+                <button type="button" onClick={() => setVip(Array.from(selectedIds), true)} className="font-bold text-amber-600">★ حیاتی</button>
+                <button type="button" onClick={() => setVip(Array.from(selectedIds), false)} className="font-bold text-slate-500">☆ برداشتن</button>
+              </span>
+            )}
           </div>
         </div>
 

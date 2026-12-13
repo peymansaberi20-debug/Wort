@@ -60,6 +60,8 @@ export interface Word {
   ok: number;
   bad: number;
   res: string;
+  vip?: boolean; // واژهٔ حیاتی ⭐
+  vipDirs?: string; // جهت‌های پاسخ درست واژهٔ حیاتی: 'de' | 'fa' | 'defa'
   cs?: number; // for case study items
   suggestedNewCat?: string; // AI proposed new category awaiting user confirmation
 }

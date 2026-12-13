@@ -102,6 +102,8 @@ export function norm(w: any): Word | null {
     ok: +w.ok || 0,
     bad: +w.bad || 0,
     res: s('res'),
+    vip: w.vip === undefined ? undefined : !!w.vip,
+    vipDirs: s('vipDirs') || undefined,
     suggestedNewCat: w.suggestedNewCat ? String(w.suggestedNewCat) : undefined
   };
 }
@@ -490,12 +492,20 @@ export function sched(w: Word, g: number, ivlMod = 1.0, leechN = 4): boolean {
     w.due = dayStart(7);
   }
 
+  // واژهٔ حیاتی: موعد بعدی در نصف فاصله (خود ivl دست نمی‌خورد تا فقط دقیقاً دو برابر تکرار شود)
+  if (w.vip && w.stage === 0 && w.ivl > 1) w.due = dayStart(Math.ceil(w.ivl / 2));
+
   w.last = n;
   w.res = g ? 'ok' : 'bad';
   return first;
 }
 
 export function intervalPreview(w: Word, g: number, ivlMod = 1.0): string {
+  if (w.vip) {
+    const c = { ...w };
+    sched(c, g, ivlMod);
+    if (c.stage === 0) return `${Math.max(1, Math.round((c.due - dayStart(0)) / 86400000))} روز`;
+  }
   const first = !w.last;
   const learning = first || w.stage > 0;
   let mins = 0;

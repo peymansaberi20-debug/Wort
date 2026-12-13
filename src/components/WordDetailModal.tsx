@@ -1,3 +1,4 @@
+import { VipStar } from './VipStar';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CompletionIcon } from './CompletionIcon';
 import { isMidFilled } from '../utils/completion';
@@ -573,6 +574,7 @@ const seg = pluralSegments2();
                   </IconBtn>
                 </>
               )}
+              <VipStar word={word} />
               <IconBtn onClick={() => onDelete(word)} title="حذف واژه" danger><Trash2 size={18} className="text-red-500" /></IconBtn>
             </div>
           </div>
