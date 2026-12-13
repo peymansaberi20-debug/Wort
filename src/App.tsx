@@ -62,7 +62,6 @@ import { VerbPrep } from './components/VerbPrep';
 import { PrepCaseTable } from './components/PrepCaseTable';
 import { IdiomTrainer } from './components/IdiomTrainer';
 import { B2GrammarHub } from './components/B2GrammarHub';
-import { TrennbarHub } from './components/TrennbarHub';
 import { AdjektivHub } from './components/AdjektivHub';
 import { ADJ_TOPICS, ADJ_MODES } from './data/adjektivData';
 import { PraepHub } from './components/PraepHub';
@@ -1165,6 +1164,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
               onOpenWordFamily={handleOpenWordFamily}
               onCompleteWord={handleCompleteWord}
               onAddWords={handleAddWords}
+              onSaveWord={handleSaveWord}
               paused={exerciseSuspended || exerciseHidden || !!activeHelpTopic || addWordOpen || lookupOpen}
               words={state.words}
               settings={state.set}
@@ -1285,6 +1285,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
                   onOpenWordFamily={handleOpenWordFamily}
                   onCompleteWord={handleCompleteWord}
                   onAddWords={handleAddWords}
+                  onSaveWord={handleSaveWord}
                   words={state.words}
                   settings={state.set}
                   activeMode={null}
@@ -1443,7 +1444,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
                 <B2GrammarHub key={`passiv-${gramResets.passiv || 0}`} mode="passiv" onShowToast={showToast} />
               </div>
               <div className={activeExercise === 'trennbar' ? '' : 'hidden'}>
-                <TrennbarHub key={`trenn-${gramResets.trennbar || 0}`} onShowToast={showToast} />
+                <B2GrammarHub key={`trenn-${gramResets.trennbar || 0}`} mode="trennbar" onShowToast={showToast} />
               </div>
               {/* حروف اضافه (Präpositionen): ۷ تب آموزش + تمرین موضوعی A1–C2 — PraepHub (همان موتور تب‌های صفت) */}
               {PRAEP_TOPICS.map(t => (

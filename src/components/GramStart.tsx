@@ -2,9 +2,8 @@
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import type { Word } from '../types';
+import { ConjSearch, ConjSearchProps } from './ConjSearch';
 import { LevelChips, CountChips, PrimaryBtn, Section } from './trainerUI';
-import { LessonCard } from './GrammarTopicHub';
-import { VERB_LESSONS, type VerbLessonMode } from '../data/verbLessonData';
 
 export const OLD_GRAM = ['conj', 'tense', 'plural', 'art', 'case', 'adjdecl'];
 export const GRAM_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'همه'];
@@ -29,16 +28,13 @@ const row = (mode: string, w: Word): string =>
 export const GramStart: React.FC<{
   mode: string; words: Word[]; level: string; count: number;
   onLevel: (l: string) => void; onCount: (n: number) => void; onStart: () => void; onClose: () => void;
-}> = ({ mode, words, level, count, onLevel, onCount, onStart, onClose }) => {
+  /** جستجو و جدول صرف در تب «لیست» تمرین صرف فعل */
+  search: ConjSearchProps;
+}> = ({ mode, words, level, count, onLevel, onCount, onStart, onClose, search }) => {
   const [tab, setTab] = useState<'learn' | 'practice' | 'list'>('practice');
-  const [lessonLvl, setLessonLvl] = useState<string>('همه');
   const info = INFO[mode];
-  /** درس‌های کامل سطح‌به‌سطح (فقط صرف فعل و زمان گذشته) */
-  const lessons = VERB_LESSONS[mode as VerbLessonMode] ?? [];
-  const lessonLevels = [...GRAM_LEVELS.filter(l => l === 'همه' || lessons.some(x => x.level === l))];
-  const shownLessons = lessonLvl === 'همه' ? lessons : lessons.filter(l => l.level === lessonLvl);
   const pool = words.filter(w => gramHas(mode, w) && (mode === 'case' || level === 'همه' || w.lvl === level));
-  const hasList = mode === 'conj' || mode === 'tense';
+  const hasList = mode === 'conj' || mode === 'tense' || mode === 'plural' || mode === 'art';
   const tabs = ([['learn', '📖 آموزش'], ['practice', '✍️ تمرین'], ['list', '📋 لیست']] as const).filter(t => t[0] !== 'list' || hasList);
   const card = 'bg-card border border-line rounded-2xl p-4 space-y-3';
   return (
@@ -52,17 +48,8 @@ export const GramStart: React.FC<{
           <button key={id} onClick={() => setTab(id)} className={`flex-1 py-2.5 rounded-xl text-xs font-bold ${tab === id ? 'bg-primary-solid text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800 text-muted'}`}>{label}</button>
         ))}
       </div>
-      {tab === 'learn' && (
-        <>
-          <ul className={`${card} list-disc pr-8 text-sm leading-7`}>{info.points.map(p => <li key={p}>{p}</li>)}</ul>
-          {lessons.length > 0 && (
-            <>
-              <LevelChips value={lessonLvl} onChange={setLessonLvl} levels={lessonLevels} />
-              {shownLessons.map(l => <LessonCard key={`${l.level}-${l.title}`} l={l} />)}
-            </>
-          )}
-        </>
-      )}
+      {tab === 'learn' && <ul className={`${card} list-disc pr-8 text-sm leading-7`}>{info.points.map(p => <li key={p}>{p}</li>)}</ul>}
+      {tab === 'list' && mode === 'conj' && <ConjSearch {...search} />}
       {tab !== 'learn' && <LevelChips value={level} onChange={onLevel} levels={GRAM_LEVELS} />}
       {tab === 'practice' && (
         <div className={card}>
