@@ -2,6 +2,7 @@ import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Word } from '../types';
 import { LEVELS, PREPS, VERB_PREPS, VP, blankEx, daForm, answerForm, questionForm, deleteVerbPrep, levelOf, loadVPrepDeleted, loadVPrepEdits, makeId, parseVP, removeVPrepEdit, restoreVerbPrep, splitEx, upsertVPrepEdit, woForm } from '../data/verbPrep';
+import { exFaStatic } from '../data/verbPrepExFa';
 import { speak } from '../utils/audio';
 import { addErrors } from '../utils/errorBook';
 import { generateWithGemini, parseAI } from '../utils/ai';
@@ -660,8 +661,8 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
                       {/* خط ۳: مثال آلمانی (چپ) */}
                       <div dir="ltr" className="text-sm leading-7 text-left"><Ex v={v} /></div>
                       {/* خط ۴: ترجمهٔ فارسی مثال (راست) */}
-                      {exFaMap[v.id]
-                        ? <div dir="rtl" className="text-xs text-muted text-right leading-6">{exFaMap[v.id]}</div>
+                      {(exFaStatic(v.ex) || exFaMap[v.id])
+                        ? <div dir="rtl" className="text-xs text-muted text-right leading-6">{exFaStatic(v.ex) || exFaMap[v.id]}</div>
                         : <div dir="rtl" className="text-right"><button onClick={() => void translateEx(v)} disabled={exFaBusy === v.id} className="text-2xs font-bold text-primary px-2 py-1 rounded-lg border border-primary/30 disabled:opacity-50">{exFaBusy === v.id ? '⏳ …' : '🌐 ترجمهٔ مثال'}</button></div>}
                     </>
                   )}

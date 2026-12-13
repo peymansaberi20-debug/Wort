@@ -31,7 +31,7 @@ export const GramStart: React.FC<{
   const [tab, setTab] = useState<'learn' | 'practice' | 'list'>('practice');
   const info = INFO[mode];
   const pool = words.filter(w => gramHas(mode, w) && (mode === 'case' || level === 'همه' || w.lvl === level));
-  const hasList = mode === 'conj' || mode === 'tense' || mode === 'plural' || mode === 'art';
+  const hasList = mode === 'conj' || mode === 'tense';
   const tabs = ([['learn', '📖 آموزش'], ['practice', '✍️ تمرین'], ['list', '📋 لیست']] as const).filter(t => t[0] !== 'list' || hasList);
   const card = 'bg-card border border-line rounded-2xl p-4 space-y-3';
   return (

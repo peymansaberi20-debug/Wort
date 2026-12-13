@@ -142,9 +142,11 @@ Antworte NUR mit einem JSON-Array: [{"prompt":"...","answer":"...","fa":"...","h
 interface Props {
   mode: HubMode;
   onShowToast: (m: string, e?: boolean) => void;
+  /** وقتی یک آزمون در حال اجراست true می‌شود (هاب بیرونی می‌تواند سوئیچ آموزش/تمرین را پنهان کند) */
+  onRunningChange?: (running: boolean) => void;
 }
 
-export const B2GrammarHub: React.FC<Props> = ({ mode, onShowToast }) => {
+export const B2GrammarHub: React.FC<Props> = ({ mode, onShowToast, onRunningChange }) => {
   const [level, setLevel] = useState<Lvl>('B2');
   const [count, setCount] = useState(5);
   const [busy, setBusy] = useState(false);
@@ -188,6 +190,9 @@ export const B2GrammarHub: React.FC<Props> = ({ mode, onShowToast }) => {
     })();
     return () => { alive = false; };
   }, [mode]);
+
+  // اطلاع به هاب بیرونی: آزمون در حال اجراست یا نه
+  useEffect(() => { onRunningChange?.(items.length > 0 && !done); }, [items.length, done]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // وقتی mode عوض می‌شود، آرشیو را فیلتر کن
   useEffect(() => {
@@ -308,10 +313,13 @@ export const B2GrammarHub: React.FC<Props> = ({ mode, onShowToast }) => {
           {mode !== 'trennbar' && (
             <label className="flex items-center gap-2 text-xs font-bold"><input type="checkbox" checked={tiles} onChange={e => setTiles(e.target.checked)} /> 🧩 پاسخ با چیدن کلمه‌ها (به‌جای تایپ)</label>
           )}
-          <details className="text-xs bg-slate-50 dark:bg-slate-800/60 rounded-xl p-3">
-            <summary className="font-bold cursor-pointer">📘 مرور سریع قاعده</summary>
-            {GUIDE[mode].map(([k, ex]) => <div key={k} className="flex justify-between gap-2 mt-2"><span>{k}</span><span dir="ltr" className="font-sans">{ex}</span></div>)}
-          </details>
+          {/* «مرور سریع قاعده» برای فعل‌های جداشدنی حذف شد (درخواست کاربر) — همان توضیح‌ها در تب «آموزش» است */}
+          {mode !== 'trennbar' && (
+            <details className="text-xs bg-slate-50 dark:bg-slate-800/60 rounded-xl p-3">
+              <summary className="font-bold cursor-pointer">📘 مرور سریع قاعده</summary>
+              {GUIDE[mode].map(([k, ex]) => <div key={k} className="flex justify-between gap-2 mt-2"><span>{k}</span><span dir="ltr" className="font-sans">{ex}</span></div>)}
+            </details>
+          )}
           <PrimaryBtn onClick={() => void generate()} busy={busy} busyLabel="⏳ معلم دارد تمرین می‌سازد…" label="🚀 ساخت تمرین" />
           <button onClick={startStatic} className="w-full h-11 rounded-xl border border-line text-xs font-bold">⚡ تمرین آماده (بدون معلم)</button>
           {loadWrong(mode).length > 0 && (

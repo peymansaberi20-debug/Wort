@@ -77,6 +77,7 @@ export const GRAM_CATEGORIES: GramCategory[] = [
         tabs: [
           { id: 'conj', fa: 'صرف فعل', de: 'Konjugation', mode: 'conj', ww: ['Verben konjugieren'], kw: ['präsens', 'حال', 'ضمایر', 'ich du er', 'verben konjugieren'] },
           { id: 'tense', fa: 'زمان گذشته (Präteritum و Perfekt)', de: 'Vergangenheit', mode: 'tense', ww: ['Perfekt'], kw: ['گذشته', 'perfekt', 'präteritum', 'haben', 'sein', 'partizip', 'تمرین زمان'] },
+          { id: 'trennbar', fa: 'فعل‌های جداشدنی', de: 'Trennbare Verben', mode: 'trennbar', kw: ['پیشوند', 'جدا نشدنی', 'جداشدنی و جدانشدنی', 'präfix', 'separable', 'inseparable', 'aufstehen', 'untrennbar', 'be ge er ver zer ent emp miss', 'an auf ab ein aus mit zu'] },
           { id: 'irrverb', fa: 'فعل‌های بی‌قاعده', de: 'Unregelmäßige Verben', mode: 'irrverb', kw: ['starke verben', 'ablaut', 'سه زمان', 'präteritum', 'partizip ii'] },
           { id: 'tstory', fa: 'متن جای‌خالی زمان‌ها', de: 'Zeiten-Lückentext', mode: 'tstory', kw: ['متن', 'جای خالی', 'lückentext', 'zeitformen', 'داستان', 'داستان همه زمان‌ها', 'zeiten geschichte'] },
           { id: 'futur', fa: 'آینده و Plusquamperfekt', de: 'Futur & Plusquamperfekt', kw: ['werden', 'آینده', 'گذشتهٔ کامل', 'hatte', 'war gewesen', 'futur i', 'futur ii'] },
@@ -85,7 +86,6 @@ export const GRAM_CATEGORIES: GramCategory[] = [
       {
         id: 'verbarten', icon: '🧩', fa: 'انواع فعل', de: 'Verbarten',
         tabs: [
-          { id: 'trennbar', fa: 'فعل‌های جداشدنی', de: 'Trennbare Verben', mode: 'trennbar', kw: ['پیشوند', 'präfix', 'separable', 'aufstehen', 'untrennbar'] },
           { id: 'modal', fa: 'فعل‌های وجهی', de: 'Modalverben', kw: ['können', 'müssen', 'dürfen', 'sollen', 'wollen', 'mögen', 'möchten', 'وجهی'] },
           { id: 'reflexiv', fa: 'فعل‌های انعکاسی', de: 'Reflexive Verben', kw: ['sich', 'reflexivpronomen', 'بازتابی'] },
           { id: 'imperativ', fa: 'امر', de: 'Imperativ', kw: ['فعل امر', 'befehl', 'bitte', 'aufforderung'] },
@@ -133,18 +133,23 @@ export const GRAM_CATEGORIES: GramCategory[] = [
     desc: 'فعل + حرف اضافه، حالت‌ها و موضوع‌ها',
     groups: [
       {
-        id: 'p_verb', icon: '🔗', fa: 'فعل + حرف اضافه', de: 'Verben mit Präpositionen',
+        id: 'p_basis', icon: '🔗', fa: 'آموزش پایه و حالت', de: 'Grundlagen & Kasus',
         tabs: [
           { id: 'prep_verb', fa: 'آموزش فعل + حرف اضافه', de: 'Verben mit Präpositionen — Lektion', mode: 'prep_verb', kw: ['قاعده', 'درس', 'warten auf', 'sich freuen auf'] },
+          { id: 'prep_kase', fa: 'حالت حروف اضافه (آموزش + تمرین)', de: 'Kasus nach Präpositionen', mode: 'prep_kase', ww: ['Präpositionen'], kw: ['akkusativ', 'dativ', 'genitiv', 'durch für gegen ohne um', 'mit nach von zu'] },
+        ],
+      },
+      {
+        id: 'p_verb', icon: '🔗', fa: 'فعل + حرف اضافه', de: 'Verben mit Präpositionen',
+        tabs: [
           { id: 'vprepl', fa: 'یادگیری فعل‌ها', de: 'Verben lernen', mode: 'vprep', vTab: 'learn', ww: ['Verben mit Präpositionen'], kw: ['verb präposition', 'فعل با حرف اضافه', 'فهرست', 'لیست', 'verbprep'] },
           { id: 'vprepp', fa: 'تمرین فعل‌ها', de: 'Verben üben', mode: 'vprep', vTab: 'practice', kw: ['تمرین فاصله‌دار', 'srs', 'verbprep'] },
           { id: 'wsh', fa: 'جای‌خالی فعل + حرف اضافه (معلم)', de: 'Lückentext Verb + Präposition', mode: 'wsh', kw: ['برگه', 'worksheet', 'معلم', 'a4'] },
         ],
       },
       {
-        id: 'p_kasus', icon: '⚖️', fa: 'حالت و جدول', de: 'Kasus & Tabelle',
+        id: 'p_kasus', icon: '⚖️', fa: 'جدول و آرتیکل', de: 'Tabelle & Artikel',
         tabs: [
-          { id: 'prep_kase', fa: 'حالت حروف اضافه (آموزش + تمرین)', de: 'Kasus nach Präpositionen', mode: 'prep_kase', ww: ['Präpositionen'], kw: ['akkusativ', 'dativ', 'genitiv', 'durch für gegen ohne um', 'mit nach von zu'] },
           { id: 'prepcase', fa: 'جدول حروف اضافه و حالت‌ها', de: 'Tabelle: Präposition + Kasus', mode: 'prepcase', kw: ['جدول', 'tabelle', 'a d g', 'wechselpräpositionen'] },
           { id: 'case', fa: 'حرف اضافه + آرتیکل', de: 'Präposition + Artikel', mode: 'case', kw: ['جای خالی', 'آرتیکل', 'artikel'] },
         ],
