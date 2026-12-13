@@ -16,7 +16,8 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown } from 'lucide-react';
 import { GoogleResults, Header, cx, resolve, searchText, searchUrl } from './WordwallHub';
-import { WW_ALL, WW_LEVELS, wwDbSet, wwLoad, wwNotify, wwSubscribe, type WwData } from '../utils/wordwallStore';
+import { WW_ALL, WW_LEVELS, wwAdd, wwIsMine, wwLoad, wwMove, wwRemove, wwSubscribe, type WwData } from '../utils/wordwallStore';
+import GrammarMovePicker from './GrammarMovePicker';
 import { leafTitle, leafTopic, type GramLeaf } from '../data/grammarCategories';
 
 const rank = (l: string) => (l === WW_ALL ? WW_LEVELS.length : WW_LEVELS.indexOf(l));
@@ -38,6 +39,10 @@ export default function GrammarGamesModal({ leaf, onClose }: { leaf: GramLeaf; o
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const [playing, setPlaying] = useState<string | null>(null);
+  const [picked, setPicked] = useState<{ key: string; src: string }[]>([]);
+  const [moving, setMoving] = useState(false);
+  const isPicked = (key: string, src: string) => picked.some(p => p.key === key && p.src === src);
+  const toggle = (key: string, src: string) => setPicked(v => isPicked(key, src) ? v.filter(p => !(p.key === key && p.src === src)) : [...v, { key, src }]);
 
   useEffect(() => {
     let alive = true;
@@ -47,19 +52,13 @@ export default function GrammarGamesModal({ leaf, onClose }: { leaf: GramLeaf; o
     return () => { alive = false; off(); };
   }, []);
 
-  const persist = async (next: WwData) => {
-    setData(next);
-    try { await wwDbSet('saved', next); wwNotify(); } catch { setMsg('ذخیره نشد؛ دوباره امتحان کن.'); }
-  };
-
   const add = async (text: string) => {
     if (!data) return;
     setBusy(true); setMsg('');
     try {
       const r = await resolve(text.trim());
       const key = `${level || WW_ALL}|${topic}`;
-      const list = data[key] || [];
-      if (!list.some(x => x.src === r.src)) await persist({ ...data, [key]: [...list, { src: r.src, title: r.title || `تمرین ${list.length + 1}` }] });
+      await wwAdd(key, r.src, r.title);
       setPlaying(r.src); setInput(''); setSearching(false);
     } catch (e) { setInput(text); setMsg((e as Error).message); }
     setBusy(false);
@@ -73,7 +72,7 @@ export default function GrammarGamesModal({ leaf, onClose }: { leaf: GramLeaf; o
     catch { setMsg('کپی نشد؛ متن را دستی انتخاب و کپی کن.'); }
   };
   const remove = (key: string, src: string) => {
-    if (data && confirm('این تمرین حذف شود؟')) void persist({ ...data, [key]: (data[key] || []).filter(y => y.src !== src) });
+    if (confirm('این تمرین برای همهٔ کاربران حذف شود؟')) { setPicked([]); void wwRemove(key, src).catch(() => setMsg('حذف نشد؛ دوباره امتحان کن.')); }
   };
 
   const groups = Object.keys(data || {})
@@ -87,8 +86,8 @@ export default function GrammarGamesModal({ leaf, onClose }: { leaf: GramLeaf; o
         <Header icon="🎮" title={`بازی و گرامر — ${leafTitle(leaf)}`} onClose={onClose} />
 
         <div className="flex gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label="سطح">
-          <button role="tab" aria-selected={!level} className={chip(!level)} onClick={() => { setLevel(''); setMsg(''); }}>کلیهٔ سطوح</button>
-          {WW_LEVELS.map(l => <button key={l} role="tab" aria-selected={level === l} className={chip(level === l)} onClick={() => { setLevel(l); setMsg(''); }}>{l}</button>)}
+          <button role="tab" aria-selected={!level} className={chip(!level)} onClick={() => { setLevel(''); setPicked([]); setMsg(''); }}>کلیهٔ سطوح</button>
+          {WW_LEVELS.map(l => <button key={l} role="tab" aria-selected={level === l} className={chip(level === l)} onClick={() => { setLevel(l); setPicked([]); setMsg(''); }}>{l}</button>)}
         </div>
 
         <button className="w-full h-12 rounded-xl bg-primary-solid text-white text-sm font-bold shadow-sm whitespace-nowrap overflow-hidden text-ellipsis px-3" onClick={() => { setMsg(''); setSearching(true); }}>
@@ -101,15 +100,35 @@ export default function GrammarGamesModal({ leaf, onClose }: { leaf: GramLeaf; o
         {groups.map(g => (
           <div key={g.key} className="space-y-1.5">
             <p className="text-2xs font-extrabold text-muted" dir="ltr">{g.lvl === WW_ALL ? 'All levels' : g.lvl}</p>
-            {g.items.map(x => (
-              <div key={x.src} className="flex gap-1.5">
-                <button className={`${soft} flex-1 min-w-0 truncate text-left`} dir="ltr" onClick={() => setPlaying(x.src)}>▶ {x.title}</button>
-                <button aria-label="حذف" className={soft} onClick={() => remove(g.key, x.src)}>🗑️</button>
-              </div>
-            ))}
+            {g.items.map(x => {
+              const mine = wwIsMine(x);
+              return (
+                <div key={x.src} className="flex items-stretch gap-1.5">
+                  {mine && (
+                    <label className="shrink-0 w-11 flex items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800">
+                      <input type="checkbox" className="w-5 h-5" aria-label={`انتخاب ${x.title}`} checked={isPicked(g.key, x.src)} onChange={() => toggle(g.key, x.src)} />
+                    </label>
+                  )}
+                  <button className={`${soft} flex-1 min-w-0 min-h-[3.75rem] !py-4 !text-sm leading-6 break-words text-left`} dir="ltr" onClick={() => setPlaying(x.src)}>▶ {x.title}</button>
+                  {mine && <button aria-label="حذف" className={`${soft} shrink-0 min-w-[3rem]`} onClick={() => remove(g.key, x.src)}>🗑️</button>}
+                </div>
+              );
+            })}
           </div>
         ))}
+        {picked.length > 0 && (
+          <button className={`${btn} sticky bottom-3 w-full h-12 !text-sm shadow-md`} onClick={() => setMoving(true)}>✂️ انتقال {picked.length} بازی</button>
+        )}
       </div>
+
+      {moving && (
+        <GrammarMovePicker count={picked.length} fromTopic={topic} onClose={() => setMoving(false)}
+          onPick={t => {
+            if (!confirm(`به «${t.fa}» منتقل شود؟`)) return;
+            setMoving(false);
+            void wwMove(picked, leafTopic(t)).then(() => setPicked([])).catch(() => setMsg('انتقال انجام نشد؛ دوباره امتحان کن.'));
+          }} />
+      )}
 
       {searching && createPortal(
         <div dir="rtl" className={`${shell} z-[9999]`} style={safe}>

@@ -45,7 +45,7 @@ export default function WordwallCategoryTab({ topics, label, onClose, rest = fal
       <div className="max-w-2xl mx-auto p-3 space-y-3">
         <Header icon="🎮" title={`بازی و گرامر — ${label}`} onClose={onClose} />
         {err && <p className="text-xs text-red-600">{err}</p>}
-        {data && !sections.length && <p className="text-2xs text-muted">هنوز بازی‌ای برای این تب ذخیره نشده. بازی‌ها را در تب اصلی «بازی و گرامر» (پایین فهرست دسته‌های گرامر) اضافه کن؛ هر بازی با موضوع مربوطه خودکار همین‌جا می‌نشیند.</p>}
+        {data && !sections.length && <p className="text-2xs text-muted">هنوز بازی‌ای برای این تب ذخیره نشده. با دکمهٔ 🎮 کنار هر تب گرامر بازی اضافه کن؛ خودکار همین‌جا هم نشان داده می‌شود.</p>}
         {sections.map(s => (
           <div key={s.name} className="space-y-2">
             <b className="text-sm block" dir="ltr">{s.name}</b>
@@ -53,7 +53,7 @@ export default function WordwallCategoryTab({ topics, label, onClose, rest = fal
               <div key={g.key} className="space-y-1.5">
                 <p className="text-2xs font-extrabold text-muted">{levelName(g.lvl)}</p>
                 {g.items.map(x => (
-                  <button key={x.src} className={`${soft} w-full truncate text-left`} dir="ltr" onClick={() => setPlaying(x.src)}>▶ {x.title}</button>
+                  <button key={x.src} className={`${soft} w-full min-h-[3.75rem] !py-4 !text-sm leading-6 break-words text-left`} dir="ltr" onClick={() => setPlaying(x.src)}>▶ {x.title}</button>
                 ))}
               </div>
             ))}

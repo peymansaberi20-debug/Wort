@@ -8,7 +8,6 @@ import { isMidFilled } from '../utils/completion';
 import { GramStart, OLD_GRAM, gramHas } from '../components/GramStart';
 import { MainTabBar } from '../components/MainTabBar';
 import React, { useState, useMemo, useEffect, useRef, lazy, Suspense } from 'react';
-import WordwallHub from '../components/WordwallHub';
 import WordwallCategoryTab from '../components/WordwallCategoryTab';
 import GrammarSearchBox from '../components/GrammarSearchBox';
 import GrammarAccordion from '../components/GrammarAccordion';
@@ -1956,10 +1955,6 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
               className={`px-3 py-1.5 rounded-lg text-2xs font-bold whitespace-nowrap transition flex-shrink-0 ${t.id === activeGramTabId ? 'bg-primary-solid text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-muted dark:text-muted'}`}
             >{t.fa}</button>
           ))}
-          <button
-            onClick={() => setWwView({ cat: shown, leaf: null })}
-            className="px-3 py-1.5 rounded-lg text-2xs font-bold whitespace-nowrap transition flex-shrink-0 bg-slate-100 dark:bg-slate-800 text-muted dark:text-muted"
-          >🎮 بازی و گرامر</button>
         </div>
         {wwOverlay}
         {gamesOverlay}
@@ -2222,7 +2217,6 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                 onOpenGames={setGamesLeaf}
                 onOpenCatGames={cat => setWwView({ cat, leaf: null })}
               />
-              <WordwallHub />
             </div>
             {wwOverlay}
             {gamesOverlay}
