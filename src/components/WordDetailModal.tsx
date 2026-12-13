@@ -540,7 +540,7 @@ const seg = pluralSegments2();
         */}
         {/* Sticky block: icon strip + frozen word bar — while scrolling, word and Persian meaning remain visible (request #7) */}
         <div className="sticky top-0 z-20">
-          <div dir="ltr" className="bg-card/95 backdrop-blur-md px-1.5 sm:px-2 py-2 border-b border-line flex items-center justify-between gap-0.5 sm:gap-1 max-sm:[&_button]:w-8 max-sm:[&_button]:h-8">
+          <div dir="ltr" className="profile-toolbar bg-card/95 backdrop-blur-md px-1.5 sm:px-2 py-2 border-b border-line flex items-center justify-between gap-0.5 sm:gap-1 max-sm:[&_button]:w-8 max-sm:[&_button]:h-8">
             {/* نوار آیکن‌ها — ترتیب را لایهٔ سراسری ایکون‌ها (icon-config.json) تعیین می‌کند: از راست تلفظ ← چت با معلم ← ویرایش ← تصویر ← تکمیل AI ← تنظیمات ← خانواده ← حذف ← ✕ منتهی‌الیه چپ */}
             <IconBtn onClick={handleClose} title={trail.length > 0 ? 'بازگشت به پروفایل قبلی' : 'بستن'}><X size={18} className="text-red-500" /></IconBtn>
             <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">

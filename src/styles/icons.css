@@ -3,13 +3,13 @@
 :root { --ico-size: 18px; --ico-box: 36px; --ico-fg: var(--c-muted); --ico-fg-hover: var(--c-primary); }
 
 button[data-ico], [role="button"][data-ico] {
-  background: transparent !important; border: 0 !important; box-shadow: none !important;
+  background: transparent !important; border: 1px solid currentColor !important; box-shadow: none !important;
   width: var(--ico-box); height: var(--ico-box); min-width: var(--ico-box); padding: 0 !important;
   display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
-  border-radius: 10px; color: var(--ico-fg) !important; cursor: pointer; line-height: 1;
+  border-radius: 10px; color: var(--ico-c, var(--ico-fg)) !important; cursor: pointer; line-height: 1;
   -webkit-tap-highlight-color: transparent;
 }
-button[data-ico]:hover, [role="button"][data-ico]:hover { color: var(--ico-fg-hover) !important; }
+button[data-ico]:hover, [role="button"][data-ico]:hover { color: var(--ico-c, var(--ico-fg-hover)) !important; }
 button[data-ico][data-ico="delete"]:hover { color: var(--c-danger) !important; }
 button[data-ico]:active { transform: scale(.94); }
 button[data-ico]:disabled { opacity: .4; cursor: default; }
@@ -86,3 +86,22 @@ button[data-ico="close"].absolute, button[data-ico="close"].fixed { right: auto 
 [data-ico="more"]::before { -webkit-mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.75%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%271%27%2F%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%275%27%20r%3D%271%27%2F%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2719%27%20r%3D%271%27%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.75%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%271%27%2F%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%275%27%20r%3D%271%27%2F%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2719%27%20r%3D%271%27%2F%3E%3C%2Fsvg%3E"); }
 [data-ico="check"]::before { -webkit-mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.75%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M20%206%209%2017l-5-5%27%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.75%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M20%206%209%2017l-5-5%27%2F%3E%3C%2Fsvg%3E"); }
 [data-ico="close"]::before { -webkit-mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.75%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M18%206%206%2018%27%2F%3E%3Cpath%20d%3D%27m6%206%2012%2012%27%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.75%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M18%206%206%2018%27%2F%3E%3Cpath%20d%3D%27m6%206%2012%2012%27%2F%3E%3C%2Fsvg%3E"); }
+
+/* خط دور هم‌رنگ خود ایکون */
+button[data-ico]:has(> svg[class*="text-red"]) { --ico-c: #ef4444; }
+button[data-ico]:has(> svg[class*="text-rose"]) { --ico-c: #e11d48; }
+button[data-ico]:has(> svg[class*="text-amber"]) { --ico-c: #f59e0b; }
+button[data-ico]:has(> svg[class*="text-teal"]) { --ico-c: #0d9488; }
+button[data-ico]:has(> svg[class*="text-emerald"]) { --ico-c: #059669; }
+button[data-ico]:has(> svg[class*="text-violet"]) { --ico-c: #7c3aed; }
+button[data-ico]:has(> svg[class*="text-sky"]) { --ico-c: #0284c7; }
+button[data-ico]:has(> svg[class*="text-primary"]) { --ico-c: var(--c-primary); }
+
+/* نوار ایکون‌های پروفایل واژه در گوشی: فشرده و همیشه داخل صفحه */
+@media (max-width: 639px) {
+  .profile-toolbar { gap: 2px !important; }
+  .profile-toolbar > div { gap: 2px !important; flex-shrink: 1 !important; min-width: 0; }
+  .profile-toolbar button { width: 30px !important; height: 30px !important; min-width: 0 !important; flex: 0 1 30px !important; border-radius: 8px !important; }
+  .profile-toolbar button svg { width: 16px !important; height: 16px !important; }
+}
+.profile-toolbar button { border: 1px solid currentColor !important; }
