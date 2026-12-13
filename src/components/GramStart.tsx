@@ -66,7 +66,7 @@ export const GramStart: React.FC<{
           )}
         </>
       )}
-      {tab === 'list' && mode === 'conj' && <ConjSearch {...search} />}
+      {tab === 'list' && <ConjSearch {...search} />}
       {tab !== 'learn' && <LevelChips value={level} onChange={onLevel} levels={GRAM_LEVELS} />}
       {tab === 'practice' && (
         <div className={card}>
