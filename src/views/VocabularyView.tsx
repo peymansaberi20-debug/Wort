@@ -651,8 +651,34 @@ return words
   const noResults = !!searchQuery.trim() && filteredWords.length === 0;
   // دکمهٔ «ترجمه سریع» فقط وقتی عینِ همین واژه در کتابخانه باشد غیرفعال می‌شود (واژهٔ مشابه مثل übertreiben برای treiben حساب نمی‌شود)
   const exactInLibrary = useMemo(() => findExactWord(searchQuery, '', words), [searchQuery, words]);
+  // جستجوی فارسی: اول معادل‌های آلمانی در پاپ‌آپ، بعد باز شدن فرم
+  const [searchPick, setSearchPick] = useState<{ q: string; loading: boolean; list: { de: string; art: string; short: string; en?: string }[]; error: string } | null>(null);
+  const searchPickRun = useRef(0);
+  const loadSearchPick = async (q: string) => {
+    const run = ++searchPickRun.current;
+    setSearchPick({ q, loading: true, list: [], error: '' });
+    try {
+      const list = await lookupGermanEquivalents(q, '');
+      if (run === searchPickRun.current) setSearchPick({ q, loading: false, list, error: list.length ? '' : 'معادلی پیدا نشد؛ عبارت را دقیق‌تر بنویس.' });
+    } catch (e: any) {
+      if (run === searchPickRun.current) setSearchPick({ q, loading: false, list: [], error: e?.message || 'یافتن معادل ممکن نشد.' });
+    }
+  };
+  const closeSearchPick = () => { searchPickRun.current++; setSearchPick(null); };
+  const openFormFromSearch = (de: string, art: string, fa = '') => {
+    closeSearchPick();
+    resetForm();
+    setFormArt(art);
+    setFormDe(de);
+    setFormFa(fa);
+    setIsFormOpen(true);
+    setFaCandidates([]);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const addFromSearch = () => {
     const q = searchQuery.trim();
+    if (/[\u0600-\u06FF]/.test(q)) { void loadSearchPick(q); return; }
     const m = /^(der|die|das)\s+(.+)$/i.exec(q);
     resetForm();
     setFormArt(m ? m[1].toLowerCase() : '');
@@ -1174,13 +1200,8 @@ Answer ONLY a JSON array, no code fence, no commentary:
   React.useEffect(() => {
     if (!isFormOpen) { setFaCandidates([]); setFaLoading(false); }
   }, [isFormOpen]);
-  const handleFaToDe = async () => {
-    const fa = formFa.trim();
-    const en = formEn.trim();
-    if ((!fa && !en) || faLoading) return;
-    setFaLoading(true);
-    setFaCandidates([]);
-    try {
+  // منطق مشترک «پیدا کردن معادل‌های آلمانی» (فرم افزودن + دکمهٔ افزودن در جستجوی بی‌نتیجه)
+  const lookupGermanEquivalents = async (fa: string, en: string) => {
       const sourceLine = fa
         ? `A Persian-speaking learner knows the meaning "${fa}" and wants the German word.`
         : `An English-speaking learner knows the English word/phrase "${en}" and wants the German word. Translate from ENGLISH to German directly.`;
@@ -1193,6 +1214,16 @@ Answer ONLY a JSON array, no code fence, no commentary:
         .filter((x: any) => x && typeof x.de === 'string' && x.de.trim())
         .slice(0, 5)
         .map((x: any) => ({ de: String(x.de).trim(), art: ['der', 'die', 'das'].includes(String(x.art || '')) ? String(x.art) : '', short: String(x.short || '').trim(), en: String(x.en || '').trim() }));
+      return list;
+  };
+  const handleFaToDe = async () => {
+    const fa = formFa.trim();
+    const en = formEn.trim();
+    if ((!fa && !en) || faLoading) return;
+    setFaLoading(true);
+    setFaCandidates([]);
+    try {
+      const list = await lookupGermanEquivalents(fa, en);
       setFaCandidates(list);
       if (list.length === 0) onShowToast('معادلی پیدا نشد؛ عبارت را دقیق‌تر بنویس.', true);
     } catch (e: any) {
@@ -1433,6 +1464,37 @@ className="bg-primary-solid text-white px-4 py-2 rounded-xl text-xs md:text-sm f
 {tab === 'list' && !noResults && formMatches.length > 0 && (
 <div className="mb-3 p-3 rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/30 text-sm">
 {suggestionChips}
+</div>
+)}
+{tab === 'list' && searchPick && (
+<div className="fixed inset-0 z-[80] bg-black/50 flex items-center justify-center p-4" onClick={closeSearchPick}>
+  <div dir="rtl" className="w-full max-w-md max-h-[80vh] overflow-y-auto rounded-2xl bg-card dark:bg-slate-900 border border-line shadow-2xl p-4" onClick={e => e.stopPropagation()}>
+    <div className="flex items-center justify-between gap-2 mb-3">
+      <div className="text-sm font-bold text-slate-800 dark:text-slate-100">معادل آلمانی «{searchPick.q}» — کدام را می‌خواهی؟</div>
+      <button type="button" onClick={closeSearchPick} aria-label="بستن" className="px-2 py-1 text-lg text-muted">✕</button>
+    </div>
+    {searchPick.loading && <div className="py-6 text-center text-sm text-muted"><span className="inline-block animate-spin">⏳</span> در حال یافتن معادل‌ها…</div>}
+    <div className="space-y-1.5">
+      {searchPick.list.map((c, i) => (
+        <button key={i} type="button" onClick={() => openFormFromSearch(c.de, c.art)} className="w-full border border-slate-300 dark:border-slate-600 hover:border-emerald-500 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+          <span className="flex flex-col items-start leading-tight min-w-0">
+            <span className="text-xs text-muted">{c.short}</span>
+            {c.en && <span dir="ltr" className="text-2xs text-slate-500 dark:text-slate-400 font-sans">{c.en}</span>}
+          </span>
+          <span dir="ltr" className="font-sans font-bold text-sm text-slate-900 dark:text-slate-100 flex-shrink-0">{c.art ? c.art + ' ' : ''}{c.de}</span>
+        </button>
+      ))}
+    </div>
+    {searchPick.error && (
+      <div className="text-center">
+        <p className="text-sm text-red-600 dark:text-red-300 mb-3">{searchPick.error}</p>
+        <div className="flex justify-center gap-2">
+          <button type="button" onClick={() => void loadSearchPick(searchPick.q)} className="bg-primary-solid text-white px-3 py-2 rounded-xl text-xs font-bold">تلاش دوباره</button>
+          <button type="button" onClick={() => openFormFromSearch('', '', searchPick.q)} className="border border-line px-3 py-2 rounded-xl text-xs font-bold">ورود دستی</button>
+        </div>
+      </div>
+    )}
+  </div>
 </div>
 )}
 {tab === 'list' && qtOpen && searchQuery.trim() && (
