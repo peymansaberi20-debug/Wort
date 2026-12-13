@@ -44,7 +44,7 @@ test('تمرین آرتیکل و جمع زیر «آرتیکل و اسم» هست
   assert.equal(byId('plural').leaf.mode, 'plural');
   assert.equal(byId('artikel').group.id, 'artikel');
   assert.equal(byId('plural').group.id, 'artikel');
-  assert.equal(byId('nvv').leaf.link, 'phrases-nvv');
+  assert.equal(byId('nvv').leaf.mode, 'nvv');
   assert.ok(!isEmptyLeaf(byId('nvv').leaf));
 });
 

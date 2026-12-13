@@ -79,6 +79,7 @@ import { VerbPhrase, headVPFor } from '../components/VerbPhrase';
 import { ClickableWords, WordLookupModal } from '../components/WordLookup';
 
 export type ExerciseMode =
+  | 'nvv'
   | 'flash'
   | 'free'
   | 'daily'
@@ -192,6 +193,7 @@ export const EXERCISE_NAMES: Record<ExerciseMode, { title: string; icon: string;
   konjunktiv: { title: 'Konjunktiv II', icon: '🌟', desc: 'تبدیل Indikativ به Konjunktiv II (hätte/wäre/würde) — مهم برای Schreiben و Sprechen B2' },
   passiv: { title: 'Passiv', icon: '🔄', desc: 'تبدیل Aktiv ↔ Passiv (werden + Partizip II) — مهم برای متن‌های رسمی و Lesen B2' },
   trennbar: { title: 'Trennbare Verben', icon: '✂️', desc: 'تشخیص پیشوند جداشدنی و جایگاه آن در جملهٔ اصلی/پیرو' },
+  nvv: { title: 'ترکیب‌های اسم + فعل', icon: '🔗', desc: 'Nomen-Verb-Verbindungen' },
   fullexam: { title: 'آزمون کامل ۴ مهارت', icon: '🏁', desc: 'شبیه‌سازی کامل Lesen ← Hören ← Schreiben ← Sprechen با تایمر سخت و کارنامه' },
   dialog: { title: 'دیالوگ و مکالمه', icon: '🎭', desc: 'AI سناریوی واقعی می‌سازد (رستوران، دکتر، مصاحبه…)؛ نقش B را تایپ کن و معلم در بافت دیالوگ تصحیح می‌کند — مهم برای Sprechen B2' }
 };
@@ -221,11 +223,11 @@ const MAIN_TABS: { id: MainTab; icon: string; label: string }[] = [
 ];
 
 const isSelfContainedMode = (m: ExerciseMode | null): boolean =>
-  m === 'freesent' || m === 'schreiben' || m === 'schreiben_exam' || m === 'puzzle' || m === 'dikt' || m === 'errnb' || m === 'vprep' || m === 'prepcase' || m === 'hoeren' || m === 'konnektoren' || m === 'tstory' || m === 'kpro' || m === 'wsh' || m === 'irrverb' || m === 'idioms' || m === 'idioms_p' || m === 'konjunktiv' || m === 'passiv' || m === 'trennbar' || m === 'dialog' || m === 'fullexam' || m === 'synant' || isAdjMode(m) || isPraepMode(m) || isKonnMode(m) || isSatzMode(m) || isKasusMode(m);
+  m === 'freesent' || m === 'schreiben' || m === 'schreiben_exam' || m === 'puzzle' || m === 'dikt' || m === 'errnb' || m === 'vprep' || m === 'prepcase' || m === 'hoeren' || m === 'konnektoren' || m === 'tstory' || m === 'kpro' || m === 'wsh' || m === 'irrverb' || m === 'idioms' || m === 'idioms_p' || m === 'konjunktiv' || m === 'passiv' || m === 'trennbar' || m === 'dialog' || m === 'fullexam' || m === 'synant' || m === 'nvv' || isAdjMode(m) || isPraepMode(m) || isKonnMode(m) || isSatzMode(m) || isKasusMode(m);
 
 /** تمرین‌های خودگردان گرامر — بدنهٔ آن‌ها در لایهٔ keep-alive در App.tsx رندر می‌شود
  *  تا با جابجایی تب‌ها باز بمانند (تا وقتی کاربر ضربدر را نزده). */
-const GRAM_SELF_MODES: ExerciseMode[] = ['vprep', 'prepcase', 'wsh', 'konnektoren', 'kpro', 'tstory', 'puzzle', 'irrverb', 'idioms', 'idioms_p', 'konjunktiv', 'passiv', 'trennbar', 'dialog', 'fullexam', 'synant', ...ADJ_MODES, ...PRAEP_MODES, ...KONN_MODES, ...SATZ_MODES, ...KASUS_MODES];
+const GRAM_SELF_MODES: ExerciseMode[] = ['vprep', 'prepcase', 'wsh', 'konnektoren', 'kpro', 'tstory', 'puzzle', 'irrverb', 'idioms', 'idioms_p', 'konjunktiv', 'passiv', 'trennbar', 'dialog', 'fullexam', 'synant', 'nvv', ...ADJ_MODES, ...PRAEP_MODES, ...KONN_MODES, ...SATZ_MODES, ...KASUS_MODES];
 const isGramSelfMode = (m: ExerciseMode | null): boolean => !!m && GRAM_SELF_MODES.includes(m);
 
 /**
@@ -939,8 +941,6 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
       setSoonLeaf(t);
       return;
     }
-    // «ترکیب‌های اسم + فعل»: تمرینش همان تمرین تب Redemittel است (یک منبع، بدون کپیِ تکراری)
-    if (t.link === 'phrases-nvv') { handleMainTab('phrases'); setPhraseKind('nvv'); return; }
     if (t.vTab) setVprepTab(t.vTab);
     setExCat(null);
     onSelectMode(t.mode as ExerciseMode);
@@ -2444,6 +2444,23 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     );
   }
     
+  // ترکیب‌های اسم + فعل: همان تمرین تب Redemittel، ولی داخل تب گرامر (نوارها، ضربدر و بازگشتِ گرامر)
+  if (activeMode === 'nvv') {
+    return (
+      <div ref={topRef} className="relative z-0 space-y-4 text-right max-w-2xl mx-auto pb-10">
+        {!showMenu ? gramStickyBars : renderTabHeader(mainTab === 'grammatik' ? gramStickyBars : undefined)}
+        <div className="flex items-center gap-2 bg-card border border-line rounded-xl px-3 py-2 shadow-sm">
+          <button onClick={() => onSelectMode(null)} aria-label="بستن" title="بستن"
+            className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-lg flex items-center justify-center flex-shrink-0 order-last">✕</button>
+          <h2 className="flex-1 text-sm font-extrabold truncate" dir="ltr" style={{ textAlign: 'right' }}>{PHRASE_KIND_LABEL.nvv}</h2>
+        </div>
+        <Suspense fallback={<LazyFallback label="در حال بارگذاری…" />}>
+          <PhraseTrainer initialKind="nvv" lockedKind onShowToast={onShowToast} />
+        </Suspense>
+      </div>
+    );
+  }
+
   // تمرین خانوادهٔ واژگان: جلسه، فیلتر دسته و ثبت نتیجه را خودش مدیریت می‌کند (مثل مترادف/متضاد)
   if (activeMode === 'word_family') {
     return (

@@ -32,7 +32,6 @@ export interface GramLeaf {
   /** فقط برای تب «متفرقه»: همهٔ موضوع‌های بازی که به تب دیگری وصل نیستند */
   rest?: boolean;
   /** تبی که تمرینش در بخش دیگری از برنامه است و از همین‌جا فقط به آن لینک می‌شود (بدون کپیِ تکراری) */
-  link?: 'phrases-nvv';
 }
 
 export interface GramGroup { id: string; icon: string; fa: string; de: string; tabs: GramLeaf[] }
@@ -236,7 +235,7 @@ export const GRAM_CATEGORIES: GramCategory[] = [
       {
         id: 'b2_stil', icon: '🖋', fa: 'سبک نوشتار', de: 'Schriftlicher Stil',
         tabs: [
-          { id: 'nvv', fa: 'ترکیب‌های اسم + فعل', de: 'Nomen-Verb-Verbindungen', link: 'phrases-nvv', ww: ['Nomen-Verb-Verbindungen'], kw: ['funktionsverbgefüge', 'in anspruch nehmen', 'zur verfügung stellen', 'entscheidung treffen', 'redemittel'] },
+          { id: 'nvv', fa: 'ترکیب‌های اسم + فعل', de: 'Nomen-Verb-Verbindungen', mode: 'nvv', ww: ['Nomen-Verb-Verbindungen'], kw: ['funktionsverbgefüge', 'in anspruch nehmen', 'zur verfügung stellen', 'entscheidung treffen', 'redemittel'] },
           { id: 'nominalisierung', fa: 'اسم‌سازی و سبک اسمی', de: 'Nominalisierung & Nominalstil', ww: ['Nominalisierung'], kw: ['nominalstil', 'verbalstil', 'اسمی‌سازی', 'نوشتار رسمی', 'ung', 'schreiben'] },
         ],
       },
@@ -265,7 +264,7 @@ export interface GramHit { cat: GramCategory; group: GramGroup; leaf: GramLeaf }
 /** همهٔ تب‌های یک دسته به‌ترتیب گروه‌ها */
 export const catLeaves = (c: GramCategory): GramLeaf[] => c.groups.flatMap(g => g.tabs);
 /** تب «خالی» = بدون تمرین (فقط بازی) */
-export const isEmptyLeaf = (l: GramLeaf): boolean => !l.mode && !l.link;
+export const isEmptyLeaf = (l: GramLeaf): boolean => !l.mode;
 /** همهٔ تب‌ها به‌صورت تخت با دسته و گروه */
 export const ALL_LEAVES: GramHit[] = GRAM_CATEGORIES.flatMap(cat => cat.groups.flatMap(group => group.tabs.map(leaf => ({ cat, group, leaf }))));
 /** نام فارسی + آلمانی برای عنوان‌ها */
