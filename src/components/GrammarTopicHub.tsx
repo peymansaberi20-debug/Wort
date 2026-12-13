@@ -327,7 +327,6 @@ Antworte NUR mit einem JSON-Array: [{"prompt":"...","answer":"...","opts":["..",
             <li key={it.id}>
               <div style={prG()} className="font-bold font-sans">{i + 1}. {it.prompt}</div>
               {it.opts && <div style={prG()} className="text-sm font-sans text-slate-600">{shuffle(it.opts).map((o, k) => `${String.fromCharCode(65 + k)}) ${o}`).join('     ')}</div>}
-              <div style={prG()} className="text-sm text-slate-400">__________________________</div>
             </li>
           ))}
         </ol>

@@ -214,7 +214,6 @@ export const LesenTrainer: React.FC<LesenTrainerProps> = ({ onShowToast, onQuick
           ))}
         </div>
       ))}
-      <div style={{ marginTop: 14, fontSize: 11, color: '#555' }}>Name: ..............................  Datum: {printDate}</div>
     </div>
   ) : null;
   const lesenSolutions = printSrcExam ? (

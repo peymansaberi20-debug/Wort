@@ -12,7 +12,7 @@ import {
 } from '../utils/trainerKit';
 import { ClickableWords, WordLookupModal } from './WordLookup';
 import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank, omitTop } from '../utils/aiBank';
-import { ArchiveRow, ArcBtn, LevelChips, MiniChip, PrintPreview, WriteLines } from './trainerUI';
+import { ArchiveRow, ArcBtn, LevelChips, MiniChip, PrintPreview } from './trainerUI';
 import { Printer } from 'lucide-react';
 import { hoerenDetail } from '../utils/skillDetail';
 import type { Word } from '../types';
@@ -1122,7 +1122,6 @@ ${numbered}`,
           : exercise ? { ex: exercise, tr: transcript, res: result } : null;
         if (!src) return null;
         const ex = src.ex;
-        const line = { borderBottom: '1.1px solid #98a0ae', height: 26 } as React.CSSProperties;
         const qTitle = { fontSize: 12.5, fontWeight: 800, margin: '14px 0 6px' } as React.CSSProperties;
         const qItem = { fontSize: 12.5, lineHeight: 1.8, marginBottom: 9 } as React.CSSProperties;
         const questions = (
@@ -1164,8 +1163,6 @@ ${numbered}`,
                 {ex.part4Short.map((q, i) => (
                   <div key={i} dir="ltr" style={{ ...qItem, marginBottom: 14 }}>
                     <b>{i + 1}.</b> {q.question}
-                    <div style={{ ...line, marginTop: 6 }} />
-                    <div style={{ ...line, marginTop: 9 }} />
                   </div>
                 ))}
               </>
@@ -1176,12 +1173,10 @@ ${numbered}`,
                 {ex.vocabulary.map((q, i) => (
                   <div key={i} dir="ltr" style={qItem}>
                     <b>{i + 1}.</b> {q.word} =
-                    <span style={{ display: 'inline-block', minWidth: 210, borderBottom: '1.1px solid #98a0ae', marginInlineStart: 6 }}>&nbsp;</span>
                   </div>
                 ))}
               </>
             )}
-            <div dir="ltr" style={{ marginTop: 18, fontSize: 11, color: '#555' }}>Name: ..............................  Datum: ....................</div>
           </div>
         );
         const solutions = (

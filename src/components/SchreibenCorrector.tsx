@@ -12,7 +12,7 @@ import { Camera, ImagePlus, Trash2 } from 'lucide-react';
 import { generateWithImages, describeAiError } from '../utils/aiProvider';
 import { addErrors } from '../utils/errorBook';
 import { ExamRun, S, askJson, pick, sentenceFix, useNoHelp } from '../utils/trainerKit';
-import { ArchiveRow, ArcBtn, MiniChip, faDate, LevelChips, PrintPreview, WriteLines, prFa, prG, toFa } from './trainerUI';
+import { ArchiveRow, ArcBtn, MiniChip, faDate, LevelChips, PrintPreview, prFa, prG, toFa } from './trainerUI';
 import { Printer } from 'lucide-react';
 import { ClickableWords, WordLookupModal } from './WordLookup';
 import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank } from '../utils/aiBank';
@@ -840,7 +840,7 @@ Return ONLY a valid JSON array with one object:
               chips={<><MiniChip tone="blue">{s.level}</MiniChip><MiniChip>{faDate(s.ts)}</MiniChip></>}
             >
               <ArcBtn icon="open" title="باز کردن این تمرین" onClick={() => openSaved(s)} />
-              <ArcBtn icon="print" title="برگهٔ A4 این تمرین ذخیره‌شده — صورت سوال + خط‌کشی نوشتن" onClick={() => printSaved(s)} />
+              <ArcBtn icon="print" title="برگهٔ A4 این تمرین ذخیره‌شده — صورت سوال" onClick={() => printSaved(s)} />
             </ArchiveRow>
           ))}
           {arr.length > 12 && <div className="text-2xs text-slate-400">{toFa(arr.length - 12)} تمرین قدیمی‌تر هم در بایگانی هست.</div>}
@@ -864,7 +864,7 @@ Return ONLY a valid JSON array with one object:
     return `${t ? t.titleDe : s.topicId} — ${s.structured ? s.structured.title : s.taskDe.slice(0, 60)}`;
   };
 
-  // برگهٔ چاپ A4: سؤال (ساخت‌یافته یا متنی) + خط‌کشی برای نوشتن با خودکار (درخواست کاربر)
+  // برگهٔ چاپ A4: سؤال (ساخت‌یافته یا متنی) — بعد از متن سؤال چیزی نمی‌آید (درخواست کاربر)
   const printQuestions = promptData ? (
     <div>
       {promptData.structured ? (
@@ -895,9 +895,6 @@ Return ONLY a valid JSON array with one object:
       {promptData.sourceText && (
         <div style={prG({ fontSize: 11.5, whiteSpace: 'pre-wrap', lineHeight: 1.8, border: '1px solid #bbb', borderRadius: 8, padding: '8px 10px', background: '#fafafa', marginTop: 10 })}>{promptData.sourceText}</div>
       )}
-      <div style={prFa({ fontSize: 10.5, color: '#555', margin: '18px 0 8px' })}>✍️ پاسخ خودت را خط‌به‌خط بنویس:</div>
-      {/* خط‌کشی ۹ میلی‌متری — در چاپ تا انتهای صفحهٔ A4 پر می‌شود (<WriteLines/> در trainerUI) */}
-      <WriteLines gapMm={9} screenHeight={560} />
     </div>
   ) : null;
 
@@ -1012,11 +1009,12 @@ Return ONLY a valid JSON array with one object:
                   {!exam && (
                     <>
                       <button onClick={() => setPrintOpen(true)}
-                        title="برگهٔ A4 — صورت سوال + خط‌کشی نوشتن"
+                        title="برگهٔ A4 — صورت سوال"
                         aria-label="برگهٔ A4"
                         className="w-9 h-9 rounded-xl bg-primary-solid text-white flex items-center justify-center hover:bg-primary-strong transition"><Printer size={15} /></button>
                       <button onClick={exitExercise}
-                        className="px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/40 transition">← خروج</button>
+                        aria-label="برگشت" title="برگشت"
+                        className="w-9 h-9 shrink-0 flex items-center justify-center rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-base font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/40 transition">←</button>
                     </>
                   )}
                 </div>
@@ -1241,7 +1239,7 @@ Return ONLY a valid JSON array with one object:
         </div>
       )}
 
-      {/* پیش‌نمایش A4 — سؤال با خط‌کشی برای نوشتن، همان سبک تب گرامر */}
+      {/* پیش‌نمایش A4 — فقط متن سؤال، همان سبک تب گرامر */}
       {promptData && (
         <PrintPreview
           open={printOpen}
@@ -1249,7 +1247,7 @@ Return ONLY a valid JSON array with one object:
           title="Schreiben — Übungsblatt"
           meta={`${targetLevel} • ${activeExamLabel} • ${faDate(Date.now())} • نام: ...........................`}
           questions={printQuestions}
-          hint="پیش‌نمایش برگهٔ A4 — سؤال بالای برگه و خط‌کشی برای نوشتن"
+          hint="پیش‌نمایش برگهٔ A4 — فقط متن سؤال"
         />
       )}
 

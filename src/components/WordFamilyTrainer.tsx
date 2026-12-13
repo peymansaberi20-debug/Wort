@@ -470,7 +470,6 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
                 <span style={prFa({ fontSize: 11, minWidth: 130, color: '#222' })}>
                   {s.fa} <span style={{ color: '#777', fontSize: 9.5 }}>({ROLE_SHORT[s.role]})</span>
                 </span>
-                <span style={{ flex: 1, borderBottom: '1.1px solid #999', height: 20 }} />
               </div>
             ))}
           </div>

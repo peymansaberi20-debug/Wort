@@ -457,7 +457,6 @@ export const PhraseTrainer: React.FC<PhraseTrainerProps> = ({ onShowToast, initi
       {displayList.map((p, n) => (
         <li key={p.id}>
           <div style={prFa()} className="font-bold">{n + 1}. {p.fa}</div>
-          <div style={prG()} className="text-slate-400 tracking-widest">…………………………………………………………</div>
         </li>
       ))}
     </ol>

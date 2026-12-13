@@ -554,7 +554,6 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
               {it.first} <span style={{ letterSpacing: 1 }}>__________________</span>
               {it.hint ? <b> ({it.hint})</b> : null}
             </span>
-            <div style={{ borderBottom: '1.1px solid #999', height: 24, marginTop: 10 }} />
           </li>
         ))}
       </ol>
