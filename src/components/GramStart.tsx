@@ -1,4 +1,4 @@
-/** صفحهٔ شروع یکدست برای تمرین‌های قدیمی گرامر: آموزش / تمرین / لیست */
+/** صفحهٔ شروع یکدست برای تمرین‌های قدیمی گرامر: آموزش / تمرین / جستجو */
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import type { Word } from '../types';
@@ -23,14 +23,10 @@ const INFO: Record<string, { title: string; points: string[] }> = {
   adjdecl: { title: 'صرف صفت — Adjektivdeklination', points: ['بعد از der/die/das صفت پایانهٔ -e یا -en می‌گیرد.', 'بعد از ein/kein/mein: ein neuer Tisch، ein neues Buch.', 'بدون آرتیکل، صفت پایانهٔ حرف تعریف را می‌گیرد: kaltes Wasser.'] },
 };
 
-const row = (mode: string, w: Word): string =>
-  mode === 'conj' ? `${w.de}: ${w.conj}` : mode === 'tense' ? `${w.de} — ${w.prat || '–'} — ${w.perf || '–'}`
-    : mode === 'plural' ? `${w.art} ${w.de} → ${w.pl}` : mode === 'art' ? `${w.art} ${w.de}` : w.de;
-
 export const GramStart: React.FC<{
   mode: string; words: Word[]; level: string; count: number;
   onLevel: (l: string) => void; onCount: (n: number) => void; onStart: () => void; onClose: () => void;
-  /** جستجو و جدول صرف در تب «لیست» تمرین صرف فعل */
+  /** جستجو و جدول صرف در تب «جستجو»ی صرف فعل و زمان گذشته */
   search: ConjSearchProps;
 }> = ({ mode, words, level, count, onLevel, onCount, onStart, onClose, search }) => {
   const [tab, setTab] = useState<'learn' | 'practice' | 'list'>('practice');
@@ -42,7 +38,7 @@ export const GramStart: React.FC<{
   const shownLessons = lessonLvl === 'همه' ? lessons : lessons.filter(l => l.level === lessonLvl);
   const pool = words.filter(w => gramHas(mode, w) && (mode === 'case' || level === 'همه' || w.lvl === level));
   const hasList = mode === 'conj' || mode === 'tense';
-  const tabs = ([['learn', '📖 آموزش'], ['practice', '✍️ تمرین'], ['list', '📋 لیست']] as const).filter(t => t[0] !== 'list' || hasList);
+  const tabs = ([['learn', '📖 آموزش'], ['practice', '✍️ تمرین'], ['list', '🔍 جستجو']] as const).filter(t => t[0] !== 'list' || hasList);
   const card = 'bg-card border border-line rounded-2xl p-4 space-y-3';
   return (
     <div className="space-y-3 text-right max-w-2xl mx-auto" dir="rtl">
@@ -67,18 +63,12 @@ export const GramStart: React.FC<{
         </>
       )}
       {tab === 'list' && <ConjSearch {...search} />}
-      {tab !== 'learn' && <LevelChips value={level} onChange={onLevel} levels={GRAM_LEVELS} />}
+      {tab === 'practice' && <LevelChips value={level} onChange={onLevel} levels={GRAM_LEVELS} />}
       {tab === 'practice' && (
         <div className={card}>
           <Section n="۲" label="تعداد سؤال"><CountChips value={count} onChange={onCount} counts={[5, 8, 10, 15, 20]} /></Section>
           {!pool.length && <p className="text-xs text-muted">در این سطح واژه‌ای برای این تمرین نیست؛ سطح دیگری انتخاب کن.</p>}
           <PrimaryBtn onClick={onStart} disabled={!pool.length} label="▶ شروع تمرین" />
-        </div>
-      )}
-      {tab === 'list' && (
-        <div className={`${card} divide-y divide-line`} dir="ltr">
-          {pool.slice(0, 200).map(w => <div key={w.id} className="text-sm font-sans text-left pt-2 first:pt-0">{row(mode, w)}</div>)}
-          {!pool.length && <p className="text-xs text-muted text-center" dir="rtl">موردی نیست.</p>}
         </div>
       )}
     </div>

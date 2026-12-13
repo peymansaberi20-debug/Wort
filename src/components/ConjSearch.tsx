@@ -1,4 +1,4 @@
-/** جستجوی فعل و نمایش جدول صرف؛ اگر فعل در واژگان نبود، با «تکمیل کامل» اضافه می‌شود */
+/** جستجوی فعل (مصدر، Präteritum، Perfekt یا معنی فارسی) و نمایش جدول صرف؛ اگر فعل در واژگان نبود، با «تکمیل کامل» اضافه می‌شود */
 import React, { useMemo, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import type { Word } from '../types';
@@ -23,17 +23,52 @@ const key = (s: string): string =>
 /** فقط فعل‌ها (تا «das Essen» با «essen» اشتباه نشود) */
 const isVerb = (w: Word): boolean => isVerbPos(w.pos) || !!w.conj;
 
+const isFa = (s: string): boolean => /[\u0600-\u06FF]/.test(s);
+
+/** یکسان‌سازی متن فارسی (ی/ک عربی، اعراب، نیم‌فاصله و فاصله) */
+const faKey = (s: string): string =>
+  String(s || '').normalize('NFC').replace(/[يى]/g, 'ی').replace(/ك/g, 'ک')
+    .replace(/[\u064B-\u065F\u0670\u0640\u200C\s]/g, '');
+
+/** معنی‌های جداگانهٔ یک واژه، با و بدون توضیح داخل پرانتز */
+const faMeanings = (fa: string): string[] =>
+  [fa, fa.replace(/[(（][^)）]*[)）]/g, '')]
+    .flatMap(s => s.split(/[،,؛;\/|\n]/)).map(faKey).filter(Boolean);
+
+/** شکل‌های Präteritum و Perfekt (با و بدون فعل کمکی، ضمیر و sich) */
+const pastForms = (w: Word): string[] => {
+  const clean = (s: string) => s.toLocaleLowerCase('de').replace(/\bsich\b/g, ' ').replace(/\s+/g, ' ').trim();
+  const prat = clean(String(w.prat || '').normalize('NFC')).split(/\s*[\/,;]\s*/)
+    .map(f => f.replace(/^(er|sie|es|ich)\s+/, ''));
+  const perfFull = clean(String(w.perf || '').normalize('NFC').replace(/\b(hat|ist)\s*\/\s*(hat|ist)\b/gi, '$1'))
+    .split(/\s*[\/,;]\s*/).map(f => f.replace(/^(er|sie|es)\s+/, ''));
+  const partizip = perfFull.map(f => f.replace(/^(hat|ist|habe|bin)\s+/, ''));
+  return [...prat, ...perfFull, ...partizip].filter(Boolean);
+};
+
 export const ConjSearch: React.FC<ConjSearchProps> = ({ words, onSaveWord, onCompleteWord, onViewWord, onShowToast }) => {
   const [query, setQuery] = useState('');
   const [cat, setCat] = useState(''); // '' = خودکار
   const [busy, setBusy] = useState(false);
 
-  const q = key(query);
+  const fa = isFa(query);
+  const q = fa ? faKey(query) : key(query);
   const verbs = useMemo(() => words.filter(isVerb), [words]);
-  const found = q ? verbs.find(w => key(w.de) === q && w.conj) || verbs.find(w => key(w.de) === q) : undefined;
-  const suggestions = q && !found ? verbs.filter(w => key(w.de).includes(q))
-    .sort((a, b) => Number(!key(a.de).startsWith(q)) - Number(!key(b.de).startsWith(q)) || a.de.localeCompare(b.de, 'de'))
-    .slice(0, 8) : [];
+  const index = useMemo(() => verbs.map(w => ({ w, de: key(w.de), past: pastForms(w), fa: faMeanings(String(w.fa || '')) })), [verbs]);
+
+  // اول مصدر دقیق؛ بعد شکل گذشته یا معنی دقیق (فقط اگر یک فعل باشد)
+  const byInf = q && !fa ? verbs.find(w => key(w.de) === q && w.conj) || verbs.find(w => key(w.de) === q) : undefined;
+  const exact = q && !byInf ? index.filter(x => (fa ? x.fa : x.past).includes(q)).map(x => x.w) : [];
+  const found = byInf || (exact.length === 1 ? exact[0] : undefined);
+
+  const rank = (x: (typeof index)[number]): number => {
+    const list = fa ? x.fa : [x.de, ...x.past];
+    return list.includes(q) ? 0 : list.some(f => f.startsWith(q)) ? 1 : list.some(f => f.includes(q)) ? 2 : 3;
+  };
+  const suggestions = q && !found ? index.map(x => ({ w: x.w, r: rank(x) })).filter(x => x.r < 3)
+    .sort((a, b) => a.r - b.r || a.w.de.localeCompare(b.w.de, 'de'))
+    .slice(0, 8).map(x => x.w) : [];
+  const ambiguous = exact.length > 1; // چند فعل با همین شکل/معنی: کاربر از پیشنهادها انتخاب کند
 
   const categories = useMemo(() => {
     const set = new Set<string>(getDynamicCategories(words));
@@ -45,7 +80,9 @@ export const ConjSearch: React.FC<ConjSearchProps> = ({ words, onSaveWord, onCom
     if (busy || q.length < 2) return;
     setBusy(true);
     try {
-      const text = await generateWithGemini(AIP(query.trim(), words, cat || undefined), { timeoutMs: 45000, retries: 1 });
+      const target = found ? found.de : query.trim();
+      const hint = '\n\nThe TARGET may be a Persian meaning or a Präteritum/Perfekt form. In that case, create the entry for the matching German verb and set "de" to its infinitive.';
+      const text = await generateWithGemini(AIP(target, words, cat || undefined) + hint, { timeoutMs: 45000, retries: 1 });
       const raw = parseAI(text)[0];
       if (!raw) throw new Error('پاسخ هوش مصنوعی خالی بود؛ دوباره امتحان کنید.');
       const { ws, errs } = aiToIMP([raw], words, cat || undefined);
@@ -83,11 +120,11 @@ export const ConjSearch: React.FC<ConjSearchProps> = ({ words, onSaveWord, onCom
       <div className="relative">
         <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted pointer-events-none" />
         <input
-          dir="ltr"
+          dir="auto"
           value={query}
           onChange={e => setQuery(e.target.value)}
           disabled={busy}
-          placeholder="Verb eingeben…"
+          placeholder="Verb / Präteritum / Perfekt / معنی"
           aria-label="جستجوی فعل"
           autoCapitalize="none"
           autoCorrect="off"
@@ -106,7 +143,7 @@ export const ConjSearch: React.FC<ConjSearchProps> = ({ words, onSaveWord, onCom
         <div className="flex flex-wrap gap-1.5" dir="ltr">
           {suggestions.map(w => (
             <button key={w.id} type="button" onClick={() => setQuery(w.de)} className="px-3 py-1.5 rounded-xl text-sm font-sans font-bold bg-slate-100 dark:bg-slate-800">
-              {w.de}
+              {w.de}{fa && <span className="font-normal text-xs text-muted" dir="rtl"> — {w.fa}</span>}
             </button>
           ))}
         </div>
@@ -122,10 +159,10 @@ export const ConjSearch: React.FC<ConjSearchProps> = ({ words, onSaveWord, onCom
         </div>
       )}
 
-      {q.length >= 2 && !found?.conj && (
+      {q.length >= 2 && !found?.conj && !ambiguous && (
         <div className="bg-card border border-line rounded-2xl p-4 space-y-3">
           <p className="text-sm font-bold leading-7">
-            «<bdi>{query.trim()}</bdi>» {found ? 'در واژگان هست ولی جدول صرف ندارد. تکمیل شود؟' : 'در واژگان نیست. می‌خواهید اضافه شود؟'}
+            «<bdi>{found ? found.de : query.trim()}</bdi>» {found ? 'در واژگان هست ولی جدول صرف ندارد. تکمیل شود؟' : 'در واژگان نیست. می‌خواهید اضافه شود؟'}
           </p>
           {!found && (
             <select
