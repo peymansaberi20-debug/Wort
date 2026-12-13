@@ -2288,13 +2288,14 @@ onShowToast={onShowToast}
                         setOpenCat(openCat === cat ? null : cat);
                       }
                     }}
-                    className="flex-1 flex items-center gap-2 text-right min-w-0"
+                    className="flex-1 flex items-center justify-between gap-2 text-right min-w-0"
                   >
-                    <span className="flex items-center gap-2">
-                      <span>📁 {cat}</span>
+                    <span className="min-w-0 truncate">📁 {cat}</span>
+                    {/* درخواست کاربر: تعداد واژه و فلش سمت چپ، کنار آیکون چاپ؛ آیکون چاپ ته سمت چپ */}
+                    <span className="flex items-center gap-2 flex-shrink-0">
                       <span className="text-xs text-muted font-normal">({catWords.length} واژه)</span>
+                      <span className="text-xs text-muted">{isOpen ? '▲' : '▼'}</span>
                     </span>
-                    <span className="text-xs text-muted">{isOpen ? '▲' : '▼'}</span>
                   </button>
                   {/* درخواست کاربر: آیکون چاپ برای هر دسته — برگهٔ A4 با واژه/حالت/ترجمه و پاسخنامهٔ مستقل */}
                   <button
