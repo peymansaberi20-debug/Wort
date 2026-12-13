@@ -1,4 +1,5 @@
 import { MainTabBar } from '../components/MainTabBar';
+import { getExplain, saveExplain } from '../utils/aiCache';
 import { CompletionIcon, COMPLETION_BTN } from '../components/CompletionIcon';
 import { isMidFilled, isFullDone } from '../utils/completion';
 import React, { useState, useEffect, useMemo, useRef, useLayoutEffect } from 'react';
@@ -1036,11 +1037,14 @@ return words
       setTranslateLoading(true);
       try {
         const src = fa ? `Persian meaning: "${fa}"` : `English word or phrase: "${en}"`;
-        const out = await generateWithGemini(`You are a German vocabulary assistant. Given the input, find the single closest standard German dictionary word.
+        let r: any = await getExplain('rev', [src]);
+        if (!r) {
+          r = parseAI(await generateWithGemini(`You are a German vocabulary assistant. Given the input, find the single closest standard German dictionary word.
  ${src}
 Answer ONLY a JSON array, no code fence, no commentary:
-[{"de":"German word without article","art":"der|die|das|","fa":"natural Persian translation","en":"closest English equivalent, lowercase"}]`, { timeoutMs: 15000, retries: 0 });
-        const r = parseAI(out)[0];
+[{"de":"German word without article","art":"der|die|das|","fa":"natural Persian translation","en":"closest English equivalent, lowercase"}]`, { timeoutMs: 15000, retries: 0 }))[0];
+          if (r?.de) saveExplain('rev', [src], r);
+        }
         if (!r || !r.de) throw new Error('معادلی پیدا نشد.');
         const m = /^(der|die|das)\s+(.+)$/i.exec(String(r.de).trim());
         setFormDe(m ? m[2] : String(r.de).trim());

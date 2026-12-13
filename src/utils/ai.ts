@@ -3,6 +3,7 @@ import { Word } from '../types';
 import { norm, matchCat } from './storage';
 import { AiError, describeAiError, generateText, getActiveProvider, getModel, hasApiKey } from './aiProvider';
 import { annotatedHeadword } from '../data/verbPrep';
+import { getExplain, saveExplain } from './aiCache';
 
 export const BASE_CATEGORIES = [
   'ارتباطات (Kommunikation)',
@@ -775,6 +776,8 @@ export interface QuickTranslation {
 export async function quickTranslateWithGemini(de: string): Promise<QuickTranslation | null> {
   const word = (de || '').trim();
   if (!word) return null;
+  const saved = await getExplain<QuickTranslation>('qt', [word]);
+  if (saved) return saved;
   const prompt = `You are a German-Persian dictionary. Target: "${word}"
 Return ONLY a valid JSON array with exactly one object, no Markdown, no extra text:
 [{"fa":"...","art":"der|die|das|","pos":"Nomen|Verb|Adjektiv|Adverb|Präposition|Redewendung","lvl":"A1|A2|B1|B2|C1|C2","en":"..."}]
@@ -789,7 +792,9 @@ Rules:
   const r: any = parseAI(text)[0];
   if (!r || typeof r !== 'object') return null;
   const str = (v: any) => (typeof v === 'string' ? v.trim() : '');
-  return { fa: str(r.fa), art: str(r.art).toLowerCase(), pos: str(r.pos), lvl: str(r.lvl).toUpperCase(), en: str(r.en) };
+  const res = { fa: str(r.fa), art: str(r.art).toLowerCase(), pos: str(r.pos), lvl: str(r.lvl).toUpperCase(), en: str(r.en) };
+  if (res.fa) saveExplain('qt', [word], res);
+  return res;
 }
 
 export interface SpellResult {

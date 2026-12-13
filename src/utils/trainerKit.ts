@@ -7,6 +7,7 @@
  */
 import { useState } from 'react';
 import { generateWithGemini, parseAI } from './ai';
+import { getExplain, saveExplain } from './aiCache';
 
 export type Skill = 'lesen' | 'hoeren' | 'schreiben' | 'sprechen';
 export interface SkillItem { q: string; user?: string; correct?: string; ok?: boolean; note?: string }
@@ -136,13 +137,24 @@ export async function askJson<T = any>(
   check: V,
   o: { timeoutMs?: number; retries?: number; cacheKey?: string; call?: (p: string) => Promise<string> } = {}
 ): Promise<T> {
-  if (o.cacheKey) { const c = cget(o.cacheKey); if (c !== undefined) { try { return check(c); } catch { /* stale cache */ } } }
+  if (o.cacheKey) { const c = cget(o.cacheKey); if (c !== undefined) {
+    try {
+      const v = check(c);
+      // کش قدیمیِ همین دستگاه هم یک‌بار به بانک مشترک می‌رود
+      void getExplain('aj', [o.cacheKey]).then(s => { if (s === null) saveExplain('aj', [o.cacheKey], c); });
+      return v;
+    } catch { /* stale cache */ }
+  } }
+  if (o.cacheKey) {
+    const s = await getExplain('aj', [o.cacheKey]);
+    if (s !== null) { try { const v = check(s); cset(o.cacheKey, v); return v; } catch { /* نامعتبر → ساخت دوباره */ } }
+  }
   for (let a = 0; a < 2; a++) {
     try {
       const p = a ? `${prompt}\n\nIMPORTANT: your previous reply was not valid JSON in the required shape. Reply with ONLY the JSON, exactly in the requested shape.` : prompt;
       const raw = o.call ? await o.call(p) : await generateWithGemini(p, { timeoutMs: o.timeoutMs, retries: o.retries ?? 1 });
       const v = check(parseAI(raw)[0]);
-      if (o.cacheKey) cset(o.cacheKey, v);
+      if (o.cacheKey) { cset(o.cacheKey, v); saveExplain('aj', [o.cacheKey], v); }
       return v;
     } catch (e: any) {
       if (e?.kind && e.kind !== 'bad_response') throw e; // quota / key / network: do not hammer the provider

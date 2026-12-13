@@ -560,12 +560,16 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
     const lk = lookupWord(w);
     setDictCard({ word: w, lk });
     const known = lk && lk.fa && lk.fa !== 'این کلمه در واژه‌نامهٔ این تمرین نیست.';
-    if (known || !aiReady() || !ex) return;
+    if (known || !ex) return;
     setBusy('word');
     try {
       const firstGap = gapList(ex.segs)[0];
-      const raw = await askAIJson(buildWordPrompt(w, sentOf(ex.segs, firstGap?.no ?? 0), ex.lvl));
-      const j = parseJSONLoose<Lookup>(raw);
+      const parts = [w, sentOf(ex.segs, firstGap?.no ?? 0), ex.lvl];
+      let j = await getExplain<Lookup>('tsw', parts);
+      if (!j) {
+        j = parseJSONLoose<Lookup>(await askAIJson(buildWordPrompt(parts[0], parts[1], ex.lvl)));
+        if (j?.fa) saveExplain('tsw', parts, j);
+      }
       setDictCard(d => (d && d.word === w ? { ...d, ai: { ...lk, ...j } } : d));
     } catch { /* کارت آفلاین می‌ماند */ }
     finally { setBusy(null); }
