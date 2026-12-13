@@ -1,3 +1,4 @@
+import { isPluralWord } from '../utils/pluralWord';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Word } from '../types';
 import { lev, fullWord } from '../utils/storage';
@@ -561,7 +562,8 @@ Reply with ONLY a valid JSON object matching these keys:
                             {w.art && (
                               <span className={`px-1.5 py-0.2 rounded-lg font-bold text-sm ${
                                 w.art === 'der' ? 'text-blue-600 dark:text-blue-400' :
-                                w.art === 'die' ? 'text-pink-600 dark:text-pink-400' :
+                                isPluralWord(w) ? 'text-slate-500 dark:text-slate-400' :
+ w.art === 'die' ? 'text-pink-600 dark:text-pink-400' :
                                 'text-emerald-600 dark:text-emerald-400'
                               }`}>
                                 {w.art}

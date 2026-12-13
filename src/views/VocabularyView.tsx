@@ -1,3 +1,4 @@
+import { isPluralWord } from '../utils/pluralWord';
 import { VipStar } from '../components/VipStar';
 import { MainTabBar } from '../components/MainTabBar';
 import { getExplain, saveExplain } from '../utils/aiCache';
@@ -2370,7 +2371,8 @@ onShowToast={onShowToast}
                                 {w.art && (
                                   <span className={`px-1.5 py-0.5 rounded-lg font-bold text-xs ${
                                     w.art === 'der' ? 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300' :
-                                    w.art === 'die' ? 'bg-pink-100 text-pink-800 dark:bg-pink-950 dark:text-pink-300' :
+                                    isPluralWord(w) ? 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-300' :
+ w.art === 'die' ? 'bg-pink-100 text-pink-800 dark:bg-pink-950 dark:text-pink-300' :
                                     'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
                                   }`}>
                                     {w.art}

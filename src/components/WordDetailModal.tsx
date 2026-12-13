@@ -1,3 +1,4 @@
+import { isPluralWord } from '../utils/pluralWord';
 import { VipStar } from './VipStar';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CompletionIcon, COMPLETION_BTN } from './CompletionIcon';
@@ -217,7 +218,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
       das: 'bg-[#dff5e3] text-[#0b6b2c] dark:bg-[#17402a] dark:text-[#a6efc0]'
     };
     return (
-      <span className={`inline-block px-2.5 py-0.5 rounded-lg font-bold text-base ml-2 ${colors[word.art] || ''}`}>
+      <span className={`inline-block px-2.5 py-0.5 rounded-lg font-bold text-base ml-2 ${isPluralWord(word) ? 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-300' : colors[word.art] || ''}`}>
         {word.art}
       </span>
     );
@@ -312,6 +313,13 @@ return { pre, parts };
 };
 
 const renderPluralBlock = () => {
+if (isPluralWord(word)) {
+  return (
+    <div className="mt-2 inline-flex items-center bg-slate-100 dark:bg-slate-800 border border-line rounded-xl px-3 py-1.5 text-sm font-bold text-muted" dir="rtl">
+      این واژه خودش جمع است (Plural)
+    </div>
+  );
+}
 const seg = pluralSegments2();
     if (!seg) return null;
     return (

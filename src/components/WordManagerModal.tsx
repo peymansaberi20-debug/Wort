@@ -1,3 +1,4 @@
+import { isPluralWord } from '../utils/pluralWord';
 import { setVip } from './VipStar';
 import React, { useState, useMemo, useEffect } from 'react';
 import { CompletionIcon, COMPLETION_BTN } from './CompletionIcon';
@@ -290,7 +291,8 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
                           {w.art && (
                             <span className={`text-xs font-bold ${
                               w.art === 'der' ? 'text-blue-600 dark:text-blue-400' :
-                              w.art === 'die' ? 'text-pink-600 dark:text-pink-400' :
+                              isPluralWord(w) ? 'text-slate-500 dark:text-slate-400' :
+ w.art === 'die' ? 'text-pink-600 dark:text-pink-400' :
                               'text-emerald-600 dark:text-emerald-400'
                             }`}>
                               {w.art}

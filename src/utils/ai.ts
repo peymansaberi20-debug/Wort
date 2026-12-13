@@ -482,7 +482,7 @@ The object(s) must contain exactly these fields in this exact order:
 5. synFa: Accurate Persian translation of syn, matching its intended meaning in context, or "" if syn is empty.
 6. ant: One meaningful German antonym matching the target's part of speech and relevant sense, or "" if no reliable antonym exists. If the antonym is a NOUN, you MUST include its definite article and keep the noun capitalized — ALWAYS, without exception (correct: "der Vorteil", "die Annahme"; WRONG: "Vorteil"). Non-noun antonyms are lowercase.
 7. antFa: Accurate Persian translation of ant, or "" if ant is empty.
-8. pl: For nouns, the full plural form without an article, e.g. Möglichkeiten. Otherwise, "".
+8. pl: For nouns, the full plural form without an article, e.g. Möglichkeiten. If the word itself is already a plural (e.g. Umstände), repeat the same word. Otherwise, "".
 9. pos: Choose exactly ONE of the following six labels and copy it exactly as written, including the Persian translation in parentheses: Nomen (اسم) | Verb (فعل) | Adjektiv (صفت) | Adverb (قید) | Präposition (حرف اضافه) | Redewendung (اصطلاح). Do not use Persian alone and do not use any other label.
 10. lvl: One of A1, A2, B1, B2, C1, C2. Choose a reasonable CEFR level for the word's typical use, not merely the difficulty of its definition.
 11. cat: ${catRule}
@@ -941,7 +941,7 @@ Every one of these 13 keys MUST be present in the object (use "" only when a fie
 Field rules:
 - de/art/fa/lvl: same rules as light depth.
 - en: REQUIRED — the closest English equivalent translated FROM THE GERMAN (not via Persian), one natural word or short expression, lowercase. Use "" only if no meaningful equivalent exists.
-- pl: full plural WITHOUT article for nouns (e.g. Möglichkeiten), otherwise "".
+- pl: full plural WITHOUT article for nouns (e.g. Möglichkeiten; if the word itself is already plural, repeat it), otherwise "".
 - pos: exactly one of: Nomen (اسم) | Verb (فعل) | Adjektiv (صفت) | Adverb (قید) | Präposition (حرف اضافه) | Redewendung (اصطلاح).
 - syn: ONE suitable, commonly used German synonym matching the target's meaning and part of speech. If it is a noun, include its definite article and keep it capitalized (e.g. "der Kummer"); otherwise lowercase. Use "" only if no reliable synonym exists.
 - synFa: accurate Persian translation of syn; "" if syn is empty.
