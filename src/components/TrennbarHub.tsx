@@ -6,6 +6,7 @@
  *   ✍️ تمرین — همان تمرین قبلی (B2GrammarHub، حالت trennbar) بدون «مرور سریع قاعده» (که به آموزش رفته است)
  * در حین اجرای تمرین، سوئیچ بالا پنهان می‌شود (مثل بقیهٔ هاب‌ها) و پیشرفت با عوض‌کردن تب از بین نمی‌رود.
  */
+import { GameTabButton, GameTabPanel } from './GameTab';
 import React, { useState } from 'react';
 import { B2GrammarHub } from './B2GrammarHub';
 
@@ -65,8 +66,8 @@ const Table: React.FC<{ head: string[]; rows: string[][] }> = ({ head, rows }) =
 const TrennbarLearn: React.FC = () => (
   <div className="space-y-3">
     {/* ۱) مفهوم */}
-    <div className={box}>
-      <h4 className="text-sm font-extrabold">۱) فعل پیشوندی چیست؟</h4>
+    <details className={box} open>
+      <summary className="text-sm font-extrabold cursor-pointer">۱) فعل پیشوندی چیست؟</summary>
       <Pts list={[
         'فعل پیشوندی = پیشوند + فعل پایه. پیشوند معنی فعل را عوض می‌کند: kommen (آمدن) ← ankommen (رسیدن) ← bekommen (گرفتن).',
         'پیشوندها سه دسته‌اند: جداشدنی (trennbar)، جدانشدنی (untrennbar) و دوحالته (هم جداشدنی هم جدانشدنی). تشخیص دسته مهم است چون جایگاه پیشوند در جمله، شکل Partizip II و zu + Infinitiv از آن تبعیت می‌کند.',
@@ -76,11 +77,11 @@ const TrennbarLearn: React.FC = () => (
         ['Ich [rufe] dich morgen [an].', 'فردا به تو زنگ می‌زنم.', 'جداشدنی'],
         ['Ich [besuche] dich morgen.', 'فردا به دیدنت می‌آیم.', 'جدانشدنی'],
       ]} />
-    </div>
+    </details>
 
     {/* ۲) جداشدنی */}
-    <div className={box}>
-      <h4 className="text-sm font-extrabold">۲) پیشوندهای جداشدنی (trennbar)</h4>
+    <details className={box}>
+      <summary className="text-sm font-extrabold cursor-pointer">۲) پیشوندهای جداشدنی (trennbar)</summary>
       <p className="text-xs text-muted leading-6">در جملهٔ اصلی از فعل جدا می‌شوند و به آخر جمله می‌روند. تکیه روی پیشوند است. بیشتر آن‌ها در اصل حرف اضافه یا قید هستند.</p>
       <Table
         head={['پیشوند', 'معنی کلی', 'مثال']}
@@ -103,11 +104,11 @@ const TrennbarLearn: React.FC = () => (
           ['statt- / teil- / frei- / los-', 'پیشوندهای کمتر رایج', 'statt|finden (برگزار شدن)، teil|nehmen (شرکت کردن)، los|gehen (راه افتادن)'],
         ]}
       />
-    </div>
+    </details>
 
     {/* ۳) جدانشدنی */}
-    <div className={box}>
-      <h4 className="text-sm font-extrabold">۳) پیشوندهای جدانشدنی (untrennbar)</h4>
+    <details className={box}>
+      <summary className="text-sm font-extrabold cursor-pointer">۳) پیشوندهای جدانشدنی (untrennbar)</summary>
       <p className="text-xs text-muted leading-6">همیشه به فعل چسبیده می‌مانند و هیچ‌گاه به آخر جمله نمی‌روند. تکیه روی ریشه است. این پیشوندها معنی مستقلی ندارند و فقط ۸ تا هستند — حفظ‌شان آسان است:</p>
       <div dir="ltr" className="rounded-xl bg-slate-50 dark:bg-sunken border border-line px-3 py-2 font-sans text-sm font-extrabold text-center tracking-wide">be- · ge- · emp- · ent- · er- · ver- · zer- · miss-</div>
       <Table
@@ -124,11 +125,11 @@ const TrennbarLearn: React.FC = () => (
         ]}
       />
       <Warn t="پیشوند hinter- (hinterlassen، hinterfragen) هم معمولاً جدانشدنی است؛ ولی hinterher- جداشدنی است." />
-    </div>
+    </details>
 
     {/* ۴) دوحالته */}
-    <div className={box}>
-      <h4 className="text-sm font-extrabold">۴) پیشوندهای دوحالته (هم جداشدنی هم جدانشدنی)</h4>
+    <details className={box}>
+      <summary className="text-sm font-extrabold cursor-pointer">۴) پیشوندهای دوحالته (هم جداشدنی هم جدانشدنی)</summary>
       <p className="text-xs text-muted leading-6">این پیشوندها بسته به معنی فعل، یا جداشدنی‌اند یا جدانشدنی: <b dir="ltr" className="font-sans">durch- · über- · um- · unter- · wider- · wieder- · voll-</b>. معمولاً وقتی معنی واقعی و فیزیکی (حرکت یا مکان) دارند جداشدنی‌اند و تکیه روی پیشوند است؛ وقتی معنی مجازی دارند جدانشدنی‌اند و تکیه روی ریشه است.</p>
       <Table
         head={['فعل', 'جداشدنی (تکیه روی پیشوند)', 'جدانشدنی (تکیه روی ریشه)']}
@@ -141,11 +142,11 @@ const TrennbarLearn: React.FC = () => (
         ]}
       />
       <Warn t="فعل‌های دوحالته را فقط با معنی حفظ کن؛ در تمرین هم همیشه به معنی جمله نگاه کن." />
-    </div>
+    </details>
 
     {/* ۵) جایگاه پیشوند */}
-    <div className={box}>
-      <h4 className="text-sm font-extrabold">۵) جایگاه پیشوند جداشدنی در جمله</h4>
+    <details className={box}>
+      <summary className="text-sm font-extrabold cursor-pointer">۵) جایگاه پیشوند جداشدنی در جمله</summary>
       <Table
         head={['موقعیت', 'قاعده', 'مثال']}
         rows={[
@@ -159,11 +160,11 @@ const TrennbarLearn: React.FC = () => (
         ]}
       />
       <Warn t="در جملهٔ پیرو (weil، dass، wenn، ob …) فعل جداشدنی دیگر جدا نمی‌شود: Ich weiß, dass sie heute zurückkommt." />
-    </div>
+    </details>
 
     {/* ۶) Partizip II */}
-    <div className={box}>
-      <h4 className="text-sm font-extrabold">۶) Partizip II و Perfekt</h4>
+    <details className={box}>
+      <summary className="text-sm font-extrabold cursor-pointer">۶) Partizip II و Perfekt</summary>
       <Pts list={[
         'جداشدنی: ge- بین پیشوند و ریشه می‌آید: an|rufen ← an[ge]rufen، auf|stehen ← auf[ge]standen.',
         'جدانشدنی: ge- نمی‌گیرد: verstehen ← verstanden، besuchen ← besucht، bekommen ← bekommen.',
@@ -180,11 +181,11 @@ const TrennbarLearn: React.FC = () => (
           ['جدانشدنی', 'be|suchen', 'besucht', 'Wir haben sie besucht.'],
         ]}
       />
-    </div>
+    </details>
 
     {/* ۷) zu + Infinitiv */}
-    <div className={box}>
-      <h4 className="text-sm font-extrabold">۷) zu + Infinitiv</h4>
+    <details className={box}>
+      <summary className="text-sm font-extrabold cursor-pointer">۷) zu + Infinitiv</summary>
       <Pts list={[
         'جداشدنی: zu بین پیشوند و ریشه قرار می‌گیرد و سه‌تکه‌ای نوشته می‌شود: auf|zu|stehen ← aufzustehen.',
         'جدانشدنی: zu پیش از کل فعل می‌آید: zu verstehen، zu besuchen.',
@@ -194,11 +195,11 @@ const TrennbarLearn: React.FC = () => (
         ['Ich habe vergessen, dich [anzurufen].', 'یادم رفت به تو زنگ بزنم.'],
         ['Es ist schwer, das zu [verstehen].', 'فهمیدن این سخت است.'],
       ]} />
-    </div>
+    </details>
 
     {/* ۸) نکات */}
-    <div className={box}>
-      <h4 className="text-sm font-extrabold">۸) نکته‌های مهم و اشتباهات رایج</h4>
+    <details className={box}>
+      <summary className="text-sm font-extrabold cursor-pointer">۸) نکته‌های مهم و اشتباهات رایج</summary>
       <Pts list={[
         'ابتدا مصدر را نگاه کن: اگر با یکی از ۸ پیشوند جدانشدنی (be، ge، emp، ent، er، ver، zer، miss) شروع شد، جدا نمی‌شود.',
         'فعل‌هایی با دو پیشوند: پیشوند اول جدا می‌شود: zusammen|arbeiten ← Wir arbeiten zusammen؛ zurück|bekommen ← Ich bekomme das Geld zurück.',
@@ -210,14 +211,14 @@ const TrennbarLearn: React.FC = () => (
         ['Der Zug [fährt] um 8 Uhr [ab].', 'قطار ساعت ۸ حرکت می‌کند.'],
         ['Die Firma [stellt] neue Mitarbeiter [ein].', 'شرکت کارمند جدید استخدام می‌کند.'],
       ]} />
-    </div>
+    </details>
   </div>
 );
 
 export const TrennbarHub: React.FC<{ onShowToast: (m: string, e?: boolean) => void }> = ({ onShowToast }) => {
-  const [tab, setTab] = useState<'learn' | 'practice'>('learn');
+  const [tab, setTab] = useState<'learn' | 'practice' | 'games'>('learn');
   const [running, setRunning] = useState(false);
-  const btn = (id: 'learn' | 'practice', label: string) => (
+  const btn = (id: 'learn' | 'practice' | 'games', label: string) => (
     <button key={id} onClick={() => setTab(id)} className={`py-2.5 rounded-xl text-xs font-bold ${tab === id ? 'bg-primary-solid text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800 text-muted'}`}>{label}</button>
   );
   return (
@@ -226,9 +227,11 @@ export const TrennbarHub: React.FC<{ onShowToast: (m: string, e?: boolean) => vo
         <div className="bg-card border border-line rounded-2xl p-1.5 grid grid-flow-col auto-cols-fr gap-1.5">
           {btn('learn', '📖 آموزش')}
           {btn('practice', '✍️ تمرین')}
+          <GameTabButton active={tab === 'games'} onClick={() => setTab('games')} />
         </div>
       )}
       <div className={tab === 'learn' && !running ? '' : 'hidden'}><TrennbarLearn /></div>
+      {tab === 'games' && !running && <GameTabPanel />}
       <div className={tab === 'practice' || running ? '' : 'hidden'}>
         <B2GrammarHub mode="trennbar" onShowToast={onShowToast} onRunningChange={setRunning} />
       </div>

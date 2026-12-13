@@ -14,6 +14,7 @@
  *   - امتیاز، زنجیرهٔ برد (streak)، برگهٔ مرور کل سطح و تکرار فقط اشتباه‌ها
  */
 
+import { GameTabButton, GameTabPanel } from '../components/GameTab';
 import React, { useCallback, useMemo, useState } from 'react';
 import { AppSettings, Word } from '../types';
 import { speak } from '../utils/audio';
@@ -151,7 +152,7 @@ interface IrregularVerbsTrainerProps {
   onClose?: () => void;
 }
 
-type Phase = 'setup' | 'play' | 'result' | 'table' | 'learn';
+type Phase = 'setup' | 'play' | 'result' | 'table' | 'learn' | 'games';
 
 /** گزینهٔ «همهٔ سطوح» کنار A1…C2 */
 const ALL_LVL = 'همه' as const;
@@ -438,7 +439,7 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ se
 
   /* سوئیچ آموزش / تمرین / جدول — هم‌شکل بقیهٔ تمرین‌های گرامر (مثل تمرین‌های صفت) */
   const irrSwitch = (
-    <div className="bg-card border border-line rounded-2xl p-1.5 grid grid-cols-3 gap-1.5">
+    <div className="bg-card border border-line rounded-2xl p-1.5 grid grid-flow-col auto-cols-fr gap-1.5">
       {([['learn', '📖 آموزش'], ['setup', '✍️ تمرین'], ['table', '🗂 جدول مرور']] as const).map(([id, label]) => (
         <button
           key={id}
@@ -446,8 +447,12 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ se
           className={`py-2.5 rounded-xl text-xs font-bold ${phase === id ? 'bg-primary-solid text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800 text-muted'}`}
         >{label}</button>
       ))}
+      <GameTabButton active={phase === 'games'} onClick={() => setPhase('games')} className={`py-2.5 rounded-xl text-xs font-bold ${phase === 'games' ? 'bg-primary-solid text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800 text-muted'}`} />
     </div>
   );
+
+  /* ── تب «بازی» ── */
+  if (phase === 'games') return <div className="space-y-3 text-right max-w-2xl mx-auto">{irrSwitch}<GameTabPanel /></div>;
 
   /* ── صفحهٔ انتخاب سطح (تب «تمرین») ── */
   if (phase === 'setup') {

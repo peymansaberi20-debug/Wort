@@ -1,6 +1,7 @@
 import { isPluralWord } from '../utils/pluralWord';
 import { VipStar } from '../components/VipStar';
 import { MainTabBar } from '../components/MainTabBar';
+import { ConjSearch } from '../components/ConjSearch';
 import { getExplain, saveExplain } from '../utils/aiCache';
 import { findByVerbForm } from '../utils/verbFormSearch';
 import { CompletionIcon, COMPLETION_BTN } from '../components/CompletionIcon';
@@ -116,6 +117,8 @@ interface VocabularyViewProps {
   editingWordId: string | null;
   onSetEditingWordId: (id: string | null) => void;
   onSaveWord: (wordData: Partial<Word>, isEdit: boolean) => void;
+  /** تکمیل کامل/نیمهٔ فعل در تب «صرف فعل» (همان جستجوی صرف فعل تمرینات) */
+  onCompleteWord?: (updated: Word) => void;
   onDeleteWord: (word: Word) => void;
   onRenameCategory: (oldCat: string, newCat: string) => void;
   onDeleteCategory: (cat: string) => void;
@@ -236,6 +239,7 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
   editingWordId,
   onSetEditingWordId,
   onSaveWord,
+  onCompleteWord,
   onDeleteWord,
   onRenameCategory,
   onDeleteCategory,
@@ -355,7 +359,7 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
   const editingWord = isEditing ? words.find(w => w.id === editingWordId) : null;
   // Tabs: list / add (also edit) / group import / compare / manage / quality / families — all shown inline, no popups
   // درخواست کاربر ۳: تب جدید «خانواده واژگان»
-  const [tab, setTab] = useState<'list' | 'add' | 'group' | 'compare' | 'manage' | 'catmgr' | 'quality' | 'dups' | 'families' | 'cover'>(isEditing || addOnly ? 'add' : 'list');
+  const [tab, setTab] = useState<'list' | 'add' | 'group' | 'compare' | 'manage' | 'catmgr' | 'quality' | 'dups' | 'families' | 'cover' | 'conj'>(isEditing || addOnly ? 'add' : 'list');
   const isFormOpen = tab === 'add';
   const setIsFormOpen = (v: boolean) => {
     // در حالت پنجرهٔ افزودن، «بستن فرم» یعنی بستن کل پنجره (بعد از ذخیره یا انصراف)
@@ -1455,6 +1459,7 @@ FILE SIZE
         <MainTabBar
           tabs={[
             { id: 'list', icon: '📚', label: 'لیست واژگان' },
+            { id: 'conj', icon: '🔤', label: 'صرف فعل' },
             { id: 'families', icon: '🌐', label: 'خانواده واژگان' },
             { id: 'add', icon: isEditing ? '✏️' : '➕', label: isEditing ? 'ویرایش واژه' : 'افزودن تکی' },
             { id: 'group', icon: '📦', label: 'افزودن گروهی' },
@@ -2059,7 +2064,18 @@ onShowToast={onShowToast}
         و سه تا تنظیم جستجو کنار هم و تو یک خط زیر همون جستجو قرار بگیرن"
       */}
       {tab === 'list' && (
-      <div className="space-y-2.5 bg-card border border-line rounded-2xl p-4 shadow-sm">
+      <div className="relative space-y-2.5 bg-card border border-line rounded-2xl p-4 shadow-sm">
+        {/* «پاک کردن جستجو»: بالای باکس جستجو، زیر تب‌ها؛ absolute تا هیچ چیز جابه‌جا نشود؛ فقط هنگام جستجو */}
+        {searchQuery.trim() && (
+          <button
+            type="button"
+            data-keep-bg
+            onClick={() => { setSearchQuery(''); setCollapsedInSearch(new Set()); }}
+            className="absolute -top-[1.4rem] right-2 z-10 text-xs font-extrabold text-red-600 dark:text-red-400 hover:underline leading-none"
+          >
+            پاک کردن جستجو
+          </button>
+        )}
         {/* Line 1: Search input by itself — تیک «در مترادف‌ها هم جستجو شود؟» کنار جستجو (درخواست کاربر) */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-2">
           <div className="flex items-center gap-2 w-full sm:flex-1">
@@ -2341,18 +2357,7 @@ onShowToast={onShowToast}
         Fulfills User Request #27 and Part F duplicate button
       */}
       {searchQuery && (
-        <div className="flex flex-wrap items-center justify-between text-xs font-bold text-muted px-1 gap-2">
-          <span className="text-2xs text-emerald-600 dark:text-emerald-400 font-normal">(دسته‌های حاوی نتیجه باز شدند)</span>
-          <button
-            onClick={() => {
-              setSearchQuery('');
-              setCollapsedInSearch(new Set());
-            }}
-            className="text-primary hover:underline font-normal"
-          >
-            پاک کردن جستجو
-          </button>
-        </div>
+        <div className="text-2xs text-emerald-600 dark:text-emerald-400 font-normal px-1">(دسته‌های حاوی نتیجه باز شدند)</div>
       )}
 
       <label className="!mt-2 flex items-center gap-2.5 text-sm font-bold cursor-pointer bg-card border border-line rounded-xl px-3 py-2.5">
@@ -2552,6 +2557,16 @@ onShowToast={onShowToast}
         <React.Suspense fallback={<div className="bg-card border border-line rounded-2xl p-4 text-center text-xs">در حال بارگذاری فهرست مرجع…</div>}>
           <VocabCoverage words={words} onAddWords={onAddWords} />
         </React.Suspense>
+      ))}
+      {/* تب «صرف فعل»: دقیقاً همان جستجوی صرف فعل تمرینات (جستجوی مصدر/Präteritum/Perfekt/معنی + جدول صرف + تکمیل) */}
+      {tab === 'conj' && renderEmbedTab('🔤', 'صرف فعل', 'conj_search', (
+        <ConjSearch
+          words={words}
+          onSaveWord={onSaveWord}
+          onCompleteWord={onCompleteWord}
+          onViewWord={onSelectWord}
+          onShowToast={onShowToast}
+        />
       ))}
       {/* درخواست کاربر ۳: تب خانواده واژگان */}
       {tab === 'families' && renderEmbedTab('🌐', 'خانواده واژگان', 'families', (

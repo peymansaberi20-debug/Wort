@@ -22,6 +22,7 @@ import { getTimerCfg } from '../utils/storage';
 import { LVL_INFO, type Lvl } from '../data/konnektorenData';
 import type { AdjLesson, AdjQ, AdjTable } from '../data/adjektivData';
 import type { AppSettings } from '../types';
+import { GameTabButton, GameTabPanel } from './GameTab';
 import {
   ArchivePanel, ArchiveRow, LevelChips, MiniChip, PrimaryBtn, PrintPreview, Section, SqBtn,
   chipCls, faDate, prFa, prG, toFa, useConfirm,
@@ -92,13 +93,13 @@ const LessonTable: React.FC<{ t: AdjTable }> = ({ t }) => (
   </div>
 );
 
-export const LessonCard: React.FC<{ l: AdjLesson }> = ({ l }) => (
-  <div className="bg-card border border-line rounded-2xl p-4 space-y-3">
-    <div className="flex items-center gap-2">
+export const LessonCard: React.FC<{ l: AdjLesson; open?: boolean }> = ({ l, open }) => (
+  <details className="bg-card border border-line rounded-2xl p-4 space-y-3" open={open}>
+    <summary className="flex items-center gap-2 cursor-pointer">
       <span className="px-2 py-0.5 rounded-lg bg-primary-solid text-white text-2xs font-extrabold font-sans">{l.level}</span>
       <h4 className="text-sm font-extrabold leading-6">{l.title}</h4>
-    </div>
-    <ul className="space-y-1.5 text-sm leading-7 list-disc pr-5">
+    </summary>
+    <ul className="space-y-1.5 text-sm leading-7 list-disc pr-5 pt-2">
       {l.points.map((p, i) => <li key={i}>{p}</li>)}
     </ul>
     {l.table && <LessonTable t={l.table} />}
@@ -113,13 +114,13 @@ export const LessonCard: React.FC<{ l: AdjLesson }> = ({ l }) => (
       </div>
     )}
     {l.warn && <div className="text-xs leading-6 text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 rounded-xl p-2.5">⚠️ {l.warn}</div>}
-  </div>
+  </details>
 );
 
 export const GrammarTopicHub: React.FC<Props> = ({ cfg, settings, onUpdateSettings, onShowToast }) => {
   const { topic, buildSet, archKey, bankKey, errType, docTag } = cfg;
   const mode = topic.mode;
-  const [tab, setTab] = useState<'learn' | 'practice' | 'table'>('learn');
+  const [tab, setTab] = useState<'learn' | 'practice' | 'table' | 'games'>('learn');
   const [lessonLvl, setLessonLvl] = useState<string>('all');
 
   // تنظیمات تمرین
@@ -359,7 +360,7 @@ Antworte NUR mit einem JSON-Array: [{"prompt":"...","answer":"...","opts":["..",
         </div>
         <div className="text-2xs text-muted">پایانه‌ها و بخش مهم هر مثال با <b className="text-rose-600">قرمز</b> نشان داده شده است.</div>
       </div>
-      {lessons.map((l, i) => <LessonCard key={`${l.level}-${i}`} l={l} />)}
+      {lessons.map((l, i) => <LessonCard key={`${l.level}-${i}`} l={l} open={i === 0} />)}
       {!topic.lessonOnly && <button onClick={() => { setTab('practice'); if (lessonLvl !== 'all') setLvl(lessonLvl); }} className="w-full h-12 rounded-xl bg-primary-solid text-white font-bold text-sm">✍️ برو به تمرین این مبحث</button>}
     </div>
   );
@@ -506,9 +507,10 @@ Antworte NUR mit einem JSON-Array: [{"prompt":"...","answer":"...","opts":["..",
           <button onClick={() => setTab('learn')} className={`py-2.5 rounded-xl text-xs font-bold ${tab === 'learn' ? 'bg-primary-solid text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800 text-muted'}`}>📖 آموزش</button>
           <button onClick={() => setTab('practice')} className={`py-2.5 rounded-xl text-xs font-bold ${tab === 'practice' ? 'bg-primary-solid text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800 text-muted'}`}>✍️ تمرین</button>
           {topic.lessons.some(l => l.table) && <button onClick={() => setTab('table')} className={`py-2.5 rounded-xl text-xs font-bold ${tab === 'table' ? 'bg-primary-solid text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800 text-muted'}`}>📋 جدول</button>}
+          <GameTabButton active={tab === 'games'} onClick={() => setTab('games')} />
         </div>
       )}
-      {phase === 'run' ? runView : phase === 'done' ? doneView : (tab === 'learn' || topic.lessonOnly) ? learnView : tab === 'table' ? (
+      {phase === 'run' ? runView : phase === 'done' ? doneView : (tab === 'games' && !topic.lessonOnly) ? <GameTabPanel /> : (tab === 'learn' || topic.lessonOnly) ? learnView : tab === 'table' ? (
         <div className="space-y-3">{topic.lessons.filter(l => l.table).map((l, i) => <div key={i} className={card}><h4 className="text-sm font-extrabold">{l.level} · {l.title}</h4><LessonTable t={l.table!} /></div>)}</div>
       ) : homeView}
 

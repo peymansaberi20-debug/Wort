@@ -102,6 +102,7 @@ const FullExam = lazy(() => import('./components/FullExam').then(m => ({ default
 import { DashboardView } from './views/DashboardView';
 import { ExercisesView, ExerciseMode, EXERCISE_NAMES } from './views/ExercisesView';
 import { VocabularyView } from './views/VocabularyView';
+import { GramPanel } from './components/GameTab';
 import { AddWordHost } from './components/AddWordHost';
 import { GlobalWordLookup } from './components/GlobalWordLookup';
 import { ImportExportView } from './views/ImportExportView';
@@ -1343,6 +1344,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
                   editingWordId={editingWordId}
                   onSetEditingWordId={setEditingWordId}
                   onSaveWord={handleSaveWord}
+                  onCompleteWord={handleCompleteWord}
                   onDeleteWord={handleDeleteWord}
                   onRenameCategory={handleRenameCategory}
                   onDeleteCategory={handleDeleteCategory}
@@ -1434,82 +1436,82 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
           <div className={(!activeExercise || exerciseSuspended || exerciseHidden || exMenuMode) ? 'hidden' : ''}>
             {/* عرض تمرین‌های گرامر مثل قبل (max-w-2xl) — همه زیر یک پوسته */}
             <div className="max-w-2xl mx-auto">
-              <div className={activeExercise === 'vprep' ? '' : 'hidden'}>
+              <GramPanel mode="vprep" vTab={vprepTab} active={activeExercise === 'vprep'} onClose={() => handleSelectExercise(null)} onHelp={setActiveHelpTopic}>
                 <VerbPrep key={`vprep-${gramResets.vprep || 0}`} initialTab={vprepTab} showTabBar={false} onShowToast={showToast} onQuickAddWord={handleQuickAddWord} words={state.words} onViewWord={setSelectedWord} />
-              </div>
-              <div className={activeExercise === 'prepcase' ? '' : 'hidden'}>
+              </GramPanel>
+              <GramPanel mode="prepcase" active={activeExercise === 'prepcase'} onClose={() => handleSelectExercise(null)} onHelp={setActiveHelpTopic}>
                 <PrepCaseTable key={`prepcase-${gramResets.prepcase || 0}`} onShowToast={showToast} />
-              </div>
-              <div className={activeExercise === 'wsh' ? '' : 'hidden'}>
+              </GramPanel>
+              <GramPanel mode="wsh" active={activeExercise === 'wsh'} onClose={() => handleSelectExercise(null)} onHelp={setActiveHelpTopic}>
                 <WorksheetTrainer key={`wsh-${gramResets.wsh || 0}`} kind="prep" onShowToast={showToast} words={state.words} onQuickAddWord={handleQuickAddWord} onViewWord={setSelectedWord} />
-              </div>
+              </GramPanel>
               {/* تمرین «تکمیل جمله» (wsh2 / WorksheetTrainer kind=klasse) حذف شد — با «حرف ربط انتخابی»
                   (kpro / KonnektorProTrainer) ادغام شد و حالا زیر دستهٔ حروف ربط با عنوان «تکمیل جمله» است
                   (درخواست کاربر: حذف تکراری، نگه‌داشتن کامل‌ترین با همهٔ امکانات هر دو) */}
-              <div className={activeExercise === 'konnektoren' ? '' : 'hidden'}>
+              <GramPanel mode="konnektoren" active={activeExercise === 'konnektoren'} onClose={() => handleSelectExercise(null)} onHelp={setActiveHelpTopic}>
                 <KonnektorTrainer key={`konn-${gramResets.konnektoren || 0}`} onClose={() => handleSelectExercise(null)} onShowToast={showToast} words={state.words} onQuickAddWord={handleQuickAddWord} onViewWord={setSelectedWord} />
-              </div>
-              <div className={activeExercise === 'kpro' ? '' : 'hidden'}>
+              </GramPanel>
+              <GramPanel mode="kpro" active={activeExercise === 'kpro'} onClose={() => handleSelectExercise(null)} onHelp={setActiveHelpTopic}>
                 <KonnektorProTrainer key={`kpro-${gramResets.kpro || 0}`} settings={state.set} onShowToast={showToast} onQuickAddWord={handleQuickAddWord} words={state.words} onViewWord={setSelectedWord} onClose={() => handleSelectExercise(null)} />
-              </div>
-              <div className={activeExercise === 'tstory' ? '' : 'hidden'}>
+              </GramPanel>
+              <GramPanel mode="tstory" active={activeExercise === 'tstory'} onClose={() => handleSelectExercise(null)} onHelp={setActiveHelpTopic}>
                 <TenseStoryTrainer key={`tstory-${gramResets.tstory || 0}`} settings={state.set} onShowToast={showToast} onQuickAddWord={handleQuickAddWord} words={state.words} onViewWord={setSelectedWord} onClose={() => handleSelectExercise(null)} />
-              </div>
-              <div className={activeExercise === 'irrverb' ? '' : 'hidden'}>
+              </GramPanel>
+              <GramPanel mode="irrverb" active={activeExercise === 'irrverb'} onClose={() => handleSelectExercise(null)} onHelp={setActiveHelpTopic}>
                 <IrregularVerbsTrainer key={`irrverb-${gramResets.irrverb || 0}`} settings={state.set} words={state.words} onShowToast={showToast} onQuickAddWord={handleQuickAddWord} onViewWord={setSelectedWord} onClose={() => handleSelectExercise(null)} />
-              </div>
-              <div className={activeExercise === 'puzzle' ? '' : 'hidden'}>
+              </GramPanel>
+              <GramPanel mode="puzzle" active={activeExercise === 'puzzle'} onClose={() => handleSelectExercise(null)} onHelp={setActiveHelpTopic}>
                 <SatzPuzzle key={`puzzle-${gramResets.puzzle || 0}`} words={state.words} onShowToast={showToast} onQuickAddWord={handleQuickAddWord} onViewWord={setSelectedWord} />
-              </div>
+              </GramPanel>
               {/* B2 Spezifisch: اصطلاحات + Konjunktiv II + Passiv + Trennbare Verben — هدف: آمادگی آزمون B2 */}
-              <div className={activeExercise === 'idioms' ? '' : 'hidden'}>
+              <GramPanel mode="idioms" active={activeExercise === 'idioms'} onClose={() => handleSelectExercise(null)} onHelp={setActiveHelpTopic}>
                 <IdiomTrainer key={`idioms-${gramResets.idioms || 0}`} vTab="learn" onShowToast={showToast} />
-              </div>
-              <div className={activeExercise === 'idioms_p' ? '' : 'hidden'}>
+              </GramPanel>
+              <GramPanel mode="idioms_p" active={activeExercise === 'idioms_p'} onClose={() => handleSelectExercise(null)} onHelp={setActiveHelpTopic}>
                 <IdiomTrainer key={`idioms_p-${gramResets.idioms_p || 0}`} vTab="practice" onShowToast={showToast} />
-              </div>
-              <div className={activeExercise === 'konjunktiv' ? '' : 'hidden'}>
+              </GramPanel>
+              <GramPanel mode="konjunktiv" active={activeExercise === 'konjunktiv'} onClose={() => handleSelectExercise(null)} onHelp={setActiveHelpTopic}>
                 <KonjPassivHub key={`konj-${gramResets.konjunktiv || 0}`} mode="konjunktiv" onShowToast={showToast} />
-              </div>
-              <div className={activeExercise === 'passiv' ? '' : 'hidden'}>
+              </GramPanel>
+              <GramPanel mode="passiv" active={activeExercise === 'passiv'} onClose={() => handleSelectExercise(null)} onHelp={setActiveHelpTopic}>
                 <KonjPassivHub key={`passiv-${gramResets.passiv || 0}`} mode="passiv" onShowToast={showToast} />
-              </div>
-              <div className={activeExercise === 'trennbar' ? '' : 'hidden'}>
+              </GramPanel>
+              <GramPanel mode="trennbar" active={activeExercise === 'trennbar'} onClose={() => handleSelectExercise(null)} onHelp={setActiveHelpTopic}>
                 <TrennbarHub key={`trenn-${gramResets.trennbar || 0}`} onShowToast={showToast} />
-              </div>
+              </GramPanel>
               {/* حروف اضافه (Präpositionen): ۷ تب آموزش + تمرین موضوعی A1–C2 — PraepHub (همان موتور تب‌های صفت) */}
               {PRAEP_TOPICS.map(t => (
-                <div key={t.mode} className={activeExercise === t.mode ? '' : 'hidden'}>
+                <GramPanel key={t.mode} mode={t.mode} active={activeExercise === t.mode} onClose={() => handleSelectExercise(null)} onHelp={setActiveHelpTopic}>
                   <PraepHub key={`${t.mode}-${gramResets[t.mode] || 0}`} mode={t.mode} settings={state.set} onUpdateSettings={patch => setState(prev => ({ ...prev, set: { ...prev.set, ...patch } }))} onShowToast={showToast} />
-                </div>
+                </GramPanel>
               ))}
               {/* صفت (Adjektive): ۹ تب آموزش + تمرین، هر مبحث یک تب — AdjektivHub */}
               {ADJ_TOPICS.map(t => (
-                <div key={t.mode} className={activeExercise === t.mode ? '' : 'hidden'}>
+                <GramPanel key={t.mode} mode={t.mode} active={activeExercise === t.mode} onClose={() => handleSelectExercise(null)} onHelp={setActiveHelpTopic}>
                   <AdjektivHub key={`${t.mode}-${gramResets[t.mode] || 0}`} mode={t.mode} settings={state.set} onUpdateSettings={patch => setState(prev => ({ ...prev, set: { ...prev.set, ...patch } }))} onShowToast={showToast} />
-                </div>
+                </GramPanel>
               ))}
               {/* حروف ربط (Konnektoren): ۷ تب آموزش + تمرین موضوعی A1–C2 — KonnHub (همان موتور تب‌های صفت) */}
               {KONN_TOPICS.map(t => (
-                <div key={t.mode} className={activeExercise === t.mode ? '' : 'hidden'}>
+                <GramPanel key={t.mode} mode={t.mode} active={activeExercise === t.mode} onClose={() => handleSelectExercise(null)} onHelp={setActiveHelpTopic}>
                   <KonnHub key={`${t.mode}-${gramResets[t.mode] || 0}`} mode={t.mode} settings={state.set} onUpdateSettings={patch => setState(prev => ({ ...prev, set: { ...prev.set, ...patch } }))} onShowToast={showToast} />
-                </div>
+                </GramPanel>
               ))}
               {/* جمله‌سازی (Satzbau): ۵ تب آموزش + تمرین موضوعی A1–C2 — SatzHub */}
               {SATZ_TOPICS.map(t => (
-                <div key={t.mode} className={activeExercise === t.mode ? '' : 'hidden'}>
+                <GramPanel key={t.mode} mode={t.mode} active={activeExercise === t.mode} onClose={() => handleSelectExercise(null)} onHelp={setActiveHelpTopic}>
                   <SatzHub key={`${t.mode}-${gramResets[t.mode] || 0}`} mode={t.mode} settings={state.set} onUpdateSettings={patch => setState(prev => ({ ...prev, set: { ...prev.set, ...patch } }))} onShowToast={showToast} />
-                </div>
+                </GramPanel>
               ))}
               {/* حالت‌های دستوری (Kasus): ۴ تب، فعلاً خالی — KasusHub */}
               {KASUS_TOPICS.map(t => (
-                <div key={t.mode} className={activeExercise === t.mode ? '' : 'hidden'}>
+                <GramPanel key={t.mode} mode={t.mode} active={activeExercise === t.mode} onClose={() => handleSelectExercise(null)} onHelp={setActiveHelpTopic}>
                   <KasusHub mode={t.mode} />
-                </div>
+                </GramPanel>
               ))}
-              <div className={activeExercise === 'dialog' ? '' : 'hidden'}>
+              <GramPanel mode="dialog" active={activeExercise === 'dialog'} onClose={() => handleSelectExercise(null)} onHelp={setActiveHelpTopic}>
                 <DialogTrainer key={`dialog-${gramResets.dialog || 0}`} onShowToast={showToast} />
-              </div>
+              </GramPanel>
               <div className={activeExercise === 'synant' ? '' : 'hidden'}>
                 <SynAntTrainer
                   key={`synant-${gramResets.synant || 0}`}

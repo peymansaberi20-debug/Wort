@@ -28,7 +28,7 @@ const chip = (on: boolean) => `shrink-0 px-4 py-2.5 rounded-xl text-xs font-bold
 const shell = 'fixed inset-0 overflow-y-auto bg-card text-slate-900 dark:text-slate-100 text-right';
 const safe = { paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' };
 
-export default function GrammarGamesModal({ leaf, onClose }: { leaf: GramLeaf; onClose: () => void }) {
+export default function GrammarGamesModal({ leaf, onClose, inline = false }: { leaf: GramLeaf; onClose: () => void; /** نمایش داخل صفحه (تب «بازی» هر تمرین) به‌جای پنجرهٔ تمام‌صفحه */ inline?: boolean }) {
   const topic = leafTopic(leaf);
   const [level, setLevel] = useState('');
   const [data, setData] = useState<WwData | null>(null);
@@ -80,10 +80,14 @@ export default function GrammarGamesModal({ leaf, onClose }: { leaf: GramLeaf; o
     .filter(g => g.name === topic && g.items.length && (level ? g.lvl === level : true))
     .sort((a, b) => rank(a.lvl) - rank(b.lvl));
 
-  return createPortal(
-    <div dir="rtl" className={`${shell} z-[9998]`} style={safe}>
-      <div className="max-w-2xl mx-auto p-3 space-y-3">
-        <Header icon="🎮" title={`بازی و گرامر — ${leafTitle(leaf)}`} onClose={onClose} />
+  const wrap = (kids: React.ReactNode) => inline
+    ? <div dir="rtl" className="text-right">{kids}</div>
+    : createPortal(<div dir="rtl" className={`${shell} z-[9998]`} style={safe}>{kids}</div>, document.body);
+
+  return wrap(
+    <>
+      <div className={inline ? 'space-y-3' : 'max-w-2xl mx-auto p-3 space-y-3'}>
+        {!inline && <Header icon="🎮" title={`بازی و گرامر — ${leafTitle(leaf)}`} onClose={onClose} />}
 
         <div className="flex gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label="سطح">
           <button role="tab" aria-selected={!level} className={chip(!level)} onClick={() => { setLevel(''); setPicked([]); setMsg(''); }}>کلیهٔ سطوح</button>
@@ -169,7 +173,6 @@ export default function GrammarGamesModal({ leaf, onClose }: { leaf: GramLeaf; o
         </div>,
         document.body,
       )}
-    </div>,
-    document.body,
+    </>,
   );
 }

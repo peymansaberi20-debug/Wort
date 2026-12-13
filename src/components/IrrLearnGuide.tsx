@@ -69,19 +69,19 @@ export const IrrLearnGuide: React.FC<{ onBack?: () => void }> = ({ onBack }) => 
         <Ex list={g.ex} />
       </details>
     ))}
-    <div className={box}>
-      <b className="text-sm">❤️ این‌ها را حفظ کن (خارج از الگو یا پرکاربرد)</b>
-      <Ex list={HEART} />
-    </div>
+    <details className={box}>
+      <summary className="cursor-pointer text-sm font-extrabold">❤️ این‌ها را حفظ کن (خارج از الگو یا پرکاربرد)</summary>
+      <div className="pt-2"><Ex list={HEART} /></div>
+    </details>
     {TIPS.slice(1).map(s => <Tip key={s.t} {...s} />)}
   </div>
 );
 
 function Tip({ t, rows }: { t: string; rows: string[] }) {
   return (
-    <div className={box}>
-      <b className="text-sm">{t}</b>
-      {rows.map(r => <p key={r} dir="rtl" className="text-xs leading-6 text-ink">{r}</p>)}
-    </div>
+    <details className={box}>
+      <summary className="cursor-pointer text-sm font-extrabold">{t}</summary>
+      {rows.map(r => <p key={r} dir="rtl" className="text-xs leading-6 text-ink pt-1">{r}</p>)}
+    </details>
   );
 }

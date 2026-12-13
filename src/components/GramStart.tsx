@@ -5,6 +5,7 @@ import type { Word } from '../types';
 import { ConjSearch, ConjSearchProps } from './ConjSearch';
 import { LevelChips, CountChips, PrimaryBtn, Section } from './trainerUI';
 import { LessonCard } from './GrammarTopicHub';
+import { GameTabButton, GameTabPanel, GameTabProvider } from './GameTab';
 import { VERB_LESSONS, type VerbLessonMode } from '../data/verbLessonData';
 
 export const OLD_GRAM = ['conj', 'tense', 'plural', 'art', 'case', 'adjdecl'];
@@ -29,7 +30,7 @@ export const GramStart: React.FC<{
   /** جستجو و جدول صرف در تب «جستجو»ی صرف فعل و زمان گذشته */
   search: ConjSearchProps;
 }> = ({ mode, words, level, count, onLevel, onCount, onStart, onClose, search }) => {
-  const [tab, setTab] = useState<'learn' | 'practice' | 'list'>('practice');
+  const [tab, setTab] = useState<'learn' | 'practice' | 'list' | 'games'>('practice');
   const [lessonLvl, setLessonLvl] = useState<string>('همه');
   const info = INFO[mode];
   /** درس‌های کامل سطح‌به‌سطح (فقط صرف فعل و زمان گذشته) */
@@ -41,6 +42,7 @@ export const GramStart: React.FC<{
   const tabs = ([['learn', '📖 آموزش'], ['practice', '✍️ تمرین'], ['list', '🔍 جستجو']] as const).filter(t => t[0] !== 'list' || hasList);
   const card = 'bg-card border border-line rounded-2xl p-4 space-y-3';
   return (
+    <GameTabProvider mode={mode}>
     <div className="space-y-3 text-right max-w-2xl mx-auto" dir="rtl">
       <div className="flex items-center justify-between">
         <h3 className="font-extrabold text-base">{info.title}</h3>
@@ -50,10 +52,12 @@ export const GramStart: React.FC<{
         {tabs.map(([id, label]) => (
           <button key={id} onClick={() => setTab(id)} className={`flex-1 py-2.5 rounded-xl text-xs font-bold ${tab === id ? 'bg-primary-solid text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800 text-muted'}`}>{label}</button>
         ))}
+        <GameTabButton active={tab === 'games'} onClick={() => setTab('games')} className={`flex-1 py-2.5 rounded-xl text-xs font-bold ${tab === 'games' ? 'bg-primary-solid text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800 text-muted'}`} />
       </div>
+      {tab === 'games' && <GameTabPanel />}
       {tab === 'learn' && (
         <>
-          <ul className={`${card} list-disc pr-8 text-sm leading-7`}>{info.points.map(p => <li key={p}>{p}</li>)}</ul>
+          <details className={card} open><summary className="text-sm font-extrabold cursor-pointer">۱) خلاصهٔ قواعد</summary><ul className="list-disc pr-8 text-sm leading-7 pt-2">{info.points.map(p => <li key={p}>{p}</li>)}</ul></details>
           {lessons.length > 0 && (
             <>
               <LevelChips value={lessonLvl} onChange={setLessonLvl} levels={lessonLevels} />
@@ -72,5 +76,6 @@ export const GramStart: React.FC<{
         </div>
       )}
     </div>
+    </GameTabProvider>
   );
 };

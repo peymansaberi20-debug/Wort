@@ -1,6 +1,7 @@
 /** تب‌های «آموزش» و «تمرین» برای Passiv و Konjunktiv */
 import React, { useState } from 'react';
 import { B2GrammarHub } from './B2GrammarHub';
+import { GameTabButton, GameTabPanel } from './GameTab';
 import { LESSONS, QUIZ, KPMode } from '../data/konjPassivData';
 
 const box = 'bg-card border border-line rounded-2xl p-4 space-y-3';
@@ -39,15 +40,17 @@ const Quiz: React.FC<{ mode: KPMode }> = ({ mode }) => {
 };
 
 export const KonjPassivHub: React.FC<{ mode: KPMode; onShowToast: (m: string, e?: boolean) => void }> = ({ mode, onShowToast }) => {
-  const [tab, setTab] = useState<'learn' | 'practice'>('learn');
+  const [tab, setTab] = useState<'learn' | 'practice' | 'games'>('learn');
   const [kind, setKind] = useState<'write' | 'quiz'>('write');
   const [running, setRunning] = useState(false);
   return (
     <div className="space-y-3 text-right max-w-2xl mx-auto">
-      {!running && <div className={bar}>
+      {!running && <div className="bg-card border border-line rounded-2xl p-1.5 grid grid-flow-col auto-cols-fr gap-1.5">
         <button className={chip(tab === 'learn')} onClick={() => setTab('learn')}>📖 آموزش</button>
         <button className={chip(tab === 'practice')} onClick={() => setTab('practice')}>✍️ تمرین</button>
+        <GameTabButton active={tab === 'games'} onClick={() => setTab('games')} className={chip(tab === 'games')} />
       </div>}
+      {tab === 'games' && !running && <GameTabPanel />}
       {tab === 'learn' && !running && LESSONS[mode].map(([title, note, rows]) => (
         <details key={title} className={box} open={title.startsWith('۱)')}>
           <summary className="text-sm font-extrabold cursor-pointer">{title}</summary>

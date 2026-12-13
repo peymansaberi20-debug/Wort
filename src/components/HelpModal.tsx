@@ -1,3 +1,4 @@
+import { findLeafByMode } from '../data/grammarCategories';
 import React from 'react';
 import { IconBtn } from './IconBtn';
 import { X } from 'lucide-react';
@@ -243,6 +244,14 @@ export const HELP_CONTENT: Record<string, { title: string; points: string[] }> =
       'واژه‌های نداشته را می‌توانید یکجا یا بخش‌به‌بخش به برنامه اضافه کنید.'
     ]
   },
+  conj_search: {
+    title: '🔤 صرف فعل',
+    points: [
+      'فعل را به آلمانی (مصدر، Präteritum یا Perfekt) یا با معنی فارسی جستجو کن؛ جدول کامل صرف نمایش داده می‌شود.',
+      'اگر فعل در واژگان نباشد، با «تکمیل کامل» یا «تکمیل نیمه» اضافه و صرف می‌شود.',
+      'این تب همان جستجوی تمرین صرف فعل در بخش تمرینات است.'
+    ]
+  },
   families: {
     title: '🌐 خانواده واژگان',
     points: [
@@ -435,10 +444,19 @@ interface HelpModalProps {
 }
 
 export const HelpModal: React.FC<HelpModalProps> = ({ topicKey, onClose }) => {
-  const content = HELP_CONTENT[topicKey] || {
+  const gramLeaf = HELP_CONTENT[topicKey] ? null : findLeafByMode(topicKey)?.leaf;
+  const content = HELP_CONTENT[topicKey] || (gramLeaf ? {
+    title: `❓ ${gramLeaf.fa}`,
+    points: [
+      `«${gramLeaf.fa}» (${gramLeaf.de}): هر تمرین گرامر چند تب دارد؛ در «آموزش» درس‌ها به‌صورت اکاردئونی باز و بسته می‌شوند.`,
+      'در «تمرین» سطح و تعداد را انتخاب کن و آزمون را شروع کن؛ آزمون‌های ساخته‌شده در آرشیو می‌مانند.',
+      'تب «🎮 بازی» بازی‌های ذخیره‌شدهٔ همین تمرین را نشان می‌دهد و با «جستجوی جدید» می‌توانی بازی تازه اضافه کنی.',
+      'با ضربدر قرمز بالا به فهرست گرامر برمی‌گردی.'
+    ]
+  } : {
     title: '❓ راهنما',
     points: ['اطلاعاتی برای این بخش ثبت نشده است.']
-  };
+  });
 
   return (
     <div
