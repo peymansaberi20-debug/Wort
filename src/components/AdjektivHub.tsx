@@ -6,6 +6,8 @@
  */
 import React, { useMemo } from 'react';
 import { ADJ_BY_MODE, type AdjTopicId } from '../data/adjektivData';
+import { ADJ_TRAPS } from '../data/adjektivTraps';
+import { DEKLIN_PLUS } from '../data/adjektivDeklinPlus';
 import { buildSet } from '../data/adjektivBank';
 import type { AppSettings } from '../types';
 import { GrammarTopicHub, type HubConfig } from './GrammarTopicHub';
@@ -19,7 +21,10 @@ interface Props {
 
 export const AdjektivHub: React.FC<Props> = ({ mode, settings, onUpdateSettings, onShowToast }) => {
   const cfg = useMemo<HubConfig>(() => {
-    const topic = ADJ_BY_MODE[mode];
+    const base = ADJ_BY_MODE[mode];
+    const lessons = [...base.lessons, ...(base.id === 'deklin' ? DEKLIN_PLUS : []), ...ADJ_TRAPS[base.id]]
+      .sort((a, b) => a.level.localeCompare(b.level));
+    const topic = { ...base, lessons };
     return {
       topic,
       buildSet: (levels, count) => buildSet(topic.id as AdjTopicId, levels, count),
