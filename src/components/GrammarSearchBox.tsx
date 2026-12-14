@@ -5,6 +5,7 @@
  *   موضوع را بنویس (فارسی یا آلمانی)؛ تمرین‌های مربوطه و نزدیک به آن فهرست می‌شوند و با کلیک باز می‌شوند.
  *   علاوه بر تب‌ها، عنوان بازی‌های ذخیره‌شدهٔ «بازی و گرامر» هم جستجو می‌شود.
  */
+import { useScrollReleaseAfter } from '../utils/scrollRelease';
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Search, X } from 'lucide-react';
@@ -24,6 +25,7 @@ export default function GrammarSearchBox({ onOpen, onSearching }: Props) {
   const [q, setQ] = useState('');
   const [data, setData] = useState<WwData>({});
   const [playing, setPlaying] = useState<string | null>(null);
+  useScrollReleaseAfter(!!playing);
 
   useEffect(() => {
     let alive = true;

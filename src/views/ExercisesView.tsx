@@ -1255,11 +1255,10 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     // paused = تمرین پنهان است (تب دیگر/ویرایش واژه) یا پنجرهٔ راهنما/افزودن واژه باز است → قفل نباید بماند
     if (!flashLike || !currentItem || moreOpen || paused) return;
     const body = document.body;
-    const prev = body.style.overflow;
     // فقط وقتی صفحه کامل در صفحهٔ نمایش جا می‌شود قفل کن؛ اگر بلندتر است اسکرول آزاد بماند
     const apply = () => {
       const fits = document.documentElement.scrollHeight <= window.innerHeight + 2;
-      body.style.overflow = fits ? 'hidden' : prev;
+      body.style.overflow = fits ? 'hidden' : '';
     };
     apply();
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(apply) : null;
@@ -1268,7 +1267,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     return () => {
       ro?.disconnect();
       window.removeEventListener('resize', apply);
-      body.style.overflow = prev;
+      body.style.overflow = '';
     };
   }, [activeMode, currentItem, moreOpen, paused]);
 

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useScrollReleaseAfter } from '../utils/scrollRelease';
 import { createPortal } from 'react-dom';
 import { Header } from './WordwallHub';
 import { WW_ALL, WW_LEVELS, WW_TOPICS, wwLoad, wwSubscribe, type WwData } from '../utils/wordwallStore';
@@ -15,6 +16,7 @@ const levelName = (l: string) => (l === WW_ALL ? 'کلیهٔ سطوح' : l);
 export default function WordwallCategoryTab({ topics, label, onClose, rest = false }: { topics: string[]; label: string; onClose: () => void; rest?: boolean }) {
   const [data, setData] = useState<WwData | null>(null);
   const [playing, setPlaying] = useState<string | null>(null);
+  useScrollReleaseAfter(!!playing);
   const [err, setErr] = useState('');
 
   useEffect(() => {

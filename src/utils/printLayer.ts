@@ -132,6 +132,7 @@ export const runPrint = (docTitle?: string, opts: RunPrintOpts = {}): void => {
   const restore = () => {
     html.setAttribute('style', savedHtml);
     body.setAttribute('style', savedBody);
+    body.style.overflow = ''; // قفل اسکرولِ لحظهٔ چاپ دوباره برنگردد
     html.removeAttribute('data-printing');
   };
   try {

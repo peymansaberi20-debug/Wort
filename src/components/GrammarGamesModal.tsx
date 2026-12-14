@@ -12,6 +12,7 @@
  * ذخیره‌سازی همان ذخیرهٔ مشترک «بازی و گرامر» است (wordwallStore) با کلید `سطح|موضوع` که موضوعِ هر تب
  * از leafTopic() می‌آید؛ پس تب اصلی «بازی و گرامر» و نمای دسته‌ها هم خودکار همین بازی‌ها را می‌بینند.
  */
+import { useScrollReleaseAfter } from '../utils/scrollRelease';
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown } from 'lucide-react';
@@ -39,6 +40,7 @@ export default function GrammarGamesModal({ leaf, onClose, inline = false }: { l
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const [playing, setPlaying] = useState<string | null>(null);
+  useScrollReleaseAfter(!!playing);
   const [picked, setPicked] = useState<{ key: string; src: string }[]>([]);
   const [moving, setMoving] = useState(false);
   const isPicked = (key: string, src: string) => picked.some(p => p.key === key && p.src === src);
