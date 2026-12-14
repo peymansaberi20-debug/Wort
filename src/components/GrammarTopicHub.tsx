@@ -13,6 +13,7 @@
  * چت با معلم، دفتر خطاها، آرشیو و بانک مشترک (آزمون دوباره / حذف)، چاپ A4 با پاسخنامه.
  */
 
+import { LessonPrint } from './LessonPrint';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Printer, Timer as TimerIcon, X } from 'lucide-react';
 import { describeAiError, generateText, hasApiKey } from '../utils/aiProvider';
@@ -351,7 +352,8 @@ Antworte NUR mit einem JSON-Array: [{"prompt":"...","answer":"...","opts":["..",
   /* ───────── بخش آموزش ───────── */
   const lessons = topic.lessons.filter(l => lessonLvl === 'all' || l.level === lessonLvl);
   const learnView = (
-    <div className="space-y-3">
+    <div className="space-y-3" data-lessons="">
+      <LessonPrint title={topic.label} />
       <div className={card}>
         <p className="text-xs text-muted leading-7">{topic.desc}</p>
         <div className="flex gap-1.5 flex-wrap">

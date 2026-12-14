@@ -1,4 +1,5 @@
 /** تب‌های «آموزش» و «تمرین» برای Passiv و Konjunktiv */
+import { LessonPrint } from './LessonPrint';
 import React, { useState } from 'react';
 import { B2GrammarHub } from './B2GrammarHub';
 import { GameTabButton, GameTabPanel } from './GameTab';
@@ -51,7 +52,9 @@ export const KonjPassivHub: React.FC<{ mode: KPMode; onShowToast: (m: string, e?
         <GameTabButton active={tab === 'games'} onClick={() => setTab('games')} className={chip(tab === 'games')} />
       </div>}
       {tab === 'games' && !running && <GameTabPanel />}
-      {tab === 'learn' && !running && LESSONS[mode].map(([title, note, rows]) => (
+      {tab === 'learn' && !running && <div className="space-y-3" data-lessons="">
+        <LessonPrint title={mode === 'passiv' ? 'Passiv' : 'Konjunktiv'} />
+        {LESSONS[mode].map(([title, note, rows]) => (
         <details key={title} className={box}>
           <summary className="text-sm font-extrabold cursor-pointer">{title}</summary>
           <p className="text-sm leading-7">{note}</p>
@@ -63,6 +66,7 @@ export const KonjPassivHub: React.FC<{ mode: KPMode; onShowToast: (m: string, e?
           ); })}
         </details>
       ))}
+      </div>}
       <div className={tab === 'practice' || running ? 'space-y-3' : 'hidden'}>
         {!running && <div className={bar}>
           <button className={chip(kind === 'write')} onClick={() => setKind('write')}>نوشتاری</button>

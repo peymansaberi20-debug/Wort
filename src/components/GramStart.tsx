@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import type { Word } from '../types';
 import { ConjSearch, ConjSearchProps } from './ConjSearch';
 import { LevelChips, CountChips, PrimaryBtn, Section } from './trainerUI';
+import { LessonPrint } from './LessonPrint';
 import { LessonCard } from './GrammarTopicHub';
 import { GameTabButton, GameTabPanel, GameTabProvider } from './GameTab';
 import { VERB_LESSONS, type VerbLessonMode } from '../data/verbLessonData';
@@ -57,6 +58,8 @@ export const GramStart: React.FC<{
         <GameTabButton active={tab === 'games'} onClick={() => setTab('games')} className={`flex-1 py-2.5 rounded-xl text-xs font-bold ${tab === 'games' ? 'bg-primary-solid text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800 text-muted'}`} />
       </div>
       {tab === 'games' && <GameTabPanel />}
+      <div className={tab === 'learn' ? 'space-y-3' : 'hidden'} data-lessons="">
+      <LessonPrint title={info.title} />
       {tab === 'learn' && (
         <>
           <details className={card}><summary className="text-sm font-extrabold cursor-pointer">۱) خلاصهٔ قواعد</summary><ul className="list-disc pr-8 text-sm leading-7 pt-2">{info.points.map(p => <li key={p}>{p}</li>)}</ul></details>
@@ -68,7 +71,8 @@ export const GramStart: React.FC<{
           )}
         </>
       )}
-      {ex && <div className={tab === 'learn' ? '' : 'hidden'}>{ex.lesson}</div>}
+      {ex && <div>{ex.lesson}</div>}
+      </div>
       {ex && <div className={tab === 'list' ? '' : 'hidden'}>{ex.list}</div>}
       {tab === 'list' && !ex && <ConjSearch {...search} />}
       {ex && tab === 'practice' && (

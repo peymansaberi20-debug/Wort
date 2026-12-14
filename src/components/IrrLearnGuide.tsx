@@ -1,4 +1,5 @@
 /** آموزش تشخیص فعل‌های بی‌قاعده (Präteritum و Perfekt) */
+import { LessonPrint } from './LessonPrint';
 import React from 'react';
 
 type G = { t: string; tip: string; ex: string[] };
@@ -55,7 +56,8 @@ const Ex: React.FC<{ list: string[] }> = ({ list }) => (
 const box = 'bg-card border border-line rounded-2xl p-3 space-y-1.5';
 
 export const IrrLearnGuide: React.FC<{ onBack?: () => void }> = ({ onBack }) => (
-  <div className="space-y-3" dir="rtl">
+  <div className="space-y-3" dir="rtl" data-lessons="">
+    <LessonPrint title="Unregelmäßige Verben — فعل‌های بی‌قاعده" />
     {onBack && (
       <div className="flex items-center justify-end gap-2">
         <button onClick={onBack} className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">→ برگشت</button>

@@ -7,6 +7,7 @@
  * در حین اجرای تمرین، سوئیچ بالا پنهان می‌شود (مثل بقیهٔ هاب‌ها) و پیشرفت با عوض‌کردن تب از بین نمی‌رود.
  */
 import { GameTabButton, GameTabPanel } from './GameTab';
+import { LessonPrint } from './LessonPrint';
 import React, { useState } from 'react';
 import { B2GrammarHub } from './B2GrammarHub';
 
@@ -64,7 +65,8 @@ const Table: React.FC<{ head: string[]; rows: string[][] }> = ({ head, rows }) =
 );
 
 const TrennbarLearn: React.FC = () => (
-  <div className="space-y-3">
+  <div className="space-y-3" data-lessons="">
+    <LessonPrint title="Trennbare Verben — فعل‌های جداشدنی" />
     {/* ۱) مفهوم */}
     <details className={box}>
       <summary className="text-sm font-extrabold cursor-pointer">۱) فعل پیشوندی چیست؟</summary>
