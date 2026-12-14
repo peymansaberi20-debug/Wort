@@ -30,7 +30,10 @@ export const GramStart: React.FC<{
   /** جستجو و جدول صرف در تب «جستجو»ی صرف فعل و زمان گذشته */
   search: ConjSearchProps;
   onHelp?: () => void;
-}> = ({ mode, words, level, count, onLevel, onCount, onStart, onClose, search, onHelp }) => {
+  /** فقط برای «حرف اضافه + آرتیکل»: درس حالت‌ها، جدول (لیست) و تمرین ۲ */
+  extra?: { lesson: React.ReactNode; list: React.ReactNode; practice2: React.ReactNode };
+}> = ({ mode, words, level, count, onLevel, onCount, onStart, onClose, search, onHelp, extra }) => {
+  const [sub, setSub] = useState<1 | 2>(1);
   const [tab, setTab] = useState<'learn' | 'practice' | 'list' | 'games'>('practice');
   const [lessonLvl, setLessonLvl] = useState<string>('همه');
   const info = INFO[mode];
@@ -39,8 +42,9 @@ export const GramStart: React.FC<{
   const lessonLevels = [...GRAM_LEVELS.filter(l => l === 'همه' || lessons.some(x => x.level === l))];
   const shownLessons = lessonLvl === 'همه' ? lessons : lessons.filter(l => l.level === lessonLvl);
   const pool = words.filter(w => gramHas(mode, w) && (mode === 'case' || level === 'همه' || w.lvl === level));
-  const hasList = mode === 'conj' || mode === 'tense';
-  const tabs = ([['learn', '📖 آموزش'], ['practice', '✍️ تمرین'], ['list', '🔍 جستجو']] as const).filter(t => t[0] !== 'list' || hasList);
+  const ex = mode === 'case' ? extra : undefined;
+  const hasList = mode === 'conj' || mode === 'tense' || !!ex;
+  const tabs = ([['learn', '📖 آموزش'], ['practice', '✍️ تمرین'], ['list', ex ? '📋 لیست' : '🔍 جستجو']] as const).filter(t => t[0] !== 'list' || hasList);
   const card = 'bg-card border border-line rounded-2xl p-4 space-y-3';
   return (
     <GameTabProvider mode={mode}>
@@ -64,9 +68,17 @@ export const GramStart: React.FC<{
           )}
         </>
       )}
-      {tab === 'list' && <ConjSearch {...search} />}
-      {tab === 'practice' && <LevelChips value={level} onChange={onLevel} levels={GRAM_LEVELS} />}
-      {tab === 'practice' && (
+      {ex && <div className={tab === 'learn' ? '' : 'hidden'}>{ex.lesson}</div>}
+      {ex && <div className={tab === 'list' ? '' : 'hidden'}>{ex.list}</div>}
+      {tab === 'list' && !ex && <ConjSearch {...search} />}
+      {ex && tab === 'practice' && (
+        <div className="grid grid-cols-2 gap-1.5">
+          {([1, 2] as const).map(n => <button type="button" key={n} onClick={() => setSub(n)} className={`py-2 rounded-xl text-xs font-bold ${sub === n ? 'bg-primary-solid text-white' : 'bg-slate-100 dark:bg-slate-800 text-muted'}`}>{n === 1 ? 'تمرین ۱: جای خالی' : 'تمرین ۲: حالت‌ها'}</button>)}
+        </div>
+      )}
+      {ex && <div className={tab === 'practice' && sub === 2 ? '' : 'hidden'}>{ex.practice2}</div>}
+      {tab === 'practice' && (!ex || sub === 1) && <LevelChips value={level} onChange={onLevel} levels={GRAM_LEVELS} />}
+      {tab === 'practice' && (!ex || sub === 1) && (
         <div className={card}>
           <Section n="۲" label="تعداد سؤال"><CountChips value={count} onChange={onCount} counts={[5, 8, 10, 15, 20]} /></Section>
           {!pool.length && <p className="text-xs text-muted">در این سطح واژه‌ای برای این تمرین نیست؛ سطح دیگری انتخاب کن.</p>}

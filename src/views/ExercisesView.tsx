@@ -8,6 +8,8 @@ import { VipStar, vipFirst } from '../components/VipStar';
 import { CompletionIcon, COMPLETION_BTN } from '../components/CompletionIcon';
 import { isMidFilled } from '../utils/completion';
 import { GramStart, OLD_GRAM, gramHas } from '../components/GramStart';
+import { PraepHub } from '../components/PraepHub';
+import { PrepCaseTable } from '../components/PrepCaseTable';
 import { MainTabBar } from '../components/MainTabBar';
 import React, { useState, useMemo, useEffect, useRef, lazy, Suspense } from 'react';
 import WordwallCategoryTab from '../components/WordwallCategoryTab';
@@ -2316,7 +2318,12 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
         {!showMenu ? gramStickyBars : renderTabHeader(mainTab === 'grammatik' ? gramStickyBars : undefined)}
         <GramStart mode={activeMode!} words={words} level={gramLvl} count={gramCount}
           onLevel={setGramLvl} onCount={setGramCount} onStart={() => setGramStarted(activeMode)} onClose={() => onSelectMode(null)} onHelp={() => onOpenHelp(activeMode!)}
-          search={{ words: allWords, onSaveWord, onCompleteWord, onViewWord, onShowToast }} />
+          search={{ words: allWords, onSaveWord, onCompleteWord, onViewWord, onShowToast }}
+          extra={activeMode === 'case' ? {
+            lesson: <PraepHub mode="prep_kase" only="learn" settings={settings} onUpdateSettings={onUpdateSettings} onShowToast={onShowToast} />,
+            list: <PrepCaseTable onShowToast={onShowToast} />,
+            practice2: <PraepHub mode="prep_kase" only="practice" settings={settings} onUpdateSettings={onUpdateSettings} onShowToast={onShowToast} />,
+          } : undefined} />
       </div>
     );
   }

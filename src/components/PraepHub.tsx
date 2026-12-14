@@ -15,9 +15,10 @@ interface Props {
   settings?: AppSettings;
   onUpdateSettings?: (patch: Partial<AppSettings>) => void;
   onShowToast: (m: string, e?: boolean) => void;
+  only?: 'learn' | 'practice';
 }
 
-export const PraepHub: React.FC<Props> = ({ mode, settings, onUpdateSettings, onShowToast }) => {
+export const PraepHub: React.FC<Props> = ({ mode, settings, onUpdateSettings, onShowToast, only }) => {
   const cfg = useMemo<HubConfig>(() => {
     const topic = PRAEP_BY_MODE[mode];
     return {
@@ -29,5 +30,5 @@ export const PraepHub: React.FC<Props> = ({ mode, settings, onUpdateSettings, on
       docTag: 'Präpositionen',
     };
   }, [mode]);
-  return <GrammarTopicHub cfg={cfg} settings={settings} onUpdateSettings={onUpdateSettings} onShowToast={onShowToast} />;
+  return <GrammarTopicHub cfg={cfg} settings={settings} onUpdateSettings={onUpdateSettings} onShowToast={onShowToast} only={only} />;
 };

@@ -1459,6 +1459,10 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
             <div className="max-w-2xl mx-auto">
               <GramPanel mode="vprep" vTab={vprepTab} active={activeExercise === 'vprep'} onClose={() => handleSelectExercise(null)} onHelp={setActiveHelpTopic}>
                 <VerbPrepHub tab={vprepTab} onTab={setVprepTab}
+                  worksheet={<div className="space-y-2">
+                    <button type="button" onClick={() => setWshFree(true)} className="text-xs font-bold text-emerald-600">✨ تولید جملهٔ آزاد</button>
+                    <WorksheetTrainer key={`wsh-tab-${gramResets.vprep || 0}`} kind="prep" onShowToast={showToast} words={state.words} onQuickAddWord={handleQuickAddWord} onViewWord={setSelectedWord} />
+                  </div>}
                   lesson={<PraepHub key={`prep_verb-${gramResets.vprep || 0}`} mode="prep_verb" settings={state.set} onShowToast={showToast} />}
                   renderVerbs={t => <VerbPrep key={`vprep-${gramResets.vprep || 0}`} initialTab={t} showTabBar={false} onShowToast={showToast} onQuickAddWord={handleQuickAddWord} words={state.words} onViewWord={setSelectedWord} />} />
               </GramPanel>
@@ -1471,7 +1475,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
               {/* تمرین «تکمیل جمله» (wsh2 / WorksheetTrainer kind=klasse) حذف شد — با «حرف ربط انتخابی»
                   (kpro / KonnektorProTrainer) ادغام شد و حالا زیر دستهٔ حروف ربط با عنوان «تکمیل جمله» است
                   (درخواست کاربر: حذف تکراری، نگه‌داشتن کامل‌ترین با همهٔ امکانات هر دو) */}
-              {wshFree && activeExercise === 'wsh' && (
+              {wshFree && (activeExercise === 'wsh' || activeExercise === 'vprep') && (
                 <PageOverlay icon="✒️" title="تولید جملهٔ آزاد" onClose={() => setWshFree(false)}>
                   <FreeSentencePractice onShowToast={showToast} onQuickAddWord={handleQuickAddWord} words={state.words} onViewWord={setSelectedWord} />
                 </PageOverlay>

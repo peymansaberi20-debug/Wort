@@ -13,11 +13,14 @@ interface Props {
   lesson: React.ReactNode;
   /** VerbPrep — همیشه سوار می‌ماند تا تمرین نیمه‌کاره با عوض‌کردن تب پاک نشود */
   renderVerbs: (initialTab: 'learn' | 'practice' | 'add') => React.ReactNode;
+  /** برگهٔ جای‌خالی معلم (تمرین ۲) */
+  worksheet: React.ReactNode;
 }
 
 const cls = (on: boolean) => `py-2.5 rounded-xl text-xs font-bold ${on ? 'bg-primary-solid text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800 text-muted'}`;
 
-export const VerbPrepHub: React.FC<Props> = ({ tab, onTab, lesson, renderVerbs }) => {
+export const VerbPrepHub: React.FC<Props> = ({ tab, onTab, lesson, renderVerbs, worksheet }) => {
+  const [sub, setSub] = React.useState<1 | 2>(1);
   const last = React.useRef<'learn' | 'practice' | 'add'>('practice');
   if (tab === 'learn' || tab === 'practice' || tab === 'add') last.current = tab;
   const verbs = tab === 'learn' || tab === 'practice' || tab === 'add';
@@ -33,7 +36,14 @@ export const VerbPrepHub: React.FC<Props> = ({ tab, onTab, lesson, renderVerbs }
         <GameTabButton active={tab === 'games'} onClick={() => onTab('games')} />
       </div>
       <div className={tab === 'lesson' ? '' : 'hidden'}>{lesson}</div>
-      <div className={verbs ? '' : 'hidden'}>{renderVerbs(last.current)}</div>
+      {tab === 'practice' && (
+        <div className="grid grid-cols-2 gap-1.5 max-w-2xl mx-auto">
+          <button type="button" onClick={() => setSub(1)} className={cls(sub === 1)}>تمرین ۱: انتخابی</button>
+          <button type="button" onClick={() => setSub(2)} className={cls(sub === 2)}>تمرین ۲: برگهٔ معلم</button>
+        </div>
+      )}
+      <div className={verbs && !(tab === 'practice' && sub === 2) ? '' : 'hidden'}>{renderVerbs(last.current)}</div>
+      <div className={tab === 'practice' && sub === 2 ? '' : 'hidden'}>{worksheet}</div>
       {tab === 'games' && <GameTabPanel />}
     </div>
   );

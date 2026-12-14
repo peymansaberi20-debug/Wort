@@ -132,23 +132,10 @@ export const GRAM_CATEGORIES: GramCategory[] = [
     desc: 'فعل + حرف اضافه، حالت‌ها و موضوع‌ها',
     groups: [
       {
-        id: 'p_basis', icon: '🔗', fa: 'آموزش پایه و حالت', de: 'Grundlagen & Kasus',
+        id: 'p_basis', icon: '🔗', fa: 'فعل، حالت و آرتیکل', de: 'Verben, Kasus & Artikel',
         tabs: [
-          { id: 'vprepl', fa: 'فعل و حروف اضافه', de: 'Verben mit Präpositionen', mode: 'vprep', vTab: 'lesson', ww: ['Verben mit Präpositionen', 'Verben üben', 'Verben mit Präpositionen — Lektion'], kw: ['قاعده', 'درس', 'warten auf', 'sich freuen auf', 'verb präposition', 'فعل با حرف اضافه', 'فهرست', 'لیست', 'تمرین فاصله‌دار', 'srs', 'verbprep'] },
-          { id: 'prep_kase', fa: 'حالت حروف اضافه (آموزش + تمرین)', de: 'Kasus nach Präpositionen', mode: 'prep_kase', ww: ['Präpositionen'], kw: ['akkusativ', 'dativ', 'genitiv', 'durch für gegen ohne um', 'mit nach von zu'] },
-        ],
-      },
-      {
-        id: 'p_verb', icon: '🔗', fa: 'فعل + حرف اضافه', de: 'Verben mit Präpositionen',
-        tabs: [
-          { id: 'wsh', fa: 'جای‌خالی فعل + حرف اضافه (معلم)', de: 'Lückentext Verb + Präposition', mode: 'wsh', kw: ['برگه', 'worksheet', 'معلم', 'a4'] },
-        ],
-      },
-      {
-        id: 'p_kasus', icon: '⚖️', fa: 'جدول و آرتیکل', de: 'Tabelle & Artikel',
-        tabs: [
-          { id: 'prepcase', fa: 'جدول حروف اضافه و حالت‌ها', de: 'Tabelle: Präposition + Kasus', mode: 'prepcase', kw: ['جدول', 'tabelle', 'a d g', 'wechselpräpositionen'] },
-          { id: 'case', fa: 'حرف اضافه + آرتیکل', de: 'Präposition + Artikel', mode: 'case', kw: ['جای خالی', 'آرتیکل', 'artikel'] },
+          { id: 'vprepl', fa: 'فعل و حروف اضافه', de: 'Verben mit Präpositionen', mode: 'vprep', vTab: 'lesson', ww: ['Verben mit Präpositionen', 'Verben üben', 'Verben mit Präpositionen — Lektion'], kw: ['معلم', 'worksheet', 'برگه', 'قاعده', 'درس', 'warten auf', 'sich freuen auf', 'verb präposition', 'فعل با حرف اضافه', 'فهرست', 'لیست', 'تمرین فاصله‌دار', 'srs', 'verbprep'] },
+          { id: 'case', fa: 'حرف اضافه + آرتیکل (جدول و حالت‌ها)', de: 'Präposition + Artikel', mode: 'case', ww: ['Präpositionen'], kw: ['akkusativ', 'dativ', 'genitiv', 'جدول', 'tabelle', 'حالت', 'جای خالی', 'آرتیکل', 'artikel'] },
         ],
       },
       {

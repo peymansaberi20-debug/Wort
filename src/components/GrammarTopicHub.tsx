@@ -54,6 +54,8 @@ interface Props {
   settings?: AppSettings;
   onUpdateSettings?: (patch: Partial<AppSettings>) => void;
   onShowToast: (m: string, e?: boolean) => void;
+  /** فقط یک بخش، بدون نوار تب (برای جاسازی داخل تب دیگر) */
+  only?: 'learn' | 'practice';
 }
 
 interface Arch { id: string; ts: number; mode: string; level: string; count: number; src: 'ai' | 'bank'; items: AdjQ[] }
@@ -117,10 +119,10 @@ export const LessonCard: React.FC<{ l: AdjLesson; open?: boolean }> = ({ l, open
   </details>
 );
 
-export const GrammarTopicHub: React.FC<Props> = ({ cfg, settings, onUpdateSettings, onShowToast }) => {
+export const GrammarTopicHub: React.FC<Props> = ({ cfg, settings, onUpdateSettings, onShowToast, only }) => {
   const { topic, buildSet, archKey, bankKey, errType, docTag } = cfg;
   const mode = topic.mode;
-  const [tab, setTab] = useState<'learn' | 'practice' | 'table' | 'games'>('learn');
+  const [tab, setTab] = useState<'learn' | 'practice' | 'table' | 'games'>(only ?? 'learn');
   const [lessonLvl, setLessonLvl] = useState<string>('all');
 
   // تنظیمات تمرین
@@ -500,7 +502,7 @@ Antworte NUR mit einem JSON-Array: [{"prompt":"...","answer":"...","opts":["..",
   return (
     <div className="space-y-3 text-right max-w-2xl mx-auto">
       {/* سوئیچ آموزش/تمرین — در حین اجرای آزمون پنهان */}
-      {phase === 'home' && !topic.lessonOnly && (
+      {phase === 'home' && !topic.lessonOnly && !only && (
         <div className="bg-card border border-line rounded-2xl p-1.5 grid grid-flow-col auto-cols-fr gap-1.5">
           <button onClick={() => setTab('learn')} className={`py-2.5 rounded-xl text-xs font-bold ${tab === 'learn' ? 'bg-primary-solid text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800 text-muted'}`}>📖 آموزش</button>
           <button onClick={() => setTab('practice')} className={`py-2.5 rounded-xl text-xs font-bold ${tab === 'practice' ? 'bg-primary-solid text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800 text-muted'}`}>✍️ تمرین</button>
