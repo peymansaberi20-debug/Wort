@@ -6,19 +6,20 @@ import { isVerbPos } from '../utils/storage';
 /** رنگ حالت دستوری (کلاس‌ها در index.css): اکوزاتیو نارنجی، داتیو سبز پررنگ، گنتیو آبی بین فیروزه‌ای و آسمانی */
 const CASE_CLASS: Record<string, string> = { A: 'vp-case-a', D: 'vp-case-d', G: 'vp-case-g' };
 
+const CASE_LABEL: Record<string, string> = { A: 'Akk', D: 'Dat', G: 'Gen' };
+
 /** پسوند حالت دستوری: +A / +D / +A/D / +G — ۸۰٪ اندازهٔ خود واژه (۲۰٪ کوچکتر)، حروف رنگی با زیرخط هم‌رنگ */
 const CaseSuffix: React.FC<{ kase: string }> = ({ kase }) => (
   <span className="font-bold" style={{ fontSize: '0.8em' }}>
     +{String(kase)
-      .split('')
-      .map((ch, i) => {
-        const cls = CASE_CLASS[ch.toUpperCase()];
-        return cls ? (
-          <span key={i} className={cls}>{ch}</span>
-        ) : (
-          <span key={i}>{ch}</span>
-        );
-      })}
+      .toUpperCase()
+      .split('/')
+      .map((k, i) => (
+        <React.Fragment key={k}>
+          {i > 0 && '/'}
+          <span className={CASE_CLASS[k]}>{CASE_LABEL[k] || k}</span>
+        </React.Fragment>
+      ))}
   </span>
 );
 
@@ -39,7 +40,7 @@ export const VerbPhrase: React.FC<{ vp: VP; className?: string }> = ({ vp, class
       )}
       <span className="font-extrabold">{base}</span>
       {vp.prep && (
-        <span className="font-semibold opacity-75" style={{ fontSize: '0.55em' }}>{vp.prep}</span>
+        <span className="font-extrabold" style={{ fontSize: '0.8em' }}>{vp.prep}</span>
       )}
       {vp.kase && <CaseSuffix kase={String(vp.kase)} />}
     </span>
