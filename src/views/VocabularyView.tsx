@@ -2486,11 +2486,14 @@ onShowToast={onShowToast}
                                 return (
                                   <button
                                     type="button"
-                                    onClick={e => famId ? openTreeFromList(famId, e) : e.stopPropagation()}
-                                    aria-disabled={!famId}
-                                    className={`list-ico w-6 h-6 flex items-center justify-center flex-shrink-0 transition ${famId ? 'text-teal-600 dark:text-teal-400' : 'text-slate-400 dark:text-slate-500 opacity-40 cursor-default'}`}
-                                    title={famId ? 'درخت خانوادهٔ واژگان' : 'این واژه درخت ندارد'}
-                                    aria-label={famId ? 'درخت خانوادهٔ واژگان' : 'این واژه درخت ندارد'}
+                                    onClick={e => {
+                                      if (famId) { openTreeFromList(famId, e); return; }
+                                      e.stopPropagation();
+                                      window.dispatchEvent(new CustomEvent('wb-pick-family', { detail: w }));
+                                    }}
+                                    className={`list-ico w-6 h-6 flex items-center justify-center flex-shrink-0 transition ${famId ? 'text-teal-600 dark:text-teal-400' : 'text-slate-400 dark:text-slate-500 opacity-40'}`}
+                                    title={famId ? 'درخت خانوادهٔ واژگان' : 'درخت ندارد — انتخاب خانواده'}
+                                    aria-label={famId ? 'درخت خانوادهٔ واژگان' : 'درخت ندارد — انتخاب خانواده'}
                                   >
                                     <Network size={14} />
                                   </button>

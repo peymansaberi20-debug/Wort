@@ -406,6 +406,11 @@ const [toastIsError, setToastIsError] = useState(false);
     return () => window.removeEventListener('wb-pin-family', onPin);
   }, []);
   const [familyPickWord, setFamilyPickWord] = useState<Word | null>(null);
+  useEffect(() => {
+    const onPick = (e: Event) => setFamilyPickWord((e as CustomEvent).detail as Word);
+    window.addEventListener('wb-pick-family', onPick);
+    return () => window.removeEventListener('wb-pick-family', onPick);
+  }, []);
 
   // Sync state to localStorage on state changes
   useEffect(() => {

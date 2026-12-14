@@ -18,7 +18,7 @@ const Sheet: React.FC<{
   children: React.ReactNode;
 }> = ({ title, query, onQuery, placeholder, onClose, children }) =>
   createPortal(
-    <div className="fixed inset-0 z-[200] bg-black/60 flex items-start justify-center p-4 pt-12" onClick={e => { e.stopPropagation(); if (e.target === e.currentTarget) onClose(); }}>
+    <div className="fixed inset-0 z-[1200] bg-black/60 flex items-start justify-center p-4 pt-12" onClick={e => { e.stopPropagation(); if (e.target === e.currentTarget) onClose(); }}>
       <div role="dialog" aria-modal="true" dir="rtl" className="bg-card rounded-2xl p-4 w-full max-w-sm max-h-[75vh] flex flex-col gap-3 shadow-lg text-right">
         <div className="flex items-start justify-between gap-2">
           <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 leading-7">{title}</h3>
