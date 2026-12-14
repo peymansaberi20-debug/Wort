@@ -29,15 +29,6 @@ function nameFromSvg(svg: Element): string {
   return 'generic';
 }
 
-/** آیا این ✕ پنجره/صفحه را می‌بندد (نه پاک‌کردن ورودی یا حذف یک چیپ کوچک)؟ */
-function isWindowExit(btn: HTMLElement): boolean {
-  const par = btn.parentElement;
-  if (par && par.querySelector(':scope > input, :scope > textarea, :scope > select')) return false;
-  if (btn.closest('[role="alert"], [role="status"], .toast, [data-chip]')) return false;
-  if (/(^|\s)(w|h)-(3|4|5|6)(\s|$)/.test(btn.className || '')) return false;
-  return true;
-}
-
 function classify(btn: HTMLElement): void {
   btn.removeAttribute('data-ico');
   btn.removeAttribute('data-ico-emoji');
@@ -78,10 +69,8 @@ function classify(btn: HTMLElement): void {
   // دکمهٔ شناور بزرگ (FAB) دست‌نخورده می‌ماند؛ فقط ضربدر استثناست
   if (name === 'generic' && btn.classList.contains('fixed')) return;
 
-  // هر ✕ی که پنجره/صفحه را می‌بندد در واقع «یک صفحه برگشت» است → ایکون بازگشت ↩ (قرمز). ✕ِ پاک‌کردنِ فیلد و چیپ‌های کوچک دست‌نخورده می‌مانند.
-  let exit = false;
-  if (name === 'close' && isWindowExit(btn)) { name = 'back'; exit = true; label = label || 'بازگشت'; }
-  if (backByText) exit = true;
+  // ✕ همیشه ✕ می‌ماند (پنجره‌ها و پاپ‌آپ‌ها)؛ ایکون ↩ فقط برای دکمه‌های متنی «بازگشت».
+  const exit = backByText;
 
   btn.setAttribute('data-ico', name);
   if (exit) btn.setAttribute('data-ico-exit', '');

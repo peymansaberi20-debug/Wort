@@ -49,3 +49,8 @@
 - پنجرهٔ افزودن: انتخاب دسته + سریع / نیمه / کامل؛ کارت خانواده باز می‌ماند (بدون کلید AI: فرم دستی).
 - فایل‌ها: src/components/WordFamiliesView.tsx, src/views/VocabularyView.tsx
 - vite build موفق؛ در برنامه آزمایش دستی نشده. دو خطای tsc در ThemeSettingsSection.tsx و ExercisesView.tsx (خارج از این تغییر).
+
+## 2026-12-14 — دکمهٔ ضربدر پنجره‌ها و پیش‌نمایش چاپ
+- `src/utils/iconLayer.ts`: تبدیل خودکار ✕ به فلش برگشت حذف شد.
+- `src/utils/printLayer.ts`: بستن پیش‌نمایش در پنجرهٔ تازه (وب‌اپ iOS) اصلاح شد.
+- روی آیفون واقعی آزمایش نشده است.

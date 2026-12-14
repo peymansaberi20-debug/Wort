@@ -107,6 +107,8 @@ function printInNewWindow(title: string, landscape: boolean): boolean {
   const clone = root.cloneNode(true) as HTMLElement;
   clone.querySelectorAll<HTMLElement>('[style*="transform"]').forEach(e => { e.style.transform = 'none'; e.style.width = 'auto'; e.style.height = 'auto'; });
   const heads = Array.from(document.head.querySelectorAll('link[rel="stylesheet"], style')).map(n => n.outerHTML).join('\n');
+  // دکمهٔ ✕ داخل خودِ پنجرهٔ تازه عمل کند (حتی وقتی برنامهٔ اصلی در پس‌زمینه متوقف است)
+  clone.querySelector('.wpr-bar [data-ico="close"]')?.setAttribute('onclick', 'window.close()');
   const page = `@page { size: A4 ${landscape ? 'landscape' : 'portrait'}; margin: ${landscape ? '8mm' : '13mm'}; }`;
   w.document.open();
   w.document.write(`<!doctype html><html lang="fa" dir="rtl" class="${escHtml(document.documentElement.className)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escHtml(title)}</title>${heads}<style>${page} html,body{background:#fff!important;margin:0}</style></head><body>${clone.outerHTML}</body></html>`);
