@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { speak, stopSpeaking } from '../utils/audio';
+import { speakLong, stopSpeaking } from '../utils/audio';
 import { describeAiError } from '../utils/aiProvider';
 import { ARCHIVE_LESEN, ExamRun, RESULTS_LESEN, S, askJson, loadList, saveList, useNoHelp } from '../utils/trainerKit';
 import { ClickableText, WordLookupModal } from './WordLookup';
@@ -348,7 +348,7 @@ Return ONLY a valid JSON object (no markdown, no extra text):
 
   const handleToggleAudio = (text: string) => {
     if (isPlayingAudio) { stopSpeaking(); setIsPlayingAudio(false); }
-    else { setIsPlayingAudio(true); speak(text, { onEnd: () => setIsPlayingAudio(false) }); }
+    else { setIsPlayingAudio(true); speakLong(text, { onEnd: () => setIsPlayingAudio(false), onErr: m => onShowToast(m, true) }); }
   };
 
   const availableLevels: ('A1' | 'A2' | 'B1' | 'B2' | 'C1')[] = examOrg === 'EPD' ? ['B2', 'C1'] : ['A1', 'A2', 'B1', 'B2', 'C1'];

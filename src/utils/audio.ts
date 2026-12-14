@@ -89,6 +89,7 @@ export function getGermanVoicesAsync(
 
 export function stopSpeaking(): void {
   speakGeneration++;
+  endLong();
   stopAllAudio();
   const synth = getSpeechSynthesis();
   if (!synth) return;
@@ -123,6 +124,81 @@ export function setTtsWorkerBase(url: string): void {
   } catch { /* ignore */ }
 }
 
+/** پایان/قطعِ پخش متن بلند — تا دکمهٔ «توقف» همیشه به حالت اول برگردد. */
+let longEnd: (() => void) | null = null;
+function endLong(): void { const f = longEnd; longEnd = null; f?.(); }
+
+/** تکه کردن متن در مرز جمله (و در صورت نیاز کلمه) */
+function splitLong(text: string, max = 180): string[] {
+  const out: string[] = [];
+  let cur = '';
+  const push = () => { if (cur) out.push(cur); cur = ''; };
+  for (const sentence of text.replace(/\s+/g, ' ').trim().split(/(?<=[.!?…:;])\s/)) {
+    if (cur && cur.length + sentence.length + 1 > max) push();
+    for (const w of sentence.split(' ')) {
+      if (cur && cur.length + w.length + 1 > max) push();
+      cur = cur ? `${cur} ${w}` : w;
+    }
+  }
+  push();
+  return out;
+}
+
+/**
+ * پخش متن بلند (مثلاً متن Lesen): تکه‌تکه، چون نه Worker و نه صدای مرورگر متن طولانی را
+ * یک‌جا پخش نمی‌کنند. بدون await تا iOS اجازهٔ پخش را از همان لمس دکمه بگیرد.
+ */
+export function speakLong(rawText: string, opts: { onEnd?: () => void; onErr?: (msg: string) => void } = {}): void {
+  stopSpeaking();
+  const chunks = splitLong(String(rawText || ''));
+  if (!chunks.length) { opts.onEnd?.(); return; }
+  const gen = speakGeneration;
+  longEnd = opts.onEnd || null;
+  const alive = () => gen === speakGeneration;
+  const fail = (msg: string) => { if (!alive()) return; opts.onErr?.(msg); stopSpeaking(); };
+
+  const browser = (from: number) => {
+    const synth = getSpeechSynthesis();
+    if (!synth) return fail('مرورگر شما از پخش صدا پشتیبانی نمی‌کند.');
+    const voices = getGermanVoices();
+    const voice = voices.find(v => /^de-DE$/i.test(v.lang)) || voices[0];
+    synth.cancel();
+    const queue = chunks.slice(from).map((c, i, all) => {
+      const u = new SpeechSynthesisUtterance(c);
+      u.lang = 'de-DE';
+      u.rate = 0.85;
+      if (voice) u.voice = voice;
+      u.onerror = e => { if (e.error !== 'interrupted' && e.error !== 'canceled') fail(`خطا در پخش صدا: ${e.error}`); };
+      if (i === all.length - 1) u.onend = () => { if (alive()) endLong(); };
+      return u;
+    });
+    // نگه‌داشتن ارجاع: بعضی مرورگرها utterance بی‌ارجاع را حذف می‌کنند و onend نمی‌آید
+    longQueue = queue;
+    queue.forEach(u => synth.speak(u));
+  };
+
+  const base = getTtsWorkerBase();
+  if (!base) return browser(0);
+
+  // یک عنصر Audio برای همهٔ تکه‌ها (iOS فقط همان عنصرِ فعال‌شده با لمس را ادامه می‌دهد)
+  const audio = new Audio();
+  let i = 0;
+  let fellBack = false;
+  const fallback = () => { if (!alive() || fellBack) return; fellBack = true; audio.pause(); browser(i); };
+  const play = () => {
+    audio.src = `${base}/?lang=de&text=${encodeURIComponent(chunks[i])}`;
+    liveAudios.add(audio);
+    void audio.play().catch(() => fallback());
+  };
+  audio.addEventListener('ended', () => {
+    if (!alive() || fellBack) return;
+    if (++i < chunks.length) play(); else endLong();
+  });
+  audio.addEventListener('error', fallback);
+  play();
+}
+let longQueue: SpeechSynthesisUtterance[] = [];
+
 /** Tries the cloud worker (fast CDN-cached mp3). Resolves true if played. */
 function speakCloud(text: string, opts: SpeakOptions): boolean {
   const base = getTtsWorkerBase();
@@ -151,6 +227,7 @@ export async function speak(
 
   // هر پخش جدید نسل قبلی را باطل می‌کند (زنجیرهٔ onEnd پخش پیشین دیگر اجرا نمی‌شود)
   speakGeneration++;
+  endLong();
 
   // Cloud first: if a worker is configured, prefer the high-quality mp3 (works identically on iOS).
   // Skipped when the caller explicitly wants the browser voice.
