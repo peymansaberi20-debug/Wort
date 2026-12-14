@@ -22,15 +22,15 @@ test('دسته‌بندی گرامر: شناسه‌ها یکتا و هر تب ن
 
 test('همهٔ تمرین‌های موجود دقیقاً یک‌بار در دسته‌بندی هستند', () => {
   const modes = ALL_LEAVES.map(h => h.leaf.mode).filter(Boolean) as string[];
-  for (const m of [...ADJ_MODES, ...PRAEP_MODES, ...KONN_MODES, ...SATZ_MODES]) {
+  for (const m of [...ADJ_MODES, ...PRAEP_MODES.filter(x => x !== 'prep_verb'), ...KONN_MODES, ...SATZ_MODES]) {
     assert.equal(modes.filter(x => x === m).length, 1, `mode ${m}`);
   }
   for (const m of ['conj', 'tense', 'irrverb', 'tstory', 'trennbar', 'adjdecl', 'wsh', 'prepcase', 'case', 'konnektoren', 'kpro', 'puzzle', 'konjunktiv', 'passiv']) {
     assert.equal(modes.filter(x => x === m).length, 1, `mode ${m}`);
   }
-  assert.equal(modes.filter(x => x === 'vprep').length, 2);
+  assert.equal(modes.filter(x => x === 'vprep').length, 1);
   assert.equal(findLeafByMode('vprep', 'learn')?.leaf.id, 'vprepl');
-  assert.equal(findLeafByMode('vprep', 'practice')?.leaf.id, 'vprepp');
+  assert.equal(findLeafByMode('vprep', 'practice')?.leaf.id, 'vprepl');
 });
 
 test('هر موضوع «بازی و گرامر» دقیقاً به یک تب وصل است', () => {

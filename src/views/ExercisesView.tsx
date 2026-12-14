@@ -13,6 +13,7 @@ import React, { useState, useMemo, useEffect, useRef, lazy, Suspense } from 'rea
 import WordwallCategoryTab from '../components/WordwallCategoryTab';
 import GrammarSearchBox from '../components/GrammarSearchBox';
 import GrammarAccordion from '../components/GrammarAccordion';
+import type { VPrepTab } from '../components/VerbPrepHub';
 import GrammarGamesModal from '../components/GrammarGamesModal';
 import GrammarComingSoon from '../components/GrammarComingSoon';
 import { GRAM_CATEGORIES, catLeaves, catWwTopics, findLeafByMode, isEmptyLeaf, leafTitle, type GramCategory, type GramHit, type GramLeaf } from '../data/grammarCategories';
@@ -182,7 +183,7 @@ export const EXERCISE_NAMES: Record<ExerciseMode, { title: string; icon: string;
   puzzle: { title: 'چیدن جمله (Satzbau)', icon: '🧩', desc: 'انتخاب نوع جمله‌ها (خودت یا ساخت با معلم + سطح و تعداد)؛ کلمه‌های درهم‌ریخته را به ترتیب درست آلمانی بچین' },
   dikt: { title: 'دیکته جمله', icon: '🎧', desc: 'جمله را بشنو و دقیق بنویس؛ تصحیح کلمه‌به‌کلمه' },
   errnb: { title: 'دفتر خطاها', icon: '📓', desc: 'جمله‌های غلطِ خودت (از تصحیح نوشتار) با مرور فاصله‌دار؛ خطاها تکرار نشوند' },
-  vprep: { title: 'فعل + حرف اضافه (Verben mit Präpositionen)', icon: '🔗', desc: '۱۰۰+ فعل مهم با حرف اضافه و حالت دستوری؛ سه تمرین جدا: یادگیری با فیلتر و مثال لمس‌پذیر، تمرین فاصله‌دار و افزودن فعل جدید' },
+  vprep: { title: 'فعل و حروف اضافه (Verben mit Präpositionen)', icon: '🔗', desc: '۱۰۰+ فعل مهم با حرف اضافه و حالت دستوری؛ سه تمرین جدا: یادگیری با فیلتر و مثال لمس‌پذیر، تمرین فاصله‌دار و افزودن فعل جدید' },
   prepcase: { title: 'جدول حروف اضافه و حالت‌ها', icon: '📐', desc: 'همهٔ حروف اضافهٔ مهم آلمانی با حالت دستوری (A نارنجی، D سبز، G آبی، دوحالته A/D)، مثال، سطح، جستجو و حالت خودآزمایی؛ همین علامت‌ها در واژگان کنار حروف اضافه هم دیده می‌شود' },
   konnektoren: { title: 'متن جای‌خالی (Konnektoren)', icon: '📝', desc: 'متن جای‌خالی با حروف ربط؛ سطح و تعداد جای خالی را انتخاب کن تا معلم هر بار متن تازه بسازد؛ کشیدن/کلیک کلمه‌ها، تصحیح فوری، چت با معلم، برگهٔ A4 دوسطحی و تمرین‌های ذخیره‌شده' },
   tstory: { title: 'متن جای‌خالی زمان‌ها', icon: '📖', desc: 'مثل تمرین کتاب: متن کوتاه با جاهای خالی فعل؛ سطح A1 تا C2 و همهٔ زمان‌ها + ذخیره و برگهٔ A4' },
@@ -796,8 +797,8 @@ interface ExercisesViewProps {
   /** کلیک روی یکی از تب‌های اصلی وقتی تمرینی باز است → نمایش منو (تمرین‌های گرامر باز می‌مانند) */
   onEnterMenu?: () => void;
   /** تب فعال VerbPrep (یادگیری/تمرین/افزودن) — وضعیت در App نگه داشته می‌شود تا تمرین باز بماند */
-  vprepTab?: 'learn' | 'practice' | 'add';
-  onSetVprepTab?: (t: 'learn' | 'practice' | 'add') => void;
+  vprepTab?: VPrepTab;
+  onSetVprepTab?: (t: VPrepTab) => void;
   /** باز کردن برگهٔ خانوادهٔ واژگان واژهٔ جاری؛ خروجی true یعنی باز شد */
   onOpenWordFamily?: (word: Word) => boolean | void;
   /** ذخیرهٔ واژهٔ تکمیل‌شده (تکمیل نیمه/کامل پشت فلش‌کارت) — واژهٔ ادغام‌شده را جایگزین می‌کند */
@@ -936,7 +937,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   const [exCat, setExCat] = useState<number | null>(null);
   // تب فعال VerbPrep در App نگه داشته می‌شود تا با جابجایی تب‌ها تمرین باز بماند
   const vprepTab = vprepTabProp || 'practice';
-  const setVprepTab = (t: 'learn' | 'practice' | 'add') => onSetVprepTab?.(t);
+  const setVprepTab = (t: VPrepTab) => onSetVprepTab?.(t);
   /** نمایش منو به‌جای تمرین: وقتی تمرینی باز نیست یا کاربر از داخل تمرین به تب اصلی رفته است */
   const showMenu = !activeMode || !!menuModeProp;
   /** باز کردن یک تب گرامر: تب با تمرین ← خود تمرین؛ تب خالی ← صفحهٔ «به‌زودی» */
@@ -968,7 +969,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     }
   }, [activeMode, showMenu, gramSec, gramCat]);
   const activeGramTabId = activeMode && gramSec
-    ? (catLeaves(gramSec).find(t => t.mode === activeMode && (t.mode !== 'vprep' || t.vTab === vprepTab)) || findLeafByMode(activeMode, vprepTab)?.leaf)?.id
+    ? (catLeaves(gramSec).find(t => t.mode === activeMode) || findLeafByMode(activeMode, vprepTab)?.leaf)?.id
     : undefined;
   /** هنگام جستجوی گرامر، تب‌های دسته‌ها پنهان می‌شوند */
   const [gramSearching, setGramSearching] = useState(false);

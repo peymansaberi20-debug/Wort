@@ -24,7 +24,7 @@ export interface GramLeaf {
   /** حالت تمرین موجود (ExerciseMode)؛ نبودنش = تب خالی (فقط بازی‌ها) */
   mode?: string;
   /** زیرتب VerbPrep (فقط برای mode = 'vprep') */
-  vTab?: 'learn' | 'practice' | 'add';
+  vTab?: 'lesson' | 'learn' | 'practice' | 'add';
   /** موضوع‌های «بازی و گرامر» که خودکار در این تب نشان داده می‌شوند */
   ww?: string[];
   /** کلیدواژه‌های اضافهٔ جستجو (فارسی/آلمانی/مترادف) */
@@ -134,15 +134,13 @@ export const GRAM_CATEGORIES: GramCategory[] = [
       {
         id: 'p_basis', icon: '🔗', fa: 'آموزش پایه و حالت', de: 'Grundlagen & Kasus',
         tabs: [
-          { id: 'prep_verb', fa: 'آموزش فعل + حرف اضافه', de: 'Verben mit Präpositionen — Lektion', mode: 'prep_verb', kw: ['قاعده', 'درس', 'warten auf', 'sich freuen auf'] },
+          { id: 'vprepl', fa: 'فعل و حروف اضافه', de: 'Verben mit Präpositionen', mode: 'vprep', vTab: 'lesson', ww: ['Verben mit Präpositionen', 'Verben üben', 'Verben mit Präpositionen — Lektion'], kw: ['قاعده', 'درس', 'warten auf', 'sich freuen auf', 'verb präposition', 'فعل با حرف اضافه', 'فهرست', 'لیست', 'تمرین فاصله‌دار', 'srs', 'verbprep'] },
           { id: 'prep_kase', fa: 'حالت حروف اضافه (آموزش + تمرین)', de: 'Kasus nach Präpositionen', mode: 'prep_kase', ww: ['Präpositionen'], kw: ['akkusativ', 'dativ', 'genitiv', 'durch für gegen ohne um', 'mit nach von zu'] },
         ],
       },
       {
         id: 'p_verb', icon: '🔗', fa: 'فعل + حرف اضافه', de: 'Verben mit Präpositionen',
         tabs: [
-          { id: 'vprepl', fa: 'یادگیری فعل‌ها', de: 'Verben lernen', mode: 'vprep', vTab: 'learn', ww: ['Verben mit Präpositionen'], kw: ['verb präposition', 'فعل با حرف اضافه', 'فهرست', 'لیست', 'verbprep'] },
-          { id: 'vprepp', fa: 'تمرین فعل‌ها', de: 'Verben üben', mode: 'vprep', vTab: 'practice', kw: ['تمرین فاصله‌دار', 'srs', 'verbprep'] },
           { id: 'wsh', fa: 'جای‌خالی فعل + حرف اضافه (معلم)', de: 'Lückentext Verb + Präposition', mode: 'wsh', kw: ['برگه', 'worksheet', 'معلم', 'a4'] },
         ],
       },

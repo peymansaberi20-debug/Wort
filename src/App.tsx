@@ -67,6 +67,7 @@ import { KonjPassivHub } from './components/KonjPassivHub';
 import { TrennbarHub } from './components/TrennbarHub';
 import { AdjektivHub } from './components/AdjektivHub';
 import { ADJ_TOPICS, ADJ_MODES } from './data/adjektivData';
+import { VerbPrepHub, type VPrepTab } from './components/VerbPrepHub';
 import { PraepHub } from './components/PraepHub';
 import { PRAEP_TOPICS, PRAEP_MODES } from './data/praepData';
 import { KonnHub } from './components/KonnHub';
@@ -224,7 +225,7 @@ export default function App() {
   const [exMenuMode, setExMenuMode] = useState(false);
   /** تب فعال VerbPrep (یادگیری/تمرین/افزودن) — بیرون از ExercisesView تا تمرین باز بماند */
   const [wshFree, setWshFree] = useState(false);
-  const [vprepTab, setVprepTab] = useState<'learn' | 'practice' | 'add'>('practice');
+  const [vprepTab, setVprepTab] = useState<VPrepTab>('practice');
   /** شمارندهٔ ریست هر تمرین گرامر — با ضربدر، همان تمرین از نو (config) شروع می‌شود */
   const [gramResets, setGramResets] = useState<Record<string, number>>({});
   const [fullExamLive, setFullExamLive] = useState(false);
@@ -1457,7 +1458,9 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
             {/* عرض تمرین‌های گرامر مثل قبل (max-w-2xl) — همه زیر یک پوسته */}
             <div className="max-w-2xl mx-auto">
               <GramPanel mode="vprep" vTab={vprepTab} active={activeExercise === 'vprep'} onClose={() => handleSelectExercise(null)} onHelp={setActiveHelpTopic}>
-                <VerbPrep key={`vprep-${gramResets.vprep || 0}`} initialTab={vprepTab} showTabBar={false} onShowToast={showToast} onQuickAddWord={handleQuickAddWord} words={state.words} onViewWord={setSelectedWord} />
+                <VerbPrepHub tab={vprepTab} onTab={setVprepTab}
+                  lesson={<PraepHub key={`prep_verb-${gramResets.vprep || 0}`} mode="prep_verb" settings={state.set} onShowToast={showToast} />}
+                  renderVerbs={t => <VerbPrep key={`vprep-${gramResets.vprep || 0}`} initialTab={t} showTabBar={false} onShowToast={showToast} onQuickAddWord={handleQuickAddWord} words={state.words} onViewWord={setSelectedWord} />} />
               </GramPanel>
               <GramPanel mode="prepcase" active={activeExercise === 'prepcase'} onClose={() => handleSelectExercise(null)} onHelp={setActiveHelpTopic}>
                 <PrepCaseTable key={`prepcase-${gramResets.prepcase || 0}`} onShowToast={showToast} />
