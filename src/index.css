@@ -3,7 +3,7 @@
 @import "./styles/themes-extra.css";
 @import "./styles/icons.css";
 
-@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *, .dark, .dark *));
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *, .dark, .dark *):not(.wpr-screen, .wpr-screen *));
 
 @layer base {
   html {
