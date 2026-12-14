@@ -25,6 +25,7 @@ import { PrintPreview, prG, prFa, toFa } from '../components/trainerUI';
 // درخواست کاربر ۳: تب خانواده واژگان
 import { WordFamiliesView } from '../components/WordFamiliesView';
 const VocabCoverage = React.lazy(() => import('../components/VocabCoverage').then(m => ({ default: m.VocabCoverage })));
+import { QuickAddPopup, QuickAddTarget } from '../components/QuickAddPopup';
 import { QuickTranslatePopup, findExactWord } from '../components/QuickTranslatePopup';
 
 // Match a vocabulary entry after Unicode normalization, whitespace cleanup, and case folding.
@@ -706,17 +707,14 @@ return words
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  // افزودن مستقیم: پنجرهٔ دسته + سبک/نیمه/کامل
+  const [quickAdd, setQuickAdd] = useState<QuickAddTarget | null>(null);
+
   const addFromSearch = () => {
     const q = searchQuery.trim();
     if (/[\u0600-\u06FF]/.test(q)) { void loadSearchPick(q); return; }
     const m = /^(der|die|das)\s+(.+)$/i.exec(q);
-    resetForm();
-    setFormArt(m ? m[1].toLowerCase() : '');
-    setFormDe(m ? m[2] : q);
-    setIsFormOpen(true);
-    setFaCandidates([]);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    onShowToast(`فرم باز شد؛ واژهٔ جستجوشده پیش‌پر شد.`, false);
+    setQuickAdd({ de: m ? m[2] : q, art: m ? m[1].toLowerCase() : '' });
   };
 
   const suggestionChips = (
@@ -1485,7 +1483,7 @@ FILE SIZE
 با این جستجو واژه‌ای یافت نشد.
 </div>
 <div className="text-muted mb-2">
-«{searchQuery.trim()}» در واژگان شما نیست — می‌توانی همین حالا اضافه‌اش کنی (تکمیل دستی یا با هوش مصنوعی در فرم).
+«{searchQuery.trim()}» در واژگان شما نیست — می‌توانی همین حالا اضافه‌اش کنی (دسته و نوع تکمیل را انتخاب کن).
 </div>
 {suggestions.length > 0 && suggestionChips}
 <button
@@ -1512,7 +1510,7 @@ className="bg-primary-solid text-white px-4 py-2 rounded-xl text-xs md:text-sm f
     {searchPick.loading && <div className="py-6 text-center text-sm text-muted"><span className="inline-block animate-spin">⏳</span> در حال یافتن معادل‌ها…</div>}
     <div className="space-y-1.5">
       {searchPick.list.map((c, i) => (
-        <button key={i} type="button" onClick={() => openFormFromSearch(c.de, c.art)} className="w-full border border-slate-300 dark:border-slate-600 hover:border-emerald-500 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+        <button key={i} type="button" onClick={() => { const meaning = searchPick.q; closeSearchPick(); setQuickAdd({ de: c.de, art: c.art, meaning }); }} className="w-full border border-slate-300 dark:border-slate-600 hover:border-emerald-500 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
           <span className="flex flex-col items-start leading-tight min-w-0">
             <span className="text-xs text-muted">{c.short}</span>
             {c.en && <span dir="ltr" className="text-2xs text-slate-500 dark:text-slate-400 font-sans">{c.en}</span>}
@@ -1532,6 +1530,16 @@ className="bg-primary-solid text-white px-4 py-2 rounded-xl text-xs md:text-sm f
     )}
   </div>
 </div>
+)}
+{tab === 'list' && quickAdd && (
+<QuickAddPopup
+target={quickAdd}
+words={words}
+onSaveWord={onSaveWord}
+onOpenForm={() => { const t = quickAdd; setQuickAdd(null); openFormFromSearch(t.de, t.art); }}
+onClose={() => setQuickAdd(null)}
+onShowToast={onShowToast}
+/>
 )}
 {tab === 'list' && qtOpen && searchQuery.trim() && (
 <QuickTranslatePopup
