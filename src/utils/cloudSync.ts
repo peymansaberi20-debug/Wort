@@ -53,6 +53,8 @@ function mergeWordPair(a: Word, b: Word): Word {
     if (wEmpty && lOk) out[k] = lv;
   });
   out.acc = Array.from(new Set([...(a.acc || []), ...(b.acc || [])]));
+  const hidden = Array.from(new Set([...(a.famHidden || []), ...(b.famHidden || [])]));
+  if (hidden.length) out.famHidden = hidden;
   return out as Word;
 }
 

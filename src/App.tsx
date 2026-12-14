@@ -373,6 +373,24 @@ const [toastIsError, setToastIsError] = useState(false);
     return () => window.removeEventListener('wb-add-words', onAddWords);
   }, []);
 
+  // حذف عضو از خانواده واژگان (از WordFamiliesView با رویداد wb-hide-family-member)
+  useEffect(() => {
+    const onHide = (e: Event) => {
+      const { ids, key } = (e as CustomEvent).detail as { ids: string[]; key: string };
+      const target = new Set(ids);
+      setState(prev => ({
+        ...prev,
+        words: prev.words.map(w =>
+          target.has(w.id) && !w.famHidden?.includes(key)
+            ? { ...w, famHidden: [...(w.famHidden || []), key] }
+            : w
+        )
+      }));
+    };
+    window.addEventListener('wb-hide-family-member', onHide);
+    return () => window.removeEventListener('wb-hide-family-member', onHide);
+  }, []);
+
   // Sync state to localStorage on state changes
   useEffect(() => {
     if (!saveState(state)) {

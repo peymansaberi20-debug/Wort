@@ -32,6 +32,7 @@ export interface Word {
   acc: string[];
   tags: string;
   notes: string;
+  famHidden?: string[]; // اعضایی که کاربر از خانوادهٔ واژگانی حذف کرده («سر|نقش|لِمّا»)
   def?: string; // German definition (B1–B2 wording), shown above examples
   fullAt?: number; // زمان آخرین «تکمیل کامل»
   midAt?: number; // زمان «تکمیل نیمه»

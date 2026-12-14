@@ -16,7 +16,7 @@
  */
 import React, { useState, useMemo, useCallback } from 'react';
 import { Word } from '../types';
-import { buildWordFamilies, WordFamily, FamilyMember } from '../utils/wordFamily';
+import { buildWordFamilies, familyHideKey, WordFamily, FamilyMember } from '../utils/wordFamily';
 import { processBatchWordsWithGemini } from '../utils/ai';
 import { getActiveProvider, hasApiKey } from '../utils/aiProvider';
 import { isDuplicateEntry } from '../utils/duplicates';
@@ -56,7 +56,7 @@ const familyCat = (f: WordFamily): string => {
 };
 
 const SELECT_CLS =
-  'w-full px-3 py-2.5 rounded-xl border border-line bg-card dark:bg-sunken text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary';
+  'w-full min-w-0 h-11 px-1.5 rounded-xl border border-line bg-card dark:bg-sunken text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary';
 
 const PrinterIcon: React.FC = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -73,7 +73,7 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
   const [catSel, setCatSel] = useState<string[]>([]); // خالی = همهٔ دسته‌ها
   const [catOpen, setCatOpen] = useState(false);
   const [sortKey, setSortKey] = useState<SortKey>('count');
-  const [printMode, setPrintMode] = useState<null | 'filtered' | 'all'>(null);
+  const [printMode, setPrintMode] = useState(false);
   const families = useMemo(() => buildWordFamilies(words), [words]);
 
   const isControlled = typeof onOpenFamilyChange === 'function';
@@ -158,21 +158,17 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
     return sortFamilies(list);
   }, [queryFiltered, levelFilter, catActive, catSel, catOf, sortFamilies]);
 
-  const allSorted = useMemo(() => sortFamilies(families), [families, sortFamilies]);
-
   const hasFilter = !!(levelFilter || catActive || query.trim());
   const resetFilters = () => { setLevelFilter(''); setCatSel([]); setQuery(''); };
 
-  const printList = printMode === 'all' ? allSorted : printMode === 'filtered' ? filtered : null;
   const printSubtitle = (() => {
-    if (printMode !== 'filtered') return '';
     const parts: string[] = [];
     if (levelFilter) parts.push(levelFilter === NONE ? 'بدون سطح' : levelFilter);
     if (catActive) parts.push(catSel.map(c => (c === NONE ? 'بدون دسته' : c)).join('، '));
     if (query.trim()) parts.push(`«${query.trim()}»`);
     return parts.join(' · ');
   })();
-  const closePrint = useCallback(() => setPrintMode(null), []);
+  const closePrint = useCallback(() => setPrintMode(false), []);
 
   return (
     <div className="space-y-4 text-right">
@@ -188,7 +184,7 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
       {/* فیلتر سطح/دسته + مرتب‌سازی + چاپ (فقط در نمای لیست) */}
       {!selectedFamily && (
         <div className="space-y-2">
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 gap-2">
             <select
               value={levelFilter}
               onChange={e => setLevelFilter(e.target.value)}
@@ -203,24 +199,24 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
             <button
               type="button"
               onClick={() => setCatOpen(o => !o)}
-              className={`${SELECT_CLS} flex items-center justify-between gap-2 text-right`}
+              className={`${SELECT_CLS} flex items-center justify-between gap-1 text-right`}
               style={{ fontSize: 16 }}
               aria-expanded={catOpen}
               aria-label="فیلتر دسته"
             >
               <span className="truncate">
-                {catActive ? `دسته‌ها (${catSel.length} انتخاب)` : 'همهٔ دسته‌ها'}
+                {catActive ? `دسته‌ها (${catSel.length})` : 'همهٔ دسته‌ها'}
               </span>
               <span className="text-slate-400 text-sm">{catOpen ? '▲' : '▼'}</span>
             </button>
             <select
               value={sortKey}
               onChange={e => setSortKey(e.target.value as SortKey)}
-              className={`${SELECT_CLS} col-span-2 sm:col-span-1`}
+              className={SELECT_CLS}
               style={{ fontSize: 16 }}
               aria-label="مرتب‌سازی"
             >
-              <option value="count">مرتب‌سازی: تعداد اعضا</option>
+              <option value="count">تعداد اعضا</option>
               <option value="lvl-asc">سطح: A1 ← C2</option>
               <option value="lvl-desc">سطح: C2 ← A1</option>
               <option value="alpha">الفبایی (A–Z)</option>
@@ -274,45 +270,27 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
             </div>
           )}
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={() => setPrintMode('filtered')}
+              onClick={() => setPrintMode(true)}
               disabled={filtered.length === 0}
-              className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl bg-primary-solid text-white text-sm font-bold shadow-sm active:scale-[.99] transition disabled:opacity-40"
+              className="inline-flex items-center justify-center gap-1.5 h-11 rounded-xl bg-primary-solid text-white text-sm font-bold shadow-sm active:scale-[.99] transition disabled:opacity-40"
             >
               <PrinterIcon />
-              <span>{hasFilter ? `چاپ فیلترشده (${filtered.length})` : `چاپ همه (${filtered.length})`}</span>
+              <span>چاپ ({filtered.length})</span>
             </button>
-            {hasFilter && (
-              <button
-                type="button"
-                onClick={() => setPrintMode('all')}
-                disabled={families.length === 0}
-                className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl border border-line bg-card dark:bg-sunken text-slate-700 dark:text-slate-200 text-sm font-bold disabled:opacity-40"
-              >
-                <PrinterIcon />
-                <span>چاپ همه ({families.length})</span>
-              </button>
-            )}
-            {hasFilter && (
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="h-10 px-3 rounded-xl text-red-500 text-sm font-bold hover:bg-red-50 dark:hover:bg-red-950/30 transition"
-              >
-                ✕ پاک‌کردن فیلتر
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={resetFilters}
+              disabled={!hasFilter}
+              className="h-11 rounded-xl border border-line text-red-500 text-sm font-bold hover:bg-red-50 dark:hover:bg-red-950/30 transition disabled:opacity-40"
+            >
+              ✕ پاک‌کردن فیلتر
+            </button>
           </div>
         </div>
       )}
-
-      {/* شمارش */}
-      <div className="text-sm text-muted flex items-center gap-1.5">
-        <span>🌐</span>
-        <span>{filtered.length} خانواده واژگانی (از مجموع {families.length}) — روی هر سرشاخه بزن تا درختش را ببینی</span>
-      </div>
 
       {/* اگر خانواده‌ای انتخاب شده باشد، پنجره ثابت درخت خانواده بالاتر از لیست یا جایگزین لیست نمایش داده می‌شود */}
       {selectedFamily ? (
@@ -365,8 +343,8 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
       )}
 
       {/* پیش‌نمایش چاپ */}
-      {printList && (
-        <FamilyPrintOverlay families={printList} subtitle={printSubtitle} onClose={closePrint} />
+      {printMode && (
+        <FamilyPrintOverlay families={filtered} subtitle={printSubtitle} onClose={closePrint} />
       )}
     </div>
   );
@@ -383,6 +361,19 @@ const FamilyTreeFixedPanel: React.FC<{
   onShowToast?: (msg: string, isErr?: boolean) => void;
 }> = ({ family, allWords, onClose, onSelectWord, onAddWord, selectedFamilyId, onShowToast }) => {
   const [addQuery, setAddQuery] = useState<string | null>(null);
+
+  /* ── حذف یک واژه از همین خانواده (خود واژه در واژه‌نامه می‌ماند) ── */
+  const [removing, setRemoving] = useState<FamilyMember | null>(null);
+  const confirmRemove = () => {
+    if (!removing) return;
+    const ids = family.members.filter(m => !m.isGhost).map(m => m.word.id);
+    // کلید حذف روی واژه‌های واقعیِ همین خانواده ذخیره می‌شود؛ اگر هیچ‌کدام نبود، روی یک واژه از کتابخانه
+    window.dispatchEvent(new CustomEvent('wb-hide-family-member', {
+      detail: { ids: ids.length ? ids : allWords.slice(0, 1).map(w => w.id), key: familyHideKey(family.id, removing) }
+    }));
+    onShowToast?.(`«${removing.word.de}» از این خانواده حذف شد.`);
+    setRemoving(null);
+  };
 
   /* ── چاپ همین یک خانواده ── */
   const [printOpen, setPrintOpen] = useState(false);
@@ -612,10 +603,21 @@ const FamilyTreeFixedPanel: React.FC<{
                   const fa = mainFa(member);
                   const fontSize = wordFontSize(member);
                   return (
+                    <div key={`${member.word.id}-${mi}`} className="relative flex min-w-0">
                     <button
-                      key={`${member.word.id}-${mi}`}
+                      type="button"
+                      onClick={() => setRemoving(member)}
+                      className="absolute -top-2 -left-1.5 z-20 w-5 h-5 rounded-full bg-red-600 text-white flex items-center justify-center shadow ring-2 ring-white dark:ring-card active:scale-90 transition"
+                      aria-label={`حذف ${member.word.de} از این خانواده`}
+                      title="حذف از این خانواده"
+                    >
+                      <svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                        <path d="M2 2l6 6M8 2L2 8" />
+                      </svg>
+                    </button>
+                    <button
                       onClick={() => handleMemberClick(member)}
-                      className={`relative z-10 flex flex-col items-center justify-center gap-0.5 px-2 py-2.5 rounded-xl bg-card dark:bg-card border-2 transition shadow-sm min-w-0 overflow-hidden ${
+                      className={`relative z-10 w-full flex flex-col items-center justify-center gap-0.5 px-2 py-2.5 rounded-xl bg-card dark:bg-card border-2 transition shadow-sm min-w-0 overflow-hidden ${
                         member.isGhost
                           ? 'border-amber-200 dark:border-amber-800 hover:border-amber-400 dark:hover:border-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/30'
                           : 'border-line hover:border-primary hover:shadow-md'
@@ -637,6 +639,7 @@ const FamilyTreeFixedPanel: React.FC<{
                         </span>
                       )}
                     </button>
+                    </div>
                   );
                 })}
               </div>
@@ -648,6 +651,22 @@ const FamilyTreeFixedPanel: React.FC<{
           💡 روی هر واژهٔ موجود بزن تا پروفایلش باز شود. کلمه‌های نارنجی «+ افزودن» در واژگان نیستند.
         </div>
       </div>
+
+      {/* تأیید حذف از خانواده */}
+      {removing && (
+        <div className="fixed inset-0 z-[120] bg-black/60 flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget) setRemoving(null); }}>
+          <div role="alertdialog" aria-modal="true" className="bg-card rounded-2xl p-5 max-w-sm w-full shadow-lg space-y-4" dir="rtl">
+            <p className="text-sm text-slate-800 dark:text-slate-100 leading-7 text-center">
+              «<b dir="ltr">{formatWord(removing)}</b>» از خانوادهٔ «<b dir="ltr">{family.head}</b>» حذف شود؟
+              <span className="block text-xs text-muted mt-1">خود واژه در واژه‌نامه باقی می‌ماند.</span>
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setRemoving(null)} className="h-11 rounded-xl border border-line text-sm font-bold">انصراف</button>
+              <button type="button" onClick={confirmRemove} className="h-11 rounded-xl bg-red-600 text-white text-sm font-bold">حذف</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* افزودن واژهٔ نبوده: انتخاب دسته + سریع / نیمه / کامل؛ کارت خانواده باز می‌ماند */}
       {addQuery && (

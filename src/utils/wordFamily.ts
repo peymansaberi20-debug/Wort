@@ -193,6 +193,10 @@ const makeRootFinder = (isValidBase: (v: string) => boolean) => (raw: string): s
 const memberIdent = (role: FamilyMember['role'], de: string): string =>
   `${role}|${lemmaKey(de).replace(/ß/g, 'ss')}`;
 
+/** کلید حذف دستیِ یک عضو از یک خانواده (در word.famHidden ذخیره می‌شود) */
+export const familyHideKey = (familyId: string, m: FamilyMember): string =>
+  `${familyId}|${memberIdent(m.role, m.word.de || '')}`;
+
 /**
  * حذف زیرشاخه‌های تکراری. اولین ظاهر جای خود را نگه می‌دارد؛ اگر نسخهٔ واقعی (در واژگان)
  * بعداً برسد جایگزین ghost می‌شود؛ ترجمهٔ خالی از نسخهٔ بعدی پر می‌شود. سر (head) دست نمی‌خورد.
@@ -231,6 +235,7 @@ const fixFamilyEntry = (e: { de: string; fa: string }): { de: string; fa: string
 
 export const buildWordFamilies = (words: Word[]): WordFamily[] => {
   const byKey = new Map<string, Word[]>();
+  const hidden = new Set(words.flatMap(w => w.famHidden || []));
   const verbKeys = new Set<string>();
   const notesOf = new Map<string, ReturnType<typeof parseFamily>>();
   const glossByVerb = new Map<string, string>();
@@ -436,7 +441,7 @@ export const buildWordFamilies = (words: Word[]): WordFamily[] => {
       Array.from(agg.members.values()).filter(m => {
         if (agg.headWord && !m.isGhost && m.word.id === agg.headWord.id) return false;
         if (m.role === 'verb' && (cleanVerbForm(m.word.de) === rootKey || lemmaKey(m.word.de) === rootKey)) return false;
-        return true;
+        return !hidden.has(familyHideKey(rootKey, m));
       })
     );
     const allMembers = [headMember, ...rest];

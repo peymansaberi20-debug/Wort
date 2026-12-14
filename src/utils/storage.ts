@@ -73,6 +73,7 @@ export function norm(w: any): Word | null {
     acc: Array.isArray(w.acc) ? w.acc.map(String) : [],
     tags: s('tags'),
     notes: s('notes'),
+    famHidden: Array.isArray(w.famHidden) && w.famHidden.length ? w.famHidden.map(String) : undefined,
     def: s('def'),
     en: s('en'),
     needsFull: !!w.needsFull,
