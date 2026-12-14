@@ -11,9 +11,8 @@
  *   تمرین‌های آیندهٔ گرامر هم فقط با قرار گرفتن در GramPanel همین تب را می‌گیرند.
  */
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { X, HelpCircle } from 'lucide-react';
-import { findLeafByMode, GRAM_CATEGORIES, type GramLeaf } from '../data/grammarCategories';
-import { IconBtn } from './IconBtn';
+import { ExerciseHeader } from './ExerciseHeader';
+import { findLeafByMode, type GramLeaf } from '../data/grammarCategories';
 import GrammarGamesModal from './GrammarGamesModal';
 
 interface Ctx { leaf: GramLeaf; markBar: () => void }
@@ -44,30 +43,17 @@ export const GameTabProvider: React.FC<{ mode: string; vTab?: string; onBar?: ()
 };
 
 /** پوستهٔ هر تمرین گرامر در لایهٔ keep-alive */
-export const GramPanel: React.FC<{ mode: string; vTab?: string; active: boolean; onClose?: () => void; onHelp?: (topic: string) => void; children: React.ReactNode }> = ({ mode, vTab, active, onClose, onHelp, children }) => {
+export const GramPanel: React.FC<{ mode: string; vTab?: string; active: boolean; onClose?: () => void; onHelp?: (topic: string) => void; extra?: React.ReactNode; children: React.ReactNode }> = ({ mode, vTab, active, onClose, onHelp, extra, children }) => {
   const [hasBar, setHasBar] = useState(false);
   const [gameOn, setGameOn] = useState(false);
   const leaf = useMemo(() => findLeafByMode(mode, vTab)?.leaf ?? null, [mode, vTab]);
   const value = useMemo(() => (leaf ? { leaf, markBar: () => setHasBar(true) } : null), [leaf]);
-  const icon = useMemo(() => GRAM_CATEGORIES.find(c => c.groups.some(g => g.tabs.some(t => t.id === leaf?.id)))?.icon || '📘', [leaf]);
   // نوار جایگزین فقط برای تمرینی که خودش نوار تب ندارد
   const fallback = !!leaf && !hasBar;
   return (
     <div className={active ? '' : 'hidden'}>
       <GameTabCtx.Provider value={value}>
-        {/* هدر یکدست همهٔ تمرین‌های گرامر: آیکون + عنوان | راهنما + ضربدر قرمز */}
-        {leaf && (
-          <div className="bg-card border border-line rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2 shadow-sm mb-3">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="text-lg flex-shrink-0">{icon}</span>
-              <h3 className="font-extrabold text-sm md:text-base text-slate-900 dark:text-slate-100 break-words">{leaf.fa}</h3>
-            </div>
-            <div className="flex items-center gap-2" dir="ltr">
-              {onClose && <IconBtn onClick={onClose} title="بستن"><X size={18} className="text-red-500" /></IconBtn>}
-              {onHelp && <IconBtn onClick={() => onHelp(mode)} title="راهنمای این تمرین"><HelpCircle size={18} className="text-primary" /></IconBtn>}
-            </div>
-          </div>
-        )}
+        {leaf && <ExerciseHeader title={leaf.fa} onClose={onClose} onHelp={onHelp ? () => onHelp(mode) : undefined} extra={extra} />}
         {fallback && (
           <div className="bg-card border border-line rounded-2xl p-1.5 grid grid-cols-2 gap-1.5 mb-3 text-right max-w-2xl mx-auto">
             <button type="button" onClick={() => setGameOn(false)} className={tabCls(!gameOn)}>📖 آموزش و تمرین</button>

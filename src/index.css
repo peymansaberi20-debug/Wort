@@ -177,3 +177,18 @@ body.green-tint::before {
 }
 
 html, body { overscroll-behavior-x: none; }
+
+/* آکاردئون‌ها: فلش سیاه یکسان قبل از عنوان (در حالت تاریک هم‌رنگ متن) */
+summary { list-style: none; cursor: pointer; }
+summary::-webkit-details-marker { display: none; }
+summary::before {
+  content: ''; display: inline-block; flex-shrink: 0; vertical-align: middle;
+  margin-inline-end: 0.5rem;
+  border-block: 0.32em solid transparent;
+  border-inline-start: 0.5em solid currentColor;
+  transition: transform 0.15s;
+}
+details[open] > summary::before { transform: rotate(-90deg); }
+[dir="ltr"] summary::before { transform: none; }
+[dir="ltr"] details[open] > summary::before { transform: rotate(90deg); }
+summary.justify-between > :first-child { margin-inline-end: auto; }

@@ -66,7 +66,7 @@ const Table: React.FC<{ head: string[]; rows: string[][] }> = ({ head, rows }) =
 const TrennbarLearn: React.FC = () => (
   <div className="space-y-3">
     {/* ۱) مفهوم */}
-    <details className={box} open>
+    <details className={box}>
       <summary className="text-sm font-extrabold cursor-pointer">۱) فعل پیشوندی چیست؟</summary>
       <Pts list={[
         'فعل پیشوندی = پیشوند + فعل پایه. پیشوند معنی فعل را عوض می‌کند: kommen (آمدن) ← ankommen (رسیدن) ← bekommen (گرفتن).',

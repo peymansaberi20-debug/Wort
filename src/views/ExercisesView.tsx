@@ -2315,7 +2315,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
       <div ref={topRef} className="relative z-0 space-y-4 max-w-2xl mx-auto pb-10">
         {!showMenu ? gramStickyBars : renderTabHeader(mainTab === 'grammatik' ? gramStickyBars : undefined)}
         <GramStart mode={activeMode!} words={words} level={gramLvl} count={gramCount}
-          onLevel={setGramLvl} onCount={setGramCount} onStart={() => setGramStarted(activeMode)} onClose={() => onSelectMode(null)}
+          onLevel={setGramLvl} onCount={setGramCount} onStart={() => setGramStarted(activeMode)} onClose={() => onSelectMode(null)} onHelp={() => onOpenHelp(activeMode!)}
           search={{ words: allWords, onSaveWord, onCompleteWord, onViewWord, onShowToast }} />
       </div>
     );
@@ -2553,10 +2553,10 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
       {!showMenu
         ? gramStickyBars
         : renderTabHeader(mainTab === 'grammatik' ? gramStickyBars : undefined)}
-      <div className="bg-card border border-line rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2 shadow-sm">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="text-lg flex-shrink-0" title={EXERCISE_NAMES[activeMode]?.title} aria-label={EXERCISE_NAMES[activeMode]?.title}>{EXERCISE_NAMES[activeMode]?.icon}</span>
-        </div>
+      {/* تمرین‌های دارای GramPanel سربرگ خودشان را دارند — اینجا دوباره نمایش داده نمی‌شود */}
+      {!(isGramSelfMode(activeMode) && !['nvv', 'fullexam', 'synant'].includes(activeMode) && findLeafByMode(activeMode, vprepTab)) && (
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-extrabold text-base min-w-0 break-words">{EXERCISE_NAMES[activeMode]?.title}</h3>
 
         <div className="flex items-center gap-2" dir="ltr">
           <IconBtn onClick={() => onSelectMode(null)} title="خروج از تمرین"><X size={18} className="text-red-500" /></IconBtn>
@@ -2584,6 +2584,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
           )}
         </div>
       </div>
+      )}
 
       {shadowWord && (
         <ShadowingModal word={shadowWord} onClose={() => setShadowWord(null)} />

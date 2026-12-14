@@ -1,6 +1,6 @@
 /** صفحهٔ شروع یکدست برای تمرین‌های قدیمی گرامر: آموزش / تمرین / جستجو */
+import { ExerciseHeader } from './ExerciseHeader';
 import React, { useState } from 'react';
-import { X } from 'lucide-react';
 import type { Word } from '../types';
 import { ConjSearch, ConjSearchProps } from './ConjSearch';
 import { LevelChips, CountChips, PrimaryBtn, Section } from './trainerUI';
@@ -29,7 +29,8 @@ export const GramStart: React.FC<{
   onLevel: (l: string) => void; onCount: (n: number) => void; onStart: () => void; onClose: () => void;
   /** جستجو و جدول صرف در تب «جستجو»ی صرف فعل و زمان گذشته */
   search: ConjSearchProps;
-}> = ({ mode, words, level, count, onLevel, onCount, onStart, onClose, search }) => {
+  onHelp?: () => void;
+}> = ({ mode, words, level, count, onLevel, onCount, onStart, onClose, search, onHelp }) => {
   const [tab, setTab] = useState<'learn' | 'practice' | 'list' | 'games'>('practice');
   const [lessonLvl, setLessonLvl] = useState<string>('همه');
   const info = INFO[mode];
@@ -44,10 +45,7 @@ export const GramStart: React.FC<{
   return (
     <GameTabProvider mode={mode}>
     <div className="space-y-3 text-right max-w-2xl mx-auto" dir="rtl">
-      <div className="flex items-center justify-between">
-        <h3 className="font-extrabold text-base">{info.title}</h3>
-        <button onClick={onClose} aria-label="بستن" className="p-2 text-red-500"><X size={18} /></button>
-      </div>
+      <ExerciseHeader title={info.title} onClose={onClose} onHelp={onHelp} />
       <div className="bg-card border border-line rounded-2xl p-1.5 flex gap-1.5">
         {tabs.map(([id, label]) => (
           <button key={id} onClick={() => setTab(id)} className={`flex-1 py-2.5 rounded-xl text-xs font-bold ${tab === id ? 'bg-primary-solid text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800 text-muted'}`}>{label}</button>
@@ -57,7 +55,7 @@ export const GramStart: React.FC<{
       {tab === 'games' && <GameTabPanel />}
       {tab === 'learn' && (
         <>
-          <details className={card} open><summary className="text-sm font-extrabold cursor-pointer">۱) خلاصهٔ قواعد</summary><ul className="list-disc pr-8 text-sm leading-7 pt-2">{info.points.map(p => <li key={p}>{p}</li>)}</ul></details>
+          <details className={card}><summary className="text-sm font-extrabold cursor-pointer">۱) خلاصهٔ قواعد</summary><ul className="list-disc pr-8 text-sm leading-7 pt-2">{info.points.map(p => <li key={p}>{p}</li>)}</ul></details>
           {lessons.length > 0 && (
             <>
               <LevelChips value={lessonLvl} onChange={setLessonLvl} levels={lessonLevels} />

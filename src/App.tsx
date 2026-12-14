@@ -103,6 +103,7 @@ import { DashboardView } from './views/DashboardView';
 import { ExercisesView, ExerciseMode, EXERCISE_NAMES } from './views/ExercisesView';
 import { VocabularyView } from './views/VocabularyView';
 import { GramPanel } from './components/GameTab';
+import { FreeSentencePractice } from './components/FreeSentencePractice';
 import { AddWordHost } from './components/AddWordHost';
 import { GlobalWordLookup } from './components/GlobalWordLookup';
 import { ImportExportView } from './views/ImportExportView';
@@ -222,6 +223,7 @@ export default function App() {
   /** منوی تمرین‌ها به‌جای تمرین باز نمایش داده شود (جابجایی تب‌های اصلی بدون بستن تمرین‌های گرامر) */
   const [exMenuMode, setExMenuMode] = useState(false);
   /** تب فعال VerbPrep (یادگیری/تمرین/افزودن) — بیرون از ExercisesView تا تمرین باز بماند */
+  const [wshFree, setWshFree] = useState(false);
   const [vprepTab, setVprepTab] = useState<'learn' | 'practice' | 'add'>('practice');
   /** شمارندهٔ ریست هر تمرین گرامر — با ضربدر، همان تمرین از نو (config) شروع می‌شود */
   const [gramResets, setGramResets] = useState<Record<string, number>>({});
@@ -1442,12 +1444,17 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
               <GramPanel mode="prepcase" active={activeExercise === 'prepcase'} onClose={() => handleSelectExercise(null)} onHelp={setActiveHelpTopic}>
                 <PrepCaseTable key={`prepcase-${gramResets.prepcase || 0}`} onShowToast={showToast} />
               </GramPanel>
-              <GramPanel mode="wsh" active={activeExercise === 'wsh'} onClose={() => handleSelectExercise(null)} onHelp={setActiveHelpTopic}>
+              <GramPanel mode="wsh" extra={<button type="button" onClick={() => setWshFree(true)} aria-label="تولید جملهٔ آزاد" className="p-2 text-emerald-600">✨</button>} active={activeExercise === 'wsh'} onClose={() => handleSelectExercise(null)} onHelp={setActiveHelpTopic}>
                 <WorksheetTrainer key={`wsh-${gramResets.wsh || 0}`} kind="prep" onShowToast={showToast} words={state.words} onQuickAddWord={handleQuickAddWord} onViewWord={setSelectedWord} />
               </GramPanel>
               {/* تمرین «تکمیل جمله» (wsh2 / WorksheetTrainer kind=klasse) حذف شد — با «حرف ربط انتخابی»
                   (kpro / KonnektorProTrainer) ادغام شد و حالا زیر دستهٔ حروف ربط با عنوان «تکمیل جمله» است
                   (درخواست کاربر: حذف تکراری، نگه‌داشتن کامل‌ترین با همهٔ امکانات هر دو) */}
+              {wshFree && activeExercise === 'wsh' && (
+                <PageOverlay icon="✒️" title="تولید جملهٔ آزاد" onClose={() => setWshFree(false)}>
+                  <FreeSentencePractice onShowToast={showToast} onQuickAddWord={handleQuickAddWord} words={state.words} onViewWord={setSelectedWord} />
+                </PageOverlay>
+              )}
               <GramPanel mode="konnektoren" active={activeExercise === 'konnektoren'} onClose={() => handleSelectExercise(null)} onHelp={setActiveHelpTopic}>
                 <KonnektorTrainer key={`konn-${gramResets.konnektoren || 0}`} onClose={() => handleSelectExercise(null)} onShowToast={showToast} words={state.words} onQuickAddWord={handleQuickAddWord} onViewWord={setSelectedWord} />
               </GramPanel>

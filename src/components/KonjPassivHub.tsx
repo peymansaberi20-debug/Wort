@@ -52,7 +52,7 @@ export const KonjPassivHub: React.FC<{ mode: KPMode; onShowToast: (m: string, e?
       </div>}
       {tab === 'games' && !running && <GameTabPanel />}
       {tab === 'learn' && !running && LESSONS[mode].map(([title, note, rows]) => (
-        <details key={title} className={box} open={title.startsWith('۱)')}>
+        <details key={title} className={box}>
           <summary className="text-sm font-extrabold cursor-pointer">{title}</summary>
           <p className="text-sm leading-7">{note}</p>
           {rows.split('\n').map(r => { const [de, fa] = r.split('|'); return (

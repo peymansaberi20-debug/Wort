@@ -359,7 +359,7 @@ Antworte NUR mit einem JSON-Array: [{"prompt":"...","answer":"...","opts":["..",
         </div>
         <div className="text-2xs text-muted">پایانه‌ها و بخش مهم هر مثال با <b className="text-rose-600">قرمز</b> نشان داده شده است.</div>
       </div>
-      {lessons.map((l, i) => <LessonCard key={`${l.level}-${i}`} l={l} open={i === 0} />)}
+      {lessons.map((l, i) => <LessonCard key={`${l.level}-${i}`} l={l} />)}
       {!topic.lessonOnly && <button onClick={() => { setTab('practice'); if (lessonLvl !== 'all') setLvl(lessonLvl); }} className="w-full h-12 rounded-xl bg-primary-solid text-white font-bold text-sm">✍️ برو به تمرین این مبحث</button>}
     </div>
   );
