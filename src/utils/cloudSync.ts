@@ -55,6 +55,12 @@ function mergeWordPair(a: Word, b: Word): Word {
   out.acc = Array.from(new Set([...(a.acc || []), ...(b.acc || [])]));
   const hidden = Array.from(new Set([...(a.famHidden || []), ...(b.famHidden || [])]));
   if (hidden.length) out.famHidden = hidden;
+  // جابه‌جایی دستی بین خانواده‌ها: تازه‌ترین انتخاب برنده است
+  const pinned = (Number(a.famPinAt) || 0) >= (Number(b.famPinAt) || 0) ? a : b;
+  if (pinned.famPin) {
+    out.famPin = pinned.famPin;
+    out.famPinAt = pinned.famPinAt;
+  }
   return out as Word;
 }
 

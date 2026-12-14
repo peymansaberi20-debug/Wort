@@ -33,6 +33,8 @@ export interface Word {
   tags: string;
   notes: string;
   famHidden?: string[]; // اعضایی که کاربر از خانوادهٔ واژگانی حذف کرده («سر|نقش|لِمّا»)
+  famPin?: string; // خانواده‌ای که کاربر دستی برای این واژه انتخاب کرده (سر خانواده)؛ «-» = خودکار
+  famPinAt?: number;
   def?: string; // German definition (B1–B2 wording), shown above examples
   fullAt?: number; // زمان آخرین «تکمیل کامل»
   midAt?: number; // زمان «تکمیل نیمه»

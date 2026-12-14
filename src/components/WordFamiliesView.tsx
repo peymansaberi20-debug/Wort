@@ -22,6 +22,7 @@ import { getActiveProvider, hasApiKey } from '../utils/aiProvider';
 import { isDuplicateEntry } from '../utils/duplicates';
 import { FamilyPrintOverlay } from './WordFamiliesPrint';
 import { QuickTranslatePopup } from './QuickTranslatePopup';
+import { FamilyPicker, AddToFamilyPicker, pinToFamily } from './FamilyPicker';
 
 interface Props {
   words: Word[];
@@ -366,6 +367,7 @@ const FamilyTreeFixedPanel: React.FC<{
   const [removing, setRemoving] = useState<FamilyMember | null>(null);
   const confirmRemove = () => {
     if (!removing) return;
+    if (!removing.isGhost && removing.word.famPin === family.id) pinToFamily(removing.word.id, '-');
     const ids = family.members.filter(m => !m.isGhost).map(m => m.word.id);
     // کلید حذف روی واژه‌های واقعیِ همین خانواده ذخیره می‌شود؛ اگر هیچ‌کدام نبود، روی یک واژه از کتابخانه
     window.dispatchEvent(new CustomEvent('wb-hide-family-member', {
@@ -374,6 +376,10 @@ const FamilyTreeFixedPanel: React.FC<{
     onShowToast?.(`«${removing.word.de}» از این خانواده حذف شد.`);
     setRemoving(null);
   };
+
+  /* ── جابه‌جایی و افزودن واژه ── */
+  const [moving, setMoving] = useState<Word | null>(null);
+  const [adding, setAdding] = useState(false);
 
   /* ── چاپ همین یک خانواده ── */
   const [printOpen, setPrintOpen] = useState(false);
@@ -515,6 +521,11 @@ const FamilyTreeFixedPanel: React.FC<{
         <button onClick={onClose} className="text-red-500 text-sm font-bold px-3 py-1 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30 mb-4 inline-block">← بازگشت به لیست خانواده‌ها</button>
         <b className="text-lg block" dir="ltr">{family.head}</b>
         <p className="text-sm text-muted mt-2">این خانواده فقط شامل سر است.</p>
+        <button type="button" onClick={() => setAdding(true)} className="mt-3 h-11 px-4 rounded-xl border-2 border-dashed border-primary text-primary text-sm font-bold">➕ افزودن واژه</button>
+        {adding && head && (
+          <AddToFamilyPicker words={allWords} memberIds={new Set()} title={family.head} onClose={() => setAdding(false)}
+            onPick={w => { pinToFamily(w.id, family.id); setAdding(false); }} />
+        )}
       </div>
     );
   }
@@ -616,6 +627,18 @@ const FamilyTreeFixedPanel: React.FC<{
                         <path d="M2 2l6 6M8 2L2 8" />
                       </svg>
                     </button>
+                    {!member.isGhost && (
+                      <button
+                        type="button"
+                        data-no-ico
+                        onClick={() => setMoving(member.word)}
+                        className="absolute top-0.5 right-0.5 z-20 w-6 h-6 p-0 flex items-center justify-center text-primary text-sm font-bold active:scale-90 transition"
+                        aria-label={`انتقال ${member.word.de} به خانوادهٔ دیگر`}
+                        title="انتقال به خانوادهٔ دیگر"
+                      >
+                        ⇄
+                      </button>
+                    )}
                     <button
                       onClick={() => handleMemberClick(member)}
                       className={`relative z-10 w-full flex flex-col items-center justify-center gap-0.5 px-2 pt-4 pb-2.5 rounded-xl bg-card dark:bg-card border-2 transition shadow-sm min-w-0 overflow-hidden ${
@@ -648,10 +671,45 @@ const FamilyTreeFixedPanel: React.FC<{
           ))}
         </div>
 
+        <button
+          type="button"
+          onClick={() => setAdding(true)}
+          className="w-full h-11 mt-5 rounded-xl border-2 border-dashed border-primary text-primary text-sm font-bold active:scale-[.99] transition"
+        >
+          ➕ افزودن واژه به این خانواده
+        </button>
+
         <div className="text-center text-xs text-muted mt-6 pt-3 border-t border-slate-100 dark:border-slate-800">
           💡 روی هر واژهٔ موجود بزن تا پروفایلش باز شود. کلمه‌های نارنجی «+ افزودن» در واژگان نیستند.
         </div>
       </div>
+
+      {moving && (
+        <FamilyPicker
+          word={moving}
+          words={allWords}
+          currentId={family.id}
+          onClose={() => setMoving(null)}
+          onPick={(root, label) => {
+            pinToFamily(moving.id, root);
+            onShowToast?.(`«${moving.de}» به خانوادهٔ «${label}» منتقل شد.`);
+            setMoving(null);
+          }}
+        />
+      )}
+      {adding && (
+        <AddToFamilyPicker
+          words={allWords}
+          memberIds={new Set(family.members.filter(m => !m.isGhost).map(m => m.word.id))}
+          title={family.head}
+          onClose={() => setAdding(false)}
+          onPick={w => {
+            pinToFamily(w.id, family.id);
+            onShowToast?.(`«${w.de}» به این خانواده اضافه شد.`);
+            setAdding(false);
+          }}
+        />
+      )}
 
       {/* تأیید حذف از خانواده */}
       {removing && (

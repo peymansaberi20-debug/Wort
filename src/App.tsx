@@ -116,6 +116,7 @@ import { isDuplicateEntry } from './utils/duplicates';
 import { ImportDecision, applyImportPlan, mergeWordUpdate, mergeCompletion } from './utils/vocabMerge';
 import { getTtsWorkerBase } from './utils/audio';
 import { wordFamilyOf } from './utils/wordFamily';
+import { FamilyPicker, pinToFamily } from './components/FamilyPicker';
 
 
 const isDuplicateVocabularyEntry = isDuplicateEntry;
@@ -391,6 +392,20 @@ const [toastIsError, setToastIsError] = useState(false);
     window.addEventListener('wb-hide-family-member', onHide);
     return () => window.removeEventListener('wb-hide-family-member', onHide);
   }, []);
+
+  // جابه‌جایی/افزودن دستی واژه به یک خانواده (رویداد wb-pin-family)
+  useEffect(() => {
+    const onPin = (e: Event) => {
+      const { id, root } = (e as CustomEvent).detail as { id: string; root: string };
+      setState(prev => ({
+        ...prev,
+        words: prev.words.map(w => (w.id === id ? { ...w, famPin: root, famPinAt: Date.now() } : w))
+      }));
+    };
+    window.addEventListener('wb-pin-family', onPin);
+    return () => window.removeEventListener('wb-pin-family', onPin);
+  }, []);
+  const [familyPickWord, setFamilyPickWord] = useState<Word | null>(null);
 
   // Sync state to localStorage on state changes
   useEffect(() => {
@@ -856,7 +871,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
   const handleOpenWordFamily = (word: Word): boolean => {
     const fam = wordFamilyOf(word, state.words);
     if (!fam) {
-      showToast(`برای «${stripHeadAnnotation(fullWord(word))}» خانوادهٔ واژگانی ثبت نشده است.`, false);
+      setFamilyPickWord(word); // خانواده ندارد → انتخاب دستی
       return false;
     }
     try { sessionStorage.setItem('wb_open_family', fam.id); } catch { /* ignore */ }
@@ -1779,6 +1794,18 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
           onShowToast={showToast}
         />
       </Suspense>
+      {familyPickWord && (
+        <FamilyPicker
+          word={familyPickWord}
+          words={state.words}
+          onClose={() => setFamilyPickWord(null)}
+          onPick={(root, label) => {
+            pinToFamily(familyPickWord.id, root);
+            showToast(`«${familyPickWord.de}» به خانوادهٔ «${label}» اضافه شد.`);
+            setFamilyPickWord(null);
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -1787,7 +1814,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
 const wordsSignature = (ws: Word[]): number => {
   let h = 0;
   for (const w of ws) {
-    const s = [w.id, w.de, w.art, w.fa, w.cat, w.pos, w.notes, w.ex, w.exFa, w.ex2, w.ex2Fa, w.syn, w.ant, w.pl, w.conj, w.status, w.last, w.due, w.vip, w.vipDirs, w.ok, w.bad, (w.img || '').length].join('|');
+    const s = [w.id, w.de, w.art, w.fa, w.cat, w.pos, w.notes, w.ex, w.exFa, w.ex2, w.ex2Fa, w.syn, w.ant, w.pl, w.conj, w.status, w.last, w.due, w.famPin, w.famPinAt, w.famHidden, w.vip, w.vipDirs, w.ok, w.bad, (w.img || '').length].join('|');
     for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0;
   }
   return h;

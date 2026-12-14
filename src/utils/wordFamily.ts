@@ -410,6 +410,22 @@ export const buildWordFamilies = (words: Word[]): WordFamily[] => {
     }
   }
 
+  // انتخاب دستی کاربر (famPin) بر تشخیص خودکار برتری دارد
+  for (const w of words) {
+    const pin = w.famPin;
+    const key = lemmaKey(w.de);
+    if (!pin || pin === '-' || !key) continue;
+    const kind = kindOf(w);
+    for (const agg of families.values()) {
+      for (const [mk, m] of Array.from(agg.members.entries())) {
+        if (m.word.id === w.id || (m.role === kind && lemmaKey(m.word.de) === key)) agg.members.delete(mk);
+      }
+    }
+    const target = ensureFamily(pin, lookup(pin, 'verb') || null, glossByVerb.get(pin) || '');
+    target.members.set(slot(kind, key), { word: w, role: kind, isGhost: false, fa: w.fa || '' });
+    ownerRoot.set(w.id, pin);
+  }
+
   // واژهٔ واقعی که خودش مالک خانوادهٔ دیگری است، فقط در خانوادهٔ خودش بماند
   for (const [rk, agg] of families) {
     for (const [mk, m] of Array.from(agg.members.entries())) {
@@ -441,6 +457,7 @@ export const buildWordFamilies = (words: Word[]): WordFamily[] => {
       Array.from(agg.members.values()).filter(m => {
         if (agg.headWord && !m.isGhost && m.word.id === agg.headWord.id) return false;
         if (m.role === 'verb' && (cleanVerbForm(m.word.de) === rootKey || lemmaKey(m.word.de) === rootKey)) return false;
+        if (!m.isGhost && m.word.famPin === rootKey) return true;
         return !hidden.has(familyHideKey(rootKey, m));
       })
     );
@@ -470,6 +487,7 @@ export const buildWordFamilies = (words: Word[]): WordFamily[] => {
 export const wordFamilyOf = (w: Word, words: Word[]): WordFamily | undefined => {
   const families = buildWordFamilies(words);
   return (
+    families.find(f => f.id === w.famPin) ||
     families.find(f => f.members.some(m => !m.isGhost && m.word.id === w.id)) ||
     families.find(f => f.id === lemmaKey(w.de))
   );
@@ -486,6 +504,7 @@ export const familyIndexOf = (words: Word[]): { get: (w: Word) => string | undef
   }
   return {
     get: w => {
+      if (w.famPin && ids.has(w.famPin)) return w.famPin;
       const hit = byMember.get(w.id);
       if (hit) return hit;
       const key = lemmaKey(w.de);
