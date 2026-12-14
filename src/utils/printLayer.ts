@@ -5,7 +5,7 @@
  *    window.print() هم‌زمان با کلیک صدا زده می‌شود (لازمهٔ Safari/iOS)، جهت A4 (عمودی/افقی) پویا تنظیم می‌شود،
  *    پس‌زمینه سفید می‌شود و در وب‌اپِ نصب‌شده روی iOS (که window.print() در آن اغلب کار نمی‌کند)
  *    برگه در یک پنجرهٔ تازه باز می‌شود تا از آنجا چاپ / Share → Print شود.
- *  • ensurePrintCss(): یک بار CSS مشترک پیش‌نمایش و چاپ را تزریق می‌کند. سفید و بی‌رنگ، مستقل از تم برنامه.
+ *  • ensurePrintCss(): یک بار CSS مشترک پیش‌نمایش و چاپ را تزریق می‌کند. زمینهٔ سفید، رنگ نوشته‌ها حفظ می‌شود، مستقل از تم برنامه.
  *  • installPrintLayer(): رویدادهای before/afterprint را می‌گیرد تا حتی چاپ‌های بی‌واسطه (Ctrl+P) هم سفید شوند.
  *  قرارداد برای تمرین/صفحهٔ تازه: ریشهٔ برگه را با <PrintPreview> (trainerUI) بساز؛ یا ریشهٔ سفارشی را
  *  data-print-root بده و نوار بالایش را از <PrintBar/> بگیر. هیچ CSS چاپ جداگانه‌ای لازم نیست.
@@ -35,8 +35,15 @@ export const PRINT_PREVIEW_CSS = `
 .wpr-sheet > thead { display: table-header-group; }
 .wpr-sheet > thead > tr > td, .wpr-sheet > tbody > tr > td { padding: 0 !important; border: 0 !important; vertical-align: top; text-align: start; }
 .wpr-page li { break-inside: avoid; page-break-inside: avoid; }
-/* همهٔ محتوای برگه تک‌رنگ: بدون پس‌زمینه، بدون سایه، متن و حاشیه مشکی — از تم و حالت تیره تأثیر نمی‌گیرد */
-.wpr-screen .wpr-page, .wpr-screen .wpr-page * { background-color: transparent !important; background-image: none !important; color: #000 !important; border-color: #000 !important; box-shadow: none !important; text-shadow: none !important; }
+/* فقط «زمینه» سفید می‌شود: پس‌زمینه/گرادیان/سایه حذف می‌شود (روی کاغذ سفید = زمینهٔ سفید). رنگ نوشته‌ها دست‌نخورده می‌ماند. حاشیه‌ها مشکی. */
+.wpr-screen .wpr-page, .wpr-screen .wpr-page * { background-color: transparent !important; background-image: none !important; border-color: #000 !important; box-shadow: none !important; text-shadow: none !important; }
+/* رنگ نوشته‌ها از تم/حالت تیره تأثیر نگیرد: توکن‌های رنگ همان پالت «کاغذ و جوهر» روشن (فقط داخل برگهٔ چاپ). رنگ‌های ثابت (der/die/das، حالت‌های A/D/G) هم همان نسخهٔ روشن. */
+.wpr-screen { --c-page: #F6F2EA; --c-card: #FFFDF8; --c-sunken: #F0EBDF; --c-ink: #1F2328; --c-muted: #5E594F; --c-subtle: #857E70; --c-line: #E4DCCB; --c-primary: #1F5F5B; --c-primary-solid: #1F5F5B; --c-primary-strong: #174744; --c-primary-soft: #E3EEEA; --c-accent: #C4572F; --c-accent-solid: #C4572F; --c-accent-soft: #F8E6DC; --c-on-accent: #FFFFFF; --c-danger: #B3261E; --c-danger-soft: #FBE9E7; }
+html .wpr-screen .vp-case-a { color: #f97316; text-decoration-color: #f97316; }
+html .wpr-screen .vp-case-d { color: #15803d; text-decoration-color: #15803d; }
+html .wpr-screen .vp-case-g { color: #1fb9e6; text-decoration-color: #1fb9e6; }
+/* تنها استثنا: نوشتهٔ سفید که روی زمینهٔ حذف‌شده می‌ماند و روی کاغذ دیده نمی‌شد */
+.wpr-screen .wpr-page .text-white, .wpr-screen .wpr-page .text-on-accent { color: #000 !important; }
 /* خط‌کشی نوشتن (روی صفحه ارتفاع ثابت؛ در چاپ تا انتهای A4 پر می‌شود، فاصلهٔ ۹ میلی‌متر) */
 .wpr-screen .wpr-page .wpr-write { background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--wpr-gap, 9mm) - 1px), #000 calc(var(--wpr-gap, 9mm) - 1px), #000 var(--wpr-gap, 9mm)) !important; background-origin: content-box; }
 .wpr-screen, .wpr-screen * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
