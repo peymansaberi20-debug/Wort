@@ -291,9 +291,6 @@ export const B2GrammarHub: React.FC<Props> = ({ mode, onShowToast, onRunningChan
     return (
       <div className="space-y-3 text-right max-w-2xl mx-auto">
         <div className={card}>
-          <div className="flex items-center justify-between">
-            <h3 className="font-extrabold text-base flex items-center gap-2"><span>{meta.icon}</span> {meta.label}</h3>
-          </div>
           <p className="text-xs text-muted leading-7">{meta.desc}</p>
           {done && (
             <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 p-3 text-center">

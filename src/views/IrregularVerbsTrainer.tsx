@@ -463,8 +463,7 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ se
         <div className="space-y-3 text-right max-w-2xl mx-auto">
           {irrSwitch}
           <div className="bg-card border border-line rounded-2xl p-4 space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="font-extrabold text-base flex items-center gap-2"><span>🎢</span> تمرین — فعل‌های بی‌قاعده</h3>
+            <div className="flex items-center justify-end gap-2">
               <button
                 onClick={() => setPrintOpen(true)}
                 title={`برگهٔ A4 فعل‌های بی‌قاعده — ${lvlText}`}

@@ -91,6 +91,8 @@ interface Props {
   words: Word[];
   onShowToast: (m: string, isErr?: boolean) => void;
   onExit: () => void;
+  /** داخل ExamHub: عنوان و ضربدر را خودِ هاب نشان می‌دهد؛ این‌جا تکرار نشود */
+  embedded?: boolean;
 }
 
 /* ───────────────────── ساخت سؤال‌های هر بخش ─────────────────────
@@ -186,7 +188,7 @@ function genArticle(words: Word[], n: number, strict: boolean): ExamItem[] {
 
 /* ───────────────────── Component ───────────────────── */
 
-export const ComprehensiveExam: React.FC<Props> = ({ words, onShowToast, onExit }) => {
+export const ComprehensiveExam: React.FC<Props> = ({ words, onShowToast, onExit, embedded }) => {
   const [phase, setPhase] = useState<'setup' | 'running' | 'between' | 'done'>('setup');
   const [level, setLevel] = useState('B1');
   const [strict, setStrict] = useState(false);
@@ -415,10 +417,12 @@ export const ComprehensiveExam: React.FC<Props> = ({ words, onShowToast, onExit 
     return (
       <div className="space-y-4 text-right max-w-2xl mx-auto" dir="rtl">
         <div className={card + ' space-y-4'}>
-          <div className="flex items-center justify-between">
-            <h3 className="font-extrabold text-base">🧪 آزمون واژگان و گرامر</h3>
-            <button onClick={onExit} className="px-3 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">↩ بازگشت</button>
-          </div>
+          {!embedded && (
+            <div className="flex items-center justify-between">
+              <h3 className="font-extrabold text-base">🧪 آزمون واژگان و گرامر</h3>
+              <button onClick={onExit} className="px-3 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">↩ بازگشت</button>
+            </div>
+          )}
           <p className="text-xs text-muted leading-7">
             این آزمون از ۵ بخش ساخته می‌شود: جای‌خالی واژه • حرف اضافه + آرتیکل • فعل+حرف اضافه • صرف صفت • آرتیکل.
             هر بخش تایمر جدا دارد و در پایان نمرهٔ کل محاسبه می‌شود. نتیجهٔ هر دفعه زیر همان سطح ذخیره می‌شود و می‌توانی با دفعه‌های قبل مقایسه کنی.

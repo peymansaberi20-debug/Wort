@@ -56,10 +56,11 @@ const box = 'bg-card border border-line rounded-2xl p-3 space-y-1.5';
 
 export const IrrLearnGuide: React.FC<{ onBack?: () => void }> = ({ onBack }) => (
   <div className="space-y-3" dir="rtl">
-    <div className="flex items-center justify-between gap-2">
-      <b className="text-sm">📖 آموزش: آهنگ فعل‌های بی‌قاعده</b>
-      {onBack && <button onClick={onBack} className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">→ برگشت</button>}
-    </div>
+    {onBack && (
+      <div className="flex items-center justify-end gap-2">
+        <button onClick={onBack} className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">→ برگشت</button>
+      </div>
+    )}
     {TIPS.slice(0, 1).map(s => <Tip key={s.t} {...s} />)}
     <p className="text-xs text-muted">ترتیب هر الگو: مصدر → Präteritum → Perfekt. روی هر گروه بزن تا باز شود.</p>
     {GROUPS.map(g => (

@@ -351,7 +351,6 @@ Antworte NUR mit einem JSON-Array: [{"prompt":"...","answer":"...","opts":["..",
   const learnView = (
     <div className="space-y-3">
       <div className={card}>
-        <div className="flex items-center gap-2"><span className="text-2xl">{topic.icon}</span><h3 className="font-extrabold text-base">{topic.label}</h3></div>
         <p className="text-xs text-muted leading-7">{topic.desc}</p>
         <div className="flex gap-1.5 flex-wrap">
           {['all', ...topic.levels].map(l => (
@@ -369,8 +368,7 @@ Antworte NUR mit einem JSON-Array: [{"prompt":"...","answer":"...","opts":["..",
   const homeView = (
     <div className="space-y-3">
       <div className={card}>
-        <div className="flex items-center justify-between">
-          <h3 className="font-extrabold text-base flex items-center gap-2"><span>{topic.icon}</span> تمرین — {topic.label}</h3>
+        <div className="flex items-center justify-end">
           <button onClick={() => { setTimerDraft(null); setTimerOpen(true); }} title="تایمر این تمرین" className="w-9 h-9 rounded-xl border border-line bg-slate-50 dark:bg-slate-800 flex items-center justify-center relative">
             <TimerIcon size={17} className={timerCfg.on ? 'text-orange-500' : 'text-slate-500'} />
             {timerCfg.on && <span className="absolute -top-1 -left-1 w-2.5 h-2.5 rounded-full bg-red-500" />}
