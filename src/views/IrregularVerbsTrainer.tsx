@@ -242,13 +242,13 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ se
   const SearchBox = (
     <div className="relative">
       <input
-        type="search" dir="auto" value={q} onChange={e => setQ(e.target.value)}
+        type="text" inputMode="search" dir="auto" value={q} onChange={e => setQ(e.target.value)}
         placeholder="جستجوی فعل…" aria-label="search"
-        className="w-full bg-card border border-line rounded-xl ps-3 pe-10 py-2.5 text-sm outline-none focus:border-primary"
+        className="w-full bg-card border border-line rounded-xl pl-3 pr-10 py-2.5 text-sm outline-none focus:border-primary"
       />
       {q && (
-        <button type="button" data-ico="close" onClick={() => setQ('')} aria-label="clear"
-          className="absolute top-1/2 -translate-y-1/2 end-1"><X /></button>
+        <button type="button" data-no-ico onClick={() => setQ('')} aria-label="clear"
+          className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-muted"><X size={16} /></button>
       )}
     </div>
   );

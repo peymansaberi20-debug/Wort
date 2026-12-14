@@ -185,7 +185,7 @@ export const ConjSearch: React.FC<ConjSearchProps> = ({ words, onSaveWord, onCom
           className="w-full bg-card border border-line rounded-xl pl-9 pr-10 py-3 text-base font-sans outline-none focus:border-primary"
         />
         {query && !busy && (
-          <button type="button" onClick={() => setQuery('')} aria-label="پاک کردن" className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-muted">
+          <button type="button" data-no-ico onClick={() => setQuery('')} aria-label="پاک کردن" className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-muted">
             <X size={16} />
           </button>
         )}
