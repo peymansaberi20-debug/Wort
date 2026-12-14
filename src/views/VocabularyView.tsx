@@ -2428,7 +2428,8 @@ onShowToast={onShowToast}
                 {isOpen && (
                   <div className="p-3 divide-y divide-slate-100 dark:divide-slate-800 space-y-1">
                     {catWords.map(w => {
-                      const isShowFa = !!visFa[w.id];
+                      // در زمان جستجو ترجمه همیشه دیده می‌شود و چشم مخفی است؛ با خالی‌شدن جستجو دوباره وضعیت قبلی (visFa) و آیکون چشم برمی‌گردد
+                      const isShowFa = searchActive || !!visFa[w.id];
                       return (
                         <div
                           key={w.id}
@@ -2463,7 +2464,7 @@ onShowToast={onShowToast}
                               </div>
 
                               {/* بازگردانی قابلیت چشم (این قابلیت در فاز ۴ حذف شده بود): درخواست کاربر: ترجمه به‌جای ردیفِ کنار واژه، زیر واژه نمایش داده شود */}
-                              <button
+                              {!searchActive && (<button
                                 type="button"
                                 onClick={e => toggleFaVisibility(w.id, e)}
                                 className={`list-ico w-6 h-6 flex items-center justify-center flex-shrink-0 transition ${isShowFa ? 'text-amber-600' : 'text-slate-500 dark:text-slate-300'}`}
@@ -2471,7 +2472,7 @@ onShowToast={onShowToast}
                                 aria-label={isShowFa ? 'پنهان‌کردن ترجمه' : 'نمایش ترجمه'}
                               >
                                 {isShowFa ? <EyeOff size={14} /> : <Eye size={14} />}
-                              </button>
+                              </button>)}
                               {(() => {
                                 const famId = familyIds.get(w);
                                 return (
