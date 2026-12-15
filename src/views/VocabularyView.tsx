@@ -2078,20 +2078,10 @@ onShowToast={onShowToast}
       */}
       {tab === 'list' && (
       <div className="relative space-y-2.5 bg-card border border-line rounded-2xl p-4 shadow-sm">
-        {/* «پاک کردن جستجو»: بالای باکس جستجو، زیر تب‌ها؛ absolute تا هیچ چیز جابه‌جا نشود؛ فقط هنگام جستجو */}
-        {searchQuery.trim() && (
-          <button
-            type="button"
-            data-keep-bg
-            onClick={() => { setSearchQuery(''); setCollapsedInSearch(new Set()); }}
-            className="absolute -top-[0.9rem] right-2 z-10 text-xs font-extrabold text-red-600 dark:text-red-400 hover:underline leading-none"
-          >
-            پاک کردن جستجو
-          </button>
-        )}
         {/* Line 1: Search input by itself — تیک «در مترادف‌ها هم جستجو شود؟» کنار جستجو (درخواست کاربر) */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-2">
           <div className="flex items-center gap-2 w-full sm:flex-1">
+          <div className="relative flex-1 min-w-0">
           <input
             type="text"
             placeholder="🔍 جستجو: واژهٔ آلمانی، معنی فارسی/انگلیسی..."
@@ -2100,8 +2090,20 @@ onShowToast={onShowToast}
               setSearchQuery(e.target.value);
               setCollapsedInSearch(new Set());
             }}
-            className="flex-1 min-w-0 bg-slate-50 dark:bg-sunken border border-line rounded-xl px-3.5 py-2.5 text-base outline-none focus:border-primary"
+            className="w-full bg-slate-50 dark:bg-sunken border border-line rounded-xl pl-3.5 pr-10 py-2.5 text-base outline-none focus:border-primary"
           />
+          {searchQuery && (
+            <button
+              type="button"
+              data-no-ico
+              onClick={() => { setSearchQuery(''); setCollapsedInSearch(new Set()); }}
+              aria-label="پاک کردن"
+              className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-muted"
+            >
+              <X size={16} />
+            </button>
+          )}
+          </div>
           <button
             type="button"
             onClick={() => setQtOpen(true)}
