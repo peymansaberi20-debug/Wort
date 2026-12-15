@@ -263,52 +263,69 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
     return { pre: article, parts: [{ t: 'n', s: pl }] };
   };
 
-  // v2 engine: umlaut-aware, case-insensitive prefix/suffix diff; capitalized display
+  // v3 engine: Buchstaben-Abgleich (LCS, umlaut-tolerant) – nur wirklich geänderte/hinzugekommene Buchstaben werden rot
 const deUmlaut = (s: string): string => s.replace(/[äöüÄÖÜ]/g, c => ({ 'ä': 'a', 'ö': 'o', 'ü': 'u', 'Ä': 'A', 'Ö': 'O', 'Ü': 'U' }[c] || c));
-const isUmlautChar = (c: string): boolean => 'äöüÄÖÜ'.includes(c);
+const sameCh = (a: string, b: string): boolean => deUmlaut(a).toLocaleLowerCase('de') === deUmlaut(b).toLocaleLowerCase('de');
 
 const pluralSegments2 = (): { pre: string; parts: { t: 'n' | 'r'; s: string }[] } | null => {
 if (!word || !word.pl) return null;
-const raw = word.pl.trim();
+// "Plural: Häuser", mehrere Formen "Häuser, Haus" → nur die erste Form
+let raw = word.pl.trim().replace(/^(plural|pl\.?)\s*[:：]\s*/i, '');
+raw = raw.split(/\s*(?:[,;]|\boder\b)\s*/i)[0].trim();
 if (!raw) return null;
 const artM = /^(der|die|das)\s+(.+)$/i.exec(raw);
 const storedArt = artM ? artM[1].toLowerCase() : '';
 const plRaw = (artM ? artM[2] : raw).trim();
-const sg = (word.de || '').trim();
+// Singular ohne Artikel / Klammerzusatz / zweite Variante
+const sg = (word.de || '').trim().replace(/^(der|die|das)\s+/i, '').replace(/\s*\(.*?\)\s*$/, '').split(/\s*[,;]\s*/)[0].trim();
 if (!plRaw || !sg) return null;
 const pre = (storedArt || 'die') + '\u00a0';
+const mk = (t: 'n' | 'r', s: string) => (s ? [{ t, s }] : []);
 
-// plural of a German noun always starts with a capital letter
-const pl = plRaw.charAt(0).toLocaleUpperCase('de') + plRaw.slice(1);
-const sgL = sg.toLocaleLowerCase('de');
-const plL = pl.toLocaleLowerCase('de');
-
-const all = (s: string): { t: 'n' | 'r'; s: string }[] => [{ t: 'n', s }];
-
-// 1) identical: nothing changed
-if (plL === sgL) return { pre, parts: all(pl) };
-
-// 2) plural = singular + ending (Bär→Bären, Kind→Kinder, ...)
-if (plL.startsWith(sgL) && pl.length > sg.length) {
-return { pre, parts: [...all(pl.slice(0, sg.length)), { t: 'r', s: pl.slice(sg.length) }] };
+// Endungs-Schreibweise: "-e", "-er", "¨er", "¨-e", "=e", "-̈e", nur "¨" (Umlaut ohne Endung)
+const endM = /^([-–—=~⸚¨\u0308]+)\s*-?\s*([a-zäöüß]{0,5})$/i.exec(plRaw);
+if (endM) {
+  const hasUml = /[=⸚¨\u0308]/.test(endM[1]);
+  const ending = endM[2];
+  if (!hasUml) return { pre, parts: [...mk('n', sg), ...mk('r', ending)] };
+  let idx = -1;
+  for (let k = sg.length - 1; k >= 0; k--) { if ('aouAOU'.includes(sg[k])) { idx = k; break; } }
+  if (idx > 0 && 'uU'.includes(sg[idx]) && 'aA'.includes(sg[idx - 1])) idx -= 1; // au → äu
+  if (idx < 0) return { pre, parts: [...mk('n', sg), ...mk('r', ending)] };
+  const uml = ({ a: 'ä', o: 'ö', u: 'ü', A: 'Ä', O: 'Ö', U: 'Ü' } as Record<string, string>)[sg[idx]];
+  return { pre, parts: [...mk('n', sg.slice(0, idx)), ...mk('r', uml), ...mk('n', sg.slice(idx + 1)), ...mk('r', ending)] };
 }
 
-// ending notation like "-e" / "-er"
-const endM = /^[-–—]+\s*([a-zäöü]{1,4})$/i.exec(plRaw);
-if (endM) return { pre, parts: [...all(sg), { t: 'r', s: endM[1] }] };
+// Der Plural eines deutschen Nomens beginnt immer mit Großbuchstaben
+const pl = plRaw.charAt(0).toLocaleUpperCase('de') + plRaw.slice(1);
 
-// 3) umlaut-aware general diff (Haus→Häuser, Bad→Bäder, Stadt→Städte, ...)
-const nsg = deUmlaut(sgL);
-const npl = deUmlaut(plL);
-let lcp = 0;
-while (lcp < nsg.length && lcp < npl.length && nsg[lcp] === npl[lcp]) lcp++;
-let lcs = 0;
-while (lcs < nsg.length - lcp && lcs < npl.length - lcp && nsg[nsg.length - 1 - lcs] === npl[npl.length - 1 - lcs]) lcs++;
+// LCS-Abgleich Singular ↔ Plural (Umlaut-/Groß-Kleinschreibung-tolerant)
+const n = sg.length, m = pl.length;
+const dp: number[][] = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+for (let i = n - 1; i >= 0; i--) {
+  for (let j = m - 1; j >= 0; j--) {
+    dp[i][j] = sameCh(sg[i], pl[j]) ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+  }
+}
+const matchedTo: number[] = new Array(m).fill(-1);
+let i = 0, j = 0;
+while (i < n && j < m) {
+  if (sameCh(sg[i], pl[j]) && dp[i][j] === dp[i + 1][j + 1] + 1) { matchedTo[j] = i; i++; j++; }
+  else if (dp[i + 1][j] >= dp[i][j + 1]) i++;
+  else j++;
+}
+
+// nichts gemeinsam (z. B. unregelmäßige Form) → nicht alles rot einfärben
+if (!matchedTo.some(x => x >= 0)) return { pre, parts: mk('n', pl) };
+
 const parts: { t: 'n' | 'r'; s: string }[] = [];
-for (let j = 0; j < pl.length; j++) {
-const red = (j >= lcp && j < pl.length - lcs) || isUmlautChar(pl[j]);
-if (parts.length && parts[parts.length - 1].t === (red ? 'r' : 'n')) parts[parts.length - 1].s += pl[j];
-else parts.push({ t: red ? 'r' : 'n', s: pl[j] });
+for (let k = 0; k < m; k++) {
+  const mi = matchedTo[k];
+  // rot nur: neu hinzugekommen ODER Buchstabe hat sich verändert (z. B. a → ä)
+  const red = mi < 0 || sg[mi].toLocaleLowerCase('de') !== pl[k].toLocaleLowerCase('de');
+  const t: 'n' | 'r' = red ? 'r' : 'n';
+  if (parts.length && parts[parts.length - 1].t === t) parts[parts.length - 1].s += pl[k];
+  else parts.push({ t, s: pl[k] });
 }
 return { pre, parts };
 };
@@ -317,7 +334,7 @@ const renderPluralBlock = () => {
 if (isPluralWord(word)) {
   return (
     <div className="mt-2 inline-flex items-center bg-slate-100 dark:bg-slate-800 border border-line rounded-xl px-3 py-1.5 text-sm font-bold text-muted" dir="rtl">
-      این واژه خودش جمع است (Plural)
+      این جمع است
     </div>
   );
 }
