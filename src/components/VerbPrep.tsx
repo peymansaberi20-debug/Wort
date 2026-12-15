@@ -14,6 +14,7 @@ import { VerbPhrase } from './VerbPhrase';
 import { Printer, Eye, EyeOff, Check, Search, RotateCcw, X } from 'lucide-react';
 
 import { EyeOffG, EyeOn } from './EyeGlyph';
+import { greetFirst } from '../utils/userName';
 const STATS_KEY = 'wb_vprep_stats';
 const CUSTOM_KEY = 'wb_vprep_custom';
 const DAY = 86400000;
@@ -519,7 +520,7 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
       if (!saved && !aiReadyFn()) throw new Error('هوش مصنوعی در تنظیمات برنامه فعال نیست.');
       const out = saved || await generateText(`${sys}\n\n${convo ? 'گفتگوی تاکنون:\n' + convo + '\n\n' : ''}پرسش تازهٔ دانش‌آموز: ${q0}`, { timeoutMs: 60000, retries: 1 });
       if (shared && !saved) saveExplain('vpq', parts, out.trim());
-      setChats(c => ({ ...c, [chatId]: [...(c[chatId] || []), { role: 'ai', text: out.trim() }] }));
+      setChats(c => ({ ...c, [chatId]: [...(c[chatId] || []), { role: 'ai', text: greetFirst(out.trim(), hist) }] }));
     } catch (e) {
       setChats(c => ({ ...c, [chatId]: [...(c[chatId] || []), { role: 'ai', text: '⚠️ ' + describeAiError(e) }] }));
     } finally { setChatBusy(false); setTimeout(() => chatEndRef.current?.scrollIntoView({ block: 'end' }), 100); }

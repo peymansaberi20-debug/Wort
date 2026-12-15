@@ -30,6 +30,7 @@ import { ClickableWords } from './WordLookup';
 import { useVocabGate } from './VocabDecisionDialog';
 import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank, omitTop } from '../utils/aiBank';
 import { getExplain, saveExplain } from '../utils/aiCache';
+import { greetFirst } from '../utils/userName';
 
 /* ───────────────────────── پل هوش مصنوعی برنامه ───────────────────────── */
 
@@ -347,7 +348,7 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
       const ans = saved || await askGeminiChat(buildChatPrompt(shared ? { ...ctx, userText: '', correction: null, history: [] } : ctx, ex.level), SYS_AI);
       if (shared && !saved) saveExplain('kpq', parts, ans.trim());
       setEx(prev => prev
-        ? { ...prev, chats: { ...prev.chats, [no]: [...(prev.chats[no] || []), { role: 'ai', text: ans.trim() }] } }
+        ? { ...prev, chats: { ...prev.chats, [no]: [...(prev.chats[no] || []), { role: 'ai', text: greetFirst(ans.trim(), hist0) }] } }
         : prev);
     } catch (e) {
       onShowToast(aiErrorText(e), true);

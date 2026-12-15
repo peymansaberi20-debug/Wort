@@ -33,6 +33,7 @@ import { Printer } from 'lucide-react';
 import { ClickableWords } from '../components/WordLookup';
 import { useVocabGate } from '../components/VocabDecisionDialog';
 import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank } from '../utils/aiBank';
+import { greetFirst } from '../utils/userName';
 
 /* ─────────────────────────── پل هوش مصنوعی برنامه ───────────────────────────
  * کلید و مدل از تنظیمات برنامه (aiProvider — Gemini/Groq/OpenRouter) می‌آید.
@@ -600,7 +601,7 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
       if (!saved && !aiReady()) throw new Error('معلم در تنظیمات برنامه فعال نیست.');
       const out = saved || await askAIText(`${sys}\n\n${!shared && convo ? 'گفتگوی تاکنون:\n' + convo + '\n\n' : ''}پرسش تازهٔ دانش‌آموز: ${q}`);
       if (shared && !saved) saveExplain('tsq', parts, out.trim());
-      setChats(c => ({ ...c, [g.no]: [...(c[g.no] || []), { role: 'ai', text: out.trim() }] }));
+      setChats(c => ({ ...c, [g.no]: [...(c[g.no] || []), { role: 'ai', text: greetFirst(out.trim(), hist) }] }));
     } catch (err) {
       setChats(c => ({ ...c, [g.no]: [...(c[g.no] || []), { role: 'ai', text: '⚠️ ' + describeAiError(err) }] }));
     } finally {

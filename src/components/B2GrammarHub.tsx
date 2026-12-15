@@ -19,6 +19,7 @@ import { ArchivePanel, ArchiveRow, CountChips, LevelChips, MiniChip, PrimaryBtn,
 import { Printer, X } from 'lucide-react';
 import { EXTRA } from '../data/konjPassivData';
 import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank } from '../utils/aiBank';
+import { greetFirst } from '../utils/userName';
 
 type HubMode = 'konjunktiv' | 'passiv' | 'trennbar';
 
@@ -280,7 +281,7 @@ export const B2GrammarHub: React.FC<Props> = ({ mode, onShowToast, onRunningChan
 قاعده: ${cur.rule || '—'}
 پاسخ‌ها: فارسی، کوتاه (۲–۵ جمله)، با مثال آلمانی.`;
       const out = await generateText(`${sys}\n\nپرسش دانش‌آموز: ${q}`, { json: false, timeoutMs: 60000, retries: 1 });
-      setChatMsgs(m => [...m, { role: 'ai', text: String(out || '').trim() }]);
+      setChatMsgs(m => [...m, { role: 'ai', text: greetFirst(String(out || '').trim(), chatMsgs) }]);
     } catch (e: any) {
       setChatMsgs(m => [...m, { role: 'ai', text: 'خطا: ' + (e?.message || 'پاسخ دریافت نشد.') }]);
     } finally { setChatBusy(false); }

@@ -25,6 +25,7 @@ import { speak } from '../utils/audio';
 import { generateText, hasApiKey, unwrapChatText } from '../utils/aiProvider';
 import { CountChips, LevelChips, PrimaryBtn, PrintPreview, Section, toFa, useConfirm, prG, prFa } from './trainerUI';
 import { PhraseEditor, type PhraseDraft } from './PhraseEditor';
+import { greetFirst } from '../utils/userName';
 
 const card = 'bg-card border border-line rounded-2xl p-4';
 const chip = (on: boolean) => `px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border transition ${on ? 'bg-primary-solid text-white border-primary' : 'bg-card dark:bg-sunken border-line text-slate-700 dark:text-slate-300'}`;
@@ -434,7 +435,7 @@ export const PhraseTrainer: React.FC<PhraseTrainerProps> = ({ onShowToast, initi
     try {
       const sys = `تو معلم آلمانی هستی. دربارهٔ ${KIND_LABEL[chatPhrase.kind]} «${plain(chatPhrase.de)}» (به‌معنی: ${chatPhrase.fa}) که در آزمون B2/C1 مهم است، توضیح بده. پاسخ فارسی، کوتاه (۲–۵ جمله)، با مثال آلمانی.`;
       const out = await generateText(`${sys}\n\nپرسش: ${q}`, { json: false, timeoutMs: 60000, retries: 1 });
-      setChatMsgs(m => [...m, { role: 'ai', text: unwrapChatText(out) }]);
+      setChatMsgs(m => [...m, { role: 'ai', text: greetFirst(unwrapChatText(out), chatMsgs) }]);
     } catch (e: any) {
       setChatMsgs(m => [...m, { role: 'ai', text: 'خطا: ' + (e?.message || 'پاسخ دریافت نشد.') }]);
     } finally { setChatBusy(false); }

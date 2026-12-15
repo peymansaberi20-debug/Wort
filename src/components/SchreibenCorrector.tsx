@@ -20,6 +20,7 @@ import { schreibenDetail } from '../utils/skillDetail';
 import type { Word } from '../types';
 
 import { EyeOn } from './EyeGlyph';
+import { greetFirst } from '../utils/userName';
 /** Shrinks a photo to max 1800px JPEG so the upload stays small and reliable. */
 const shrinkImage = (file: File): Promise<{ dataUrl: string; mimeType: string; base64: string }> =>
   new Promise((resolve, reject) => {
@@ -796,7 +797,7 @@ Return ONLY a valid JSON array with one object:
     const sourceText = report.transcribed_de || text.trim();
     try {
       const r = await askJson<any>(`You are an expert German teacher. A learner's text was corrected.\nOriginal text: "${sourceText}"\nCorrected: "${report.corrected_de}"\nQuestion (in Persian): "${q}"\nAnswer ONLY a JSON array with one object:\n[{"answer":"پاسخ کوتاه و کاربردی فارسی (۳ تا ۵ خط)."}]`, chatCheck, { timeoutMs: 30000 });
-      setChat(prev => { const next = [...prev]; next[next.length - 1] = { q, a: r.answer }; return next; });
+      setChat(prev => { const next = [...prev]; next[next.length - 1] = { q, a: greetFirst(r.answer, chat.length > 0 ? [{ role: 'ai' }] : []) }; return next; });
     } catch (e: any) {
       setChat(prev => { const next = [...prev]; next[next.length - 1] = { q, a: describeAiError(e), err: true }; return next; });
     } finally { setChatBusy(false); }

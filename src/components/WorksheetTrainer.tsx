@@ -24,6 +24,7 @@ import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank, om
 import { getExplain, saveExplain } from '../utils/aiCache';
 import { Printer } from 'lucide-react';
 import type { Word } from '../types';
+import { greetFirst } from '../utils/userName';
 
 /* ───────────── مدل برگه ───────────── */
 
@@ -545,7 +546,7 @@ export const WorksheetTrainer: React.FC<{
       const ans = saved || await askChat(buildChatPrompt(sess.level, it, q, shared ? [] : hist0));
       if (shared && !saved) saveExplain('wshq', parts, ans.trim());
       setSess((prev) => prev
-        ? { ...prev, chats: { ...prev.chats, [itemIdx]: [...(prev.chats[itemIdx] || []), { role: 'ai', text: ans.trim() }] } }
+        ? { ...prev, chats: { ...prev.chats, [itemIdx]: [...(prev.chats[itemIdx] || []), { role: 'ai', text: greetFirst(ans.trim(), hist0) }] } }
         : prev);
     } catch (e) {
       onShowToast?.(aiErr(e), true);

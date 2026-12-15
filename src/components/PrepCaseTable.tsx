@@ -17,6 +17,7 @@ import { VerbPhrase } from './VerbPhrase';
 import { VPP_PRINT_CSS } from './VerbPrep';
 
 import { EyeOffG, EyeOn } from './EyeGlyph';
+import { greetFirst } from '../utils/userName';
 /**
  * تب آموزشی «جدول حروف اضافه و حالت‌ها» زیر دستهٔ حروف اضافه (کنار «یادگیری فعل‌ها»).
  * همان جدول داخلی (data/prepCases.ts) که علامت +A/+D/+G را در واژگان کنار حروف اضافه می‌گذارد
@@ -276,7 +277,7 @@ export const PrepCaseTable: React.FC<{ onShowToast?: (m: string, e?: boolean) =>
       if (!saved && !aiReady()) throw new Error('هوش مصنوعی در تنظیمات برنامه فعال نیست.');
       const out = saved || await generateText(`${sys}\n\n${convo ? 'گفتگوی تاکنون:\n' + convo + '\n\n' : ''}پرسش تازهٔ دانش‌آموز: ${q0}`, { timeoutMs: 60000, retries: 1 });
       if (shared && !saved) saveExplain('pcq', parts, out.trim());
-      setChats(c => ({ ...c, [chatId]: [...(c[chatId] || []), { role: 'ai', text: out.trim() }] }));
+      setChats(c => ({ ...c, [chatId]: [...(c[chatId] || []), { role: 'ai', text: greetFirst(out.trim(), hist) }] }));
     } catch (err) {
       setChats(c => ({ ...c, [chatId]: [...(c[chatId] || []), { role: 'ai', text: '⚠️ ' + describeAiError(err) }] }));
     } finally { setChatBusy(false); setTimeout(() => chatEndRef.current?.scrollIntoView({ block: 'end' }), 100); }

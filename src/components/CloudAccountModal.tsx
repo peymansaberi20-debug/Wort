@@ -6,7 +6,8 @@ import {
   uploadStateToCloud, fetchCloudMeta, downloadStateFromCloud, type CloudMeta
 } from '../utils/cloud';
 import { IconBtn } from './IconBtn';
-import { X, Cloud, Upload, Download, LogOut, HelpCircle } from 'lucide-react';
+import { Upload, Download, LogOut, HelpCircle, Check } from 'lucide-react';
+import { SheetWindow } from './SheetWindow';
 
 interface CloudAccountModalProps {
   open: boolean;
@@ -16,11 +17,15 @@ interface CloudAccountModalProps {
   onApplyState: (s: AppState) => void;
   onShowToast?: (msg: string, isErr?: boolean) => void;
   onSyncEnabled?: (uid: string) => void;
+  /** نام ذخیره‌شدهٔ کاربر (از تنظیمات — روی همهٔ دستگاه‌های این حساب یکسان) */
+  userName?: string;
+  onSaveName?: (name: string) => void;
 }
 
 export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
-  open, onClose, user, state, onApplyState, onShowToast, onSyncEnabled
+  open, onClose, user, state, onApplyState, onShowToast, onSyncEnabled, userName, onSaveName
 }) => {
+  const [nameDraft, setNameDraft] = useState('');
   const [email, setEmail] = useState('');
   const [pw, setPw] = useState('');
   const [mode, setMode] = useState<'signin' | 'register'>('signin');
@@ -36,6 +41,7 @@ export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
   useEffect(() => {
     if (!open) return;
     setMsg(null); setConfirmUpload(false); setConfirmDownload(false);
+    setNameDraft(userName || (user?.displayName ? String(user.displayName).split(' ')[0] : ''));
     if (user) {
       setMetaLoading(true);
       fetchCloudMeta(user)
@@ -93,20 +99,18 @@ export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
 
   const input = 'w-full bg-card dark:bg-sunken border border-line rounded-xl px-3 py-2 text-sm outline-none';
 
-  return (
-    <div
-      className="fixed inset-0 z-[80] bg-black/60 backdrop-blur-xs flex items-start sm:items-center justify-center p-3 md:p-6 overflow-y-auto"
-      onClick={e => { if (e.target === e.currentTarget) onClose(); }}
-    >
-      <div className="bg-card border border-line rounded-2xl w-full max-w-md max-h-[92vh] overflow-y-auto shadow-lg flex flex-col" dir="rtl">
-        <div dir="ltr" className="sticky top-0 z-10 bg-card/95 backdrop-blur-md px-4 py-3 border-b border-line flex items-center gap-2">
-          <IconBtn onClick={onClose} title="بستن"><X size={18} className="text-red-500" /></IconBtn>
-          <IconBtn onClick={() => setHelpOpen(v => !v)} title="این بخش چیست؟"><HelpCircle size={18} className="text-primary" /></IconBtn>
-          <h3 className="flex-1 text-right font-bold text-base text-slate-900 dark:text-slate-100">☁️ حساب ابری</h3>
-        </div>
+  const nameSaved = (userName || '').trim();
+  const nameDirty = nameDraft.trim() !== nameSaved;
 
+  return (
+    <SheetWindow
+      title="حساب ابری"
+      icon="☁️"
+      onClose={onClose}
+      actions={<button type="button" data-ico="help" onClick={() => setHelpOpen(v => !v)} aria-label="help"><HelpCircle /></button>}
+    >
        {helpOpen && (
-          <div className="px-4 md:px-5 pt-4">
+          <div>
             <div className="rounded-2xl border border-sky-200 dark:border-sky-900 bg-sky-50 dark:bg-sky-950/30 p-3.5 text-xs md:text-sm leading-7 text-slate-700 dark:text-slate-200 space-y-2">
               <div className="font-extrabold text-sky-700 dark:text-sky-300">☁️ این بخش چیست؟</div>
               <p>اینجا می‌توانی کتابخانهٔ واژگان و کل سابقهٔ یادگیری‌ات را در فضای ابری امن ذخیره کنی — تا از هر دستگاهی که وارد حساب‌ات شوی، همان داده‌ها را داشته باشی و اگر مرورگر یا گوشی عوض شد، هیچ‌چیز از دست نرود.</p>
@@ -122,7 +126,7 @@ export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
             </div>
           </div>
         )}
-        <div className="p-4 md:p-5 space-y-4">
+        <div className="space-y-4">
           {msg && (
             <div className={`p-3 rounded-xl text-sm border ${msg.err ? 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900 text-red-700 dark:text-red-300' : 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900 text-emerald-700 dark:text-emerald-300'}`}>
               {msg.text}
@@ -181,6 +185,31 @@ export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
               <div className="flex items-center gap-2 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 rounded-xl p-3">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
                 <span className="text-sm font-bold text-emerald-800 dark:text-emerald-200 flex-1 truncate" dir="ltr">{user.email}</span>
+              </div>
+
+              <div className={`rounded-xl border p-3 space-y-2 ${nameSaved ? 'border-line' : 'border-primary/50 bg-primary-50/50 dark:bg-primary-950/20'}`}>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  {nameSaved ? 'نام تو' : 'اسمت چیست؟ معلم با همین اسم صدایت می‌زند'}
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={nameDraft}
+                    maxLength={30}
+                    onChange={e => setNameDraft(e.target.value)}
+                    onKeyDown={e => { if (e.key === 'Enter' && nameDraft.trim() && nameDirty) { onSaveName?.(nameDraft.trim()); onShowToast?.('نام ذخیره شد؛ روی همهٔ دستگاه‌های این حساب یکسان می‌شود.', false); } }}
+                    placeholder="مثلاً پیمان"
+                    className={input}
+                  />
+                  <button
+                    type="button"
+                    data-ico="generic"
+                    disabled={!nameDraft.trim() || !nameDirty}
+                    onClick={() => { onSaveName?.(nameDraft.trim()); onShowToast?.('نام ذخیره شد؛ روی همهٔ دستگاه‌های این حساب یکسان می‌شود.', false); }}
+                    aria-label="save"
+                  ><Check /></button>
+                </div>
+                <p className="text-2xs text-muted leading-5">با همگام‌سازی ابری، این نام روی هر دستگاهی که با همین ایمیل وارد شوی یکسان است.</p>
               </div>
 
               <div className="rounded-xl border border-line p-3 text-sm space-y-1">
@@ -265,18 +294,10 @@ export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
                   <LogOut size={14} /> خروج از حساب
                 </button>
               )}
-              <button
-                type="button"
-                onClick={() => { setConfirmSignOut(false); onClose(); }}
-                className="w-full h-11 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-bold transition"
-              >
-                بازگشت
-              </button>
             </>
           )}
         </div>
-      </div>
-    </div>
+    </SheetWindow>
   );
 };
 

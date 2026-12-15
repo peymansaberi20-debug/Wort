@@ -13,6 +13,7 @@ import { ShadowingModal } from './ShadowingModal';
 import { toFa } from './trainerUI';
 import { ClickableWords, WordLookupModal } from './WordLookup';
 import { generateWithGemini, parseAI } from '../utils/ai';
+import { greetFirst } from '../utils/userName';
 
 const germanTokens = (t: string): string[] => t.split(/[^\p{L}]+/u).filter(Boolean);
 
@@ -105,7 +106,7 @@ export const FreeSentencePractice: React.FC<{
         const parsed = parseAI(out)[0];
         if (parsed && typeof parsed.answer === 'string' && parsed.answer.trim()) answer = parsed.answer.trim();
       } catch { /* ignore */ }
-      setChat(prev => { const next = [...prev]; next[next.length - 1] = { q, a: answer || 'پاسخی دریافت نشد.' }; return next; });
+      setChat(prev => { const next = [...prev]; next[next.length - 1] = { q, a: answer ? greetFirst(answer, chat.length > 0 ? [{ role: 'ai' }] : []) : 'پاسخی دریافت نشد.' }; return next; });
     } catch (e: any) {
       setChat(prev => { const next = [...prev]; next[next.length - 1] = { q, a: e?.friendly || e?.message || 'پاسخی دریافت نشد.', err: true }; return next; });
     } finally { setChatBusy(false); }

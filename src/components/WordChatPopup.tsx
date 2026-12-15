@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { MessageCircle, SendHorizontal, X } from 'lucide-react';
 import type { Word } from '../types';
 import { generateText, hasApiKey, unwrapChatText } from '../utils/aiProvider';
+import { greetFirst } from '../utils/userName';
 
 /**
  * پاپ‌آپ «چت با معلم» دربارهٔ یک واژه (پشت فلش‌کارت).
@@ -39,7 +40,7 @@ export const WordChatPopup: React.FC<{ word: Word; onClose: () => void; onShowTo
       const sys = `تو معلم مهربان و دقیق زبان آلمانی هستی و با یک زبان‌آموز فارسی‌زبان دربارهٔ همین واژه گفتگو می‌کنی.\n${wordContext(word)}\n` +
         `قواعد: پاسخ را فارسی بده (نمونه‌جمله‌ها آلمانی با ترجمه)، کوتاه و روشن (حداکثر ۶ جمله)، فقط دربارهٔ پرسش فعلی.`;
       const out = await generateText(`${sys}\n\nگفتگو تا اینجا:\n${convo}\n\nمعلم:`, { json: false, timeoutMs: 60000, retries: 1 });
-      setMsgs(m => [...m, { role: 'ai', text: unwrapChatText(out) }]);
+      setMsgs(m => [...m, { role: 'ai', text: greetFirst(unwrapChatText(out), msgs) }]);
     } catch (e: any) {
       setMsgs(m => [...m, { role: 'ai', text: 'خطا: ' + (e?.message || 'پاسخ دریافت نشد.') }]);
     } finally { setBusy(false); }

@@ -47,6 +47,8 @@ import { startLockWidgetWatcher } from './utils/lockScreenWidget';
 import { Header } from './components/Header';
 import { Navigation, NavTab } from './components/Navigation';
 import { PageOverlay } from './components/PageOverlay';
+import { SheetWindow } from './components/SheetWindow';
+import { setUserName } from './utils/userName';
 import { BackupPanel, RestorePanel } from './components/BackupModal';
 import { Toast } from './components/Toast';
 import { WordDetailModal } from './components/WordDetailModal';
@@ -132,6 +134,7 @@ export default function App() {
       return { ...next, set: { ...next.set, setAt: Date.now() } };
     });
   }, []);
+  useEffect(() => { setUserName(state.set.userName); }, [state.set.userName]);
   const [extData, setExtData] = useState(() => getExtData());
   const [currentTab, setCurrentTab] = useState<NavTab>('dash');
   // تنظیمات دیگر پوشش تمام‌صفحه نیست — یک تب واقعی است تا منوی تب‌های پایین موقع تنظیمات هم دیده شود
@@ -1208,6 +1211,8 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
         state={state}
         onApplyState={s => setStateRaw(s)}
         onShowToast={showToast}
+        userName={state.set.userName}
+        onSaveName={name => setState(prev => ({ ...prev, set: { ...prev.set, userName: name.trim().slice(0, 30) } }))}
       />
       <AutoCloudSync
         user={cloudUser}
@@ -1593,7 +1598,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
           overlay.kind === 'restore' ? ['♻️', 'بازیابی پشتیبان'] :
           ['📥', 'ورود واژگان'];
         return (
-          <PageOverlay icon={meta[0]} title={meta[1]} onClose={() => setOverlay(null)}>
+          <SheetWindow icon={meta[0]} title={meta[1]} size="lg" onClose={() => setOverlay(null)}>
             {overlay.kind === 'backup' && <BackupPanel state={state} words={state.words} onShowToast={showToast} />}
             {overlay.kind === 'restore' && <RestorePanel state={state} onRestore={s => { handleRestoreBackup(s); setOverlay(null); }} onShowToast={showToast} />}
             {overlay.kind === 'io' && (
@@ -1607,7 +1612,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
                   onShowToast={showToast}
                 />
             )}
-          </PageOverlay>
+          </SheetWindow>
         );
       })()}
 

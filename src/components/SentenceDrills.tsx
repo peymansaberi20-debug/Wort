@@ -8,6 +8,7 @@ import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank } f
 import { ClickableWords, WordLookupModal } from './WordLookup';
 import { loadTatoebaPack, pickTatoeba } from '../utils/tatoebaPack';
 import { TatoebaMeta } from './TatoebaMeta';
+import { greetFirst } from '../utils/userName';
 
 interface Item { de: string; fa: string; src: 'own' | 'ai' | 'tat'; tid?: number }
 interface DrillProps {
@@ -367,7 +368,7 @@ Antworte NUR mit einem JSON-Array: [{"de":"...","fa":"...","distractors":["...",
 «${cur.de}» (ترجمهٔ فارسی: ${cur.fa || '—'}) را می‌چیند. دربارهٔ ترتیب کلمه‌ها، جایگاه فعل، قواعد آلمانی پاسخ بده.
 پاسخ‌ها: فارسی، کوتاه (۲–۵ جمله)، با مثال آلمانی وقتی کمک می‌کند.`;
       const out = await generateText(`${sys}\n\nپرسش دانش‌آموز: ${q}`, { json: false, timeoutMs: 60000, retries: 1 });
-      setChatMsgs(m => [...m, { role: 'ai', text: unwrapChatText(out) }]);
+      setChatMsgs(m => [...m, { role: 'ai', text: greetFirst(unwrapChatText(out), chatMsgs) }]);
     } catch (e) {
       setChatMsgs(m => [...m, { role: 'ai', text: '⚠️ ' + (describeAiError(e) || String(e)) }]);
     } finally {

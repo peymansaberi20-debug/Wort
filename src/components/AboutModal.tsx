@@ -1,6 +1,5 @@
 import React from 'react';
-import { IconBtn } from './IconBtn';
-import { X } from 'lucide-react';
+import { SheetWindow } from './SheetWindow';
 import { CURRENT_SCHEMA_VERSION } from '../utils/migrations';
 
 interface AboutModalProps {
@@ -17,23 +16,11 @@ const PILLARS: { icon: string; title: string; desc: string }[] = [
 
 export const AboutModal: React.FC<AboutModalProps> = ({ onClose }) => {
   return (
-    <div
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 md:p-6 overflow-y-auto"
-      onClick={e => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div className="bg-card border border-line rounded-2xl w-full max-w-md overflow-hidden shadow-lg flex flex-col text-right">
+    <SheetWindow title="درباره برنامه" icon="ℹ️" onClose={onClose}>
+      <div className="-m-3 md:-m-4 rounded-b-2xl overflow-hidden flex flex-col text-right">
 
         {/* ─────────── Hero: لوگو + نام + نسخه ─────────── */}
         <div className="relative px-6 pt-8 pb-6 bg-primary-solid text-white text-center">
-          <button
-            onClick={onClose}
-            aria-label="بستن"
-            className="absolute top-3 left-3 w-9 h-9 rounded-xl bg-white/10 hover:bg-card/20 flex items-center justify-center transition"
-          >
-            <X size={18} className="text-white/90" />
-          </button>
 
           {/* آیکون برنامه */}
           <div className="w-20 h-20 mx-auto mb-3 rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 flex items-center justify-center shadow-lg">
@@ -93,14 +80,8 @@ export const AboutModal: React.FC<AboutModalProps> = ({ onClose }) => {
         {/* ─────────── فوتر ─────────── */}
         <div className="px-5 py-3 border-t border-line flex items-center justify-between gap-2">
           <span className="text-2xs text-muted">© ۲۰۲۵ Peyman Saberi</span>
-          <button
-            onClick={onClose}
-            className="bg-primary-solid text-white px-5 py-1.5 rounded-xl font-bold text-xs shadow-sm transition active:scale-95"
-          >
-            بستن
-          </button>
         </div>
       </div>
-    </div>
+    </SheetWindow>
   );
 };

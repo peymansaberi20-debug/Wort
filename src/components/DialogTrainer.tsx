@@ -25,6 +25,7 @@ import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank } f
 import { X, Printer, Mic, MicOff } from 'lucide-react';
 // درخواست کاربر ۳: پشتیبانی صوتی — پخش TTS و تشخیص گفتار
 import { speak, stopSpeaking } from '../utils/audio';
+import { greetFirst } from '../utils/userName';
 
 interface DialogTurn {
   role: 'A' | 'B';
@@ -309,7 +310,7 @@ Antworte NUR mit JSON: {"score":0,"feedbackFa":"…","correctedDe":"…"}`;
 جملهٔ نمونهٔ B: ${curTurn.text}
 پاسخ فارسی، کوتاه، با مثال آلمانی.`;
       const out = await generateText(`${sys}\n\nپرسش: ${q}`, { json: false, timeoutMs: 60000, retries: 1 });
-      setChatMsgs(m => [...m, { role: 'ai', text: String(out || '').trim() }]);
+      setChatMsgs(m => [...m, { role: 'ai', text: greetFirst(String(out || '').trim(), chatMsgs) }]);
     } catch (e: any) {
       setChatMsgs(m => [...m, { role: 'ai', text: 'خطا: ' + (e?.message || '') }]);
     } finally { setChatBusy(false); }

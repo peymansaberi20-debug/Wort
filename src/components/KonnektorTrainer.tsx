@@ -29,6 +29,7 @@ import { useVocabGate } from './VocabDecisionDialog';
 import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank, omitTop } from '../utils/aiBank';
 import { getExplain, saveExplain } from '../utils/aiCache';
 import type { Word } from '../types';
+import { greetFirst } from '../utils/userName';
 
 interface KonnektorTrainerProps {
   /** optional — the hub may be shown without a close button (e.g. embedded tab) */
@@ -351,7 +352,7 @@ export const KonnektorTrainer: React.FC<KonnektorTrainerProps> = ({ onShowToast,
       if (!saved && !hasAIKey()) throw new Error('معلم در تنظیمات برنامه فعال نیست.');
       const ans = saved || await askChatAI(buildChatPrompt(currentEx, q, shared ? [] : hist0));
       if (shared && !saved) saveExplain('konq', parts, ans.trim());
-      pushChatMsg({ role: 'ai', text: ans.trim() });
+      pushChatMsg({ role: 'ai', text: greetFirst(ans.trim(), hist0) });
     } catch (e) {
       onShowToast(aiErr(e), true);
       // پیام ناموفق کاربر حذف می‌شود و متنش برمی‌گردد به ورودی

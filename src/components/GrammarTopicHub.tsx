@@ -28,6 +28,7 @@ import {
   ArchivePanel, ArchiveRow, LevelChips, MiniChip, PrimaryBtn, PrintPreview, Section, SqBtn,
   chipCls, faDate, prFa, prG, toFa, useConfirm,
 } from './trainerUI';
+import { greetFirst } from '../utils/userName';
 
 export interface HubTopic {
   id: string; mode: string; label: string; icon: string; desc: string;
@@ -312,7 +313,7 @@ Antworte NUR mit einem JSON-Array: [{"prompt":"...","answer":"...","opts":["..",
 قاعده: ${q.rule || '—'}
 فارسی، کوتاه (۲–۵ جمله)، با مثال آلمانی پاسخ بده.`;
       const out = await generateText(`${sys}\n\nپرسش دانش‌آموز: ${text}`, { json: false, timeoutMs: 60000, retries: 1 });
-      setChatMsgs(m => [...m, { role: 'ai', text: String(out || '').trim() }]);
+      setChatMsgs(m => [...m, { role: 'ai', text: greetFirst(String(out || '').trim(), chatMsgs) }]);
     } catch (e: any) {
       setChatMsgs(m => [...m, { role: 'ai', text: 'خطا: ' + (e?.message || 'پاسخ دریافت نشد.') }]);
     } finally { setChatBusy(false); }

@@ -9,6 +9,17 @@ import { loadNotificationSettings, enableNotifications, disableNotifications, up
 // نسخهٔ schema برای نمایش در فوتر تنظیمات
 import { CURRENT_SCHEMA_VERSION } from '../utils/migrations';
 import { ThemeSettingsSection } from '../components/ThemeSettingsSection';
+import { SheetWindow } from '../components/SheetWindow';
+
+/** عنوان و آیکن هر بخش تنظیمات برای هدر پنجرهٔ یکسان */
+const SECTION_META: Record<string, { icon: string; title: string }> = {
+  appearance: { icon: '🎨', title: 'پوسته و تم‌ها' },
+  learning: { icon: '🎓', title: 'یادگیری و مرور' },
+  audio: { icon: '🔊', title: 'صدا و تلفظ' },
+  goal: { icon: '🎯', title: 'هدف روزانه و یادآوری' },
+  ai: { icon: '🤖', title: 'اتصال به هوش مصنوعی' },
+  data: { icon: '⚠️', title: 'مدیریت داده‌ها' }
+};
 
 /** کارت منوی تنظیمات — هم برای بخش‌های اصلی و هم آیتم‌های منتقل‌شده از منوی سه‌نقطهٔ هدر */
 const MenuCard: React.FC<{ icon: string; title: string; desc?: string; badge?: string; danger?: boolean; onClick: () => void }> = ({ icon, title, desc, badge, danger, onClick }) => (
@@ -192,17 +203,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   return (
     <div className="space-y-6 text-right max-w-3xl mx-auto pb-12" dir="rtl">
-      {/* نوار بازگشت به منوی تنظیمات وقتی یک بخشِ خاص باز است (حالت تب واقعی) */}
-      {section && section !== 'menu' && (
-        <button
-          type="button"
-          onClick={() => onNavigateSection('menu')}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-card border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-sunken transition shadow-sm"
-        >
-          <span aria-hidden="true">→</span>
-          بازگشت به منوی تنظیمات
-        </button>
-      )}
       {section === 'menu' && (
         <div className="space-y-4" dir="rtl">
           <div className="px-1 pt-1 pb-2">
@@ -242,6 +242,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
         </div>
       )}
+      {section && section !== 'menu' ? (
+        <SheetWindow
+          title={SECTION_META[section]?.title || 'تنظیمات'}
+          icon={SECTION_META[section]?.icon}
+          size="lg"
+          onClose={() => onNavigateSection('menu')}
+        >
       {show('appearance') && <ThemeSettingsSection settings={settings} onUpdateSettings={onUpdateSettings} />}
       {show('learning') && (
         <>
@@ -708,7 +715,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
       {isVoiceGuideOpen && (
         <div
-          className="fixed inset-0 z-[90] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-[1200] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
           onMouseDown={event => { if (event.target === event.currentTarget) setIsVoiceGuideOpen(false); }}
         >
           <section role="dialog" aria-modal="true" aria-labelledby="voice-guide-title" dir="rtl" className="w-full max-w-2xl max-h-[85dvh] overflow-y-auto bg-card text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-2xl p-6 shadow-lg">
@@ -826,6 +833,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           برای دسترسی سریع به بخش‌های تنظیمات، از منوی ⚙️ در هدر استفاده کن: ظاهر · یادگیری · صدا · هدف · هوش مصنوعی · داده‌ها
         </div>
       </div>
+        </SheetWindow>
+      ) : null}
     </div>
   );
 };
