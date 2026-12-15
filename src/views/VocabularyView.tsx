@@ -26,6 +26,7 @@ import { PrintPreview, prG, prFa, toFa } from '../components/trainerUI';
 import { WordFamiliesView } from '../components/WordFamiliesView';
 const VocabCoverage = React.lazy(() => import('../components/VocabCoverage').then(m => ({ default: m.VocabCoverage })));
 import { QuickAddPopup, QuickAddTarget } from '../components/QuickAddPopup';
+import { DictSuggestions } from '../components/DictSuggestions';
 import { QuickTranslatePopup, findExactWord } from '../components/QuickTranslatePopup';
 
 // Match a vocabulary entry after Unicode normalization, whitespace cleanup, and case folding.
@@ -2536,6 +2537,13 @@ onShowToast={onShowToast}
           })
         )}
       </div>
+      {searchActive && (
+        <DictSuggestions
+          query={searchQuery}
+          words={words}
+          onPick={h => setQuickAdd({ de: h.de, art: h.art, meaning: h.fa })}
+        />
+      )}
       </>)}
 
       {/* The former popups are shown inline inside their own tab — همه با یک قاب و یک آیکون خروج یکسان */}
