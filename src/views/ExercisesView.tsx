@@ -11,7 +11,7 @@ import { GramStart, OLD_GRAM, gramHas } from '../components/GramStart';
 import { PraepHub } from '../components/PraepHub';
 import { PrepCaseTable } from '../components/PrepCaseTable';
 import { MainTabBar } from '../components/MainTabBar';
-import { ExCard, ExSection, ExHero, RecentBar, ScrollRow, faNum, getRecent, pushRecent, markReturn, consumeReturn, type ExTone } from '../components/ExUI';
+import { ExCard, ExSection, ExHero, ScrollRow, faNum, getRecent, pushRecent, markReturn, consumeReturn, type ExTone } from '../components/ExUI';
 import React, { useState, useMemo, useEffect, useLayoutEffect, useRef, lazy, Suspense } from 'react';
 import WordwallCategoryTab from '../components/WordwallCategoryTab';
 import GrammarSearchBox from '../components/GrammarSearchBox';
@@ -2024,21 +2024,9 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     />
   ) : null;
 
-  /** نوار «ادامه از همین‌جا» + شناسهٔ آخرین تمرینِ بازشده برای نشان «آخرین» */
+  /** شناسهٔ آخرین تمرینِ بازشده برای نشان «آخرین» */
   const lastMode = recent[0]?.k === 'mode' ? recent[0].id : undefined;
   const lastLeafId = recent[0]?.k === 'leaf' ? recent[0].id : undefined;
-  const recentBar = (() => {
-    const allLeaves = GRAMMATIK_CATS.flatMap(c => catLeaves(c).map(l => ({ l, icon: c.icon })));
-    const items = recent.slice(0, 4).flatMap(r => {
-      if (r.k === 'leaf') {
-        const hit = allLeaves.find(x => x.l.id === r.id);
-        return hit ? [{ key: `l:${r.id}`, icon: hit.icon, title: hit.l.fa, onOpen: () => openGramTab(hit.l) }] : [];
-      }
-      const info = EXERCISE_NAMES[r.id as ExerciseMode];
-      return info ? [{ key: `m:${r.id}`, icon: info.icon, title: info.title, onOpen: () => onSelectMode(r.id as ExerciseMode) }] : [];
-    });
-    return <RecentBar items={items} />;
-  })();
 
   /** فهرست کارت‌های یک تب به‌صورت چند بخش (هیچ تمرینی جا نمی‌ماند: باقی‌مانده در «سایر» می‌آید) */
   const renderModeGroups = (modes: ExerciseMode[], groups: { label: string; tone: ExTone; modes: ExerciseMode[] }[]) => {
@@ -2155,7 +2143,6 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     return (
       <div ref={topRef} className="relative z-0 space-y-4 text-right max-w-2xl mx-auto pb-10">
         {renderTabHeader()}
-        {recentBar}
         <ExHero icon="🎧" title="Hören" subtitle="ساخت تمرین شنیداری، آرشیو و دیکته؛ هر تمرین در صفحهٔ جدا باز می‌شود" chips={[`${faNum(HOEREN_MODES.length)} تمرین`]} />
         {renderModeGroups(HOEREN_MODES, [
           { label: 'تمرین شنیداری', tone: 'primary', modes: ['hoeren_new', 'hoeren_archive'] },
@@ -2172,7 +2159,6 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     return (
       <div ref={topRef} className="relative z-0 space-y-4 text-right max-w-2xl mx-auto pb-10">
         {renderTabHeader()}
-        {recentBar}
 
         {mainTab === 'flash' && (
           <div className="space-y-5">
