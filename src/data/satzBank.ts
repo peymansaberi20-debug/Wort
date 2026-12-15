@@ -142,6 +142,23 @@ const REL: AdjQ[] = [
   mk('C2', 'Die in der letzten Woche ___ Studie überzeugt.', 'veröffentlichte', 'veröffentlichte|veröffentlichende|veröffentlicht|veröffentlichten', 'پژوهش منتشرشدهٔ هفتهٔ گذشته قانع‌کننده است.', 'Partizip II + پایانهٔ مؤنث -e.'),
   mk('C2', 'Der von den Medien viel ___ Politiker trat zurück.', 'kritisierte', 'kritisierte|kritisierende|kritisiert|kritisierten', 'سیاستمداری که رسانه‌ها زیاد از او انتقاد کردند استعفا داد.', 'Partizip II + -e (مذکر، Nominativ).'),
   mk('C2', 'Die Studie, ___ Ergebnisse veröffentlicht wurden, ist umstritten.', 'deren', 'deren|dessen|die|der', 'پژوهشی که نتایجش منتشر شد بحث‌برانگیز است.', 'Genitiv جمع/مؤنث ← deren.'),
+  /* تمرین «Relativsätze در همهٔ حالت‌ها و با حرف اضافه» (دیالوگ و متن‌های a / b / c) */
+  mk('B1', 'Wem gehört das Auto, ___ dort vorne steht?', 'das', 'das|dem|der|was', 'ماشینی که آنجا جلو ایستاده مال کیست؟', 'Auto (خنثی) + فاعل جملهٔ وابسته ← das.'),
+  mk('B2', 'Meinst du den, ___ die Bäckerei an der Ecke gehört?', 'dem', 'dem|den|der|dessen', 'منظورت کسی است که نانوایی سر چهارراه مال اوست؟', 'gehören + Dativ؛ مذکر ← dem.'),
+  mk('B2', 'Oder meinst du den, ___ wir uns am Wochenende im Stiegenhaus unterhalten haben?', 'mit dem', 'mit dem|mit den|mit der|mit dessen', 'یا منظورت کسی است که آخر هفته در راه‌پله با او صحبت کردیم؟', 'sich unterhalten mit + Dativ؛ مذکر ← mit dem.'),
+  mk('B2', 'Ich habe an den gedacht, ___ Ehefrau Opernsängerin ist.', 'dessen', 'dessen|deren|dem|den', 'به کسی فکر کردم که همسرش خوانندهٔ اپراست.', 'Genitiv مذکر (مالکیت) ← dessen؛ بعدش اسم بدون آرتیکل می‌آید.'),
+  mk('B2', 'Das könnte die Person sein, ___ das Auto gehört.', 'der', 'der|die|deren|den', 'می‌تواند کسی باشد که ماشین مال اوست.', 'gehören + Dativ؛ Person مؤنث ← der.'),
+  mk('B2', 'Ich freue mich schon auf den Tag, ___ ich mein Studium abschließen werde.', 'an dem', 'an dem|an den|auf dem|in dem', 'از حالا به روزی که تحصیلم را تمام می‌کنم خوشحالم.', 'قید زمان: am Tag ← an + Dativ ← an dem.'),
+  mk('B1', 'Aktuell besuche ich noch einen Deutschkurs, ___ sehr intensiv ist.', 'der', 'der|den|dem|dessen', 'فعلاً هنوز در یک کلاس آلمانی هستم که خیلی فشرده است.', 'Kurs مذکر + فاعل ← der.'),
+  mk('B1', 'Jeden Tag lernen meine Kolleg*innen, ___ dasselbe Ziel wie ich haben, fleißig Deutsch.', 'die', 'die|denen|der|deren', 'هر روز همکلاسی‌هایم که همان هدف مرا دارند پرتلاش آلمانی می‌خوانند.', 'جمع + فاعل ← die.'),
+  mk('B1', 'Der Kurs, ___ wir besuchen, ist manchmal herausfordernd.', 'den', 'den|der|dem|dessen', 'کلاسی که می‌رویم گاهی چالش‌برانگیز است.', 'besuchen + Akkusativ؛ مذکر ← den.'),
+  mk('B1', 'Am wichtigsten ist, dass man den Stoff, ___ man im Kurs bespricht, zu Hause wiederholt.', 'den', 'den|der|dem|das', 'مهم‌ترین چیز این است که مطلبی را که در کلاس بحث می‌شود در خانه مرور کنی.', 'besprechen + Akkusativ؛ Stoff مذکر ← den.'),
+  mk('B2', 'Die Klasse, ___ der Kurs stattfindet, ist sehr modern und schön.', 'in der', 'in der|in die|in dem|in den', 'کلاسی که دوره در آن برگزار می‌شود بسیار مدرن و زیباست.', 'in (Wo؟) + Dativ مؤنث ← in der.', 'wo'),
+  mk('B2', 'Meine Lehrerin ist aber mit dem Buch, ___ wir im Kurs arbeiten, unzufrieden.', 'mit dem', 'mit dem|mit den|mit der|mit das', 'اما معلمم از کتابی که در کلاس با آن کار می‌کنیم راضی نیست.', 'arbeiten mit + Dativ؛ Buch خنثی ← mit dem.'),
+  mk('B1', 'Mein Großvater wohnt in einem Altersheim, ___ wirklich sehr schön ist.', 'das', 'das|dem|der|was', 'پدربزرگم در سرای سالمندانی زندگی می‌کند که واقعاً خیلی زیباست.', 'Altersheim خنثی + فاعل ← das.'),
+  mk('B1', 'Dort bekommt er von ausgebildetem Personal die Hilfe, ___ er braucht.', 'die', 'die|der|das|denen', 'آنجا از کادر آموزش‌دیده کمکی را که لازم دارد می‌گیرد.', 'brauchen + Akkusativ؛ Hilfe مؤنث ← die.'),
+  mk('B1', 'Das Pflegepersonal, ___ im Altersheim arbeitet, geht auch manchmal mit ihm spazieren.', 'das', 'das|die|dem|der', 'کادر پرستاری که در سرای سالمندان کار می‌کند گاهی با او قدم هم می‌زند.', 'Personal خنثی + فاعل ← das.'),
+  mk('B2', 'Wir fahren durch den Ort, ___ sich das Altersheim befindet.', 'in dem', 'in dem|in den|in der|in das', 'از میان شهرکی می‌گذریم که سرای سالمندان در آن قرار دارد.', 'sich befinden in + Dativ؛ Ort مذکر ← in dem.', 'wo'),
 ];
 
 export const SATZ_BANK: Record<SatzTopicId, AdjQ[]> = {
