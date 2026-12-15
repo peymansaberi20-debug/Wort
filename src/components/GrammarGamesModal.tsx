@@ -40,7 +40,7 @@ export default function GrammarGamesModal({ leaf, onClose, inline = false }: { l
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const [playing, setPlaying] = useState<string | null>(null);
-  useScrollReleaseAfter(!!playing);
+  useScrollReleaseAfter(!!playing || searching);
   const [picked, setPicked] = useState<{ key: string; src: string }[]>([]);
   const [moving, setMoving] = useState(false);
   const isPicked = (key: string, src: string) => picked.some(p => p.key === key && p.src === src);
