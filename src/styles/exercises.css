@@ -1,0 +1,49 @@
+/* ==========================================================================
+   Exercises tab — motion + small helpers (تب تمرینات)
+   Only token colours; every animation is disabled by prefers-reduced-motion.
+   ========================================================================== */
+@keyframes exRise {
+  from { opacity: 0; transform: translateY(10px) scale(.985); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes exDrop {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes exFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+@keyframes exShimmer {
+  from { transform: translateX(-130%); }
+  to { transform: translateX(130%); }
+}
+@keyframes exRing {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c-primary) 40%, transparent); }
+  100% { box-shadow: 0 0 0 9px transparent; }
+}
+@keyframes exPop {
+  0% { transform: scale(.9); }
+  60% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+
+.ex-rise { animation: exRise .45s cubic-bezier(.16, 1, .3, 1) both; animation-delay: var(--d, 0ms); }
+.ex-drop { animation: exDrop .22s ease both; }
+.ex-float { animation: exFloat 4.8s ease-in-out infinite; animation-delay: var(--d, 0s); }
+.ex-ring { animation: exRing 1.9s ease-out infinite; }
+.ex-pop { animation: exPop .32s ease both; }
+.ex-shimmer { position: relative; overflow: hidden; }
+.ex-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent 32%, rgba(255, 255, 255, .16) 50%, transparent 68%);
+  animation: exShimmer 4.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ex-rise, .ex-drop, .ex-float, .ex-ring, .ex-pop { animation: none; }
+  .ex-shimmer::after { animation: none; display: none; }
+}

@@ -11,7 +11,8 @@ import { GramStart, OLD_GRAM, gramHas } from '../components/GramStart';
 import { PraepHub } from '../components/PraepHub';
 import { PrepCaseTable } from '../components/PrepCaseTable';
 import { MainTabBar } from '../components/MainTabBar';
-import React, { useState, useMemo, useEffect, useRef, lazy, Suspense } from 'react';
+import { ExCard, ExSection, ExHero, RecentBar, ScrollRow, faNum, getRecent, pushRecent, markReturn, consumeReturn, type ExTone } from '../components/ExUI';
+import React, { useState, useMemo, useEffect, useLayoutEffect, useRef, lazy, Suspense } from 'react';
 import WordwallCategoryTab from '../components/WordwallCategoryTab';
 import GrammarSearchBox from '../components/GrammarSearchBox';
 import GrammarAccordion from '../components/GrammarAccordion';
@@ -821,7 +822,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   settings,
   activeMode,
   practiceWordIds,
-  onSelectMode,
+  onSelectMode: onSelectModeRaw,
   onRecordResult,
   onOpenHelp,
   onShowToast,
@@ -942,6 +943,20 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   const setVprepTab = (t: VPrepTab) => onSetVprepTab?.(t);
   /** نمایش منو به‌جای تمرین: وقتی تمرینی باز نیست یا کاربر از داخل تمرین به تب اصلی رفته است */
   const showMenu = !activeMode || !!menuModeProp;
+  /** برگ گرامرِ در حال باز شدن — برای ثبت در «آخرین‌ها» */
+  const pendingLeafRef = useRef<string | null>(null);
+  /** باز کردن تمرین از منو: جای اسکرول + تب را نگه می‌داریم و تمرین را در «آخرین‌ها» ثبت می‌کنیم
+   *  تا هنگام برگشت، کاربر به همان‌جا برگردد (نه ابتدای صفحهٔ تمرینات). */
+  const onSelectMode = (m: ExerciseMode | null): void => {
+    if (m && showMenu) {
+      markReturn(mainTab, window.scrollY);
+      const leafId = pendingLeafRef.current;
+      if (leafId) pushRecent({ k: 'leaf', id: leafId, tab: mainTab });
+      else if (EXERCISE_NAMES[m]) pushRecent({ k: 'mode', id: m, tab: mainTab });
+    }
+    pendingLeafRef.current = null;
+    onSelectModeRaw(m);
+  };
   /** باز کردن یک تب گرامر: تب با تمرین ← خود تمرین؛ تب خالی ← صفحهٔ «به‌زودی» */
   const openGramTab = (t: GramTab): void => {
     if (isEmptyLeaf(t)) {
@@ -952,6 +967,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     }
     if (t.vTab) setVprepTab(t.vTab);
     setExCat(null);
+    pendingLeafRef.current = t.id;
     onSelectMode(t.mode as ExerciseMode);
   };
   /** باز کردن نتیجهٔ جستجو */
@@ -1911,6 +1927,17 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   const [phraseKind, setPhraseKind] = useState<PhraseKind | null>(null);
   const [mainTab, setMainTab] = useState<MainTab>(() => (sessionStorage.getItem('wb_main_tab') as MainTab) || 'flash');
   useEffect(() => { try { sessionStorage.setItem('wb_main_tab', mainTab); } catch { /* ignore */ } }, [mainTab]);
+  /** آخرین تمرین‌های بازشده (هر بار که منو دوباره نمایش داده می‌شود تازه می‌شود) */
+  const recent = useMemo(() => getRecent(), [showMenu, mainTab]);
+  /** برگشت از تمرین → همان جای اسکرولِ منو (به‌جای پرش به ابتدای صفحه) */
+  useLayoutEffect(() => {
+    if (!showMenu) return;
+    const y = consumeReturn(mainTab);
+    if (y === null) return;
+    let tries = 0;
+    const go = () => { window.scrollTo(0, y); if (Math.abs(window.scrollY - y) > 6 && tries++ < 14) requestAnimationFrame(go); };
+    go();
+  }, [showMenu, mainTab]);
 
   // درخواست کاربر ۴: شروع مستقیم آزمون شفاهی از داشبورد — وقتی رویداد می‌آید، تب sprechen باز می‌شود
   useEffect(() => {
@@ -1954,27 +1981,29 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     const shownLeaves = catLeaves(shown).filter(t => !isEmptyLeaf(t));
     return (
       <div className="space-y-1.5">
-        <div className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden p-1 bg-slate-100 dark:bg-sunken rounded-xl border border-line">
+        <ScrollRow activeKey={exCat !== null ? exCat : curIdx} className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden p-1 bg-slate-100 dark:bg-sunken rounded-xl border border-line">
           {GRAMMATIK_CATS.map((c, i) => (
             <button
               key={c.id}
+              data-active={(exCat !== null ? exCat : curIdx) === i}
               onClick={() => setExCat(i)}
               className={`px-2.5 py-1.5 rounded-lg text-2xs font-bold whitespace-nowrap transition flex-shrink-0 ${(exCat !== null ? exCat : curIdx) === i ? 'bg-primary-solid text-white shadow-sm' : 'text-muted dark:text-muted'}`}
             >
               {c.icon} {c.fa}
             </button>
           ))}
-        </div>
-        <div className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden p-1 bg-card rounded-xl border border-line">
+        </ScrollRow>
+        <ScrollRow activeKey={`${shown.id}/${activeGramTabId || ''}`} className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden p-1 bg-card rounded-xl border border-line">
           {shownLeaves.map(t => (
             <button
               key={t.id}
+              data-active={t.id === activeGramTabId}
               onClick={() => openGramTab(t)}
               title={t.de}
               className={`px-3 py-1.5 rounded-lg text-2xs font-bold whitespace-nowrap transition flex-shrink-0 ${t.id === activeGramTabId ? 'bg-primary-solid text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-muted dark:text-muted'}`}
             >{t.fa}</button>
           ))}
-        </div>
+        </ScrollRow>
         {wwOverlay}
         {gamesOverlay}
       </div>
@@ -1994,6 +2023,46 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
       onClose={() => setLookupWord(null)}
     />
   ) : null;
+
+  /** نوار «ادامه از همین‌جا» + شناسهٔ آخرین تمرینِ بازشده برای نشان «آخرین» */
+  const lastMode = recent[0]?.k === 'mode' ? recent[0].id : undefined;
+  const lastLeafId = recent[0]?.k === 'leaf' ? recent[0].id : undefined;
+  const recentBar = (() => {
+    const allLeaves = GRAMMATIK_CATS.flatMap(c => catLeaves(c).map(l => ({ l, icon: c.icon })));
+    const items = recent.slice(0, 4).flatMap(r => {
+      if (r.k === 'leaf') {
+        const hit = allLeaves.find(x => x.l.id === r.id);
+        return hit ? [{ key: `l:${r.id}`, icon: hit.icon, title: hit.l.fa, onOpen: () => openGramTab(hit.l) }] : [];
+      }
+      const info = EXERCISE_NAMES[r.id as ExerciseMode];
+      return info ? [{ key: `m:${r.id}`, icon: info.icon, title: info.title, onOpen: () => onSelectMode(r.id as ExerciseMode) }] : [];
+    });
+    return <RecentBar items={items} />;
+  })();
+
+  /** فهرست کارت‌های یک تب به‌صورت چند بخش (هیچ تمرینی جا نمی‌ماند: باقی‌مانده در «سایر» می‌آید) */
+  const renderModeGroups = (modes: ExerciseMode[], groups: { label: string; tone: ExTone; modes: ExerciseMode[] }[]) => {
+    const used = new Set(groups.flatMap(g => g.modes));
+    const rest = modes.filter(m => !used.has(m));
+    const all = rest.length ? [...groups, { label: 'سایر', tone: 'primary' as ExTone, modes: rest }] : groups;
+    let n = 0;
+    return (
+      <div className="space-y-5">
+        {all.map(g => {
+          const ms = g.modes.filter(m => modes.includes(m));
+          if (ms.length === 0) return null;
+          return (
+            <ExSection key={g.label} label={g.label} count={ms.length} tone={g.tone}>
+              {ms.map(mode => {
+                const info = EXERCISE_NAMES[mode];
+                return <ExCard key={mode} index={n++} tone={g.tone} icon={info.icon} title={info.title} desc={info.desc} last={lastMode === mode} onClick={() => onSelectMode(mode)} />;
+              })}
+            </ExSection>
+          );
+        })}
+      </div>
+    );
+  };
 
   // تب‌های مستقل (کامپوننت خودشان همهٔ UI را دارند و از مسیر activeMode نمی‌گذرند)
   if (showMenu && mainTab === 'sprechen') {
@@ -2056,20 +2125,15 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
       <div ref={topRef} className="relative z-0 space-y-4 text-right max-w-2xl mx-auto pb-10">
         {renderTabHeader()}
         {phraseKind === null ? (
-          <div className="space-y-3">
-            {PHRASE_ITEMS.map(it => (
-              <button
-                key={it.kind}
-                onClick={() => setPhraseKind(it.kind)}
-                className="w-full p-3 rounded-xl bg-card border border-line hover:border-primary text-right transition flex items-center gap-2.5 shadow-sm"
-              >
-                <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">{it.icon}</span>
-                <div className="min-w-0 flex-1">
-                  <div className="text-sm font-bold leading-snug" dir="ltr" style={{ textAlign: 'right' }}>{PHRASE_KIND_LABEL[it.kind]}</div>
-                  <div className="text-2xs leading-5 text-muted mt-0.5">{it.desc}</div>
-                </div>
-              </button>
-            ))}
+          <div className="space-y-5">
+            <ExHero icon="💬" title="Redemittel" subtitle="عبارت‌های آماده، ترکیب‌ها و اصطلاحات برای نوشتن و حرف زدن" chips={[`${faNum(PHRASE_ITEMS.length)} بخش`]} />
+            <div className="space-y-2">
+              {PHRASE_ITEMS.map((it, i) => (
+                <ExCard key={it.kind} index={i} tone={i % 2 ? 'accent' : 'primary'} icon={it.icon}
+                  title={<span dir="ltr" className="block" style={{ textAlign: 'right' }}>{PHRASE_KIND_LABEL[it.kind]}</span>}
+                  desc={it.desc} onClick={() => setPhraseKind(it.kind)} />
+              ))}
+            </div>
           </div>
         ) : (
           <div className="space-y-3">
@@ -2091,26 +2155,12 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     return (
       <div ref={topRef} className="relative z-0 space-y-4 text-right max-w-2xl mx-auto pb-10">
         {renderTabHeader()}
-        {/* هر تمرین Hören در صفحهٔ جدا باز می‌شود (از مسیر activeMode) */}
-        <div className="space-y-3">
-          {HOEREN_MODES.map(mode => {
-            const info = EXERCISE_NAMES[mode];
-            return (
-              <button
-                key={mode}
-                                onClick={() => onSelectMode(mode)}
-                className="w-full p-3 rounded-xl bg-card border border-line hover:border-primary text-right transition flex items-center gap-2.5 shadow-sm"
-              >
-                <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">{info.icon}</span>
-                <div className="min-w-0 flex-1">
-                  <div className="text-sm font-bold leading-snug">{info.title}</div>
-                  <div className="text-2xs leading-5 text-muted mt-0.5">{info.desc}</div>
-                </div>
-                <span className="text-slate-400 text-base flex-shrink-0">›</span>
-              </button>
-            );
-          })}
-        </div>
+        {recentBar}
+        <ExHero icon="🎧" title="Hören" subtitle="ساخت تمرین شنیداری، آرشیو و دیکته؛ هر تمرین در صفحهٔ جدا باز می‌شود" chips={[`${faNum(HOEREN_MODES.length)} تمرین`]} />
+        {renderModeGroups(HOEREN_MODES, [
+          { label: 'تمرین شنیداری', tone: 'primary', modes: ['hoeren_new', 'hoeren_archive'] },
+          { label: 'دیکته و تشخیص از روی صدا', tone: 'accent', modes: ['dict', 'dikt'] },
+        ])}
       </div>
     );
   }
@@ -2122,15 +2172,18 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     return (
       <div ref={topRef} className="relative z-0 space-y-4 text-right max-w-2xl mx-auto pb-10">
         {renderTabHeader()}
+        {recentBar}
 
         {mainTab === 'flash' && (
-          <div className="space-y-3">
+          <div className="space-y-5">
             <button
               onClick={() => onSelectMode('flash')}
-              className="w-full text-right rounded-2xl p-4 bg-primary-solid text-white shadow-lg active:scale-[.99] transition relative overflow-hidden"
+              className="ex-rise ex-shimmer w-full text-right rounded-2xl p-4 bg-gradient-to-br from-primary-solid to-primary-strong text-white shadow-lg active:scale-[.99] transition"
             >
+              <span aria-hidden="true" className="ex-float absolute -top-6 -left-6 w-28 h-28 rounded-full bg-white/10" />
+              <span aria-hidden="true" className="ex-float absolute -bottom-8 left-16 w-20 h-20 rounded-full bg-white/10" style={{ '--d': '1.2s' } as React.CSSProperties} />
               <div className="relative flex items-center gap-3 w-full">
-                <span className="w-14 h-14 rounded-2xl bg-white/15 flex items-center justify-center text-3xl flex-shrink-0">🃏</span>
+                <span className="ex-float w-14 h-14 rounded-2xl bg-white/15 flex items-center justify-center text-3xl flex-shrink-0">🃏</span>
                 <div className="min-w-0 flex-1">
                   <div className="text-lg font-extrabold">جعبه لایتنر و فلش‌کارت</div>
                   <div className="text-xs text-white/85 mt-1">مرور هوشمند واژگان با تکرار فاصله‌دار استاندارد</div>
@@ -2143,51 +2196,14 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
               </div>
             </button>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <button
-                onClick={() => onSelectMode('review')}
-                className="p-3 rounded-xl bg-card border border-line hover:border-primary text-right transition flex items-center gap-2.5 shadow-sm"
-              >
-                <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">🔁</span>
-                <div>
-                  <div className="text-sm font-bold leading-snug">مرور سررسیدها</div>
-                  <div className="text-2xs leading-5 text-muted mt-0.5">فقط واژه‌های نیازمند مرور امروز</div>
-                </div>
-              </button>
-              <button
-                onClick={() => onSelectMode('daily')}
-                className="p-3 rounded-xl bg-card border border-line hover:border-primary text-right transition flex items-center gap-2.5 shadow-sm"
-              >
-                <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">🌟</span>
-                <div>
-                  <div className="text-sm font-bold leading-snug">جلسه روزانه</div>
-                  <div className="text-2xs leading-5 text-muted mt-0.5">ترکیب سررسیدها + لغات جدید</div>
-                </div>
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-              <button
-                onClick={() => onSelectMode('free')}
-                className="p-3 rounded-xl bg-card border border-line hover:border-primary text-right transition flex items-center gap-2.5 shadow-sm"
-              >
-                <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">📚</span>
-                <div>
-                  <div className="text-sm font-bold leading-snug">مرور آزاد دسته</div>
-                  <div className="text-2xs leading-5 text-muted mt-0.5">مرور کل یک دسته بدون اثر بر لایتنر</div>
-                </div>
-              </button>
-              <button
-                onClick={() => setShowHard(true)}
-                className="p-3 rounded-xl bg-card border border-line hover:border-primary text-right transition flex items-center gap-2.5 shadow-sm"
-              >
-                <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">🩸</span>
-                <div>
-                  <div className="text-sm font-bold leading-snug">واژه‌های پر اشتباه ({hardWordsCount})</div>
-                  <div className="text-2xs leading-5 text-muted mt-0.5">تمرین اختصاصی واژه‌های سخت</div>
-                </div>
-              </button>
-            </div>
+            <ExSection label="مرور و جلسه‌ها" count={4}>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <ExCard index={0} icon="🔁" title="مرور سررسیدها" desc="فقط واژه‌های نیازمند مرور امروز" last={lastMode === 'review'} onClick={() => onSelectMode('review')} />
+                <ExCard index={1} icon="🌟" title="جلسه روزانه" desc="ترکیب سررسیدها + لغات جدید" last={lastMode === 'daily'} onClick={() => onSelectMode('daily')} />
+                <ExCard index={2} tone="sunken" icon="📚" title="مرور آزاد دسته" desc="مرور کل یک دسته بدون اثر بر لایتنر" last={lastMode === 'free'} onClick={() => onSelectMode('free')} />
+                <ExCard index={3} tone="accent" icon="🩸" title={`واژه‌های پر اشتباه (${hardWordsCount})`} desc="تمرین اختصاصی واژه‌های سخت" onClick={() => setShowHard(true)} />
+              </div>
+            </ExSection>
 
             {/* درخواست کاربر ۶: بخش «واژگان فراموش‌شده» زیر تب Lernkarten */}
             {onStartHard && (
@@ -2200,38 +2216,31 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
           </div>
         )}
 
-        {mainTab === 'wortschatz' && (
-          <div className="space-y-3">
-            {WORTSCHATZ_MODES.filter(m => m !== 'flash' && m !== 'review' && m !== 'daily' && m !== 'free').map(mode => {
-              const info = EXERCISE_NAMES[mode];
-              return (
-                <div
-                  key={mode}
-                  onClick={() => onSelectMode(mode)}
-                  className="bg-card border border-line rounded-xl p-3 hover:border-primary transition flex items-center gap-2.5 cursor-pointer shadow-sm"
-                >
-                  <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">{info.icon}</span>
-                  <div className="min-w-0 flex-1">
-                    <b className="text-sm font-bold text-slate-900 dark:text-slate-100 block leading-snug">{info.title}</b>
-                    <span className="text-2xs leading-5 text-muted block mt-0.5">{info.desc}</span>
-                  </div>
-                  {/* درخواست کاربر ۶: حذف «شروع ▶» از همهٔ کارت‌ها برای یکنواختی */}
-                  <span className="text-slate-400 text-base flex-shrink-0">›</span>
-                </div>
-              );
-            })}
-          </div>
-        )}
+        {mainTab === 'wortschatz' && (() => {
+          const list = WORTSCHATZ_MODES.filter(m => m !== 'flash' && m !== 'review' && m !== 'daily' && m !== 'free');
+          return (
+            <div className="space-y-5">
+              <ExHero icon="📚" title="Wortschatz" subtitle="از فعال‌سازی واژه تا ساخت جمله و خانوادهٔ واژگان" chips={[`${faNum(list.length)} تمرین`]} />
+              {renderModeGroups(list, [
+                { label: 'یادگیری و ارتقای واژه', tone: 'primary', modes: ['vmix', 'act'] },
+                { label: 'جمله و جای‌خالی', tone: 'accent', modes: ['sent', 'cloze', 'prod'] },
+                { label: 'خانوادهٔ واژه‌ها و ارتباطشان', tone: 'primary', modes: ['word_family', 'synant'] },
+              ])}
+            </div>
+          );
+        })()}
 
 
         {mainTab === 'grammatik' && (
           <div className="space-y-4">
+            <ExHero icon="🧩" title="Grammatik" subtitle="دسته ← گروه ← مبحث؛ جای تو همیشه حفظ می‌شود" chips={[`${faNum(GRAMMATIK_CATS.length)} دسته`, `${faNum(GRAMMATIK_CATS.reduce((a, c) => a + catLeaves(c).length, 0))} مبحث`]} />
             {/* باکس جستجو: موضوع را بنویس؛ تمرین مربوطه و نزدیک‌ها فهرست می‌شوند (فارسی و آلمانی) */}
             <GrammarSearchBox onOpen={openGramHit} onSearching={setGramSearching} />
             {/* هر دسته با کلیک در همین صفحه اکاردئونی باز می‌شود؛ گروه‌ها و تب‌ها پله‌پله جلوتر می‌آیند */}
             <div className={gramSearching ? 'hidden' : 'space-y-3'}>
               <GrammarAccordion
                 activeLeafId={activeGramTabId}
+                lastLeafId={lastLeafId}
                 onOpenLeaf={openGramTab}
                 onOpenGames={setGamesLeaf}
                 onOpenCatGames={cat => setWwView({ cat, leaf: null })}
@@ -2243,25 +2252,12 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
         )}
 
         {mainTab === 'schreiben' && (
-          <div className="space-y-3">
-            {SCHREIBEN_MODES.map(mode => {
-              const info = EXERCISE_NAMES[mode];
-              return (
-                <div
-                  key={mode}
-                  onClick={() => onSelectMode(mode)}
-                  className="bg-card border border-line rounded-xl p-3 hover:border-primary transition flex items-center gap-2.5 cursor-pointer shadow-sm"
-                >
-                  <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">{info.icon}</span>
-                  <div className="min-w-0 flex-1">
-                    <b className="text-sm font-bold text-slate-900 dark:text-slate-100 block leading-snug">{info.title}</b>
-                    <span className="text-2xs leading-5 text-muted block mt-0.5">{info.desc}</span>
-                  </div>
-                  {/* درخواست کاربر ۶: حذف «شروع ▶» برای یکنواختی با سایر تمرین‌ها */}
-                  <span className="text-slate-400 text-base flex-shrink-0">›</span>
-                </div>
-              );
-            })}
+          <div className="space-y-5">
+            <ExHero icon="✍️" title="Schreiben" subtitle="تصحیح نوشته، آزمون استاندارد و تمرین آزاد جمله" chips={[`${faNum(SCHREIBEN_MODES.length)} تمرین`]} />
+            {renderModeGroups(SCHREIBEN_MODES, [
+              { label: 'تصحیح و آزمون', tone: 'primary', modes: ['schreiben', 'schreiben_exam'] },
+              { label: 'تمرین آزاد و مرور خطاها', tone: 'accent', modes: ['freesent', 'errnb'] },
+            ])}
           </div>
         )}
 
