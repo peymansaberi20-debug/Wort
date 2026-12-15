@@ -57,7 +57,7 @@ const QualityControlModal = lazy(() => import('./components/QualityControlModal'
 const WordManagerModal = lazy(() => import('./components/WordManagerModal').then(m => ({ default: m.WordManagerModal })));
 const HelpModal = lazy(() => import('./components/HelpModal').then(m => ({ default: m.HelpModal })));
 const ImageExtractModal = lazy(() => import('./components/ImageExtractModal').then(m => ({ default: m.ImageExtractModal })));
-const AboutModal = lazy(() => import('./components/AboutModal').then(m => ({ default: m.AboutModal })));
+import { AboutModal } from './components/AboutModal';
 const DuplicateDetectorModal = lazy(() => import('./components/DuplicateDetectorModal').then(m => ({ default: m.DuplicateDetectorModal })));
 // درخواست‌های کاربر جدید (دورهٔ دوم): مرور سریع ۶۰ ثانیه‌ای، گزارش هفتگی، آزمون شفاهی
 const QuickReview60 = lazy(() => import('./components/QuickReview60').then(m => ({ default: m.QuickReview60 })));
@@ -1705,9 +1705,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
       )}
 
       {isAboutModalOpen && (
-        <Suspense fallback={<AppLazyFallback />}>
         <AboutModal onClose={() => setIsAboutModalOpen(false)} />
-        </Suspense>
       )}
 
       {activeHelpTopic && (

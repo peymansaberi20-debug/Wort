@@ -14,7 +14,7 @@ interface SheetWindowProps {
 }
 
 /**
- * پنجرهٔ نیم‌صفحهٔ استاندارد برنامه (Bottom-Sheet روی موبایل، پنجرهٔ وسط‌صفحه روی دسکتاپ).
+ * پنجرهٔ تمام‌قدِ استاندارد برنامه (از بالا تا پایین صفحه، همیشه هم‌اندازه).
  * همهٔ پنجره‌های تنظیمات (ابر، پشتیبان، بازیابی، ورود واژگان، درباره، بخش‌های تنظیمات) از همین یک قالب می‌آیند:
  *  - هدر یکسان: عنوان سمت راست، ضربدر قرمز سمت چپ (لایهٔ ایکون)، بدون نوشتهٔ فارسی کنار آیکن‌ها
  *  - بستن با ضربدر، کلید Escape یا لمس پس‌زمینه
@@ -29,7 +29,7 @@ export const SheetWindow: React.FC<SheetWindowProps> = ({ title, icon, onClose, 
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[1100] bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-3"
+      className="fixed inset-0 z-[1100] bg-black/50 flex items-stretch justify-center"
       role="presentation"
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}
     >
@@ -38,10 +38,10 @@ export const SheetWindow: React.FC<SheetWindowProps> = ({ title, icon, onClose, 
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`bg-card w-full ${size === 'lg' ? 'sm:max-w-2xl' : 'sm:max-w-md'} rounded-t-2xl sm:rounded-2xl border border-line shadow-lg max-h-[88dvh] flex flex-col`}
+        className="bg-card w-full max-w-2xl h-[100dvh] sm:border-x border-line shadow-lg flex flex-col"
         onClick={e => e.stopPropagation()}
       >
-        <div className="flex items-center gap-2 px-3 py-2.5 border-b border-line flex-shrink-0">
+        <div className="flex items-center gap-2 px-3 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] border-b border-line flex-shrink-0">
           <span className="flex-shrink-0 text-lg leading-none" aria-hidden="true">{icon}</span>
           <h2 className="text-sm font-extrabold flex-1 min-w-0 truncate text-ink">{title}</h2>
           <div dir="ltr" className="flex items-center gap-1.5 flex-shrink-0">

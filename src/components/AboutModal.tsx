@@ -17,7 +17,7 @@ const PILLARS: { icon: string; title: string; desc: string }[] = [
 export const AboutModal: React.FC<AboutModalProps> = ({ onClose }) => {
   return (
     <SheetWindow title="درباره برنامه" icon="ℹ️" onClose={onClose}>
-      <div className="-m-3 md:-m-4 rounded-b-2xl overflow-hidden flex flex-col text-right">
+      <div className="-m-3 md:-m-4 flex flex-col text-right">
 
         {/* ─────────── Hero: لوگو + نام + نسخه ─────────── */}
         <div className="relative px-6 pt-8 pb-6 bg-primary-solid text-white text-center">
