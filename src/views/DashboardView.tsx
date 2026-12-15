@@ -210,8 +210,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       (!w.last || w.ivl === 0) ? 'newWords' : isWeak(w) ? 'weak' : w.ivl >= 21 ? 'mastered' : w.ivl >= 3 ? 'familiar' : 'learning';
     const stageLists: Record<string, Word[]> = { mastered: [], familiar: [], learning: [], newWords: [], weak: [] };
     const lvlCounts: Record<string, number> = {};
-    /* ۷ بستهٔ ۲۴ ساعتهٔ متحرک: بستهٔ ۰ = ۲۴ ساعت اخیر، بستهٔ ۶ = ۶ تا ۷ روز پیش */
+    /* ۷ روز تقویمی: بستهٔ ۰ = امروز (از ۰۰:۰۰ تا ۲۳:۵۹)، بستهٔ ۶ = ۶ روز قبل، هر روز از نیمه‌شب تا نیمه‌شب */
     const buckets = [0, 0, 0, 0, 0, 0, 0];
+    const dayBounds = [0, 1, 2, 3, 4, 5, 6].map(off => ({ from: dayStart(-off), to: dayStart(-off + 1) }));
     let okTotal = 0;
     let clozeTotal = 0;
     let clozeOk = 0;
@@ -233,10 +234,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       if (x.type === 'cloze') { clozeTotal++; if (x.ok) clozeOk++; }
       const age = n - x.t;
       if (age < 7 * DAY) {
-        buckets[Math.min(6, Math.max(0, Math.floor(age / DAY)))]++;
         totalLast7++;
         if (x.ok) okLast7++;
       }
+      const di = dayBounds.findIndex(b => x.t >= b.from && x.t < b.to);
+      if (di !== -1) buckets[di]++;
     }
 
     const dueWords = dailyPool.filter(w => w.last && w.due <= n).sort((a, b) => a.due - b.due);
@@ -255,11 +257,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     const estimatedMins = Math.ceil((dailyReviewTasksLeft * 20 + dailyNewTasksLeft * 30) / 60);
 
     const last7Days = [6, 5, 4, 3, 2, 1, 0].map(offset => {
-      const dateObj = new Date(n - offset * DAY);
+      const dateObj = new Date(dayStart(-offset) + 12 * 60 * 60 * 1000);
       return {
         offset,
         count: buckets[offset],
-        weekdayFa: dateObj.toLocaleDateString('fa-IR', { weekday: 'short' }),
+        weekdayFa: dateObj.toLocaleDateString('fa-IR', { weekday: 'long' }),
         shamsiNumeric: formatShamsiDayMonthNumeric(dateObj),
         gregNumeric: formatGregorianMonthDayNumeric(dateObj),
         isToday: offset === 0
@@ -536,7 +538,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="flex items-center gap-2">
             <span className="text-xl">🔥</span>
             <b className="text-base text-slate-900 dark:text-slate-100">فعالیت ۷ روز اخیر</b>
-            <span className="text-2xs text-muted">(۷×۲۴ ساعت متحرک)</span>
+            <span className="text-2xs text-muted">(هر روز از ۰۰:۰۱ تا ۲۳:۵۹)</span>
           </div>
           <div className="flex items-center gap-2 text-xs text-muted">
             <span className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-sunken" title="مجموع تمرین‌های هفته">
@@ -558,8 +560,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   {item.count}
                 </span>
                 <div
-                  title={`${item.isToday ? '۲۴ ساعت اخیر' : `${item.offset} تا ${item.offset + 1} روز پیش`} (تا ${item.shamsiNumeric}) — ${item.count} تمرین`}
-                  aria-label={`${item.isToday ? '۲۴ ساعت اخیر' : `${item.offset} روز پیش`}: ${item.count} تمرین`}
+                  title={`${item.weekdayFa} ${item.shamsiNumeric} (۰۰:۰۱ تا ۲۳:۵۹) — ${item.count} تمرین`}
+                  aria-label={`${item.weekdayFa}: ${item.count} تمرین`}
                   className={`w-full max-w-[42px] rounded-t-lg transition-all duration-300 ${item.isToday ? 'ring-2 ring-primary ring-offset-1 ring-offset-white dark:ring-offset-card' : ''} ${
                     isZero
                       ? 'bg-slate-200 dark:bg-slate-700'
@@ -568,8 +570,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   style={{ height: `${barHeight}px` }}
                 />
                 <div className="mt-2 text-center flex flex-col items-center gap-0.5 leading-tight">
-                  <span className={`text-xs font-bold ${item.isToday ? 'text-primary dark:text-primary' : 'text-slate-800 dark:text-slate-200'}`}>
-                    {item.isToday ? '۲۴ ساعت اخیر' : `${item.offset} روز پیش`}
+                  <span className={`text-2xs sm:text-xs font-bold whitespace-nowrap ${item.isToday ? 'text-primary dark:text-primary' : 'text-slate-800 dark:text-slate-200'}`}>
+                    {item.weekdayFa}
                   </span>
                   <span className="text-2xs text-primary font-medium" dir="ltr">
                     {item.shamsiNumeric}
