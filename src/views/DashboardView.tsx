@@ -75,7 +75,9 @@ const TimeScene: React.FC<{
   todayGreg: string;
   streak: number;
   wordCount: number;
-}> = ({ hour, greeting, todayWeekday, todayShamsi, todayGreg, streak, wordCount }) => {
+  userName?: string;
+  children?: React.ReactNode;
+}> = ({ hour, greeting, todayWeekday, todayShamsi, todayGreg, streak, wordCount, userName, children }) => {
   const phase: 'morning' | 'noon' | 'midday' | 'evening' | 'night' =
     hour < 5 ? 'night' :
     hour < 11 ? 'morning' :
@@ -94,7 +96,7 @@ const TimeScene: React.FC<{
   const src = `${prefix}${img}`;
   return (
     <div
-      className="relative w-full h-32 md:h-36 rounded-2xl overflow-hidden border border-primary-200/70 dark:border-primary-800/70 shadow-inner"
+      className="relative w-full h-64 md:h-72 rounded-2xl overflow-hidden border border-primary-200/70 dark:border-primary-800/70 shadow-inner"
       role="img"
       aria-label={`صحنهٔ ${phase === 'night' ? 'شب' : phase === 'morning' ? 'صبح' : phase === 'noon' ? 'قبل از ظهر' : phase === 'midday' ? 'ظهر' : 'بعد از ظهر'}`}
     >
@@ -108,8 +110,17 @@ const TimeScene: React.FC<{
           {todayWeekday} • {todayShamsi} • {todayGreg}
         </p>
       </div>
-      {/* ردیف پایین: استمرار و واژه سمت راست، سلام در وسط */}
+      {/* حلقه‌های پیشرفت روی عکس (وسط) */}
+      {children && (
+        <div className="absolute inset-x-0 top-9 bottom-14 flex items-center justify-around px-4 text-white">
+          {children}
+        </div>
+      )}
+      {/* ردیف پایین: سلام (راست) — استمرار و واژه (چپ) */}
       <div className="absolute bottom-2 right-2 left-2 flex items-end justify-between gap-2">
+        <b className="text-xl md:text-2xl font-extrabold text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)] tracking-wide">
+          {greeting}{userName ? ` ${userName} عزیز` : ''} 👋
+        </b>
         <div className="flex flex-col gap-0.5">
           <span className="bg-white/15 backdrop-blur-sm border border-white/20 px-2 py-0.5 rounded-lg text-2xs font-bold text-white drop-shadow flex items-center gap-1" title="روزهای پیاپی تمرین">
             🔥 {streak} روز
@@ -118,9 +129,6 @@ const TimeScene: React.FC<{
             📚 {wordCount} واژه
           </span>
         </div>
-        <b className="text-xl md:text-2xl font-extrabold text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)] tracking-wide">
-          {greeting} 👋
-        </b>
       </div>
     </div>
   );
@@ -402,49 +410,47 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           todayGreg={todayGreg}
           streak={streakCount(state.hist)}
           wordCount={s.words.length}
-        />
-
-        {/* دو حلقهٔ پیشرفت زیر عکس (درخواست کاربر ۲/۳) */}
-        <div className="flex items-center justify-around mt-3">
+          userName={(state.set.userName || '').trim()}
+        >
           {/* حلقهٔ کلمهٔ جدید */}
           <div className="flex flex-col items-center gap-1">
             <div className="relative w-[64px] h-[64px] flex-shrink-0" role="img" aria-label={`کلمهٔ جدید: ${Math.round(newProgress * 100)}٪`}>
               <svg viewBox="0 0 72 72" className="w-full h-full -rotate-90">
-                <circle cx="36" cy="36" r={RING_R} fill="none" strokeWidth="8" className="stroke-primary-200 dark:stroke-primary-900" />
+                <circle cx="36" cy="36" r={RING_R} fill="none" strokeWidth="8" className="stroke-white/25" />
                 <circle
                   cx="36" cy="36" r={RING_R} fill="none" strokeWidth="8" strokeLinecap="round"
-                  className="stroke-primary transition-all duration-700"
+                  className="stroke-primary-300 transition-all duration-700"
                   strokeDasharray={RING_C}
                   strokeDashoffset={RING_C * (1 - newProgress)}
                 />
               </svg>
-              <span className="absolute inset-0 flex items-center justify-center text-xs font-extrabold">
+              <span className="absolute inset-0 flex items-center justify-center text-xs font-extrabold text-white drop-shadow">
                 {state.set.nw > 0 ? `${Math.round(newProgress * 100)}٪` : '—'}
               </span>
             </div>
-            <b className="text-2xs font-bold">🆕 کلمهٔ جدید</b>
-            <span className="text-2xs text-muted">{s.dailyNewDone}/{state.set.nw}</span>
+            <b className="text-2xs font-bold text-white drop-shadow">🆕 کلمهٔ جدید</b>
+            <span className="text-2xs text-white/80">{s.dailyNewDone}/{state.set.nw}</span>
           </div>
           {/* حلقهٔ مرور */}
           <div className="flex flex-col items-center gap-1">
             <div className="relative w-[64px] h-[64px] flex-shrink-0" role="img" aria-label={`مرور: ${Math.round(reviewProgress * 100)}٪`}>
               <svg viewBox="0 0 72 72" className="w-full h-full -rotate-90">
-                <circle cx="36" cy="36" r={RING_R} fill="none" strokeWidth="8" className="stroke-emerald-200 dark:stroke-emerald-900" />
+                <circle cx="36" cy="36" r={RING_R} fill="none" strokeWidth="8" className="stroke-white/25" />
                 <circle
                   cx="36" cy="36" r={RING_R} fill="none" strokeWidth="8" strokeLinecap="round"
-                  className="stroke-emerald-500 dark:stroke-emerald-300 transition-all duration-700"
+                  className="stroke-emerald-300 transition-all duration-700"
                   strokeDasharray={RING_C}
                   strokeDashoffset={RING_C * (1 - reviewProgress)}
                 />
               </svg>
-              <span className="absolute inset-0 flex items-center justify-center text-xs font-extrabold">
+              <span className="absolute inset-0 flex items-center justify-center text-xs font-extrabold text-white drop-shadow">
                 {state.set.rv > 0 ? `${Math.round(reviewProgress * 100)}٪` : '—'}
               </span>
             </div>
-            <b className="text-2xs font-bold">🔁 مرور</b>
-            <span className="text-2xs text-muted">{s.dailyReviewDone}/{state.set.rv}</span>
+            <b className="text-2xs font-bold text-white drop-shadow">🔁 مرور</b>
+            <span className="text-2xs text-white/80">{s.dailyReviewDone}/{state.set.rv}</span>
           </div>
-        </div>
+        </TimeScene>
 
         {/* دو دکمهٔ هم‌اندازه کوتاه (درخواست کاربر ۱): جلسه روزانه + چالش امروز */}
         <div className="grid grid-cols-2 gap-2 mt-3">
