@@ -32,6 +32,7 @@ import type { Word } from '../types';
 import { DialogTrainer } from './DialogTrainer';
 
 import { EyeOn } from './EyeGlyph';
+import { ExHero, faNum } from './ExUI';
 interface SprechenTrainerProps {
   onClose: () => void;
   onShowToast: (msg: string, isErr?: boolean) => void;
@@ -647,6 +648,7 @@ Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"v
     <div className="space-y-4 text-right max-w-2xl mx-auto pb-10" dir="rtl">
       {screen === 'hub' && (
         <div className="space-y-3">
+          <ExHero icon="🗣️" title="Sprechen" subtitle="مکالمهٔ آزاد، شبیه‌ساز آزمون شفاهی و دیالوگ سناریویی با تصحیح معلم" chips={[`${faNum(3)} تمرین`]} />
           {PrefsUI}
           <button onClick={() => setScreen('free_setup')} className="w-full p-3 rounded-xl bg-card border border-line hover:border-primary text-right transition flex items-center gap-2.5 shadow-sm">
   <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">💬</span>

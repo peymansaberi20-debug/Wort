@@ -15,6 +15,7 @@ import { TatoebaLuecke } from './TatoebaLuecke';
 import type { Word } from '../types';
 import { Clock, Volume2, Square, Eye, EyeOff, Lightbulb, PauseCircle, Printer } from 'lucide-react';
 import { lesenDetail } from '../utils/skillDetail';
+import { ExHero, faNum } from './ExUI';
 
 interface LesenTrainerProps {
   onClose: () => void;
@@ -356,6 +357,9 @@ Return ONLY a valid JSON object (no markdown, no extra text):
 
   return (
     <div className="space-y-4 text-right max-w-2xl mx-auto pb-10" dir="rtl">
+      {view === 'menu' && (
+        <ExHero icon="📖" title="Lesen" subtitle="ساخت آزمون درک مطلب، آرشیو تمرین‌ها و کتابخانهٔ متن‌های اصیل" chips={[`${faNum(2)} تمرین`]} />
+      )}
       {view === 'menu' && (
         <div className="space-y-3">
           <button onClick={() => setView('creator')} className="w-full p-3 rounded-xl bg-card border border-line hover:border-primary text-right transition flex items-center gap-2.5 shadow-sm">

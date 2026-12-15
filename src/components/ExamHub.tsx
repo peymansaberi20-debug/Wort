@@ -5,6 +5,7 @@
 import React, { useState } from 'react';
 import type { AppSettings, Word } from '../types';
 import { ExamGoalCard } from './ExamGoalCard';
+import { ExHero, faNum } from './ExUI';
 import { EXAM_HISTORY, loadList, minutesFor } from '../utils/trainerKit';
 
 type Seg = 'goal' | 'full' | 'comp';
@@ -39,6 +40,7 @@ export const ExamHub: React.FC<{
     <div className="space-y-3 text-right" dir="rtl">
       {seg === null ? (
         <div className="space-y-3">
+          <ExHero icon="🏁" title="Prüfung" subtitle="هدف و برنامهٔ آزمون، شبیه‌سازی کامل ۴ مهارت و آزمون واژگان و گرامر" chips={[`${faNum(SEGS.length)} بخش`]} />
           {SEGS.map(it => (
             <button
               key={it.id}

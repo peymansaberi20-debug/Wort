@@ -51,11 +51,27 @@ import { X, MessageCircle, BookOpen, PencilLine, HelpCircle, Timer as TimerIcon,
 import { ConjugatedForm } from '../components/ConjugatedForm';
 import { AIP, aiToIMP, buildSinglePromptDepth, generateWithGemini, parseAI } from '../utils/ai';
 import { mergeCompletion } from '../utils/vocabMerge';
-const HoerenTrainer = lazy(() => import('../components/HoerenTrainer').then(m => ({ default: m.HoerenTrainer })));
-const SprechenTrainer = lazy(() => import('../components/SprechenTrainer').then(m => ({ default: m.SprechenTrainer })));
-const LesenTrainer = lazy(() => import('../components/LesenTrainer').then(m => ({ default: m.LesenTrainer })));
-const ComprehensiveExam = lazy(() => import('../components/ComprehensiveExam').then(m => ({ default: m.ComprehensiveExam })));
-const PhraseTrainer = lazy(() => import('../components/PhraseTrainer').then(m => ({ default: m.PhraseTrainer })));
+/**
+ * lazy با پیش‌بارگذاری: ماژول در زمان بیکاری از قبل لود می‌شود و وقتی لود شد، کامپوننت
+ * بدون Suspense/fallback و بدون مکث نمایش داده می‌شود (تب‌های Sprechen / Lesen / Prüfung قبلاً با کلیک مکث داشتند).
+ * کامپوننتِ انتخاب‌شده در هر mount ثابت می‌ماند تا state هنگام لود شدن از دست نرود.
+ */
+function lazyPreload<T extends React.ComponentType<any>>(loader: () => Promise<{ default: T }>) {
+  let loaded: T | null = null;
+  const load = () => loader().then(m => { loaded = m.default; return m; });
+  const Lazy = lazy(load);
+  const Comp = ((props: any) => {
+    const pick = useRef<React.ComponentType<any>>(loaded || Lazy);
+    return React.createElement(pick.current, props);
+  }) as unknown as T;
+  return Object.assign(Comp, { preload: () => { load().catch(() => { /* ignore */ }); } });
+}
+const HoerenTrainer = lazyPreload(() => import('../components/HoerenTrainer').then(m => ({ default: m.HoerenTrainer })));
+const SprechenTrainer = lazyPreload(() => import('../components/SprechenTrainer').then(m => ({ default: m.SprechenTrainer })));
+const LesenTrainer = lazyPreload(() => import('../components/LesenTrainer').then(m => ({ default: m.LesenTrainer })));
+const ComprehensiveExam = lazyPreload(() => import('../components/ComprehensiveExam').then(m => ({ default: m.ComprehensiveExam })));
+const PhraseTrainer = lazyPreload(() => import('../components/PhraseTrainer').then(m => ({ default: m.PhraseTrainer })));
+const preloadTabChunks = () => { SprechenTrainer.preload(); LesenTrainer.preload(); ComprehensiveExam.preload(); HoerenTrainer.preload(); PhraseTrainer.preload(); };
 import { ExamHub } from '../components/ExamHub';
 import { IdiomTrainer } from '../components/IdiomTrainer';
 import { B2GrammarHub } from '../components/B2GrammarHub';
@@ -1925,6 +1941,13 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
         
   // تب Redemittel: فهرست ۴ تمرین؛ با انتخاب هر کدام در پنجرهٔ جدا (با ضربدر) باز می‌شود
   const [phraseKind, setPhraseKind] = useState<PhraseKind | null>(null);
+  // پیش‌بارگذاری تب‌های سنگین در زمان بیکاری تا کلیک روی Sprechen / Lesen / Prüfung بدون مکث باز شود
+  useEffect(() => {
+    const w = window as any;
+    if (typeof w.requestIdleCallback === 'function') { const id = w.requestIdleCallback(preloadTabChunks, { timeout: 1500 }); return () => w.cancelIdleCallback?.(id); }
+    const t = window.setTimeout(preloadTabChunks, 300);
+    return () => window.clearTimeout(t);
+  }, []);
   const [mainTab, setMainTab] = useState<MainTab>(() => (sessionStorage.getItem('wb_main_tab') as MainTab) || 'flash');
   useEffect(() => { try { sessionStorage.setItem('wb_main_tab', mainTab); } catch { /* ignore */ } }, [mainTab]);
   /** آخرین تمرین‌های بازشده (هر بار که منو دوباره نمایش داده می‌شود تازه می‌شود) */
@@ -1960,6 +1983,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
    * به منو برمی‌گردیم بدون بستن تمرین (تمرین‌های گرامر در App باز می‌مانند).
    */
   const handleMainTab = (id: MainTab) => {
+    preloadTabChunks();
     setMainTab(id);
     if (id === 'phrases') setPhraseKind(null);
     if (!showMenu) onEnterMenu?.();
