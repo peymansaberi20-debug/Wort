@@ -115,29 +115,3 @@ export const ExHero: React.FC<{ icon: string; title: string; subtitle: string; c
     </div>
   </div>
 );
-
-/** نوار «ادامه از همین‌جا» — چند تمرین آخر برای برگشت یک‌لمسی */
-export const RecentBar: React.FC<{ items: { key: string; icon: string; title: string; onOpen: () => void }[] }> = ({ items }) => {
-  if (items.length === 0) return null;
-  return (
-    <div className="ex-rise space-y-1.5">
-      <div className="flex items-center gap-2 px-1">
-        <span className="text-2xs font-extrabold text-muted">⏱ ادامه از همین‌جا</span>
-        <span className="flex-1 h-px bg-line" />
-      </div>
-      <ScrollRow className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden pb-0.5">
-        {items.map((it, i) => (
-          <button
-            key={it.key}
-            type="button"
-            onClick={it.onOpen}
-            className={`flex-shrink-0 flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition active:scale-[.97] ${i === 0 ? 'bg-primary-solid text-white border-transparent shadow-md' : 'bg-card text-ink border-line hover:border-primary'}`}
-          >
-            <span className="text-base leading-none">{it.icon}</span>
-            <span className="whitespace-nowrap">{it.title}</span>
-          </button>
-        ))}
-      </ScrollRow>
-    </div>
-  );
-};
