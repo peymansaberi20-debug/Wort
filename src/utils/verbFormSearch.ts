@@ -80,7 +80,8 @@ export function findByVerbForm(query: string, words: Word[], limit = 8): FormMat
   });
   const typed = query.trim().toLowerCase();
   return all
-    .filter(x => !isNoun(x.w) && x.w.de.trim().toLowerCase() !== typed && [...x.forms].some(f => keys.has(f)))
+    // واژه‌ای که خودِ فعل پایه‌اش همان چیزی است که تایپ شده (مثلاً «beruhen» برای «beruhen auf + Dat.») در لیست هست؛ پیشنهاد «شاید منظورت…» نشود
+    .filter(x => !isNoun(x.w) && x.w.de.trim().toLowerCase() !== typed && x.head !== q && x.head !== bare && [...x.forms].some(f => keys.has(f)))
     .slice(0, limit)
     .map(x => ({
       word: x.w,
