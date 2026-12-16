@@ -5,7 +5,7 @@
  * (مثلاً '3' → '4') تا مرورگرها فایل جدید را بگیرند و کش قدیمی نمایش داده نشود.
  * همان عدد را در index.html و public/manifest.webmanifest هم (v=...) عوض کن.
  */
-export const BRAND_VERSION = '3';
+export const BRAND_VERSION = '4';
 
 const BASE: string = ((import.meta as any).env?.BASE_URL as string) || './';
 
