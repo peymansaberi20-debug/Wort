@@ -47,6 +47,7 @@ import { today } from '../utils/dates';
 import { statusOf, STATUS_BADGE } from '../utils/wordStatus';
 import { ShadowingModal } from '../components/ShadowingModal';
 import { IconBtn } from '../components/IconBtn';
+import { ExerciseHeader } from '../components/ExerciseHeader';
 import { X, MessageCircle, BookOpen, PencilLine, HelpCircle, Timer as TimerIcon, Mic, Sparkles, MessageSquarePlus, Network } from 'lucide-react';
 import { ConjugatedForm } from '../components/ConjugatedForm';
 import { AIP, aiToIMP, buildSinglePromptDepth, generateWithGemini, parseAI } from '../utils/ai';
@@ -2149,11 +2150,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
           </div>
         ) : (
           <div className="space-y-3">
-            <div className="flex items-center gap-2 bg-card border border-line rounded-xl px-3 py-2 shadow-sm">
-              <button onClick={() => setPhraseKind(null)} aria-label="بستن" title="بستن"
-                className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-lg flex items-center justify-center flex-shrink-0 order-last">✕</button>
-              <h2 className="flex-1 text-sm font-extrabold truncate" dir="ltr" style={{ textAlign: 'right' }}>{PHRASE_KIND_LABEL[phraseKind]}</h2>
-            </div>
+            <ExerciseHeader title={<span dir="ltr">{PHRASE_KIND_LABEL[phraseKind]}</span>} onClose={() => setPhraseKind(null)} />
             <Suspense fallback={<LazyFallback label="در حال بارگذاری…" />}>
               <PhraseTrainer key={phraseKind} initialKind={phraseKind} lockedKind onShowToast={onShowToast} />
             </Suspense>
@@ -2415,10 +2412,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
 
     return (
       <div ref={topRef} className="bg-card border border-line rounded-2xl p-5 md:p-6 shadow-sm space-y-5 text-right max-w-xl mx-auto">
-        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-          <h2 className="text-base md:text-lg font-bold flex items-center gap-2"><span>📚</span> مرور آزاد دسته</h2>
-          <button onClick={() => onSelectMode(null)} className="text-sm bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 px-3 py-1 rounded-xl font-semibold">↩ بازگشت</button>
-        </div>
+        <ExerciseHeader title="📚 مرور آزاد دسته" onClose={() => onSelectMode(null)} className="pb-3 border-b border-slate-100 dark:border-slate-800" />
         <div>
           <label className="block text-sm font-bold mb-1.5">دستهٔ واژگان</label>
           <select value={freeCat} onChange={e => { setFreeCat(e.target.value); }} className="w-full bg-slate-50 dark:bg-sunken border border-line rounded-xl px-3.5 py-2.5 text-sm">
@@ -2486,11 +2480,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     return (
       <div ref={topRef} className="relative z-0 space-y-4 text-right max-w-2xl mx-auto pb-10">
         {!showMenu ? gramStickyBars : renderTabHeader(mainTab === 'grammatik' ? gramStickyBars : undefined)}
-        <div className="flex items-center gap-2 bg-card border border-line rounded-xl px-3 py-2 shadow-sm">
-          <button onClick={() => onSelectMode(null)} aria-label="بستن" title="بستن"
-            className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-lg flex items-center justify-center flex-shrink-0 order-last">✕</button>
-          <h2 className="flex-1 text-sm font-extrabold truncate" dir="ltr" style={{ textAlign: 'right' }}>{PHRASE_KIND_LABEL.nvv}</h2>
-        </div>
+        <ExerciseHeader title={<span dir="ltr">{PHRASE_KIND_LABEL.nvv}</span>} onClose={() => onSelectMode(null)} />
         <Suspense fallback={<LazyFallback label="در حال بارگذاری…" />}>
           <PhraseTrainer initialKind="nvv" lockedKind onShowToast={onShowToast} />
         </Suspense>
@@ -2568,11 +2558,11 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
         : renderTabHeader(mainTab === 'grammatik' ? gramStickyBars : undefined)}
       {/* تمرین‌های دارای GramPanel سربرگ خودشان را دارند — اینجا دوباره نمایش داده نمی‌شود */}
       {!(isGramSelfMode(activeMode) && !['nvv', 'fullexam', 'synant'].includes(activeMode) && findLeafByMode(activeMode, vprepTab)) && (
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-extrabold text-base min-w-0 break-words">{EXERCISE_NAMES[activeMode]?.title}</h3>
-
-        <div className="flex items-center gap-2" dir="ltr">
-          <IconBtn onClick={() => onSelectMode(null)} title="خروج از تمرین"><X size={18} className="text-red-500" /></IconBtn>
+      <ExerciseHeader
+        title={EXERCISE_NAMES[activeMode]?.title}
+        onClose={() => onSelectMode(null)}
+        onHelp={() => onOpenHelp(activeMode)}
+        tools={<>
           {!isSelfContainedMode(qMode) && (
             <IconBtn onClick={handleOpenWordProfile} title="شناسنامه واژه"><BookOpen size={18} className="text-primary-500" /></IconBtn>
           )}
@@ -2585,7 +2575,8 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
               <IconBtn onClick={() => onEditWord?.(currentItem as Word)} title="ویرایش واژه"><PencilLine size={18} className="text-amber-500" /></IconBtn>
             </>
           )}
-          <IconBtn onClick={() => onOpenHelp(activeMode)} title="راهنمای این تمرین"><HelpCircle size={18} className="text-primary" /></IconBtn>
+        </>}
+        trailing={<>
           {activeMode === 'wsh' && (
             <IconBtn onClick={() => setFreeOpen(true)} title="تولید جملهٔ آزاد"><Sparkles size={18} className="text-emerald-600" /></IconBtn>
           )}
@@ -2595,8 +2586,8 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
               {timerCfg.on && <span className="absolute -top-1 -left-1 w-2.5 h-2.5 rounded-full bg-red-500" />}
             </span>
           )}
-        </div>
-      </div>
+        </>}
+      />
       )}
 
       {shadowWord && (

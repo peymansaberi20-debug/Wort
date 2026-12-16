@@ -19,8 +19,9 @@ export interface Item {
   src: 'lib' | 'bank';
   wordId?: string;        // فقط برای منبع کتابخانه (ثبت در مرور فاصله‌دار)
   cat?: string;
+  lvl?: string;
 }
-export interface LibWord { id: string; de: string; art?: string; fa?: string; pos?: string; cat?: string; syn?: string; synFa?: string; ant?: string; antFa?: string }
+export interface LibWord { id: string; de: string; art?: string; fa?: string; pos?: string; cat?: string; syn?: string; synFa?: string; ant?: string; antFa?: string; lvl?: string }
 
 export const stripArt = (s: string): string => String(s || '').replace(/^(der|die|das)\s+/i, '').trim();
 export const splitList = (s?: string): string[] => String(s || '').split(/[,;،|]/).map(x => x.trim()).filter(Boolean);
@@ -32,6 +33,15 @@ const posOfWord = (w: LibWord): Pos => {
   if (/فعل/.test(p)) return 'v';
   if (/صفت|قید/.test(p)) return 'a';
   return 'x';
+};
+
+/* سطح تقریبی بانک داخلی (برآورد، نه فهرست رسمی): هر چه در این دو فهرست نیست B2 است */
+const BANK_B1 = new Set(('anfangen bekommen glauben erklären helfen kaufen verbessern erlauben verbieten verwenden reparieren sammeln ändern ankommen abfahren vorschlagen verstecken Auto Geschäft Arbeit Problem Meinung Fehler Aufgabe Möglichkeit Gefahr Streit Hilfe Gespräch Anfang Ende Angst Unterschied Ergebnis Vorteil wichtig schön klug schnell schwierig einfach ungefähr sofort manchmal oft genau wirklich gefährlich sauber traurig glücklich müde wütend arm reich freundlich teuer preiswert normal trotzdem deshalb aber außerdem plötzlich endlich stark schwach ehrlich sicher kurz groß dick früh hell voll froh interessant nützlich gewinnen wachsen fragen einschlafen anziehen verbinden Wahrheit Frage Leben Lob').split(' '));
+const BANK_C1 = new Set(('besorgen bemängeln untersagen unterbinden vergeuden preisgeben mutmaßlich zuweilen gleichwohl nichtsdestotrotz Beistand').split(' '));
+const bankLevel = (i: Item): string => {
+  if (i.src !== 'bank') return '';
+  const words = [i.prompt, ...(i.kind === 'syn' ? i.answers : [])].map(stripArt);
+  return BANK_C1.has(words[0]) ? 'C1' : words.some(w => BANK_B1.has(w)) ? 'B1' : 'B2';
 };
 
 /** بانک داخلی → آیتم‌ها (هر عضوِ گروه مترادف یک بار سؤال می‌شود؛ هر جفت متضاد در دو جهت) */
@@ -57,13 +67,13 @@ export function libItems(words: LibWord[]): Item[] {
     const prompt = (w.art ? w.art + ' ' : '') + w.de;
     const pos = posOfWord(w);
     const syn = splitList(w.syn), ant = splitList(w.ant);
-    if (syn.length) out.push({ id: `ls${w.id}`, kind: 'syn', prompt, promptFa: w.fa || '', answers: syn, answersFa: w.synFa || '', pos, src: 'lib', wordId: w.id, cat: w.cat });
-    if (ant.length) out.push({ id: `la${w.id}`, kind: 'ant', prompt, promptFa: w.fa || '', answers: ant, answersFa: w.antFa || '', pos, src: 'lib', wordId: w.id, cat: w.cat });
+    if (syn.length) out.push({ id: `ls${w.id}`, kind: 'syn', prompt, promptFa: w.fa || '', answers: syn, answersFa: w.synFa || '', pos, src: 'lib', wordId: w.id, cat: w.cat, lvl: w.lvl });
+    if (ant.length) out.push({ id: `la${w.id}`, kind: 'ant', prompt, promptFa: w.fa || '', answers: ant, answersFa: w.antFa || '', pos, src: 'lib', wordId: w.id, cat: w.cat, lvl: w.lvl });
   });
   return out;
 }
 
-export interface BuildOpts { lib: boolean; bank: boolean; kinds: 'syn' | 'ant' | 'both'; cats?: Set<string> | null; ids?: Set<string> | null }
+export interface BuildOpts { lib: boolean; bank: boolean; kinds: 'syn' | 'ant' | 'both'; cats?: Set<string> | null; ids?: Set<string> | null; level?: string }
 export function buildPool(words: LibWord[], o: BuildOpts): Item[] {
   let items: Item[] = [];
   if (o.lib) {
@@ -71,6 +81,7 @@ export function buildPool(words: LibWord[], o: BuildOpts): Item[] {
     items = items.concat(libItems(ws));
   }
   if (o.bank && !o.ids) items = items.concat(bankItems());
+  if (o.level) items = items.filter(i => (i.lvl || bankLevel(i)) === o.level);
   if (o.kinds !== 'both') items = items.filter(i => i.kind === o.kinds);
   return items;
 }

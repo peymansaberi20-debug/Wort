@@ -8,6 +8,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { Word } from '../types';
 import { buildPool, hintFor, judgeTyped, makeChoices, pickSession, splitList, type Choices, type Item, type Verdict } from '../utils/synAnt';
 import { speak } from '../utils/audio';
+import { LevelChips, useLevel } from './LevelChips';
 
 import { EyeOn } from './EyeGlyph';
 const card = 'bg-card border border-line rounded-2xl p-4';
@@ -37,6 +38,9 @@ export const SynAntTrainer: React.FC<Props> = ({ words, focusIds, onRecord, onCl
   const [srcBank, setSrcBank] = useState(true);
   const [catsOpen, setCatsOpen] = useState(false);
 
+  const [level, setLevel] = useLevel('wb_synant_level');
+  const lv = focus ? '' : level;
+
   // دسته‌های دارای واژهٔ مترادف/متضاددار — کاملاً مستقل از «دسته‌های فعال» تنظیمات
   const catCounts = useMemo(() => {
     const m = new Map<string, number>();
@@ -47,11 +51,11 @@ export const SynAntTrainer: React.FC<Props> = ({ words, focusIds, onRecord, onCl
   const selCats = useMemo(() => (unchecked.size === 0 ? null : new Set(catCounts.map(c => c[0]).filter(c => !unchecked.has(c)))), [unchecked, catCounts]);
   const toggleCat = (c: string) => setUnchecked(prev => { const n = new Set(prev); if (n.has(c)) n.delete(c); else n.add(c); return n; });
 
-  const opts = useMemo(() => ({ lib: srcLib, bank: srcBank && !focus, kinds, cats: selCats, ids: focus }), [srcLib, srcBank, focus, kinds, selCats]);
+  const opts = useMemo(() => ({ lib: srcLib, bank: srcBank && !focus, kinds, cats: selCats, ids: focus, level: lv }), [srcLib, srcBank, focus, kinds, selCats, lv]);
   const pool = useMemo(() => buildPool(words, opts), [words, opts]);
   const allForChoices = useMemo(() => buildPool(words, { lib: true, bank: !focus, kinds: 'both', cats: null, ids: focus }), [words, focus]);
   const libCount = useMemo(() => buildPool(words, { ...opts, bank: false }).length, [words, opts]);
-  const bankCount = useMemo(() => (srcBank && !focus ? buildPool([], { lib: false, bank: true, kinds, cats: null, ids: null }).length : 0), [srcBank, focus, kinds]);
+  const bankCount = useMemo(() => (srcBank && !focus ? buildPool([], { lib: false, bank: true, kinds, cats: null, ids: null, level: lv }).length : 0), [srcBank, focus, kinds, lv]);
 
   // ───────── جلسه ─────────
   const [queue, setQueue] = useState<Item[]>([]);
@@ -77,8 +81,8 @@ export const SynAntTrainer: React.FC<Props> = ({ words, focusIds, onRecord, onCl
     setQMode(m);
     setChoices(m === 'mc' ? makeChoices(it, allForChoices) : null);
   };
-  const start = () => {
-    const sess = pickSession(pool, count);
+  const start = (items?: Item[]) => {
+    const sess = pickSession(items || pool, items ? items.length : count);
     if (!sess.length) return;
     requeued.current = new Set();
     setQueue(sess); setIdx(0); setScore({ ok: 0, bad: 0 }); setWrong([]);
@@ -129,12 +133,8 @@ export const SynAntTrainer: React.FC<Props> = ({ words, focusIds, onRecord, onCl
   const say = (t: string) => { try { void speak(t); } catch { /* ignore */ } };
 
   // ───────── نمایش ─────────
-  const header = (
-    <div className="flex items-center justify-between gap-2">
-      <div className="font-extrabold text-base">↔️ مترادف و متضاد</div>
-      {onClose && <button onClick={onClose} aria-label="بستن" className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-sm font-bold">✕</button>}
-    </div>
-  );
+  // سربرگ (عنوان + ✕ خروج) را فقط ExerciseHeader بیرونیِ ExercisesView نشان می‌دهد؛ اینجا دوباره ساخته نمی‌شود
+  const header = null;
 
   if (phase === 'setup') {
     const catLabel = !selCats ? `همهٔ دسته‌ها (${toFa(catCounts.length)})` : `${toFa(selCats.size)} از ${toFa(catCounts.length)} دسته`;
@@ -143,6 +143,8 @@ export const SynAntTrainer: React.FC<Props> = ({ words, focusIds, onRecord, onCl
         <div className={card + ' space-y-4'}>
           {header}
           {focus && <div className="text-xs leading-6 p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-200">تمرین اختصاصی روی {toFa(focus.size)} واژهٔ انتخاب‌شده (بدون بانک داخلی).</div>}
+
+          {!focus && <LevelChips value={level} onChange={setLevel} />}
 
           <div className="space-y-1.5"><div className="text-2xs font-bold text-muted">نوع سؤال</div>
             <div className="flex gap-1.5 flex-wrap">{([['both', '🔀 هر دو'], ['syn', '🟰 مترادف'], ['ant', '↔️ متضاد']] as [Kinds, string][]).map(([k, l]) => <button key={k} onClick={() => setKinds(k)} className={chip(kinds === k)}>{l}</button>)}</div></div>
@@ -182,7 +184,7 @@ export const SynAntTrainer: React.FC<Props> = ({ words, focusIds, onRecord, onCl
           )}
           {srcLib && catCounts.length === 0 && !focus && <div className="text-2xs leading-5 text-muted">هنوز واژه‌ای با فیلد مترادف/متضاد نداری؛ بانک داخلی کار را راه می‌اندازد.</div>}
 
-          <button onClick={start} disabled={pool.length === 0} className="w-full py-3 rounded-xl bg-primary-solid disabled:opacity-40 text-white text-sm font-bold shadow-md">
+          <button onClick={() => start()} disabled={pool.length === 0} className="w-full py-3 rounded-xl bg-primary-solid disabled:opacity-40 text-white text-sm font-bold shadow-md">
             {pool.length === 0 ? 'هیچ سؤالی با این تنظیمات نیست' : `شروع (${toFa(Math.min(count, pool.length))} سؤال از ${toFa(pool.length)})`}
           </button>
         </div>
@@ -208,7 +210,8 @@ export const SynAntTrainer: React.FC<Props> = ({ words, focusIds, onRecord, onCl
               ))}
             </div>
           )}
-          <div className="flex gap-2"><button onClick={start} className="flex-1 py-2.5 rounded-xl bg-primary-solid text-white text-sm font-bold">دوباره با همین تنظیمات</button><button onClick={() => setPhase('setup')} className="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">تنظیمات</button></div>
+          {wrong.length > 0 && <button onClick={() => start(wrong)} className="w-full py-2.5 rounded-xl border border-primary text-primary text-sm font-bold">🎯 تمرین دوبارهٔ اشتباه‌ها ({toFa(wrong.length)})</button>}
+          <div className="flex gap-2"><button onClick={() => start()} className="flex-1 py-2.5 rounded-xl bg-primary-solid text-white text-sm font-bold">دوباره با همین تنظیمات</button><button onClick={() => setPhase('setup')} className="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">تنظیمات</button></div>
         </div>
       </div>
     );
@@ -227,6 +230,7 @@ export const SynAntTrainer: React.FC<Props> = ({ words, focusIds, onRecord, onCl
         </div>
 
         <div className="text-center space-y-2">
+          {cur.lvl && <span className="inline-block ml-1 px-2 py-0.5 rounded-full text-xs font-bold border border-line text-muted">{cur.lvl}</span>}
           <span className={`inline-block px-3 py-0.5 rounded-full text-xs font-bold ${isAnt ? 'bg-rose-100 text-rose-800' : 'bg-sky-100 text-sky-800'}`}>{isAnt ? '↔️ متضاد (واژهٔ مخالف)' : '🟰 مترادف (واژهٔ هم‌معنی)'}</span>
           <div className="flex items-center justify-center gap-2">
             <span className="text-2xl md:text-3xl font-extrabold" dir="ltr">{cur.prompt}</span>

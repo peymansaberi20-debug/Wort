@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, HelpCircle } from 'lucide-react';
 import { IconBtn } from '../components/IconBtn';
+import { ExerciseHeader } from './ExerciseHeader';
 import { gameQuery } from '../utils/gameQuery';
 import type { WwSaved } from '../utils/wordwallStore';
 
@@ -117,16 +117,5 @@ export const searchUrl = (topic: string, level: string) =>
 
 /** هدر هم‌شکل بقیهٔ تمرین‌ها: عنوان سمت راست، ابزارها سمت چپ (✕ قرمز در چپ‌ترین جا) */
 export function Header({ icon, title, onClose, onHelp }: { icon: string; title: string; onClose: () => void; onHelp?: () => void }) {
-  return (
-    <div className="bg-card border border-line rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2 shadow-sm">
-      <div className="flex items-center gap-2 min-w-0">
-        <span className="text-lg flex-shrink-0">{icon}</span>
-        <b className="text-sm font-bold truncate">{title}</b>
-      </div>
-      <div className="flex items-center gap-2" dir="ltr">
-        <IconBtn onClick={onClose} title="خروج"><X size={18} className="text-red-500" /></IconBtn>
-        {onHelp && <IconBtn onClick={onHelp} title="راهنما"><HelpCircle size={18} className="text-primary" /></IconBtn>}
-      </div>
-    </div>
-  );
+  return <ExerciseHeader title={`${icon} ${title}`} onClose={onClose} onHelp={onHelp} />;
 }

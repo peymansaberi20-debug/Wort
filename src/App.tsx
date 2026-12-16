@@ -106,6 +106,7 @@ import { DashboardView } from './views/DashboardView';
 import { ExercisesView, ExerciseMode, EXERCISE_NAMES } from './views/ExercisesView';
 import { VocabularyView } from './views/VocabularyView';
 import { GramPanel } from './components/GameTab';
+import { IconBtn } from './components/IconBtn';
 import { FreeSentencePractice } from './components/FreeSentencePractice';
 import { AddWordHost } from './components/AddWordHost';
 import { GlobalWordLookup } from './components/GlobalWordLookup';
@@ -1494,7 +1495,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
               <GramPanel mode="prepcase" active={activeExercise === 'prepcase'} onClose={() => handleSelectExercise(null)} onHelp={setActiveHelpTopic}>
                 <PrepCaseTable key={`prepcase-${gramResets.prepcase || 0}`} onShowToast={showToast} />
               </GramPanel>
-              <GramPanel mode="wsh" extra={<button type="button" onClick={() => setWshFree(true)} aria-label="تولید جملهٔ آزاد" className="p-2 text-emerald-600">✨</button>} active={activeExercise === 'wsh'} onClose={() => handleSelectExercise(null)} onHelp={setActiveHelpTopic}>
+              <GramPanel mode="wsh" extra={<IconBtn onClick={() => setWshFree(true)} title="تولید جملهٔ آزاد"><span className="text-emerald-600 text-base leading-none">✨</span></IconBtn>} active={activeExercise === 'wsh'} onClose={() => handleSelectExercise(null)} onHelp={setActiveHelpTopic}>
                 <WorksheetTrainer key={`wsh-${gramResets.wsh || 0}`} kind="prep" onShowToast={showToast} words={state.words} onQuickAddWord={handleQuickAddWord} onViewWord={setSelectedWord} />
               </GramPanel>
               {/* تمرین «تکمیل جمله» (wsh2 / WorksheetTrainer kind=klasse) حذف شد — با «حرف ربط انتخابی»

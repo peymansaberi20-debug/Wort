@@ -180,10 +180,7 @@ export const FullExam: React.FC<Props> = ({ onShowToast, onQuickAddWord, onExit 
     return (
       <div className="space-y-4 text-right" dir="rtl">
         <div className={card + ' space-y-4'}>
-          <div className="flex items-center justify-between">
-            <h3 className="font-extrabold text-base">🏁 آزمون شبیه‌سازی کامل (۴ مهارت)</h3>
-            <button onClick={onExit} className="px-3 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">↩ بازگشت</button>
-          </div>
+          {/* سربرگ و ✕ خروج را ExerciseHeader بیرونی نشان می‌دهد (قبلاً اینجا دوباره تکرار می‌شد) */}
           <div className="space-y-3">
             <div>
               <label className="block text-sm font-bold mb-1">نوع آزمون</label>
@@ -304,7 +301,7 @@ export const FullExam: React.FC<Props> = ({ onShowToast, onQuickAddWord, onExit 
     <div className="space-y-3" dir="rtl">
       <div className="flex items-center justify-between p-3 rounded-2xl bg-slate-100 dark:bg-slate-800">
         <b className="text-sm">{meta.icon} بخش {stage + 1} از {ORDER.length} — {meta.label}</b>
-        <button onClick={abort} className="px-3 py-1 rounded-xl bg-card dark:bg-slate-700 text-xs font-bold text-rose-600">خروج</button>
+        <button onClick={abort} className="px-3 py-1 rounded-xl bg-card dark:bg-slate-700 text-xs font-bold text-rose-600">رها کردن آزمون</button>
       </div>
       {skill === 'lesen' && <LesenTrainer key="lesen" onClose={() => undefined} onShowToast={onShowToast} exam={run('lesen')} />}
       {skill === 'hoeren' && <HoerenTrainer key="hoeren" onClose={() => undefined} onQuickAddWord={onQuickAddWord} exam={run('hoeren')} />}

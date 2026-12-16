@@ -5,6 +5,7 @@
 import React, { useState } from 'react';
 import type { AppSettings, Word } from '../types';
 import { ExamGoalCard } from './ExamGoalCard';
+import { ExerciseHeader } from './ExerciseHeader';
 import { ExHero, faNum } from './ExUI';
 import { EXAM_HISTORY, loadList, minutesFor } from '../utils/trainerKit';
 
@@ -57,11 +58,7 @@ export const ExamHub: React.FC<{
           ))}
         </div>
       ) : (
-        <div className="flex items-center gap-2 bg-card border border-line rounded-xl px-3 py-2 shadow-sm">
-          <button onClick={() => pick(null)} aria-label="بستن" title="بستن"
-            className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-lg flex items-center justify-center flex-shrink-0 order-last">✕</button>
-          <h2 className="flex-1 text-sm font-extrabold truncate">{SEGS.find(x => x.id === seg)?.icon} {SEGS.find(x => x.id === seg)?.label}</h2>
-        </div>
+        <ExerciseHeader title={`${SEGS.find(x => x.id === seg)?.icon} ${SEGS.find(x => x.id === seg)?.label}`} onClose={() => pick(null)} />
       )}
 
       {seg === 'goal' && <ExamGoalCard words={words} settings={settings} onUpdateSettings={onUpdateSettings} onOpenExamTab={() => pick('full')} />}

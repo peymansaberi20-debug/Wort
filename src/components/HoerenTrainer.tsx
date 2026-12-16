@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { ExerciseHeader } from './ExerciseHeader';
 import { stopSpeaking, getTtsWorkerBase, speak } from '../utils/audio';
 import { describeAiError } from '../utils/aiProvider';
 import { addErrors } from '../utils/errorBook';
@@ -762,9 +763,7 @@ ${numbered}`,
     <div className="space-y-4 text-right max-w-2xl mx-auto pb-10" dir="rtl">
       {viewMode === 'menu' && (
         <div className="space-y-3">
-          <div className="flex justify-end">
-            <button onClick={onClose} aria-label="خروج از تمرین" title="خروج از تمرین" className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-base font-bold flex items-center justify-center flex-shrink-0 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40">✕</button>
-          </div>
+          <ExerciseHeader title="🎧 Hörverstehen" onClose={onClose} />
           <button onClick={() => setViewMode('creator')} className="w-full p-3 rounded-xl bg-card border border-line hover:border-primary text-right transition flex items-center gap-2.5 shadow-sm">
             <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">✨</span>
             <div className="min-w-0 flex-1"><div className="text-sm font-bold leading-snug">ساخت تمرین جدید</div><div className="text-2xs leading-5 text-muted mt-0.5">متن را وارد کن یا بگذار برایت بسازد؛ تمرین شنیداری، سؤال‌ها و فایل صوتی ساخته می‌شود</div></div>
@@ -780,10 +779,7 @@ ${numbered}`,
 
       {viewMode === 'creator' && (
         <div className="bg-card border border-line rounded-2xl p-6 shadow-sm space-y-5 text-right">
-          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-            <h2 className="font-extrabold text-base text-slate-900 dark:text-slate-100">طراحی تمرین جدید شنیداری</h2>
-            <button onClick={handleBackToMenu} className="px-3 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">بازگشت</button>
-          </div>
+          <ExerciseHeader title="طراحی تمرین جدید شنیداری" onClose={handleBackToMenu} className="pb-3 border-b border-slate-100 dark:border-slate-800" />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
@@ -830,10 +826,7 @@ ${numbered}`,
 
       {viewMode === 'archive' && (
         <div className="bg-card border border-line rounded-2xl p-6 shadow-sm space-y-4 text-right">
-          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-            <h2 className="font-extrabold text-base">🗂 تمرین‌های ذخیره‌شده</h2>
-            <button onClick={handleBackToMenu} className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">بازگشت</button>
-          </div>
+          <ExerciseHeader title="🗂 تمرین‌های ذخیره‌شده" onClose={handleBackToMenu} className="pb-3 border-b border-slate-100 dark:border-slate-800" />
           <div className="space-y-3">
             {savedExercises.length === 0 ? (
               <div className="py-12 text-center text-sm text-muted">هیچ تمرینی ذخیره نشده است.</div>

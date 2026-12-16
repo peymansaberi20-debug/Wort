@@ -53,7 +53,7 @@ export const GramPanel: React.FC<{ mode: string; vTab?: string; active: boolean;
   return (
     <div className={active ? '' : 'hidden'}>
       <GameTabCtx.Provider value={value}>
-        {leaf && <ExerciseHeader title={leaf.fa} onClose={onClose} onHelp={onHelp ? () => onHelp(mode) : undefined} extra={extra} />}
+        {leaf && <ExerciseHeader title={leaf.fa} onClose={onClose} onHelp={onHelp ? () => onHelp(mode) : undefined} trailing={extra} />}
         {fallback && (
           <div className="bg-card border border-line rounded-2xl p-1.5 grid grid-cols-2 gap-1.5 mb-3 text-right max-w-2xl mx-auto">
             <button type="button" onClick={() => setGameOn(false)} className={tabCls(!gameOn)}>📖 آموزش و تمرین</button>
