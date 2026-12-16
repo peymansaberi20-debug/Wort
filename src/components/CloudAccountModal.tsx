@@ -1,12 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AppState } from '../types';
 import { User } from 'firebase/auth';
 import {
   signInWithGoogle, signInWithEmail, registerWithEmail, signOutCloud,
-  uploadStateToCloud, fetchCloudMeta, downloadStateFromCloud, type CloudMeta
+  uploadStateToCloud, fetchCloudMeta, downloadStateFromCloud, downloadCloudBundle,
+  getTombstones, mergeTombstones, type CloudMeta
 } from '../utils/cloud';
+import { mergeStates } from '../utils/cloudSync';
 import { IconBtn } from './IconBtn';
-import { Upload, Download, LogOut, HelpCircle, Check } from 'lucide-react';
+import { Upload, Download, LogOut, HelpCircle, Check, RefreshCw } from 'lucide-react';
 import { SheetWindow } from './SheetWindow';
 
 interface CloudAccountModalProps {
@@ -37,6 +39,10 @@ export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
   const [confirmDownload, setConfirmDownload] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
+  const [advOpen, setAdvOpen] = useState(false);
+  // آخرین state برای همگام‌سازی دستی (بعد از await هم تازه می‌ماند)
+  const stateRef = useRef(state);
+  stateRef.current = state;
 
   useEffect(() => {
     if (!open) return;
@@ -69,8 +75,23 @@ export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
     onShowToast?.(mode === 'register' ? 'حساب ساخته و وارد شدی.' : 'ورود موفق بود.', false);
   });
 
+  const saveBackupFile = (data: unknown, prefix: string) => {
+    try {
+      const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${prefix}-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    } catch { /* backup is best-effort */ }
+  };
+
   const doUpload = () => run('upload', async () => {
     if (!user) return;
+    // safety net: آپلود محتوای ابر را جایگزین می‌کند → اول از نسخهٔ فعلی ابر فایل پشتیبان بگیر
+    try {
+      const cloudNow = await downloadStateFromCloud(user);
+      if (cloudNow) saveBackupFile(cloudNow, 'wortbuch-cloud-backup');
+    } catch { /* best-effort */ }
     await uploadStateToCloud(user, state);
     setMeta(await fetchCloudMeta(user));
     setConfirmUpload(false);
@@ -97,6 +118,24 @@ export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
     onShowToast?.('داده‌ها از فضای ابری بازیابی شد.', false);
   });
 
+  /** همگام‌سازی دستی و بدون اتلاف: دانلود ابر ← ادغام با این دستگاه (با «سنگ‌قبر»ِ حذف‌ها) ← آپلود نتیجه.
+   *  همان منطق AutoCloudSync است؛ هیچ واژه‌ای از هیچ طرف پاک نمی‌شود (جز حذف‌های ثبت‌شده). */
+  const doSyncNow = () => run('sync', async () => {
+    if (!user) return;
+    const bundle = await downloadCloudBundle(user);
+    let merged = stateRef.current;
+    if (bundle) {
+      mergeTombstones(user.uid, bundle.del);
+      const deletedIds = new Set(Object.keys(getTombstones(user.uid)));
+      merged = mergeStates(stateRef.current, bundle.state, { deletedIds });
+      onApplyState(merged);
+    }
+    if (merged.words.length > 0) await uploadStateToCloud(user, merged);
+    setMeta(await fetchCloudMeta(user));
+    setMsg({ text: `🔄 همگام‌سازی کامل شد (${merged.words.length} واژه در این دستگاه و ابر).`, err: false });
+    onShowToast?.('همگام‌سازی با ابر انجام شد.', false);
+  });
+
   const input = 'w-full bg-card dark:bg-sunken border border-line rounded-xl px-3 py-2 text-sm outline-none';
 
   const nameSaved = (userName || '').trim();
@@ -115,8 +154,9 @@ export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
               <div className="font-extrabold text-sky-700 dark:text-sky-300">☁️ این بخش چیست؟</div>
               <p>اینجا می‌توانی کتابخانهٔ واژگان و کل سابقهٔ یادگیری‌ات را در فضای ابری امن ذخیره کنی — تا از هر دستگاهی که وارد حساب‌ات شوی، همان داده‌ها را داشته باشی و اگر مرورگر یا گوشی عوض شد، هیچ‌چیز از دست نرود.</p>
               <ul className="space-y-1">
-                <li>• <b>آپلود به ابر:</b> نسخهٔ فعلی این دستگاه در ابر ذخیره می‌شود (محتوای قبلی ابر جایگزین می‌شود؛ داده‌های دستگاه دست‌نخورده می‌ماند).</li>
-                <li>• <b>دریافت از ابر:</b> نسخهٔ ابری روی این دستگاه بازیابی می‌شود؛ قبل از جایگزینی، به‌طور خودکار از داده‌های فعلی پشتیبان می‌گیرد.</li>
+                <li>• <b>همگام‌سازی خودکار:</b> بعد از ورود، هر تغییر چند ثانیه بعد به ابر می‌رود و تغییرات دستگاه‌های دیگر هم هر چند لحظه ادغام می‌شود. هیچ واژه‌ای از هیچ طرف پاک نمی‌شود. معمولاً دکمه‌ای لازم نیست؛ «همگام‌سازی اکنون» فقط برای اطمینان است.</li>
+                <li>• <b>پیشرفته — آپلود به ابر:</b> نسخهٔ فعلی این دستگاه در ابر ذخیره می‌شود (محتوای قبلی ابر جایگزین می‌شود و قبلش از آن فایل پشتیبان گرفته می‌شود؛ داده‌های دستگاه دست‌نخورده می‌ماند).</li>
+                <li>• <b>پیشرفته — دریافت از ابر:</b> نسخهٔ ابری روی این دستگاه بازیابی می‌شود؛ قبل از جایگزینی، به‌طور خودکار از داده‌های فعلی پشتیبان می‌گیرد.</li>
                 <li>• <b>حریم خصوصی:</b> هر حساب فقط به دیتای خودش دسترسی دارد — هیچ‌کس دیگر، حتی ما.</li>
                 <li>• <b>بدون اینترنت / بدون حساب:</b> برنامه کامل کار می‌کند؛ ابر فقط یک کپی امنِ اضافه است.</li>
               </ul>
@@ -229,7 +269,9 @@ export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
                 <div className="rounded-xl border-2 border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-3 space-y-2.5">
                   <div className="text-xs font-bold text-amber-900 dark:text-amber-200 leading-6">
                     {confirmUpload
-                      ? <>تأیید آپلود به ابر: <b dir="ltr">{state.words.length}</b> واژه از این دستگاه <b dir="ltr">→</b> ابر. محتوای قبلیِ ابر پاک می‌شود؛ داده‌های این دستگاه دست‌نخورده می‌ماند.</>
+                      ? <>تأیید آپلود به ابر: <b dir="ltr">{state.words.length}</b> واژه از این دستگاه <b dir="ltr">→</b> ابر. محتوای قبلیِ ابر پاک می‌شود؛ داده‌های این دستگاه دست‌نخورده می‌ماند.{meta && state.words.length < meta.words && (
+                          <span className="block mt-1 text-red-700 dark:text-red-300">⚠️ ابر {meta.words} واژه دارد ولی این دستگاه فقط {state.words.length}؛ آپلود {meta.words - state.words.length} واژه را از ابر پاک می‌کند. بهتر است «انصراف» و بعد «همگام‌سازی اکنون» را بزنی.</span>
+                        )}</>
                       : <>تأیید دریافت از ابر: <b dir="ltr">{meta ? meta.words : 0}</b> واژه از ابر <b dir="ltr">→</b> این دستگاه. داده‌های فعلی این دستگاه جایگزین می‌شوند (پشتیبان خودکار می‌گیرد).</>}
                   </div>
                   <div className="grid grid-cols-2 gap-2">
@@ -253,14 +295,28 @@ export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
                 </div>
               ) : (
                 <>
-                  <button type="button" onClick={() => { setConfirmDownload(false); setConfirmUpload(true); }} disabled={!!busy}
+                  <p className="text-2xs text-emerald-700 dark:text-emerald-300 leading-5">✅ همگام‌سازی خودکار فعال است — معمولاً هیچ دکمه‌ای لازم نیست.</p>
+                  <button type="button" onClick={doSyncNow} disabled={!!busy}
                     className="w-full h-11 rounded-xl bg-primary-solid hover:bg-primary-strong text-white text-sm font-bold transition flex items-center justify-center gap-2 disabled:opacity-50">
-                    <Upload size={16} /> آپلود کتابخانهٔ این دستگاه به ابر
+                    {busy === 'sync' ? <span className="inline-block animate-spin">⏳</span> : <RefreshCw size={16} />} همگام‌سازی اکنون
                   </button>
-                  <button type="button" onClick={() => { setConfirmUpload(false); setConfirmDownload(true); }} disabled={!!busy}
-                    className="w-full h-11 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition flex items-center justify-center gap-2 disabled:opacity-50">
-                    <Download size={16} /> دریافت از ابر روی این دستگاه
+                  <button type="button" onClick={() => setAdvOpen(v => !v)}
+                    className="w-full h-9 rounded-xl border border-line text-xs font-bold text-muted transition">
+                    {advOpen ? '▲ بستن' : '▼ پیشرفته: جایگزینی کامل (آپلود / دریافت)'}
                   </button>
+                  {advOpen && (
+                    <div className="rounded-xl border border-line p-3 space-y-2">
+                      <p className="text-2xs text-muted leading-5">فقط برای بازیابی یا وقتی می‌خواهی یک طرف دقیقاً مثل طرف دیگر شود. برخلاف همگام‌سازی، این‌ها «جایگزین» می‌کنند، نه ادغام.</p>
+                      <button type="button" onClick={() => { setConfirmDownload(false); setConfirmUpload(true); }} disabled={!!busy}
+                        className="w-full h-11 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold transition flex items-center justify-center gap-2 disabled:opacity-50">
+                        <Upload size={16} /> آپلود کتابخانهٔ این دستگاه به ابر
+                      </button>
+                      <button type="button" onClick={() => { setConfirmUpload(false); setConfirmDownload(true); }} disabled={!!busy}
+                        className="w-full h-11 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold transition flex items-center justify-center gap-2 disabled:opacity-50">
+                        <Download size={16} /> دریافت از ابر روی این دستگاه
+                      </button>
+                    </div>
+                  )}
                 </>
               )}
 
