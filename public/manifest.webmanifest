@@ -14,19 +14,19 @@
   "categories": ["education", "productivity", "language"],
   "icons": [
     {
-      "src": "./IMG_9115.png",
+      "src": "./IMG_9115.png?v=2",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./IMG_9113.png",
+      "src": "./IMG_9113.png?v=2",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./IMG_9113.png",
+      "src": "./IMG_9113.png?v=2",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
@@ -38,28 +38,28 @@
       "short_name": "مرور سریع",
       "description": "مرور ۵ واژه در ۶۰ ثانیه",
       "url": "./?action=quick-review",
-      "icons": [{ "src": "./IMG_9115.png", "sizes": "192x192" }]
+      "icons": [{ "src": "./IMG_9115.png?v=2", "sizes": "192x192" }]
     },
     {
       "name": "🌟 جلسه روزانه",
       "short_name": "روزانه",
       "description": "شروع جلسه روزانه فلش‌کارت",
       "url": "./?action=daily",
-      "icons": [{ "src": "./IMG_9115.png", "sizes": "192x192" }]
+      "icons": [{ "src": "./IMG_9115.png?v=2", "sizes": "192x192" }]
     },
     {
       "name": "🎓 آزمون شفاهی",
       "short_name": "آزمون شفاهی",
       "description": "شبیه‌ساز آزمون شفاهی با معلم هوش مصنوعی",
       "url": "./?action=oral-exam",
-      "icons": [{ "src": "./IMG_9115.png", "sizes": "192x192" }]
+      "icons": [{ "src": "./IMG_9115.png?v=2", "sizes": "192x192" }]
     },
     {
       "name": "📊 گزارش هفتگی",
       "short_name": "گزارش",
       "description": "گزارش هفتگی پیشرفت با AI",
       "url": "./?action=weekly-report",
-      "icons": [{ "src": "./IMG_9115.png", "sizes": "192x192" }]
+      "icons": [{ "src": "./IMG_9115.png?v=2", "sizes": "192x192" }]
     }
   ]
 }
