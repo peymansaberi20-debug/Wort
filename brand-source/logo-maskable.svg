@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#14504B"/>
+      <stop offset="1" stop-color="#0B2F2D"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <g transform="translate(256 262) scale(0.86) translate(-256 -256)">
+  <!-- Umlaut dots (Wörter) -->
+  <circle cx="206" cy="108" r="24" fill="#F2B544"/>
+  <circle cx="306" cy="108" r="24" fill="#F2B544"/>
+  <!-- W -->
+  <path d="M100 168 L168 380 L256 264 L344 380 L412 168" fill="none" stroke="#F2B544" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Open book sitting on the middle peak -->
+  <path d="M256 238 C230 206 196 204 166 216 L166 290 C196 278 230 282 256 312 C282 282 316 278 346 290 L346 216 C316 204 282 206 256 238 Z" fill="#FBF4E4" stroke="#0E3B38" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M256 240 L256 310" stroke="#F2B544" stroke-width="9" stroke-linecap="round"/>
+  <!-- German flag stripe -->
+  <rect x="166" y="432" width="60" height="15" rx="3" fill="#0A0A0A"/>
+  <rect x="226" y="432" width="60" height="15" fill="#D93B30"/>
+  <rect x="286" y="432" width="60" height="15" rx="3" fill="#F2B544"/>
+  </g>
+</svg>

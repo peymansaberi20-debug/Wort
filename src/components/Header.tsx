@@ -1,12 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, Sparkles } from 'lucide-react';
-
-// مسیر فایل‌های public با در نظر گرفتن base (/Wort/) — روی GitHub Pages، گوشی و سیستم یکسان کار می‌کند.
-// ?v=2 برای دور زدن کش مرورگر؛ اگر بنر یا لوگو را دوباره عوض کردی، عدد را بالا ببر.
-const BASE: string = ((import.meta as any).env?.BASE_URL as string) || './';
-const BANNER_SRC = `${BASE}peyman-banner.webp?v=2`;
-const BANNER_FALLBACK = `${BASE}peyman-banner.png?v=2`;
-const LOGO_SRC = `${BASE}IMG_9115.png?v=2`;
+import { BANNER_WEBP, BANNER_PNG, LOGO_192 } from '../brand';
 
 interface HeaderProps {
   onBack: () => void;
@@ -50,16 +44,13 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <>
-      {/* ── بنر برند: در موبایل تمام‌عرض، در سیستم وسط‌چین با ارتفاع ثابت؛ با اسکرول بالا می‌رود ── */}
-      <div
-        dir="ltr"
-        className="w-full flex justify-center bg-[#050B22] border-b border-amber-400/40"
-      >
+      {/* ── بنر برند: موبایل تمام‌عرض، سیستم وسط‌چین با ارتفاع ثابت؛ با اسکرول بالا می‌رود ── */}
+      <div dir="ltr" className="w-full flex justify-center bg-[#0A2B29]">
         <picture>
-          <source srcSet={BANNER_SRC} type="image/webp" />
+          <source srcSet={BANNER_WEBP} type="image/webp" />
           <img
-            src={BANNER_FALLBACK}
-            alt="Peyman Saberi — Learn · Speak · Grow"
+            src={BANNER_PNG}
+            alt="WörterBuch — Peyman Saberi"
             width={1600}
             height={600}
             decoding="async"
@@ -89,7 +80,7 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
           )}
           <img
-            src={LOGO_SRC}
+            src={LOGO_192}
             alt=""
             aria-hidden="true"
             width={36}
