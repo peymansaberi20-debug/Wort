@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, Sparkles } from 'lucide-react';
-import { BANNER_WEBP, BANNER_PNG, LOGO_192 } from '../brand';
+import { LOGO_192 } from '../brand';
 
 interface HeaderProps {
   onBack: () => void;
@@ -42,29 +42,29 @@ export const Header: React.FC<HeaderProps> = ({
     return () => clearTimeout(t);
   }, [cloudSyncStatus]);
 
+  // نوار هدر چسبان (همیشه دیده می‌شود): بازگشت، لوگو، شمارنده‌ها، ابر
   return (
-    <>
-      {/* ── بنر برند: موبایل تمام‌عرض، سیستم وسط‌چین با ارتفاع ثابت؛ با اسکرول بالا می‌رود ── */}
-      <div dir="ltr" className="w-full flex justify-center bg-[#0A2B29]">
-        <picture>
-          <source srcSet={BANNER_WEBP} type="image/webp" />
-          <img
-            src={BANNER_PNG}
-            alt="WörterBuch — Peyman Saberi"
-            width={1600}
-            height={600}
-            decoding="async"
-            draggable={false}
-            className="block w-full h-auto md:w-auto md:h-36 max-w-full select-none"
-          />
-        </picture>
-      </div>
-
-      {/* ── نوار باریک چسبان: بازگشت، لوگو، شمارنده‌ها، ابر ── */}
-      <header className="sticky top-0 z-20 bg-primary-solid text-white shadow-lg flex items-center justify-between gap-2 px-3 md:px-5 h-14 md:h-16">
+      <header className="sticky top-0 z-20 bg-primary-solid text-white shadow-lg flex items-center justify-between gap-2 px-3 md:px-5 h-16 md:h-[4.5rem]">
+        {/* ── پس‌زمینهٔ تزئینی: همان رنگ تم برنامه + الگوی W ظریف + درخشش طلایی + نوار پرچم؛ ارتفاع هدر عوض نمی‌شود ── */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-          <div className="absolute -top-10 -left-6 w-36 h-36 rounded-full bg-white/10 blur-2xl" />
-          <div className="absolute -bottom-12 right-10 w-40 h-40 rounded-full bg-primary-300/15 blur-2xl" />
+          <svg className="absolute inset-0 w-full h-full">
+            <defs>
+              <pattern id="hdr-w" width="72" height="72" patternUnits="userSpaceOnUse" patternTransform="rotate(-10)">
+                <path d="M10 20 L18 44 L26 29 L34 44 L42 20" stroke="#F2B544" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" opacity=".16" />
+                <circle cx="52" cy="58" r="1.8" fill="#F2B544" opacity=".28" />
+              </pattern>
+            </defs>
+            <rect width="100%" height="100%" fill="url(#hdr-w)" />
+          </svg>
+          <div
+            className="absolute inset-0"
+            style={{ background: 'radial-gradient(circle at 92% 50%, rgba(242,181,68,.28), transparent 42%), linear-gradient(to bottom, rgba(255,255,255,.14), transparent 55%, rgba(0,0,0,.18))' }}
+          />
+          <div dir="ltr" className="absolute left-0 right-0 bottom-0 h-[3px] flex">
+            <i className="flex-1 bg-[#0A0A0A]" />
+            <i className="flex-1 bg-[#D93B30]" />
+            <i className="flex-1 bg-[#F2B544]" />
+          </div>
         </div>
 
         {/* ── بخش راست: دکمه بازگشت، لوگوی کوچک و نام برنامه ── */}
@@ -86,7 +86,7 @@ export const Header: React.FC<HeaderProps> = ({
             width={36}
             height={36}
             draggable={false}
-            className="w-9 h-9 rounded-xl flex-shrink-0 shadow-sm select-none"
+            className={`w-9 h-9 rounded-xl flex-shrink-0 shadow-sm select-none ${canGoBack ? 'hidden sm:block' : ''}`}
           />
           <div className="flex flex-col min-w-0 overflow-hidden gap-0.5">
             <div className="flex items-center gap-1.5 min-w-0">
@@ -97,8 +97,9 @@ export const Header: React.FC<HeaderProps> = ({
                 <Sparkles size={10} /> AI-Powered
               </span>
             </div>
-            <span className="hidden md:block text-xs text-white/85 truncate leading-tight font-medium">
-              <span>مربی هوشمند واژگان و گرامر آلمانی</span>
+            <span dir="ltr" className="text-2xs md:text-xs text-white/85 truncate leading-tight font-medium">
+              von <b className="font-bold text-amber-300">Peyman Saberi</b>
+              <span className="hidden md:inline"> · <span dir="rtl">مربی هوشمند واژگان و گرامر آلمانی</span></span>
             </span>
           </div>
         </div>
@@ -191,6 +192,5 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
         </div>
       </header>
-    </>
   );
 };
