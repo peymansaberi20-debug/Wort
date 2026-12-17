@@ -18,8 +18,8 @@ interface HeaderProps {
   onOpenCloudModal?: () => void;
 }
 
-// مسیر ابر پف‌دار شبیه ایموجی ☁️ (۲۴×۲۴): سه برآمدگی و کف صاف
-const CLOUD_PATH = 'M6.5 18.5A4.5 4.5 0 0 1 6.6 9.5A5.5 5.5 0 0 1 17.4 9.5A4.5 4.5 0 0 1 17.5 18.5Z';
+// ابر سه‌بعدیِ سفید و براق (۲۴×۲۴)
+const CLOUD_PATH = 'M5.6 19.5C3.1 19.5 1.2 17.7 1.2 15.3C1.2 13.200 2.700 11.500 4.700 11.200C4.600 8.700 6.500 6.900 8.800 7.100C9.800 5.100 11.700 3.900 13.900 4.100C16.800 4.300 18.900 6.600 19 9.500C21.300 9.900 22.8 12 22.8 14.5C22.8 17.300 20.700 19.500 18 19.500Z';
 
 export const Header: React.FC<HeaderProps> = ({
   onBack,
@@ -159,10 +159,22 @@ export const Header: React.FC<HeaderProps> = ({
               <defs>
                 <linearGradient id="wb-cloud-grad" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0" stopColor="#ffffff" />
-                  <stop offset="1" stopColor="#c9def5" />
+                  <stop offset=".6" stopColor="#f1f3f6" />
+                  <stop offset="1" stopColor="#bcc3ce" />
                 </linearGradient>
+                <radialGradient id="wb-cloud-puff" cx=".4" cy=".3" r=".7">
+                  <stop offset="0" stopColor="#ffffff" />
+                  <stop offset=".65" stopColor="#f7f8fa" />
+                  <stop offset="1" stopColor="#c9cfd9" stopOpacity="0" />
+                </radialGradient>
+                <clipPath id="wb-cloud-clip"><path d={CLOUD_PATH} /></clipPath>
               </defs>
-              <path className="wb-cloud-fill" d={CLOUD_PATH} fill="url(#wb-cloud-grad)" stroke="#a9c6e8" strokeWidth="0.8" strokeLinejoin="round" />
+              <path className="wb-cloud-fill" d={CLOUD_PATH} fill="url(#wb-cloud-grad)" />
+              <g clipPath="url(#wb-cloud-clip)">
+                <circle cx="13.8" cy="10" r="5.6" fill="url(#wb-cloud-puff)" />
+                <circle cx="8" cy="13" r="4.8" fill="url(#wb-cloud-puff)" />
+                <circle cx="17.8" cy="15.2" r="4.6" fill="url(#wb-cloud-puff)" />
+              </g>
               {spinning && (
                 <path className="wb-cloud-trace" d={CLOUD_PATH} pathLength={100} stroke="#10d9a0" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
               )}
@@ -171,11 +183,19 @@ export const Header: React.FC<HeaderProps> = ({
               )}
             </svg>
 
+            {/* پایان همگام‌سازی: قطره از ابر می‌چکد، تبدیل به مُهر تیک می‌شود، تیک کشیده می‌شود و جرقه می‌زند */}
             {isLoggedIn && cloudSyncStatus === 'success' && !spinning && (
-              <span className="wb-cloud-check absolute -bottom-1 -right-1 bg-emerald-500 text-white rounded-full w-4 h-4 flex items-center justify-center shadow-sm ring-2 ring-white/30">
-                <svg viewBox="0 0 12 12" width="9" height="9" fill="none" aria-hidden="true">
-                  <path d="M2.5 6.4 L5 8.8 L9.5 3.6" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
+              <span aria-hidden="true" className="absolute -bottom-1 -right-1 w-4 h-4">
+                <span className="wb-done-drop" />
+                <span className="wb-done-ring" />
+                {[0, 60, 120, 180, 240, 300].map((deg) => (
+                  <span key={deg} className="wb-done-spark" style={{ '--a': `${deg}deg` } as React.CSSProperties} />
+                ))}
+                <span className="wb-done-badge">
+                  <svg viewBox="0 0 12 12" width="10" height="10" fill="none">
+                    <path className="wb-done-tick" d="M2.3 6.3 L4.9 8.8 L9.8 3.3" pathLength={1} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </span>
               </span>
             )}
             {isLoggedIn && cloudSyncStatus === 'error' && !spinning && (
