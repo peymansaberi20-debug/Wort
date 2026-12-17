@@ -7,7 +7,8 @@
  *    برگه در یک پنجرهٔ تازه باز می‌شود تا از آنجا چاپ / Share → Print شود.
  *  • ensurePrintCss(): یک بار CSS مشترک پیش‌نمایش و چاپ را تزریق می‌کند. زمینهٔ سفید، رنگ نوشته‌ها حفظ می‌شود، مستقل از تم برنامه.
  *  • installPrintLayer(): رویدادهای before/afterprint را می‌گیرد تا حتی چاپ‌های بی‌واسطه (Ctrl+P) هم سفید شوند.
- *  قرارداد برای تمرین/صفحهٔ تازه: ریشهٔ برگه را با <PrintPreview> (trainerUI) بساز؛ یا ریشهٔ سفارشی را
+ *  قوانین سراسری (همیشه، در همهٔ چاپ‌ها): ۱) سرصفحه در همهٔ صفحه‌ها تکرار می‌شود (thead)؛ ۲) فونت سرصفحه حداکثر یکی‌دو شماره بزرگ‌تر از متن؛
+ *  ۳) هر مبحث/سطح از صفحهٔ تازه (PrintPreview sections / data-print-section)؛ ۴) آلمانی چپ‌چین LTR و فارسی راست‌چین RTL (applyPrintDirections).\n *  قرارداد برای تمرین/صفحهٔ تازه: ریشهٔ برگه را با <PrintPreview> (trainerUI) بساز؛ یا ریشهٔ سفارشی را
  *  data-print-root بده و نوار بالایش را از <PrintBar/> بگیر. هیچ CSS چاپ جداگانه‌ای لازم نیست.
  */
 
@@ -25,8 +26,10 @@ export const PRINT_PREVIEW_CSS = `
 .wpr-page { background: #fff; color: #000; padding: 42px 46px; min-height: 1010px; border: 1px solid #000; margin-bottom: 20px; }
 .wpr-landscape .wpr-page { min-height: 700px; }
 .wpr-head { border-bottom: 1.5px solid #000; padding-bottom: 8px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.wpr-title { font-size: 15px; font-weight: 800; }
-.wpr-meta { font-size: 10.5px; }
+.wpr-title { font-size: 14px; font-weight: 700; line-height: 1.35; }
+.wpr-meta { font-size: 11px; font-weight: 400; }
+/* قانون سراسری: سرصفحه هرگز بیش از یکی‌دو شماره از متن بزرگ‌تر نیست (متن برگه ≈ ۱۲–۱۳px) */
+.wpr-head { font-size: 13px; }
 /* عنوان/متا مخلوط آلمانی-فارسی است: پایهٔ هر خط از اولین نویسهٔ قوی */
 .wpr-title, .wpr-meta { unicode-bidi: plaintext; }
 /* ───── برگهٔ سراسری: سرصفحه در thead است تا در همهٔ صفحه‌های چاپ تکرار شود ───── */
@@ -48,6 +51,12 @@ html .wpr-screen .vp-case-g { color: #1fb9e6; text-decoration-color: #1fb9e6; }
 .wpr-screen .wpr-page .wpr-write { background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--wpr-gap, 9mm) - 1px), #000 calc(var(--wpr-gap, 9mm) - 1px), #000 var(--wpr-gap, 9mm)) !important; background-origin: content-box; }
 .wpr-screen, .wpr-screen * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
+/* ───── جهت متن: آلمانی همیشه چپ‌به‌راست و چپ‌چین، فارسی همیشه راست‌به‌چپ و راست‌چین (JS: applyPrintDirections جهت را از اولین حرف قوی می‌گذارد) ───── */
+.wpr-screen [dir="ltr"], [data-print-root] [dir="ltr"] { text-align: left; }
+.wpr-screen [dir="rtl"], [data-print-root] [dir="rtl"] { text-align: right; }
+/* هر مبحث/سطح جدا از صفحهٔ تازه: ریشه‌ای که data-print-section دارد */
+[data-print-section]:not(:first-of-type) { break-before: page; page-break-before: always; }
+
 /* ───── چاپ ───── */
 @media print {
   /* پوستهٔ برنامه روی :root/html/body رنگ !important داخل @layer base دارد؛ override باید همان‌جا و هم‌وزن باشد */
@@ -65,6 +74,8 @@ html .wpr-screen .vp-case-g { color: #1fb9e6; text-decoration-color: #1fb9e6; }
   .wpr-pages { max-width: none; margin: 0; padding: 0; }
   .wpr-page { border: 0 !important; margin: 0 !important; padding: 0 !important; min-height: 0 !important; }
   .wpr-page:not(:last-child) { page-break-after: always; break-after: page; }
+  .wpr-sheet > thead { display: table-header-group !important; }
+  .wpr-sheet > tfoot { display: table-footer-group; }
   .wpr-sheet > thead, .wpr-sheet > thead > tr { break-inside: avoid; page-break-inside: avoid; }
   /* صفحه‌ای که <WriteLines/> دارد: ارتفاع دقیق A4 عمودی منهای حاشیه‌ها */
   .wpr-page:has(.wpr-write) { display: flex; flex-direction: column; height: 271mm; overflow: hidden; }
@@ -76,6 +87,43 @@ html .wpr-screen .vp-case-g { color: #1fb9e6; text-decoration-color: #1fb9e6; }
   .wpr-page:has(.wpr-write) .wpr-write { height: auto !important; flex: 1 1 auto; min-height: 40mm; }
 }
 `;
+
+
+/* ───────────── جهت متن (آلمانی چپ‌چین LTR / فارسی راست‌چین RTL) ───────────── */
+const FA_CH = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
+const LAT_CH = /[A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u00FF\u1E9E]/;
+/** اولین حرف قوی تعیین می‌کند: فارسی → rtl، لاتین/آلمانی → ltr؛ ارقام و علائم بی‌طرف‌اند */
+export const detectDir = (text: string): 'ltr' | 'rtl' | null => {
+  for (const ch of text) {
+    if (FA_CH.test(ch)) return 'rtl';
+    if (LAT_CH.test(ch)) return 'ltr';
+  }
+  return null;
+};
+const DIR_SKIP = new Set(['SCRIPT', 'STYLE', 'INPUT', 'TEXTAREA', 'BUTTON', 'svg', 'SVG', 'TH']);
+/** جهت و تراز هر عنصرِ دارای متن مستقیم را بر پایهٔ زبان همان متن می‌گذارد (عنصرهای دارای data-print-dir="keep" و نوار بالا دست‌نخورده می‌مانند) */
+export function applyPrintDirections(root: HTMLElement): void {
+  root.querySelectorAll<HTMLElement>('*').forEach(el => {
+    if (DIR_SKIP.has(el.tagName) || el.closest('.wpr-bar, svg, [data-print-dir="keep"]')) return;
+    let own = '';
+    el.childNodes.forEach(n => { if (n.nodeType === 3) own += n.nodeValue || ''; });
+    const d = detectDir(own);
+    if (!d) return;
+    if (el.getAttribute('dir') !== d) el.setAttribute('dir', d);
+    const al = d === 'ltr' ? 'left' : 'right';
+    if (el.style.textAlign !== al) el.style.textAlign = al;
+  });
+}
+/** روی ریشهٔ چاپ نصب می‌شود؛ با تغییر محتوا دوباره اعمال می‌کند. تابع پاک‌سازی برمی‌گرداند */
+export function watchPrintDirections(root: HTMLElement): () => void {
+  let raf = 0;
+  const run = () => { raf = 0; applyPrintDirections(root); };
+  run();
+  if (typeof MutationObserver === 'undefined') return () => undefined;
+  const mo = new MutationObserver(() => { if (!raf) raf = requestAnimationFrame(run); });
+  mo.observe(root, { childList: true, subtree: true, characterData: true });
+  return () => { mo.disconnect(); if (raf) cancelAnimationFrame(raf); };
+}
 
 /** CSS مشترک را یک بار در <head> می‌گذارد */
 export function ensurePrintCss(): void {
@@ -144,6 +192,7 @@ export const runPrint = (docTitle?: string, opts: RunPrintOpts = {}): void => {
   };
   try {
     ensurePrintCss();
+    document.querySelectorAll<HTMLElement>('[data-print-root]').forEach(applyPrintDirections);
     const clean = (docTitle || '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
     const fileTitle = clean ? `${clean} — Wortschatz-Trainer` : prevTitle;
     if (clean) document.title = fileTitle;

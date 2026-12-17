@@ -21,7 +21,7 @@ import { createPortal } from 'react-dom';
 import { WordFamily, FamilyMember } from '../utils/wordFamily';
 import { parseFamily } from '../utils/storage';
 import { PrintBar } from './PrintBar';
-import { runPrint } from '../utils/printLayer';
+import { runPrint, watchPrintDirections } from '../utils/printLayer';
 
 interface Props {
   families: WordFamily[];
@@ -187,7 +187,7 @@ const CSS = `
 .wf-stage{padding:12px 8px 24px;background:#fff}
 .wf-scaler{margin:0 auto;overflow:visible}
 .wf-paper{--u:1px;width:${PAPER_W + 2 * PAPER_PAD}px;transform-origin:top left;margin:0;padding:${PAPER_PAD}px;background:#fff;color:#000;border:1px solid #000}
-.wf-title{display:flex;justify-content:space-between;align-items:baseline;gap:calc(8 * var(--u));margin-bottom:calc(10 * var(--u));font-size:calc(15 * var(--u));font-weight:800;color:#000}
+.wf-title{display:flex;justify-content:space-between;align-items:baseline;gap:calc(8 * var(--u));margin-bottom:calc(10 * var(--u));font-size:calc(14 * var(--u));font-weight:700;color:#000}
 .wf-title small{font-weight:400;font-size:calc(11 * var(--u));color:#000}
 .wf-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:calc(11 * var(--u));direction:ltr;background:#fff}
 .wf-table th{background:#fff;border:1px solid #000;padding:calc(6 * var(--u)) calc(${CELL_PAD} * var(--u));font-size:calc(12 * var(--u));font-weight:800;text-align:center;color:#000}
@@ -199,7 +199,7 @@ const CSS = `
 .wf-it{margin-bottom:calc(6 * var(--u));break-inside:avoid;page-break-inside:avoid}
 .wf-it:last-child{margin-bottom:0}
 .wf-w{display:block;font-weight:700;line-height:1.3;overflow-wrap:anywhere;word-break:break-word;color:#000;font-size:calc(var(--s, 13) * var(--u))}
-.wf-fa{display:block;margin-top:1px;font-size:calc(11 * var(--u));color:#000;line-height:1.4;text-align:left;overflow-wrap:anywhere}
+.wf-fa{display:block;margin-top:1px;font-size:calc(11 * var(--u));color:#000;line-height:1.4;text-align:right;overflow-wrap:anywhere}
 .wf-meta{display:inline-block;margin-top:calc(5 * var(--u));border:1px solid #000;border-radius:4px;padding:0 calc(5 * var(--u));font-size:calc(10 * var(--u));color:#000}
 .wf-empty{padding:24px;text-align:center;color:#000;font-size:14px}
 
@@ -214,6 +214,8 @@ const CSS = `
   thead{display:table-header-group;break-inside:avoid;page-break-inside:avoid}
   .wf-paper{zoom:.9}
   tr,.wf-fam{break-inside:avoid;page-break-inside:avoid}
+  .wf-group:not(:last-child){break-after:page;page-break-after:always}
+  thead{display:table-header-group!important}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 `;
@@ -256,6 +258,15 @@ export const FamilyPrintOverlay: React.FC<Props> = ({ families, subtitle, onClos
     [families]
   );
 
+  // اگر خانواده‌ها چند سطح زبانی دارند: هر سطح یک جدول جدا (سرصفحهٔ خودش) و از صفحهٔ تازه شروع می‌شود
+  const groups = useMemo(() => {
+    const order = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+    const lv = (x: string) => { const i = order.indexOf((x || '').toUpperCase()); return i < 0 ? 99 : i; };
+    const levels = Array.from(new Set(items.map(i => i.f.level || '')));
+    if (levels.length <= 1) return [{ level: levels[0] || '', list: items }];
+    return levels.sort((a, b) => lv(a) - lv(b) || a.localeCompare(b)).map(level => ({ level, list: items.filter(i => (i.f.level || '') === level) }));
+  }, [items]);
+
   const fontFamily = useMemo(() => {
     try { return getComputedStyle(document.body).fontFamily || 'sans-serif'; } catch { return 'sans-serif'; }
   }, []);
@@ -277,6 +288,8 @@ export const FamilyPrintOverlay: React.FC<Props> = ({ families, subtitle, onClos
   }, []);
 
   // ارتفاع واقعی کاغذ (بدون اثر transform) تا ارتفاع قابِ مقیاس‌شده درست تنظیم شود
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => (rootRef.current ? watchPrintDirections(rootRef.current) : undefined), [items]);
   const paperRef = useRef<HTMLDivElement>(null);
   const [paperH, setPaperH] = useState(0);
   useEffect(() => {
@@ -318,7 +331,7 @@ export const FamilyPrintOverlay: React.FC<Props> = ({ families, subtitle, onClos
   const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 
   return createPortal(
-    <div className="wf-print-root" data-print-root dir="rtl">
+    <div className="wf-print-root" data-print-root dir="rtl" ref={rootRef}>
       <style>{CSS}</style>
 
       <PrintBar onPrint={doPrint} onClose={onClose} printDisabled={items.length === 0} />
@@ -333,30 +346,32 @@ export const FamilyPrintOverlay: React.FC<Props> = ({ families, subtitle, onClos
             {items.length === 0 ? (
               <div className="wf-empty">خانواده‌ای برای چاپ وجود ندارد.</div>
             ) : (
-              <table className="wf-table" dir="ltr">
-                <colgroup>
-                  <col style={{ width: pct(COLS.head) }} />
-                  <col style={{ width: pct(COLS.verb) }} />
-                  <col style={{ width: pct(COLS.noun) }} />
-                  <col style={{ width: pct(COLS.adj) }} />
-                </colgroup>
-                <thead>
-                  <tr className="wf-title-row">
-                    <th colSpan={4}>
-                      <div className="wf-title" dir="ltr">
-                        <span>Wortfamilien{subtitle ? ` · ${subtitle}` : ''}</span>
-                        <small>{items.length} · {today}</small>
-                      </div>
-                    </th>
-                  </tr>
-                  <tr>
-                    <th>سرشاخه<small>Stamm</small></th>
-                    <th>فعل<small>Verb</small></th>
-                    <th>اسم<small>Nomen</small></th>
-                    <th>صفت<small>Adjektiv</small></th>
-                  </tr>
-                </thead>
-                {items.map(({ f, head, rows }) => (
+              groups.map((g, gi) => (
+                <div className="wf-group" key={g.level || `g${gi}`}>
+                  <table className="wf-table" dir="ltr">
+                    <colgroup>
+                      <col style={{ width: pct(COLS.head) }} />
+                      <col style={{ width: pct(COLS.verb) }} />
+                      <col style={{ width: pct(COLS.noun) }} />
+                      <col style={{ width: pct(COLS.adj) }} />
+                    </colgroup>
+                    <thead>
+                      <tr className="wf-title-row">
+                        <th colSpan={4}>
+                          <div className="wf-title" dir="ltr">
+                            <span>Wortfamilien{subtitle ? ` · ${subtitle}` : ''}{groups.length > 1 && g.level ? ` · ${g.level}` : ''}</span>
+                            <small>{g.list.length} · {today}</small>
+                          </div>
+                        </th>
+                      </tr>
+                      <tr>
+                        <th>سرشاخه<small>Stamm</small></th>
+                        <th>فعل<small>Verb</small></th>
+                        <th>اسم<small>Nomen</small></th>
+                        <th>صفت<small>Adjektiv</small></th>
+                      </tr>
+                    </thead>
+                {g.list.map(({ f, head, rows }) => (
                   <tbody className="wf-fam" key={f.id}>
                     {rows.map((r, i) => (
                       <tr key={i}>
@@ -379,7 +394,9 @@ export const FamilyPrintOverlay: React.FC<Props> = ({ families, subtitle, onClos
                     ))}
                   </tbody>
                 ))}
-              </table>
+                  </table>
+                </div>
+              ))
             )}
           </div>
           </div>

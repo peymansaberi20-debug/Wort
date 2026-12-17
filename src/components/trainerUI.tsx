@@ -41,7 +41,7 @@ export const faDate = (ts: number): string => {
  * همین باعث می‌شود نوارها و هدر برنامه داخل برگه چاپ نشوند. */
 
 import { Cloud, Eye, Play, Printer, RefreshCw, RotateCcw, Scale, Trash2 } from 'lucide-react';
-import { ensurePrintCss, runPrint, PRINT_PREVIEW_CSS } from '../utils/printLayer';
+import { ensurePrintCss, runPrint, PRINT_PREVIEW_CSS, watchPrintDirections } from '../utils/printLayer';
 import { PrintBar } from './PrintBar';
 
 /** رجیستری اورلی‌های چاپ باز — فقط آخرین اورلی اجازهٔ چاپ دارد (بقیه suppressed) */
@@ -73,14 +73,16 @@ export const PrintPreview: React.FC<{
   /** عنوان سند هنگام چاپ → نام پیشنهادی فایل PDF (اختیاری) */
   docTitle?: string;
   meta?: React.ReactNode;
-  questions: React.ReactNode;
+  questions?: React.ReactNode;
+  /** اگر یک فایل چند مبحث/سطح دارد (مثلاً A1…C2): هر بخش از صفحهٔ تازه با سرصفحهٔ تکرارشده شروع می‌شود؛ جایگزین questions */
+  sections?: { label?: React.ReactNode; content: React.ReactNode }[];
   solutions?: React.ReactNode;
   solutionsMeta?: React.ReactNode;
   /** صفحات اختیاری بعد از پاسخنامه — هرکدام از صفحهٔ تازه شروع می‌شوند (مثل Transkript و کارنامهٔ Hören) */
   extraPages?: { title: React.ReactNode; meta?: React.ReactNode; content: React.ReactNode }[];
   /** دیگر نمایش داده نمی‌شود (نوار چاپ فقط آیکون دارد)؛ برای سازگاری با فراخوانی‌های قدیمی نگه داشته شده */
   hint?: string;
-}> = ({ open, onClose, title, docTitle, meta, questions, solutions, solutionsMeta, extraPages }) => {
+}> = ({ open, onClose, title, docTitle, meta, questions, sections, solutions, solutionsMeta, extraPages }) => {
   const rootRef = React.useRef<HTMLDivElement | null>(null);
   React.useEffect(() => {
     if (!open) return;
@@ -88,13 +90,15 @@ export const PrintPreview: React.FC<{
     if (!el) return;
     wprStack.push(el);
     wprRepick();
-    return () => { const i = wprStack.indexOf(el); if (i >= 0) wprStack.splice(i, 1); wprRepick(); };
+    const stopDir = watchPrintDirections(el);
+    return () => { stopDir(); const i = wprStack.indexOf(el); if (i >= 0) wprStack.splice(i, 1); wprRepick(); };
   }, [open]);
   if (!open) return null;
   ensurePrintCss();
-  const pages: { title?: React.ReactNode; meta?: React.ReactNode; content: React.ReactNode }[] = [
-    { title, meta, content: questions },
-  ];
+  const pages: { title?: React.ReactNode; meta?: React.ReactNode; content: React.ReactNode }[] =
+    sections && sections.length
+      ? sections.map(sec => ({ title, meta: sec.label ?? meta, content: sec.content }))
+      : [{ title, meta, content: questions }];
   if (solutions) pages.push({ title: 'Lösungen — پاسخنامه', meta: solutionsMeta ?? meta, content: solutions });
   if (extraPages) pages.push(...extraPages);
   return createPortal(
