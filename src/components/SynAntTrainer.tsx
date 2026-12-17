@@ -2,18 +2,16 @@
  * SynAntTrainer.tsx — تمرین «مترادف و متضاد» (بازطراحی کامل).
  * منابع: واژه‌های من (فیلد مترادف/متضاد) + بانک داخلی A1→C1 (کار می‌کند حتی با کتابخانهٔ بدون مترادف/متضاد).
  * قالب‌ها: چهارگزینه‌ای (با «تلهٔ» مخالف: در سؤال مترادف، متضاد هم در گزینه‌هاست)، نوشتاری (با سرنخ و تحمل غلط املایی)، ترکیبی.
+ * دو تب: «لیست» (جدول چهارستونه با جستجو و چاپ — SynAntList) و «تمرین».
  * فیلتر دسته: فهرست آبشاری با تیک چندتایی. جلسه‌های اشتباه‌شده یک‌بار دوباره می‌آیند؛ نتیجهٔ واژه‌های من به مرور فاصله‌دار می‌رود.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { Word } from '../types';
-import { createPortal } from 'react-dom';
-import { Printer } from 'lucide-react';
 import { CategoryMultiSelect } from './CategoryMultiSelect';
-import { PrintPreview } from './trainerUI';
-import { IconBtn } from './IconBtn';
-import { bankPrintGroups, buildPool, hintFor, judgeTyped, makeChoices, pickSession, splitList, type PrintRow, type Choices, type Item, type Verdict } from '../utils/synAnt';
+import { buildPool, hintFor, judgeTyped, makeChoices, pickSession, splitList, USER_BANK_EVENT, type Choices, type Item, type Verdict } from '../utils/synAnt';
 import { speak } from '../utils/audio';
 import { LevelChips, useLevel } from './LevelChips';
+import { SynAntList } from './SynAntList';
 
 import { EyeOn } from './EyeGlyph';
 const card = 'bg-card border border-line rounded-2xl p-4';
@@ -24,30 +22,6 @@ type Fmt = 'mix' | 'mc' | 'type';
 type Kinds = 'both' | 'syn' | 'ant';
 const NONE = '';
 
-const cell: React.CSSProperties = { border: '1px solid #000', padding: '3px 6px', verticalAlign: 'top' };
-const PrintTable: React.FC<{ rows: PrintRow[]; kinds: Kinds }> = ({ rows, kinds }) => (
-  <table dir="ltr" style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', fontSize: 11.5, textAlign: 'left' }}>
-    <thead>
-      <tr>
-        <th style={cell}>Wort</th>
-        {kinds !== 'ant' && <th style={cell}>Synonyme</th>}
-        {kinds !== 'syn' && <th style={cell}>Antonyme</th>}
-        <th style={cell} dir="rtl">معنی</th>
-      </tr>
-    </thead>
-    <tbody>
-      {rows.map(r => (
-        <tr key={r.word} style={{ breakInside: 'avoid' }}>
-          <td style={{ ...cell, fontWeight: 700 }}>{r.word}</td>
-          {kinds !== 'ant' && <td style={cell}>{r.syn.join(', ')}</td>}
-          {kinds !== 'syn' && <td style={cell}>{r.ant.join(', ')}</td>}
-          <td style={cell} dir="rtl">{r.fa}</td>
-        </tr>
-      ))}
-    </tbody>
-  </table>
-);
-
 interface Props {
   words: Word[];
   /** شناسهٔ واژه‌های تمرین اختصاصی (از کتابخانه)؛ اگر باشد فقط همان‌ها و بدون بانک */
@@ -57,7 +31,7 @@ interface Props {
   onClose?: () => void;
 }
 
-export const SynAntTrainer: React.FC<Props> = ({ words, focusIds, onRecord, onShowToast, onClose }) => {
+const SynAntPractice: React.FC<Props & { bankVer: number }> = ({ words, focusIds, onRecord, bankVer }) => {
   const focus = useMemo(() => (focusIds && focusIds.length ? new Set(focusIds) : null), [focusIds]);
   const [phase, setPhase] = useState<'setup' | 'quiz' | 'done'>('setup');
   const [kinds, setKinds] = useState<Kinds>('both');
@@ -78,11 +52,11 @@ export const SynAntTrainer: React.FC<Props> = ({ words, focusIds, onRecord, onSh
   const [catSel, setCatSel] = useState<Set<string>>(() => new Set()); // خالی = همهٔ دسته‌ها
   const selCats = catSel.size === 0 ? null : catSel;
 
-  const opts = useMemo(() => ({ lib: srcLib, bank: srcBank && !focus, kinds, cats: selCats, ids: focus, level: lv }), [srcLib, srcBank, focus, kinds, selCats, lv]);
+  const opts = useMemo(() => ({ lib: srcLib, bank: srcBank && !focus, kinds, cats: selCats, ids: focus, level: lv }), [srcLib, srcBank, focus, kinds, selCats, lv, bankVer]);
   const pool = useMemo(() => buildPool(words, opts), [words, opts]);
-  const allForChoices = useMemo(() => buildPool(words, { lib: true, bank: !focus, kinds: 'both', cats: null, ids: focus }), [words, focus]);
+  const allForChoices = useMemo(() => buildPool(words, { lib: true, bank: !focus, kinds: 'both', cats: null, ids: focus }), [words, focus, bankVer]);
   const libCount = useMemo(() => buildPool(words, { ...opts, bank: false }).length, [words, opts]);
-  const bankCount = useMemo(() => (srcBank && !focus ? buildPool([], { lib: false, bank: true, kinds, cats: null, ids: null, level: lv }).length : 0), [srcBank, focus, kinds, lv]);
+  const bankCount = useMemo(() => (srcBank && !focus ? buildPool([], { lib: false, bank: true, kinds, cats: null, ids: null, level: lv }).length : 0), [srcBank, focus, kinds, lv, bankVer]);
 
   // ───────── جلسه ─────────
   const [queue, setQueue] = useState<Item[]>([]);
@@ -159,29 +133,6 @@ export const SynAntTrainer: React.FC<Props> = ({ words, focusIds, onRecord, onSh
   });
   const say = (t: string) => { try { void speak(t); } catch { /* ignore */ } };
 
-  // ───────── چاپ بانک داخلی (دکمه در سربرگ تمرین) ─────────
-  const [toolSlot, setToolSlot] = useState<HTMLElement | null>(null);
-  // این کامپوننت همیشه (حتی پنهان) در App سوار است، ولی «جای آیکون» (#wb-synant-tools) را ExercisesView
-  // فقط وقتی تمرین مترادف/متضاد باز است می‌سازد. جستجوی یک‌باره هنگام mount همیشه null می‌داد؛
-  // پس تا وقتی عنصر ظاهر شود (یا عوض شود) DOM را رصد می‌کنیم.
-  useEffect(() => {
-    const find = () => {
-      const el = document.getElementById('wb-synant-tools');
-      setToolSlot(prev => (prev === el ? prev : el));
-    };
-    find();
-    const mo = new MutationObserver(find);
-    mo.observe(document.body, { childList: true, subtree: true });
-    return () => mo.disconnect();
-  }, []);
-  const [printOpen, setPrintOpen] = useState(false);
-  const printGroups = useMemo(() => (printOpen ? bankPrintGroups(level, kinds) : []), [printOpen, level, kinds]);
-  const printPage = (g: (typeof printGroups)[number]) => ({
-    title: `مترادف و متضاد — سطح ${g.level}`,
-    meta: `${toFa(g.rows.length)} واژه`,
-    content: <PrintTable rows={g.rows} kinds={kinds} />
-  });
-
   // ───────── نمایش ─────────
   // سربرگ (عنوان + ✕ خروج) را فقط ExerciseHeader بیرونیِ ExercisesView نشان می‌دهد؛ اینجا دوباره ساخته نمی‌شود
   const header = null;
@@ -189,21 +140,6 @@ export const SynAntTrainer: React.FC<Props> = ({ words, focusIds, onRecord, onSh
   if (phase === 'setup') {
     return (
       <div className="space-y-3 text-right max-w-2xl mx-auto pb-10" dir="rtl">
-        {!focus && toolSlot && createPortal(
-          <IconBtn onClick={() => (bankPrintGroups(level, kinds).length ? setPrintOpen(true) : onShowToast?.('بانک داخلی برای این سطح واژه‌ای ندارد.', true))} title="چاپ بانک داخلی"><Printer size={18} /></IconBtn>,
-          toolSlot
-        )}
-        {printGroups.length > 0 && (
-          <PrintPreview
-            open={printOpen}
-            onClose={() => setPrintOpen(false)}
-            docTitle={`Synonyme und Antonyme ${level || 'A1-C1'}`}
-            title={printPage(printGroups[0]).title}
-            meta={printPage(printGroups[0]).meta}
-            questions={printPage(printGroups[0]).content}
-            extraPages={printGroups.slice(1).map(printPage)}
-          />
-        )}
         <div className={card + ' space-y-4'}>
           {header}
           {focus && <div className="text-xs leading-6 p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-200">تمرین اختصاصی روی {toFa(focus.size)} واژهٔ انتخاب‌شده (بدون بانک داخلی).</div>}
@@ -338,6 +274,34 @@ export const SynAntTrainer: React.FC<Props> = ({ words, focusIds, onRecord, onSh
           </div>
         )}
       </div>
+    </div>
+  );
+};
+
+/** پوستهٔ تمرین: تب «لیست» و «تمرین» مثل تمرین‌های گرامر. تمرین اختصاصی (focusIds) تب ندارد. */
+export const SynAntTrainer: React.FC<Props> = (props) => {
+  const { words, focusIds, onShowToast } = props;
+  const [tab, setTab] = useState<'list' | 'practice'>('practice');
+  const [bankVer, setBankVer] = useState(0);
+  useEffect(() => {
+    const h = () => setBankVer(v => v + 1);
+    window.addEventListener(USER_BANK_EVENT, h);
+    return () => window.removeEventListener(USER_BANK_EVENT, h);
+  }, []);
+  const hasFocus = !!(focusIds && focusIds.length);
+  const t = hasFocus ? 'practice' : tab;
+  return (
+    <div className="space-y-3 text-right max-w-2xl mx-auto" dir="rtl">
+      {!hasFocus && (
+        <div className="bg-card border border-line rounded-2xl p-1.5 flex gap-1.5">
+          {([['list', '📋 لیست'], ['practice', '✍️ تمرین']] as const).map(([id, label]) => (
+            <button key={id} onClick={() => setTab(id)} className={`flex-1 py-2.5 rounded-xl text-xs font-bold ${tab === id ? 'bg-primary-solid text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800 text-muted'}`}>{label}</button>
+          ))}
+        </div>
+      )}
+      {/* هر دو تب سوار می‌مانند تا جلسهٔ نیمه‌کارهٔ تمرین با رفتن به لیست از بین نرود */}
+      <div className={t === 'practice' ? '' : 'hidden'}><SynAntPractice {...props} bankVer={bankVer} /></div>
+      {!hasFocus && <div className={t === 'list' ? '' : 'hidden'}><SynAntList words={words} onShowToast={onShowToast} /></div>}
     </div>
   );
 };

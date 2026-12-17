@@ -40,9 +40,48 @@ const LEVEL_OF = new Map<string, string>();
 (['A1', 'A2', 'B1', 'C1'] as const).forEach(l => BANK_LEVELS[l].split(';').forEach(w => { if (!LEVEL_OF.has(w)) LEVEL_OF.set(w, l); }));
 const bankLevel = (i: Item): string => (i.src !== 'bank' ? '' : LEVEL_OF.get(stripArt(i.prompt)) || 'B2');
 
-/** بانک داخلی → آیتم‌ها (هر عضوِ گروه مترادف یک بار سؤال می‌شود؛ هر جفت متضاد در دو جهت) */
-export function bankItems(): Item[] {
+/* ───────── بانک کاربر (واژه‌های ساخته‌شده با هوش مصنوعی از تب «لیست») ─────────
+ * در همین دستگاه ذخیره می‌شود و مثل بانک داخلی هم در جدول لیست و هم در سؤال‌های تمرین می‌آید. */
+export interface UserEntry { id: string; word: string; fa: string; syn: string[]; ant: string[]; lvl: string; pos: Pos; t: number }
+export const USER_BANK_KEY = 'wb_synant_user_v1';
+export const USER_BANK_EVENT = 'wb-synant-user';
+export function loadUserBank(): UserEntry[] {
+  try {
+    const a = JSON.parse(localStorage.getItem(USER_BANK_KEY) || '[]');
+    return Array.isArray(a) ? a.filter((e: any) => e && typeof e.word === 'string' && e.word.trim() && Array.isArray(e.syn) && Array.isArray(e.ant)) : [];
+  } catch { return []; }
+}
+const saveUserBank = (list: UserEntry[]): void => {
+  try { localStorage.setItem(USER_BANK_KEY, JSON.stringify(list)); } catch { /* ignore */ }
+  try { window.dispatchEvent(new Event(USER_BANK_EVENT)); } catch { /* ignore */ }
+};
+/** افزودن به بانک کاربر؛ اگر همان واژه قبلاً بوده، مترادف/متضادها ادغام می‌شوند */
+export function addUserEntry(e: Omit<UserEntry, 'id' | 't'>): UserEntry {
+  const list = loadUserBank();
+  const key = normAns(stripArt(e.word));
+  const uniq = (a: string[]) => { const seen = new Set<string>(); return a.filter(x => { const k = normAns(stripArt(x)); if (!k || k === key || seen.has(k)) return false; seen.add(k); return true; }); };
+  const old = list.find(x => normAns(stripArt(x.word)) === key);
+  if (old) {
+    old.syn = uniq([...old.syn, ...e.syn]); old.ant = uniq([...old.ant, ...e.ant]);
+    old.fa = old.fa || e.fa; old.lvl = old.lvl || e.lvl; old.t = Date.now();
+    saveUserBank(list);
+    return old;
+  }
+  const n: UserEntry = { ...e, syn: uniq(e.syn), ant: uniq(e.ant), id: 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t: Date.now() };
+  saveUserBank([...list, n]);
+  return n;
+}
+export function removeUserEntry(id: string): void { saveUserBank(loadUserBank().filter(e => e.id !== id)); }
+
+/** بانک داخلی (+ بانک کاربر) → آیتم‌ها (هر عضوِ گروه مترادف یک بار سؤال می‌شود؛ هر جفت متضاد در دو جهت) */
+export function bankItems(includeUser = true): Item[] {
   const out: Item[] = [];
+  if (includeUser) {
+    loadUserBank().forEach(e => {
+      if (e.syn.length) out.push({ id: `us${e.id}`, kind: 'syn', prompt: e.word, promptFa: e.fa, answers: e.syn, answersFa: '', pos: e.pos || 'x', src: 'bank', lvl: e.lvl || undefined });
+      if (e.ant.length) out.push({ id: `ua${e.id}`, kind: 'ant', prompt: e.word, promptFa: e.fa, answers: e.ant, answersFa: '', pos: e.pos || 'x', src: 'bank', lvl: e.lvl || undefined });
+    });
+  }
   SYN_BANK.forEach((line, gi) => {
     const [pos, members, fa] = line.split('|');
     const ms = members.split('=').map(x => x.trim());
@@ -94,6 +133,34 @@ export function bankPrintGroups(level: string, kinds: 'syn' | 'ant' | 'both'): {
     });
     return { level: l, rows: [...rows.values()].sort((a, b) => stripArt(a.word).localeCompare(stripArt(b.word), 'de')) };
   }).filter(g => g.rows.length > 0);
+}
+
+/* ───────── جدول لیست: بانک داخلی + واژه‌های من + بانک کاربر، یک سطر برای هر واژه ───────── */
+export interface TableRow { key: string; word: string; fa: string; syn: string[]; ant: string[]; lvl: string; userId?: string }
+export function tableRows(words: LibWord[]): TableRow[] {
+  const map = new Map<string, TableRow>();
+  const get = (word: string, fa: string, lvl: string): TableRow => {
+    const key = nk(word);
+    let r = map.get(key);
+    if (!r) { r = { key, word, fa: fa || '', syn: [], ant: [], lvl: lvl || '' }; map.set(key, r); }
+    else { if (!r.fa && fa) r.fa = fa; if (!r.lvl && lvl) r.lvl = lvl; if (!/^(der|die|das)\s/i.test(r.word) && /^(der|die|das)\s/i.test(word)) r.word = word; }
+    return r;
+  };
+  const put = (r: TableRow, kind: Kind, list: string[]) => list.forEach(a => { const k = nk(a); if (k && k !== r.key && !r[kind].some(x => nk(x) === k)) r[kind].push(a); });
+  loadUserBank().forEach(e => { const r = get(e.word, e.fa, e.lvl); r.userId = e.id; put(r, 'syn', e.syn); put(r, 'ant', e.ant); });
+  libItems(words).forEach(i => { const r = get(i.prompt, i.promptFa, i.lvl || ''); put(r, i.kind, i.answers); });
+  bankItems(false).forEach(i => { const r = get(i.prompt, i.promptFa, bankLevel(i)); put(r, i.kind, i.answers); });
+  return [...map.values()].sort((a, b) => stripArt(a.word).localeCompare(stripArt(b.word), 'de'));
+}
+
+/** تطبیق جستجو: بدون حساسیت به حروف بزرگ/کوچک، umlaut، ß و آرتیکل؛ فارسی با یکسان‌سازی ی/ک و نیم‌فاصله */
+export const foldText = (s: string): string =>
+  String(s || '').toLowerCase().replace(/ß/g, 'ss').replace(/[äÄ]/g, 'a').replace(/[öÖ]/g, 'o').replace(/[üÜ]/g, 'u')
+    .replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/[\u200c\u200f\u200e]/g, ' ').replace(/[\u064b-\u065f]/g, '').replace(/\s+/g, ' ').trim();
+export function rowMatches(r: TableRow, q: string): boolean {
+  const f = foldText(q);
+  if (!f) return true;
+  return [r.word, r.fa, ...r.syn, ...r.ant].some(c => foldText(c).includes(f));
 }
 
 const shuffle = <T,>(a: T[], rnd: () => number): T[] => {
