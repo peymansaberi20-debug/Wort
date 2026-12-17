@@ -1,4 +1,5 @@
 import { isPluralWord } from '../utils/pluralWord';
+import { articleColorClass } from '../utils/articleColors';
 import { VipStar } from './VipStar';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CompletionIcon, COMPLETION_BTN } from './CompletionIcon';
@@ -213,13 +214,8 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
 
   const articleBadge = () => {
     if (!word.art) return null;
-    const colors: Record<string, string> = {
-      der: 'bg-[#dbe9ff] text-[#0b3d91] dark:bg-[#1c3258] dark:text-[#a9ccff]',
-      die: 'bg-[#ffe0e3] text-[#a1122b] dark:bg-[#4a1f28] dark:text-[#ffb3bf]',
-      das: 'bg-[#dff5e3] text-[#0b6b2c] dark:bg-[#17402a] dark:text-[#a6efc0]'
-    };
     return (
-      <span className={`inline-block px-2.5 py-0.5 rounded-lg font-bold text-base ml-2 ${isPluralWord(word) ? 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-300' : colors[word.art] || ''}`}>
+      <span className={`inline-block px-2.5 py-0.5 rounded-lg font-bold text-base ml-2 ${articleColorClass(word.art, word)}`}>
         {word.art}
       </span>
     );

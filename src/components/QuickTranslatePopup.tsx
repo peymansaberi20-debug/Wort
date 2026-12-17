@@ -4,6 +4,7 @@ import { X } from 'lucide-react';
 import type { Word } from '../types';
 import { AIP, FA_RULE, aiToIMP, buildSinglePromptDepth, generateWithGemini, getDynamicCategories, parseAI } from '../utils/ai';
 import { getCategories, matchCat } from '../utils/storage';
+import { articleColorClass } from '../utils/articleColors';
 import { stripHeadAnnotation } from '../utils/conjugation';
 import { getExplain, saveExplain } from '../utils/aiCache';
 
@@ -261,7 +262,7 @@ export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, on
           {status === 'ready' && result && (
             <>
               <div dir="ltr" className="text-2xl font-extrabold font-sans text-slate-900 dark:text-slate-50 break-words">
-                {result.art && <span className="text-primary mr-1.5">{result.art}</span>}
+                {result.art && <span className={`inline-block px-2.5 py-0.5 rounded-lg font-bold text-xl mr-2 align-middle ${articleColorClass(result.art, { de: result.de, art: result.art, pl: '' })}`}>{result.art}</span>}
                 {result.de}
               </div>
               <div className="mt-1.5 text-lg font-bold text-slate-800 dark:text-slate-100">{result.fa}</div>
