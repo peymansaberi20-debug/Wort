@@ -1,22 +1,43 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Search, X } from 'lucide-react';
 
-interface Option { value: string; label: string; count: number; }
+export interface CategoryOption { value: string; label: string; count: number; }
 
 interface Props {
   total: number;
-  options: Option[];
+  options: CategoryOption[];
   /** empty set = all words */
   selected: Set<string>;
   onChange: (next: Set<string>) => void;
+  /** متن ردیف «همه» و خلاصهٔ دکمه (پیش‌فرض: واژه‌ها) */
+  unit?: string;
+  placeholder?: string;
 }
 
-/** فهرست آبشاری چندانتخابی که روی پنجره شناور می‌شود (چیدمان صفحه جابه‌جا نمی‌شود) */
-export const CategoryMultiSelect: React.FC<Props> = ({ total, options, selected, onChange }) => {
+/** یکسان‌سازی حروف فارسی/عربی و حذف اعراب برای جستجو */
+const norm = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/ي/g, 'ی')
+    .replace(/ك/g, 'ک')
+    .replace(/[\u064B-\u065F\u0640]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/**
+ * فهرست آبشاریِ چندانتخابیِ دسته‌ها که روی پنجره شناور می‌شود (چیدمان صفحه جابه‌جا نمی‌شود).
+ * - جستجو در بالای پنجره؛ تیک‌های قبلی هنگام جستجوی بعدی حفظ می‌شوند
+ * - «انتخاب همه» / «هیچ‌کدام» روی نتایجِ نمایش‌داده‌شده اعمال می‌شود
+ *   (بدون جستجو یعنی همهٔ دسته‌ها)
+ * این تنها کامپوننتِ انتخاب دستهٔ واژگان در کل پروژه است.
+ */
+export const CategoryMultiSelect: React.FC<Props> = ({ total, options, selected, onChange, unit = 'واژه', placeholder = 'جستجوی دسته…' }) => {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
   const [pos, setPos] = useState<React.CSSProperties>({});
   const btnRef = useRef<HTMLButtonElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   // portal + fixed: the parent card has overflow-hidden and would clip the list
   useLayoutEffect(() => {
@@ -24,23 +45,39 @@ export const CategoryMultiSelect: React.FC<Props> = ({ total, options, selected,
     const place = () => {
       const r = btnRef.current?.getBoundingClientRect();
       if (!r) return;
-      const below = window.innerHeight - r.bottom - 12;
+      const vh = window.visualViewport?.height ?? window.innerHeight;
+      const below = vh - r.bottom - 12;
       const above = r.top - 12;
-      const up = below < 220 && above > below;
+      const up = below < 260 && above > below;
       setPos({
         left: r.left,
         width: r.width,
-        maxHeight: Math.min(360, up ? above : below),
+        maxHeight: Math.min(420, up ? above : below),
         ...(up ? { bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }),
       });
     };
     place();
     window.addEventListener('resize', place);
-    window.addEventListener('scroll', place, true);
+    window.visualViewport?.addEventListener('resize', place);
+    // فقط اسکرولِ بیرون از خودِ پنجره باید جای آن را به‌روز کند
+    const onScroll = (e: Event) => {
+      if ((e.target as HTMLElement | null)?.closest?.('[data-catms-panel]')) return;
+      place();
+    };
+    window.addEventListener('scroll', onScroll, true);
     return () => {
       window.removeEventListener('resize', place);
-      window.removeEventListener('scroll', place, true);
+      window.visualViewport?.removeEventListener('resize', place);
+      window.removeEventListener('scroll', onScroll, true);
     };
+  }, [open]);
+
+  // باز شدن: جستجو خالی و مکان‌نما روی کادر جستجو
+  useEffect(() => {
+    if (!open) return;
+    setQuery('');
+    const t = window.setTimeout(() => inputRef.current?.focus(), 0);
+    return () => window.clearTimeout(t);
   }, [open]);
 
   useEffect(() => {
@@ -50,20 +87,42 @@ export const CategoryMultiSelect: React.FC<Props> = ({ total, options, selected,
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
 
+  const q = norm(query);
+  const visible = useMemo(
+    () => (q ? options.filter(o => norm(o.label).includes(q)) : options),
+    [options, q]
+  );
+
   const toggle = (value: string) => {
     const next = new Set(selected);
     if (next.has(value)) next.delete(value); else next.add(value);
     onChange(next);
   };
 
+  // روی نتایجِ دیده‌شده کار می‌کند؛ انتخاب‌های بیرون از نتایج دست‌نخورده می‌مانند
+  const selectAllVisible = () => {
+    const next = new Set(selected);
+    visible.forEach(o => next.add(o.value));
+    onChange(next);
+  };
+  const clearVisible = () => {
+    if (!q) { onChange(new Set()); return; }
+    const next = new Set(selected);
+    visible.forEach(o => next.delete(o.value));
+    onChange(next);
+  };
+
   const chosen = options.filter(o => selected.has(o.value));
   const summary = selected.size === 0
-    ? `همهٔ واژه‌ها (${total} واژه)`
+    ? `همهٔ ${unit}‌ها (${total} ${unit})`
     : chosen.length === 1
-      ? `${chosen[0].label} (${chosen[0].count} واژه)`
-      : `${selected.size} دسته (${chosen.reduce((sum, o) => sum + o.count, 0)} واژه)`;
+      ? `${chosen[0].label} (${chosen[0].count} ${unit})`
+      : `${selected.size} دسته (${chosen.reduce((sum, o) => sum + o.count, 0)} ${unit})`;
 
+  const allVisibleChecked = visible.length > 0 && visible.every(o => selected.has(o.value));
+  const anyVisibleChecked = visible.some(o => selected.has(o.value));
   const row = 'flex items-center gap-2 px-3 py-2.5 text-xs md:text-sm cursor-pointer border-b border-line last:border-b-0';
+  const miniBtn = 'h-8 px-3 rounded-lg text-xs font-bold disabled:opacity-40';
 
   return (
     <>
@@ -84,22 +143,81 @@ export const CategoryMultiSelect: React.FC<Props> = ({ total, options, selected,
           <div className="fixed inset-0 z-[90]" onClick={e => { e.stopPropagation(); setOpen(false); }} />
           <div
             dir="rtl"
+            data-catms-panel
             style={pos}
             onClick={e => e.stopPropagation()}
-            className="fixed z-[91] overflow-y-auto overscroll-contain bg-card text-right border border-line rounded-xl shadow-lg"
+            className="fixed z-[91] flex flex-col bg-card text-right border border-line rounded-xl shadow-lg overflow-hidden"
           >
-            <label className={`${row} font-bold`}>
-              <input type="checkbox" className="w-4 h-4 accent-primary" checked={selected.size === 0} onChange={() => onChange(new Set())} />
-              <span className="flex-1">همهٔ واژه‌ها</span>
-              <span className="text-muted">{total}</span>
-            </label>
-            {options.map(o => (
-              <label key={o.value} className={row}>
-                <input type="checkbox" className="w-4 h-4 accent-primary" checked={selected.has(o.value)} onChange={() => toggle(o.value)} />
-                <span dir="auto" className="flex-1 text-right">{o.label}</span>
-                <span className="text-muted">{o.count}</span>
-              </label>
-            ))}
+            {/* بالای پنجره: جستجو + انتخاب همه / هیچ‌کدام (ثابت، با اسکرول فهرست جابه‌جا نمی‌شود) */}
+            <div className="shrink-0 p-2 space-y-2 border-b border-line bg-card">
+              <div className="relative">
+                <Search size={15} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted pointer-events-none" />
+                <input
+                  ref={inputRef}
+                  type="text"
+                  value={query}
+                  onChange={e => setQuery(e.target.value)}
+                  placeholder={placeholder}
+                  aria-label={placeholder}
+                  enterKeyHint="search"
+                  autoComplete="off"
+                  className="w-full bg-sunken dark:bg-slate-800/60 border border-line rounded-lg pr-8 pl-8 py-2 text-sm outline-none focus:border-primary"
+                  style={{ fontSize: 16 }}
+                />
+                {query && (
+                  <button
+                    type="button"
+                    aria-label="پاک کردن جستجو"
+                    onClick={() => { setQuery(''); inputRef.current?.focus(); }}
+                    className="absolute left-2 top-1/2 -translate-y-1/2 text-muted"
+                  >
+                    <X size={15} />
+                  </button>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={selectAllVisible}
+                  disabled={visible.length === 0 || allVisibleChecked}
+                  className={`${miniBtn} bg-primary/10 text-primary`}
+                >
+                  ☑ انتخاب همه{q ? ' نتایج' : ''}
+                </button>
+                <button
+                  type="button"
+                  onClick={clearVisible}
+                  disabled={q ? !anyVisibleChecked : selected.size === 0}
+                  className={`${miniBtn} bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300`}
+                >
+                  ☐ هیچ‌کدام
+                </button>
+                <span className="ms-auto text-2xs text-muted">
+                  {selected.size > 0 ? `${selected.size} انتخاب` : ''}
+                </span>
+                <button type="button" onClick={() => setOpen(false)} className={`${miniBtn} text-muted`}>تأیید</button>
+              </div>
+            </div>
+
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+              {!q && (
+                <label className={`${row} font-bold`}>
+                  <input type="checkbox" className="w-4 h-4 accent-primary" checked={selected.size === 0} onChange={() => onChange(new Set())} />
+                  <span className="flex-1">همهٔ {unit}‌ها</span>
+                  <span className="text-muted">{total}</span>
+                </label>
+              )}
+              {visible.map(o => (
+                <label key={o.value} className={row}>
+                  <input type="checkbox" className="w-4 h-4 accent-primary" checked={selected.has(o.value)} onChange={() => toggle(o.value)} />
+                  <span dir="auto" className="flex-1 text-right">{o.label}</span>
+                  <span className="text-muted">{o.count}</span>
+                </label>
+              ))}
+              {visible.length === 0 && (
+                <div className="px-3 py-6 text-center text-xs text-muted">دسته‌ای با این نام پیدا نشد.</div>
+              )}
+            </div>
           </div>
         </>,
         document.body

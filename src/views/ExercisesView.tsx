@@ -883,7 +883,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   const [faShown, setFaShown] = useState(false);
   const [conjPron, setConjPron] = useState(2);
 
-  const [freeCat, setFreeCat] = useState<string>(settings?.freeCat || '');
+  const [freeCats, setFreeCats] = useState<Set<string>>(() => new Set(settings?.freeCats ?? (settings?.freeCat ? [settings.freeCat] : [])));
   const [freeDir, setFreeDir] = useState<'de' | 'fa'>(settings?.freeDir || 'de');
   const [freeRnd, setFreeRnd] = useState<boolean>(settings?.freeRnd ?? true);
   const [isFreeStarted, setIsFreeStarted] = useState<boolean>(false);
@@ -2421,17 +2421,24 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   }
 
   if (activeMode === 'free' && !isFreeStarted) {
-    const selectedCount = words.filter(w => !freeCat || w.cat === freeCat).length;
+    const inFree = (w: Word) => freeCats.size === 0 || freeCats.has(w.cat || '__none');
+    const selectedCount = words.filter(inFree).length;
+    const freeCatOptions = [
+      ...categories.map(([c, n]) => ({ value: c, label: c, count: n })),
+      ...(words.some(w => !w.cat) ? [{ value: '__none', label: 'بدون دسته', count: words.filter(w => !w.cat).length }] : []),
+    ];
 
     return (
       <div ref={topRef} className="bg-card border border-line rounded-2xl p-5 md:p-6 shadow-sm space-y-5 text-right max-w-xl mx-auto">
         <ExerciseHeader title="📚 مرور آزاد دسته" onClose={() => onSelectMode(null)} className="pb-3 border-b border-slate-100 dark:border-slate-800" />
         <div>
-          <label className="block text-sm font-bold mb-1.5">دستهٔ واژگان</label>
-          <select value={freeCat} onChange={e => { setFreeCat(e.target.value); }} className="w-full bg-slate-50 dark:bg-sunken border border-line rounded-xl px-3.5 py-2.5 text-sm">
-            <option value="">همهٔ دسته‌ها ({words.length} واژه)</option>
-            {categories.map(([cat, count]) => <option key={cat} value={cat}>{cat} ({count} واژه)</option>)}
-          </select>
+          <label className="block text-sm font-bold mb-1.5">دسته‌های واژگان (یک یا چند دسته)</label>
+          <CategoryMultiSelect
+            total={words.length}
+            options={freeCatOptions}
+            selected={freeCats}
+            onChange={setFreeCats}
+          />
           <p className="text-sm text-muted mt-1.5">{selectedCount} واژه در این انتخاب؛ مستقل از سررسید و جعبه‌های لایتنر.</p>
         </div>
         <div>
@@ -2443,7 +2450,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
           </div>
         </div>
         <button disabled={selectedCount === 0} onClick={() => {
-          const freeWords = words.filter(w => !freeCat || w.cat === freeCat);
+          const freeWords = words.filter(inFree);
           setQueue(freeWords.map(w => w.id));
           setCurrentIndex(0);
           setKnownMap({});

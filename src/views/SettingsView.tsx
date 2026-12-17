@@ -10,6 +10,7 @@ import { loadNotificationSettings, enableNotifications, disableNotifications, up
 import { CURRENT_SCHEMA_VERSION } from '../utils/migrations';
 import { ThemeSettingsSection } from '../components/ThemeSettingsSection';
 import { SheetWindow } from '../components/SheetWindow';
+import { CategoryMultiSelect } from '../components/CategoryMultiSelect';
 
 /** عنوان و آیکن هر بخش تنظیمات برای هدر پنجرهٔ یکسان */
 const SECTION_META: Record<string, { icon: string; title: string }> = {
@@ -171,17 +172,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     });
   };
 
-  const toggleCategory = (catName: string) => {
-    const current = settings.activeCats || [];
-    let updated: string[];
-    if (current.includes(catName)) {
-      updated = current.filter(c => c !== catName);
-    } else {
-      updated = [...current, catName];
-    }
-    onUpdateSettings({ activeCats: updated });
-  };
-
   const handleClearHistoryClick = () => {
     if (window.confirm('آیا از پاک کردن کامل تاریخچهٔ مرور و ریست شدن فواصل لایتنر مطمئن هستید؟ واژگان شما دست‌نخورده باقی خواهند ماند.')) {
       onClearHistory();
@@ -321,31 +311,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </p>
               </div>
 
-              <div className="flex flex-wrap gap-2 max-h-44 overflow-y-auto p-3.5 bg-slate-50/80 dark:bg-sunken/70 border border-slate-100 dark:border-slate-800 rounded-2xl">
-                {categories.length === 0 ? (
-                  <span className="text-xs text-slate-400">هنوز دسته‌ای ایجاد نشده است.</span>
-                ) : (
-                  categories.map(([catName, count]) => {
-                    const isSelected = (settings.activeCats || []).includes(catName);
-                    return (
-                      <button
-                        key={catName}
-                        type="button"
-                        onClick={() => toggleCategory(catName)}
-                        className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 shadow-sm ${
-                          isSelected
-                            ? 'bg-primary-600 text-white hover:bg-primary-700'
-                            : 'bg-card dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
-                        }`}
-                      >
-                        <span className="text-2xs">{isSelected ? '✓' : '+'}</span>
-                        <span>{catName}</span>
-                        <span className="opacity-70 text-2xs">({count})</span>
-                      </button>
-                    );
-                  })
-                )}
-              </div>
+              {categories.length === 0 ? (
+                <span className="text-xs text-slate-400">هنوز دسته‌ای ایجاد نشده است.</span>
+              ) : (
+                <CategoryMultiSelect
+                  total={categories.reduce((t, c) => t + c[1], 0)}
+                  options={categories.map(([c, n]) => ({ value: c, label: c, count: n }))}
+                  selected={new Set(settings.activeCats || [])}
+                  onChange={next => onUpdateSettings({ activeCats: [...next] })}
+                />
+              )}
             </div>
           </div>
 
@@ -676,17 +651,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="p-3 rounded-2xl bg-slate-50/80 dark:bg-sunken/70 border border-slate-100 dark:border-slate-800 space-y-1.5">
-                <label className="block text-2xs font-bold text-slate-700 dark:text-slate-300">دستهٔ پیش‌فرض برای جملهٔ آزاد:</label>
-                <select
-                  value={settings.freeCat ?? ''}
-                  onChange={e => onUpdateSettings({ freeCat: e.target.value })}
-                  className="w-full bg-card border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-2 text-xs outline-none font-medium"
-                >
-                  <option value="">خودکار (واژهٔ روز)</option>
-                  {categories.map(([catName]) => (
-                    <option key={catName} value={catName}>{catName}</option>
-                  ))}
-                </select>
+                <label className="block text-2xs font-bold text-slate-700 dark:text-slate-300">دسته‌های پیش‌فرض برای جملهٔ آزاد (خالی = خودکار، واژهٔ روز):</label>
+                <CategoryMultiSelect
+                  total={categories.reduce((t, c) => t + c[1], 0)}
+                  options={categories.map(([c, n]) => ({ value: c, label: c, count: n }))}
+                  selected={new Set(settings.freeCats ?? (settings.freeCat ? [settings.freeCat] : []))}
+                  onChange={next => onUpdateSettings({ freeCats: [...next], freeCat: '' })}
+                />
               </div>
               <div className="p-3 rounded-2xl bg-slate-50/80 dark:bg-sunken/70 border border-slate-100 dark:border-slate-800 space-y-1.5">
                 <label className="block text-2xs font-bold text-slate-700 dark:text-slate-300">جهت پیش‌فرض:</label>

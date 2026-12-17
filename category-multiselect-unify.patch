@@ -1,0 +1,699 @@
+diff --git a/src/components/CategoryMultiSelect.tsx b/src/components/CategoryMultiSelect.tsx
+index c5f90f1..1abc026 100644
+--- a/src/components/CategoryMultiSelect.tsx
++++ b/src/components/CategoryMultiSelect.tsx
+@@ -1,22 +1,43 @@
+-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
++import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+ import { createPortal } from 'react-dom';
+-import { ChevronDown } from 'lucide-react';
++import { ChevronDown, Search, X } from 'lucide-react';
+ 
+-interface Option { value: string; label: string; count: number; }
++export interface CategoryOption { value: string; label: string; count: number; }
+ 
+ interface Props {
+   total: number;
+-  options: Option[];
++  options: CategoryOption[];
+   /** empty set = all words */
+   selected: Set<string>;
+   onChange: (next: Set<string>) => void;
++  /** متن ردیف «همه» و خلاصهٔ دکمه (پیش‌فرض: واژه‌ها) */
++  unit?: string;
++  placeholder?: string;
+ }
+ 
+-/** فهرست آبشاری چندانتخابی که روی پنجره شناور می‌شود (چیدمان صفحه جابه‌جا نمی‌شود) */
+-export const CategoryMultiSelect: React.FC<Props> = ({ total, options, selected, onChange }) => {
++/** یکسان‌سازی حروف فارسی/عربی و حذف اعراب برای جستجو */
++const norm = (s: string) =>
++  s
++    .toLowerCase()
++    .replace(/ي/g, 'ی')
++    .replace(/ك/g, 'ک')
++    .replace(/[\u064B-\u065F\u0640]/g, '')
++    .replace(/\s+/g, ' ')
++    .trim();
++
++/**
++ * فهرست آبشاریِ چندانتخابیِ دسته‌ها که روی پنجره شناور می‌شود (چیدمان صفحه جابه‌جا نمی‌شود).
++ * - جستجو در بالای پنجره؛ تیک‌های قبلی هنگام جستجوی بعدی حفظ می‌شوند
++ * - «انتخاب همه» / «هیچ‌کدام» روی نتایجِ نمایش‌داده‌شده اعمال می‌شود
++ *   (بدون جستجو یعنی همهٔ دسته‌ها)
++ * این تنها کامپوننتِ انتخاب دستهٔ واژگان در کل پروژه است.
++ */
++export const CategoryMultiSelect: React.FC<Props> = ({ total, options, selected, onChange, unit = 'واژه', placeholder = 'جستجوی دسته…' }) => {
+   const [open, setOpen] = useState(false);
++  const [query, setQuery] = useState('');
+   const [pos, setPos] = useState<React.CSSProperties>({});
+   const btnRef = useRef<HTMLButtonElement>(null);
++  const inputRef = useRef<HTMLInputElement>(null);
+ 
+   // portal + fixed: the parent card has overflow-hidden and would clip the list
+   useLayoutEffect(() => {
+@@ -24,25 +45,41 @@ export const CategoryMultiSelect: React.FC<Props> = ({ total, options, selected,
+     const place = () => {
+       const r = btnRef.current?.getBoundingClientRect();
+       if (!r) return;
+-      const below = window.innerHeight - r.bottom - 12;
++      const vh = window.visualViewport?.height ?? window.innerHeight;
++      const below = vh - r.bottom - 12;
+       const above = r.top - 12;
+-      const up = below < 220 && above > below;
++      const up = below < 260 && above > below;
+       setPos({
+         left: r.left,
+         width: r.width,
+-        maxHeight: Math.min(360, up ? above : below),
++        maxHeight: Math.min(420, up ? above : below),
+         ...(up ? { bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }),
+       });
+     };
+     place();
+     window.addEventListener('resize', place);
+-    window.addEventListener('scroll', place, true);
++    window.visualViewport?.addEventListener('resize', place);
++    // فقط اسکرولِ بیرون از خودِ پنجره باید جای آن را به‌روز کند
++    const onScroll = (e: Event) => {
++      if ((e.target as HTMLElement | null)?.closest?.('[data-catms-panel]')) return;
++      place();
++    };
++    window.addEventListener('scroll', onScroll, true);
+     return () => {
+       window.removeEventListener('resize', place);
+-      window.removeEventListener('scroll', place, true);
++      window.visualViewport?.removeEventListener('resize', place);
++      window.removeEventListener('scroll', onScroll, true);
+     };
+   }, [open]);
+ 
++  // باز شدن: جستجو خالی و مکان‌نما روی کادر جستجو
++  useEffect(() => {
++    if (!open) return;
++    setQuery('');
++    const t = window.setTimeout(() => inputRef.current?.focus(), 0);
++    return () => window.clearTimeout(t);
++  }, [open]);
++
+   useEffect(() => {
+     if (!open) return;
+     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+@@ -50,20 +87,42 @@ export const CategoryMultiSelect: React.FC<Props> = ({ total, options, selected,
+     return () => window.removeEventListener('keydown', onKey);
+   }, [open]);
+ 
++  const q = norm(query);
++  const visible = useMemo(
++    () => (q ? options.filter(o => norm(o.label).includes(q)) : options),
++    [options, q]
++  );
++
+   const toggle = (value: string) => {
+     const next = new Set(selected);
+     if (next.has(value)) next.delete(value); else next.add(value);
+     onChange(next);
+   };
+ 
++  // روی نتایجِ دیده‌شده کار می‌کند؛ انتخاب‌های بیرون از نتایج دست‌نخورده می‌مانند
++  const selectAllVisible = () => {
++    const next = new Set(selected);
++    visible.forEach(o => next.add(o.value));
++    onChange(next);
++  };
++  const clearVisible = () => {
++    if (!q) { onChange(new Set()); return; }
++    const next = new Set(selected);
++    visible.forEach(o => next.delete(o.value));
++    onChange(next);
++  };
++
+   const chosen = options.filter(o => selected.has(o.value));
+   const summary = selected.size === 0
+-    ? `همهٔ واژه‌ها (${total} واژه)`
++    ? `همهٔ ${unit}‌ها (${total} ${unit})`
+     : chosen.length === 1
+-      ? `${chosen[0].label} (${chosen[0].count} واژه)`
+-      : `${selected.size} دسته (${chosen.reduce((sum, o) => sum + o.count, 0)} واژه)`;
++      ? `${chosen[0].label} (${chosen[0].count} ${unit})`
++      : `${selected.size} دسته (${chosen.reduce((sum, o) => sum + o.count, 0)} ${unit})`;
+ 
++  const allVisibleChecked = visible.length > 0 && visible.every(o => selected.has(o.value));
++  const anyVisibleChecked = visible.some(o => selected.has(o.value));
+   const row = 'flex items-center gap-2 px-3 py-2.5 text-xs md:text-sm cursor-pointer border-b border-line last:border-b-0';
++  const miniBtn = 'h-8 px-3 rounded-lg text-xs font-bold disabled:opacity-40';
+ 
+   return (
+     <>
+@@ -84,22 +143,81 @@ export const CategoryMultiSelect: React.FC<Props> = ({ total, options, selected,
+           <div className="fixed inset-0 z-[90]" onClick={e => { e.stopPropagation(); setOpen(false); }} />
+           <div
+             dir="rtl"
++            data-catms-panel
+             style={pos}
+             onClick={e => e.stopPropagation()}
+-            className="fixed z-[91] overflow-y-auto overscroll-contain bg-card text-right border border-line rounded-xl shadow-lg"
++            className="fixed z-[91] flex flex-col bg-card text-right border border-line rounded-xl shadow-lg overflow-hidden"
+           >
+-            <label className={`${row} font-bold`}>
+-              <input type="checkbox" className="w-4 h-4 accent-primary" checked={selected.size === 0} onChange={() => onChange(new Set())} />
+-              <span className="flex-1">همهٔ واژه‌ها</span>
+-              <span className="text-muted">{total}</span>
+-            </label>
+-            {options.map(o => (
+-              <label key={o.value} className={row}>
+-                <input type="checkbox" className="w-4 h-4 accent-primary" checked={selected.has(o.value)} onChange={() => toggle(o.value)} />
+-                <span dir="auto" className="flex-1 text-right">{o.label}</span>
+-                <span className="text-muted">{o.count}</span>
+-              </label>
+-            ))}
++            {/* بالای پنجره: جستجو + انتخاب همه / هیچ‌کدام (ثابت، با اسکرول فهرست جابه‌جا نمی‌شود) */}
++            <div className="shrink-0 p-2 space-y-2 border-b border-line bg-card">
++              <div className="relative">
++                <Search size={15} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted pointer-events-none" />
++                <input
++                  ref={inputRef}
++                  type="text"
++                  value={query}
++                  onChange={e => setQuery(e.target.value)}
++                  placeholder={placeholder}
++                  aria-label={placeholder}
++                  enterKeyHint="search"
++                  autoComplete="off"
++                  className="w-full bg-sunken dark:bg-slate-800/60 border border-line rounded-lg pr-8 pl-8 py-2 text-sm outline-none focus:border-primary"
++                  style={{ fontSize: 16 }}
++                />
++                {query && (
++                  <button
++                    type="button"
++                    aria-label="پاک کردن جستجو"
++                    onClick={() => { setQuery(''); inputRef.current?.focus(); }}
++                    className="absolute left-2 top-1/2 -translate-y-1/2 text-muted"
++                  >
++                    <X size={15} />
++                  </button>
++                )}
++              </div>
++              <div className="flex items-center gap-2">
++                <button
++                  type="button"
++                  onClick={selectAllVisible}
++                  disabled={visible.length === 0 || allVisibleChecked}
++                  className={`${miniBtn} bg-primary/10 text-primary`}
++                >
++                  ☑ انتخاب همه{q ? ' نتایج' : ''}
++                </button>
++                <button
++                  type="button"
++                  onClick={clearVisible}
++                  disabled={q ? !anyVisibleChecked : selected.size === 0}
++                  className={`${miniBtn} bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300`}
++                >
++                  ☐ هیچ‌کدام
++                </button>
++                <span className="ms-auto text-2xs text-muted">
++                  {selected.size > 0 ? `${selected.size} انتخاب` : ''}
++                </span>
++                <button type="button" onClick={() => setOpen(false)} className={`${miniBtn} text-muted`}>تأیید</button>
++              </div>
++            </div>
++
++            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
++              {!q && (
++                <label className={`${row} font-bold`}>
++                  <input type="checkbox" className="w-4 h-4 accent-primary" checked={selected.size === 0} onChange={() => onChange(new Set())} />
++                  <span className="flex-1">همهٔ {unit}‌ها</span>
++                  <span className="text-muted">{total}</span>
++                </label>
++              )}
++              {visible.map(o => (
++                <label key={o.value} className={row}>
++                  <input type="checkbox" className="w-4 h-4 accent-primary" checked={selected.has(o.value)} onChange={() => toggle(o.value)} />
++                  <span dir="auto" className="flex-1 text-right">{o.label}</span>
++                  <span className="text-muted">{o.count}</span>
++                </label>
++              ))}
++              {visible.length === 0 && (
++                <div className="px-3 py-6 text-center text-xs text-muted">دسته‌ای با این نام پیدا نشد.</div>
++              )}
++            </div>
+           </div>
+         </>,
+         document.body
+diff --git a/src/components/SynAntTrainer.tsx b/src/components/SynAntTrainer.tsx
+index 1bd1c0f..43d98c5 100644
+--- a/src/components/SynAntTrainer.tsx
++++ b/src/components/SynAntTrainer.tsx
+@@ -8,6 +8,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
+ import type { Word } from '../types';
+ import { createPortal } from 'react-dom';
+ import { Printer } from 'lucide-react';
++import { CategoryMultiSelect } from './CategoryMultiSelect';
+ import { PrintPreview } from './trainerUI';
+ import { IconBtn } from './IconBtn';
+ import { bankPrintGroups, buildPool, hintFor, judgeTyped, makeChoices, pickSession, splitList, type PrintRow, type Choices, type Item, type Verdict } from '../utils/synAnt';
+@@ -64,7 +65,6 @@ export const SynAntTrainer: React.FC<Props> = ({ words, focusIds, onRecord, onSh
+   const [count, setCount] = useState(10);
+   const [srcLib, setSrcLib] = useState(true);
+   const [srcBank, setSrcBank] = useState(true);
+-  const [catsOpen, setCatsOpen] = useState(false);
+ 
+   const [level, setLevel] = useLevel('wb_synant_level');
+   const lv = focus ? '' : level;
+@@ -75,9 +75,8 @@ export const SynAntTrainer: React.FC<Props> = ({ words, focusIds, onRecord, onSh
+     words.forEach(w => { if (splitList(w.syn).length || splitList(w.ant).length) m.set(w.cat || NONE, (m.get(w.cat || NONE) || 0) + 1); });
+     return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], 'fa'));
+   }, [words]);
+-  const [unchecked, setUnchecked] = useState<Set<string>>(() => new Set());
+-  const selCats = useMemo(() => (unchecked.size === 0 ? null : new Set(catCounts.map(c => c[0]).filter(c => !unchecked.has(c)))), [unchecked, catCounts]);
+-  const toggleCat = (c: string) => setUnchecked(prev => { const n = new Set(prev); if (n.has(c)) n.delete(c); else n.add(c); return n; });
++  const [catSel, setCatSel] = useState<Set<string>>(() => new Set()); // خالی = همهٔ دسته‌ها
++  const selCats = catSel.size === 0 ? null : catSel;
+ 
+   const opts = useMemo(() => ({ lib: srcLib, bank: srcBank && !focus, kinds, cats: selCats, ids: focus, level: lv }), [srcLib, srcBank, focus, kinds, selCats, lv]);
+   const pool = useMemo(() => buildPool(words, opts), [words, opts]);
+@@ -188,7 +187,6 @@ export const SynAntTrainer: React.FC<Props> = ({ words, focusIds, onRecord, onSh
+   const header = null;
+ 
+   if (phase === 'setup') {
+-    const catLabel = !selCats ? `همهٔ دسته‌ها (${toFa(catCounts.length)})` : `${toFa(selCats.size)} از ${toFa(catCounts.length)} دسته`;
+     return (
+       <div className="space-y-3 text-right max-w-2xl mx-auto pb-10" dir="rtl">
+         {!focus && toolSlot && createPortal(
+@@ -228,24 +226,14 @@ export const SynAntTrainer: React.FC<Props> = ({ words, focusIds, onRecord, onSh
+ 
+           {srcLib && catCounts.length > 0 && (
+             <div className="space-y-1.5">
+-              <button onClick={() => setCatsOpen(o => !o)} className="w-full flex items-center justify-between rounded-xl border border-line bg-slate-50 dark:bg-sunken px-3 py-2.5 text-sm font-bold" aria-expanded={catsOpen}>
+-                <span>🗂️ دسته‌ها: {catLabel}</span><span className={`transition ${catsOpen ? 'rotate-180' : ''}`}>▾</span>
+-              </button>
+-              {catsOpen && (
+-                <div className="rounded-xl border border-line p-2 space-y-1 max-h-60 overflow-y-auto">
+-                  <div className="flex gap-2 pb-1 text-xs font-bold">
+-                    <button onClick={() => setUnchecked(new Set())} className="text-primary">انتخاب همه</button>
+-                    <button onClick={() => setUnchecked(new Set(catCounts.map(c => c[0])))} className="text-primary">هیچ‌کدام</button>
+-                  </div>
+-                  {catCounts.map(([c, n]) => (
+-                    <label key={c || 'none'} className="flex items-center gap-2 py-1 text-sm cursor-pointer">
+-                      <input type="checkbox" checked={!unchecked.has(c)} onChange={() => toggleCat(c)} />
+-                      <span className="truncate">{c || 'بدون دسته'}</span><span className="mr-auto text-2xs text-muted">{toFa(n)}</span>
+-                    </label>
+-                  ))}
+-                  <div className="text-2xs text-muted pt-1">فیلتر دسته فقط روی «واژه‌های من» اثر دارد.</div>
+-                </div>
+-              )}
++              <CategoryMultiSelect
++                unit="واژه"
++                total={catCounts.reduce((t, c) => t + c[1], 0)}
++                options={catCounts.map(([c, n]) => ({ value: c, label: c || 'بدون دسته', count: n }))}
++                selected={catSel}
++                onChange={setCatSel}
++              />
++              <div className="text-2xs text-muted pt-1">فیلتر دسته فقط روی «واژه‌های من» اثر دارد.</div>
+             </div>
+           )}
+           {srcLib && catCounts.length === 0 && !focus && <div className="text-2xs leading-5 text-muted">هنوز واژه‌ای با فیلد مترادف/متضاد نداری؛ بانک داخلی کار را راه می‌اندازد.</div>}
+diff --git a/src/components/WordFamiliesView.tsx b/src/components/WordFamiliesView.tsx
+index 17f3d12..a9ad273 100644
+--- a/src/components/WordFamiliesView.tsx
++++ b/src/components/WordFamiliesView.tsx
+@@ -15,6 +15,7 @@
+  * افزوده (دور ۸): انتخاب حالت تکمیل با هوش مصنوعی — «نیمه» (mid) یا «کامل» (full).
+  */
+ import React, { useState, useMemo, useCallback, useEffect } from 'react';
++import { CategoryMultiSelect } from './CategoryMultiSelect';
+ import { createPortal } from 'react-dom';
+ import { IconBtn } from './IconBtn';
+ import { Word } from '../types';
+@@ -73,8 +74,7 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
+   const [query, setQuery] = useState('');
+   const [internalFamilyId, setInternalFamilyId] = useState<string | null>(null);
+   const [levelFilter, setLevelFilter] = useState('');
+-  const [catSel, setCatSel] = useState<string[]>([]); // خالی = همهٔ دسته‌ها
+-  const [catOpen, setCatOpen] = useState(false);
++  const [catSel, setCatSel] = useState<Set<string>>(() => new Set()); // خالی = همهٔ دسته‌ها
+   const [sortKey, setSortKey] = useState<SortKey>('count');
+   const [printMode, setPrintMode] = useState(false);
+   const families = useMemo(() => buildWordFamilies(words), [words]);
+@@ -107,10 +107,13 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
+     () => [...catOptions.list, ...(catOptions.hasNone ? [NONE] : [])],
+     [catOptions]
+   );
+-  // فیلتر دسته فقط وقتی فعال است که حداقل یکی تیک خورده و همهٔ دسته‌ها تیک نخورده باشند
+-  const catActive = catSel.length > 0 && catSel.length < allCatValues.length;
+-  const toggleCat = (v: string) =>
+-    setCatSel(prev => (prev.includes(v) ? prev.filter(x => x !== v) : [...prev, v]));
++  // فیلتر دسته فقط وقتی فعال است که حداقل یکی تیک خورده باشد (خالی = همه)
++  const catActive = catSel.size > 0;
++  const catCountOptions = useMemo(() => {
++    const cnt = new Map<string, number>();
++    catOf.forEach(c => cnt.set(c || NONE, (cnt.get(c || NONE) || 0) + 1));
++    return allCatValues.map(v => ({ value: v, label: v === NONE ? 'بدون دسته' : v, count: cnt.get(v) || 0 }));
++  }, [catOf, allCatValues]);
+ 
+   const sortFamilies = useCallback((list: WordFamily[]): WordFamily[] => {
+     if (sortKey === 'count') return list; // ترتیب پیش‌فرض buildWordFamilies: بیشترین عضو، بعد الفبا
+@@ -154,7 +157,7 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
+       }
+       if (catActive) {
+         const c = catOf.get(f.id) || '';
+-        if (!catSel.includes(c || NONE)) return false;
++        if (!catSel.has(c || NONE)) return false;
+       }
+       return true;
+     });
+@@ -162,12 +165,12 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
+   }, [queryFiltered, levelFilter, catActive, catSel, catOf, sortFamilies]);
+ 
+   const hasFilter = !!(levelFilter || catActive || query.trim());
+-  const resetFilters = () => { setLevelFilter(''); setCatSel([]); setQuery(''); };
++  const resetFilters = () => { setLevelFilter(''); setCatSel(new Set()); setQuery(''); };
+ 
+   const printSubtitle = (() => {
+     const parts: string[] = [];
+     if (levelFilter) parts.push(levelFilter === NONE ? 'بدون سطح' : levelFilter);
+-    if (catActive) parts.push(catSel.map(c => (c === NONE ? 'بدون دسته' : c)).join('، '));
++    if (catActive) parts.push([...catSel].map(c => (c === NONE ? 'بدون دسته' : c)).join('، '));
+     if (query.trim()) parts.push(`«${query.trim()}»`);
+     return parts.join(' · ');
+   })();
+@@ -199,19 +202,13 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
+               {LEVEL_ORDER.map(l => <option key={l} value={l}>{l}</option>)}
+               <option value={NONE}>بدون سطح</option>
+             </select>
+-            <button
+-              type="button"
+-              onClick={() => setCatOpen(o => !o)}
+-              className={`${SELECT_CLS} flex items-center justify-between gap-1 text-right`}
+-              style={{ fontSize: 16 }}
+-              aria-expanded={catOpen}
+-              aria-label="فیلتر دسته"
+-            >
+-              <span className="truncate">
+-                {catActive ? `دسته‌ها (${catSel.length})` : 'همهٔ دسته‌ها'}
+-              </span>
+-              <span className="text-slate-400 text-sm">{catOpen ? '▲' : '▼'}</span>
+-            </button>
++            <CategoryMultiSelect
++              unit="خانواده"
++              total={families.length}
++              options={catCountOptions}
++              selected={catSel}
++              onChange={setCatSel}
++            />
+             <select
+               value={sortKey}
+               onChange={e => setSortKey(e.target.value as SortKey)}
+@@ -227,52 +224,6 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
+             </select>
+           </div>
+ 
+-          {catOpen && (
+-            <div className="rounded-xl border border-line bg-card dark:bg-sunken p-2 space-y-2">
+-              <div className="flex flex-wrap items-center gap-2">
+-                <button
+-                  type="button"
+-                  onClick={() => setCatSel(allCatValues)}
+-                  className="h-9 px-3 rounded-lg bg-primary/10 text-primary text-sm font-bold"
+-                >
+-                  ☑ انتخاب همه
+-                </button>
+-                <button
+-                  type="button"
+-                  onClick={() => setCatSel([])}
+-                  className="h-9 px-3 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-sm font-bold"
+-                >
+-                  ☐ عدم انتخاب همه
+-                </button>
+-                <button
+-                  type="button"
+-                  onClick={() => setCatOpen(false)}
+-                  className="h-9 px-3 rounded-lg text-muted text-sm font-bold ms-auto"
+-                >
+-                  بستن
+-                </button>
+-              </div>
+-              <div className="max-h-60 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+-                {allCatValues.map(c => (
+-                  <label key={c} className="flex items-center gap-3 px-2 py-2.5 cursor-pointer">
+-                    <input
+-                      type="checkbox"
+-                      checked={catSel.includes(c)}
+-                      onChange={() => toggleCat(c)}
+-                      className="w-5 h-5 accent-primary"
+-                    />
+-                    <span className="flex-1 min-w-0 truncate text-sm text-slate-800 dark:text-slate-100">
+-                      {c === NONE ? 'بدون دسته' : c}
+-                    </span>
+-                  </label>
+-                ))}
+-              </div>
+-              <div className="text-2xs text-muted">
+-                اگر هیچ دسته‌ای تیک نخورده باشد یا همه تیک خورده باشند، فیلتر دسته اعمال نمی‌شود.
+-              </div>
+-            </div>
+-          )}
+-
+           <div className="grid grid-cols-2 gap-2">
+             <button
+               type="button"
+diff --git a/src/components/WordFamilyTrainer.tsx b/src/components/WordFamilyTrainer.tsx
+index 08316df..1e0a1ec 100644
+--- a/src/components/WordFamilyTrainer.tsx
++++ b/src/components/WordFamilyTrainer.tsx
+@@ -28,6 +28,7 @@ import { fullWord, getTimerCfg } from '../utils/storage';
+ import { IconBtn } from './IconBtn';
+ import { ExerciseHeader } from './ExerciseHeader';
+ import { Timer as TimerIcon, Printer } from 'lucide-react';
++import { CategoryMultiSelect } from './CategoryMultiSelect';
+ import { stripHeadAnnotation } from '../data/verbPrep';
+ import { ArchivePanel, ArchiveRow, MiniChip, PrintPreview, ArcBtn, faDate, prFa, prG, useConfirm } from './trainerUI';
+ 
+@@ -221,8 +222,7 @@ interface Props {
+ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToast, onClose, onOpenHelp, settings, onUpdateSettings }) => {
+   const [phase, setPhase] = useState<'setup' | 'quiz' | 'done' | 'review'>('setup');
+   const [count, setCount] = useState(10);
+-  const [catsOpen, setCatsOpen] = useState(false);
+-  const [unchecked, setUnchecked] = useState<Set<string>>(() => new Set());
++  const [catSel, setCatSel] = useState<Set<string>>(() => new Set()); // خالی = همهٔ دسته‌ها
+ 
+   // ثانیه‌شمار: مثل بقیهٔ تمرین‌ها (تنظیم ذخیره‌شده در settings.timers با کلید word_family)
+   const timerCfg = getTimerCfg(settings, 'word_family');
+@@ -260,11 +260,7 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
+     return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0], 'fa'));
+   }, [families]);
+ 
+-  const selCats = useMemo(
+-    () => (unchecked.size === 0 ? null : new Set(catCounts.map(c => c[0]).filter(c => !unchecked.has(c)))),
+-    [unchecked, catCounts]
+-  );
+-  const toggleCat = (c: string) => setUnchecked(prev => { const n = new Set(prev); if (n.has(c)) n.delete(c); else n.add(c); return n; });
++  const selCats = catSel.size === 0 ? null : catSel;
+ 
+   const [level, setLevel] = useLevel('wb_wfamily_level');
+   /** عضوِ بدون سطح (یا ساخته‌شده از یادداشت) سطح خانواده را می‌گیرد */
+@@ -576,7 +572,6 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
+ 
+   // ───────── تنظیمات + تمرین‌های ذخیره‌شده ─────────
+   if (phase === 'setup') {
+-    const catLabel = !selCats ? `همه (${toFa(catCounts.length)})` : selCats.size === 0 ? 'هیچ‌کدام' : `${toFa(selCats.size)} از ${toFa(catCounts.length)}`;
+     return (
+       <div className="space-y-3 text-right max-w-2xl mx-auto pb-10" dir="rtl">
+         {printNode}
+@@ -594,24 +589,14 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
+           {catCounts.length > 0 && (
+             <div className="space-y-1.5">
+               <div className="text-2xs font-bold text-muted">فیلتر دسته</div>
+-              <button onClick={() => setCatsOpen(o => !o)} className="w-full flex items-center justify-between rounded-xl border border-line bg-slate-50 dark:bg-sunken px-3 py-2.5 text-sm font-bold" aria-expanded={catsOpen}>
+-                <span>🗂️ دسته‌ها: {catLabel}</span><span className={`transition ${catsOpen ? 'rotate-180' : ''}`}>▾</span>
+-              </button>
+-              {catsOpen && (
+-                <div className="rounded-xl border border-line p-2 space-y-1 max-h-60 overflow-y-auto">
+-                  <div className="flex gap-2 pb-1 text-xs font-bold">
+-                    <button onClick={() => setUnchecked(new Set())} className="text-primary">انتخاب همه</button>
+-                    <button onClick={() => setUnchecked(new Set(catCounts.map(c => c[0])))} className="text-primary">هیچ‌کدام</button>
+-                  </div>
+-                  {catCounts.map(([c, n]) => (
+-                    <label key={c || 'none'} className="flex items-center gap-2 py-1 text-sm cursor-pointer">
+-                      <input type="checkbox" checked={!unchecked.has(c)} onChange={() => toggleCat(c)} />
+-                      <span className="truncate">{c || 'بدون دسته'}</span><span className="mr-auto text-2xs text-muted">{toFa(n)} خانواده</span>
+-                    </label>
+-                  ))}
+-                  <div className="text-2xs text-muted pt-1">فقط اعضایی که در دستهٔ انتخاب‌شده‌اند پرسیده می‌شوند؛ واژهٔ داده‌شده می‌تواند از هر دسته‌ای باشد.</div>
+-                </div>
+-              )}
++              <CategoryMultiSelect
++                unit="خانواده"
++                total={families.length}
++                options={catCounts.map(([c, n]) => ({ value: c, label: c || 'بدون دسته', count: n }))}
++                selected={catSel}
++                onChange={setCatSel}
++              />
++              <div className="text-2xs text-muted pt-1">فقط اعضایی که در دستهٔ انتخاب‌شده‌اند پرسیده می‌شوند؛ واژهٔ داده‌شده می‌تواند از هر دسته‌ای باشد.</div>
+             </div>
+           )}
+ 
+diff --git a/src/types.ts b/src/types.ts
+index f572b34..83ade08 100644
+--- a/src/types.ts
++++ b/src/types.ts
+@@ -113,7 +113,8 @@ export interface AppSettings {
+   rate: number; // 0.5 - 1.1
+   goal: number; // daily goal 0-500
+   bkDays: number; // backup reminder frequency
+-  freeCat?: string;
++  freeCat?: string; // قدیمی؛ فقط برای خواندن مقدار پیشین
++  freeCats?: string[]; // دسته‌های پیش‌فرض «مرور آزاد» (خالی = همه)
+   freeDir?: 'de' | 'fa';
+   freeRnd?: boolean;
+   /** Per-exercise countdown timers, keyed by exercise type (e.g. 'cloze', 'dict', 'flash'). */
+diff --git a/src/views/ExercisesView.tsx b/src/views/ExercisesView.tsx
+index 03c3444..1c5b9bc 100644
+--- a/src/views/ExercisesView.tsx
++++ b/src/views/ExercisesView.tsx
+@@ -883,7 +883,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
+   const [faShown, setFaShown] = useState(false);
+   const [conjPron, setConjPron] = useState(2);
+ 
+-  const [freeCat, setFreeCat] = useState<string>(settings?.freeCat || '');
++  const [freeCats, setFreeCats] = useState<Set<string>>(() => new Set(settings?.freeCats ?? (settings?.freeCat ? [settings.freeCat] : [])));
+   const [freeDir, setFreeDir] = useState<'de' | 'fa'>(settings?.freeDir || 'de');
+   const [freeRnd, setFreeRnd] = useState<boolean>(settings?.freeRnd ?? true);
+   const [isFreeStarted, setIsFreeStarted] = useState<boolean>(false);
+@@ -2421,17 +2421,24 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
+   }
+ 
+   if (activeMode === 'free' && !isFreeStarted) {
+-    const selectedCount = words.filter(w => !freeCat || w.cat === freeCat).length;
++    const inFree = (w: Word) => freeCats.size === 0 || freeCats.has(w.cat || '__none');
++    const selectedCount = words.filter(inFree).length;
++    const freeCatOptions = [
++      ...categories.map(([c, n]) => ({ value: c, label: c, count: n })),
++      ...(words.some(w => !w.cat) ? [{ value: '__none', label: 'بدون دسته', count: words.filter(w => !w.cat).length }] : []),
++    ];
+ 
+     return (
+       <div ref={topRef} className="bg-card border border-line rounded-2xl p-5 md:p-6 shadow-sm space-y-5 text-right max-w-xl mx-auto">
+         <ExerciseHeader title="📚 مرور آزاد دسته" onClose={() => onSelectMode(null)} className="pb-3 border-b border-slate-100 dark:border-slate-800" />
+         <div>
+-          <label className="block text-sm font-bold mb-1.5">دستهٔ واژگان</label>
+-          <select value={freeCat} onChange={e => { setFreeCat(e.target.value); }} className="w-full bg-slate-50 dark:bg-sunken border border-line rounded-xl px-3.5 py-2.5 text-sm">
+-            <option value="">همهٔ دسته‌ها ({words.length} واژه)</option>
+-            {categories.map(([cat, count]) => <option key={cat} value={cat}>{cat} ({count} واژه)</option>)}
+-          </select>
++          <label className="block text-sm font-bold mb-1.5">دسته‌های واژگان (یک یا چند دسته)</label>
++          <CategoryMultiSelect
++            total={words.length}
++            options={freeCatOptions}
++            selected={freeCats}
++            onChange={setFreeCats}
++          />
+           <p className="text-sm text-muted mt-1.5">{selectedCount} واژه در این انتخاب؛ مستقل از سررسید و جعبه‌های لایتنر.</p>
+         </div>
+         <div>
+@@ -2443,7 +2450,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
+           </div>
+         </div>
+         <button disabled={selectedCount === 0} onClick={() => {
+-          const freeWords = words.filter(w => !freeCat || w.cat === freeCat);
++          const freeWords = words.filter(inFree);
+           setQueue(freeWords.map(w => w.id));
+           setCurrentIndex(0);
+           setKnownMap({});
+diff --git a/src/views/SettingsView.tsx b/src/views/SettingsView.tsx
+index 1292b71..f869a53 100644
+--- a/src/views/SettingsView.tsx
++++ b/src/views/SettingsView.tsx
+@@ -10,6 +10,7 @@ import { loadNotificationSettings, enableNotifications, disableNotifications, up
+ import { CURRENT_SCHEMA_VERSION } from '../utils/migrations';
+ import { ThemeSettingsSection } from '../components/ThemeSettingsSection';
+ import { SheetWindow } from '../components/SheetWindow';
++import { CategoryMultiSelect } from '../components/CategoryMultiSelect';
+ 
+ /** عنوان و آیکن هر بخش تنظیمات برای هدر پنجرهٔ یکسان */
+ const SECTION_META: Record<string, { icon: string; title: string }> = {
+@@ -171,17 +172,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
+     });
+   };
+ 
+-  const toggleCategory = (catName: string) => {
+-    const current = settings.activeCats || [];
+-    let updated: string[];
+-    if (current.includes(catName)) {
+-      updated = current.filter(c => c !== catName);
+-    } else {
+-      updated = [...current, catName];
+-    }
+-    onUpdateSettings({ activeCats: updated });
+-  };
+-
+   const handleClearHistoryClick = () => {
+     if (window.confirm('آیا از پاک کردن کامل تاریخچهٔ مرور و ریست شدن فواصل لایتنر مطمئن هستید؟ واژگان شما دست‌نخورده باقی خواهند ماند.')) {
+       onClearHistory();
+@@ -321,31 +311,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
+                 </p>
+               </div>
+ 
+-              <div className="flex flex-wrap gap-2 max-h-44 overflow-y-auto p-3.5 bg-slate-50/80 dark:bg-sunken/70 border border-slate-100 dark:border-slate-800 rounded-2xl">
+-                {categories.length === 0 ? (
+-                  <span className="text-xs text-slate-400">هنوز دسته‌ای ایجاد نشده است.</span>
+-                ) : (
+-                  categories.map(([catName, count]) => {
+-                    const isSelected = (settings.activeCats || []).includes(catName);
+-                    return (
+-                      <button
+-                        key={catName}
+-                        type="button"
+-                        onClick={() => toggleCategory(catName)}
+-                        className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 shadow-sm ${
+-                          isSelected
+-                            ? 'bg-primary-600 text-white hover:bg-primary-700'
+-                            : 'bg-card dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
+-                        }`}
+-                      >
+-                        <span className="text-2xs">{isSelected ? '✓' : '+'}</span>
+-                        <span>{catName}</span>
+-                        <span className="opacity-70 text-2xs">({count})</span>
+-                      </button>
+-                    );
+-                  })
+-                )}
+-              </div>
++              {categories.length === 0 ? (
++                <span className="text-xs text-slate-400">هنوز دسته‌ای ایجاد نشده است.</span>
++              ) : (
++                <CategoryMultiSelect
++                  total={categories.reduce((t, c) => t + c[1], 0)}
++                  options={categories.map(([c, n]) => ({ value: c, label: c, count: n }))}
++                  selected={new Set(settings.activeCats || [])}
++                  onChange={next => onUpdateSettings({ activeCats: [...next] })}
++                />
++              )}
+             </div>
+           </div>
+ 
+@@ -676,17 +651,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
+             </div>
+             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+               <div className="p-3 rounded-2xl bg-slate-50/80 dark:bg-sunken/70 border border-slate-100 dark:border-slate-800 space-y-1.5">
+-                <label className="block text-2xs font-bold text-slate-700 dark:text-slate-300">دستهٔ پیش‌فرض برای جملهٔ آزاد:</label>
+-                <select
+-                  value={settings.freeCat ?? ''}
+-                  onChange={e => onUpdateSettings({ freeCat: e.target.value })}
+-                  className="w-full bg-card border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-2 text-xs outline-none font-medium"
+-                >
+-                  <option value="">خودکار (واژهٔ روز)</option>
+-                  {categories.map(([catName]) => (
+-                    <option key={catName} value={catName}>{catName}</option>
+-                  ))}
+-                </select>
++                <label className="block text-2xs font-bold text-slate-700 dark:text-slate-300">دسته‌های پیش‌فرض برای جملهٔ آزاد (خالی = خودکار، واژهٔ روز):</label>
++                <CategoryMultiSelect
++                  total={categories.reduce((t, c) => t + c[1], 0)}
++                  options={categories.map(([c, n]) => ({ value: c, label: c, count: n }))}
++                  selected={new Set(settings.freeCats ?? (settings.freeCat ? [settings.freeCat] : []))}
++                  onChange={next => onUpdateSettings({ freeCats: [...next], freeCat: '' })}
++                />
+               </div>
+               <div className="p-3 rounded-2xl bg-slate-50/80 dark:bg-sunken/70 border border-slate-100 dark:border-slate-800 space-y-1.5">
+                 <label className="block text-2xs font-bold text-slate-700 dark:text-slate-300">جهت پیش‌فرض:</label>

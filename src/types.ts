@@ -113,7 +113,8 @@ export interface AppSettings {
   rate: number; // 0.5 - 1.1
   goal: number; // daily goal 0-500
   bkDays: number; // backup reminder frequency
-  freeCat?: string;
+  freeCat?: string; // قدیمی؛ فقط برای خواندن مقدار پیشین
+  freeCats?: string[]; // دسته‌های پیش‌فرض «مرور آزاد» (خالی = همه)
   freeDir?: 'de' | 'fa';
   freeRnd?: boolean;
   /** Per-exercise countdown timers, keyed by exercise type (e.g. 'cloze', 'dict', 'flash'). */

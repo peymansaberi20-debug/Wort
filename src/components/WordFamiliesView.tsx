@@ -15,6 +15,7 @@
  * افزوده (دور ۸): انتخاب حالت تکمیل با هوش مصنوعی — «نیمه» (mid) یا «کامل» (full).
  */
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import { CategoryMultiSelect } from './CategoryMultiSelect';
 import { createPortal } from 'react-dom';
 import { IconBtn } from './IconBtn';
 import { Word } from '../types';
@@ -73,8 +74,7 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
   const [query, setQuery] = useState('');
   const [internalFamilyId, setInternalFamilyId] = useState<string | null>(null);
   const [levelFilter, setLevelFilter] = useState('');
-  const [catSel, setCatSel] = useState<string[]>([]); // خالی = همهٔ دسته‌ها
-  const [catOpen, setCatOpen] = useState(false);
+  const [catSel, setCatSel] = useState<Set<string>>(() => new Set()); // خالی = همهٔ دسته‌ها
   const [sortKey, setSortKey] = useState<SortKey>('count');
   const [printMode, setPrintMode] = useState(false);
   const families = useMemo(() => buildWordFamilies(words), [words]);
@@ -107,10 +107,13 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
     () => [...catOptions.list, ...(catOptions.hasNone ? [NONE] : [])],
     [catOptions]
   );
-  // فیلتر دسته فقط وقتی فعال است که حداقل یکی تیک خورده و همهٔ دسته‌ها تیک نخورده باشند
-  const catActive = catSel.length > 0 && catSel.length < allCatValues.length;
-  const toggleCat = (v: string) =>
-    setCatSel(prev => (prev.includes(v) ? prev.filter(x => x !== v) : [...prev, v]));
+  // فیلتر دسته فقط وقتی فعال است که حداقل یکی تیک خورده باشد (خالی = همه)
+  const catActive = catSel.size > 0;
+  const catCountOptions = useMemo(() => {
+    const cnt = new Map<string, number>();
+    catOf.forEach(c => cnt.set(c || NONE, (cnt.get(c || NONE) || 0) + 1));
+    return allCatValues.map(v => ({ value: v, label: v === NONE ? 'بدون دسته' : v, count: cnt.get(v) || 0 }));
+  }, [catOf, allCatValues]);
 
   const sortFamilies = useCallback((list: WordFamily[]): WordFamily[] => {
     if (sortKey === 'count') return list; // ترتیب پیش‌فرض buildWordFamilies: بیشترین عضو، بعد الفبا
@@ -154,7 +157,7 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
       }
       if (catActive) {
         const c = catOf.get(f.id) || '';
-        if (!catSel.includes(c || NONE)) return false;
+        if (!catSel.has(c || NONE)) return false;
       }
       return true;
     });
@@ -162,12 +165,12 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
   }, [queryFiltered, levelFilter, catActive, catSel, catOf, sortFamilies]);
 
   const hasFilter = !!(levelFilter || catActive || query.trim());
-  const resetFilters = () => { setLevelFilter(''); setCatSel([]); setQuery(''); };
+  const resetFilters = () => { setLevelFilter(''); setCatSel(new Set()); setQuery(''); };
 
   const printSubtitle = (() => {
     const parts: string[] = [];
     if (levelFilter) parts.push(levelFilter === NONE ? 'بدون سطح' : levelFilter);
-    if (catActive) parts.push(catSel.map(c => (c === NONE ? 'بدون دسته' : c)).join('، '));
+    if (catActive) parts.push([...catSel].map(c => (c === NONE ? 'بدون دسته' : c)).join('، '));
     if (query.trim()) parts.push(`«${query.trim()}»`);
     return parts.join(' · ');
   })();
@@ -199,19 +202,13 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
               {LEVEL_ORDER.map(l => <option key={l} value={l}>{l}</option>)}
               <option value={NONE}>بدون سطح</option>
             </select>
-            <button
-              type="button"
-              onClick={() => setCatOpen(o => !o)}
-              className={`${SELECT_CLS} flex items-center justify-between gap-1 text-right`}
-              style={{ fontSize: 16 }}
-              aria-expanded={catOpen}
-              aria-label="فیلتر دسته"
-            >
-              <span className="truncate">
-                {catActive ? `دسته‌ها (${catSel.length})` : 'همهٔ دسته‌ها'}
-              </span>
-              <span className="text-slate-400 text-sm">{catOpen ? '▲' : '▼'}</span>
-            </button>
+            <CategoryMultiSelect
+              unit="خانواده"
+              total={families.length}
+              options={catCountOptions}
+              selected={catSel}
+              onChange={setCatSel}
+            />
             <select
               value={sortKey}
               onChange={e => setSortKey(e.target.value as SortKey)}
@@ -226,52 +223,6 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
               <option value="cat">بر اساس دسته</option>
             </select>
           </div>
-
-          {catOpen && (
-            <div className="rounded-xl border border-line bg-card dark:bg-sunken p-2 space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setCatSel(allCatValues)}
-                  className="h-9 px-3 rounded-lg bg-primary/10 text-primary text-sm font-bold"
-                >
-                  ☑ انتخاب همه
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCatSel([])}
-                  className="h-9 px-3 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-sm font-bold"
-                >
-                  ☐ عدم انتخاب همه
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCatOpen(false)}
-                  className="h-9 px-3 rounded-lg text-muted text-sm font-bold ms-auto"
-                >
-                  بستن
-                </button>
-              </div>
-              <div className="max-h-60 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
-                {allCatValues.map(c => (
-                  <label key={c} className="flex items-center gap-3 px-2 py-2.5 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={catSel.includes(c)}
-                      onChange={() => toggleCat(c)}
-                      className="w-5 h-5 accent-primary"
-                    />
-                    <span className="flex-1 min-w-0 truncate text-sm text-slate-800 dark:text-slate-100">
-                      {c === NONE ? 'بدون دسته' : c}
-                    </span>
-                  </label>
-                ))}
-              </div>
-              <div className="text-2xs text-muted">
-                اگر هیچ دسته‌ای تیک نخورده باشد یا همه تیک خورده باشند، فیلتر دسته اعمال نمی‌شود.
-              </div>
-            </div>
-          )}
 
           <div className="grid grid-cols-2 gap-2">
             <button

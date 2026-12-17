@@ -28,6 +28,7 @@ import { fullWord, getTimerCfg } from '../utils/storage';
 import { IconBtn } from './IconBtn';
 import { ExerciseHeader } from './ExerciseHeader';
 import { Timer as TimerIcon, Printer } from 'lucide-react';
+import { CategoryMultiSelect } from './CategoryMultiSelect';
 import { stripHeadAnnotation } from '../data/verbPrep';
 import { ArchivePanel, ArchiveRow, MiniChip, PrintPreview, ArcBtn, faDate, prFa, prG, useConfirm } from './trainerUI';
 
@@ -221,8 +222,7 @@ interface Props {
 export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToast, onClose, onOpenHelp, settings, onUpdateSettings }) => {
   const [phase, setPhase] = useState<'setup' | 'quiz' | 'done' | 'review'>('setup');
   const [count, setCount] = useState(10);
-  const [catsOpen, setCatsOpen] = useState(false);
-  const [unchecked, setUnchecked] = useState<Set<string>>(() => new Set());
+  const [catSel, setCatSel] = useState<Set<string>>(() => new Set()); // خالی = همهٔ دسته‌ها
 
   // ثانیه‌شمار: مثل بقیهٔ تمرین‌ها (تنظیم ذخیره‌شده در settings.timers با کلید word_family)
   const timerCfg = getTimerCfg(settings, 'word_family');
@@ -260,11 +260,7 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
     return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0], 'fa'));
   }, [families]);
 
-  const selCats = useMemo(
-    () => (unchecked.size === 0 ? null : new Set(catCounts.map(c => c[0]).filter(c => !unchecked.has(c)))),
-    [unchecked, catCounts]
-  );
-  const toggleCat = (c: string) => setUnchecked(prev => { const n = new Set(prev); if (n.has(c)) n.delete(c); else n.add(c); return n; });
+  const selCats = catSel.size === 0 ? null : catSel;
 
   const [level, setLevel] = useLevel('wb_wfamily_level');
   /** عضوِ بدون سطح (یا ساخته‌شده از یادداشت) سطح خانواده را می‌گیرد */
@@ -576,7 +572,6 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
 
   // ───────── تنظیمات + تمرین‌های ذخیره‌شده ─────────
   if (phase === 'setup') {
-    const catLabel = !selCats ? `همه (${toFa(catCounts.length)})` : selCats.size === 0 ? 'هیچ‌کدام' : `${toFa(selCats.size)} از ${toFa(catCounts.length)}`;
     return (
       <div className="space-y-3 text-right max-w-2xl mx-auto pb-10" dir="rtl">
         {printNode}
@@ -594,24 +589,14 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
           {catCounts.length > 0 && (
             <div className="space-y-1.5">
               <div className="text-2xs font-bold text-muted">فیلتر دسته</div>
-              <button onClick={() => setCatsOpen(o => !o)} className="w-full flex items-center justify-between rounded-xl border border-line bg-slate-50 dark:bg-sunken px-3 py-2.5 text-sm font-bold" aria-expanded={catsOpen}>
-                <span>🗂️ دسته‌ها: {catLabel}</span><span className={`transition ${catsOpen ? 'rotate-180' : ''}`}>▾</span>
-              </button>
-              {catsOpen && (
-                <div className="rounded-xl border border-line p-2 space-y-1 max-h-60 overflow-y-auto">
-                  <div className="flex gap-2 pb-1 text-xs font-bold">
-                    <button onClick={() => setUnchecked(new Set())} className="text-primary">انتخاب همه</button>
-                    <button onClick={() => setUnchecked(new Set(catCounts.map(c => c[0])))} className="text-primary">هیچ‌کدام</button>
-                  </div>
-                  {catCounts.map(([c, n]) => (
-                    <label key={c || 'none'} className="flex items-center gap-2 py-1 text-sm cursor-pointer">
-                      <input type="checkbox" checked={!unchecked.has(c)} onChange={() => toggleCat(c)} />
-                      <span className="truncate">{c || 'بدون دسته'}</span><span className="mr-auto text-2xs text-muted">{toFa(n)} خانواده</span>
-                    </label>
-                  ))}
-                  <div className="text-2xs text-muted pt-1">فقط اعضایی که در دستهٔ انتخاب‌شده‌اند پرسیده می‌شوند؛ واژهٔ داده‌شده می‌تواند از هر دسته‌ای باشد.</div>
-                </div>
-              )}
+              <CategoryMultiSelect
+                unit="خانواده"
+                total={families.length}
+                options={catCounts.map(([c, n]) => ({ value: c, label: c || 'بدون دسته', count: n }))}
+                selected={catSel}
+                onChange={setCatSel}
+              />
+              <div className="text-2xs text-muted pt-1">فقط اعضایی که در دستهٔ انتخاب‌شده‌اند پرسیده می‌شوند؛ واژهٔ داده‌شده می‌تواند از هر دسته‌ای باشد.</div>
             </div>
           )}
 

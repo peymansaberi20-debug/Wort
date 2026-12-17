@@ -8,6 +8,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { Word } from '../types';
 import { createPortal } from 'react-dom';
 import { Printer } from 'lucide-react';
+import { CategoryMultiSelect } from './CategoryMultiSelect';
 import { PrintPreview } from './trainerUI';
 import { IconBtn } from './IconBtn';
 import { bankPrintGroups, buildPool, hintFor, judgeTyped, makeChoices, pickSession, splitList, type PrintRow, type Choices, type Item, type Verdict } from '../utils/synAnt';
@@ -64,7 +65,6 @@ export const SynAntTrainer: React.FC<Props> = ({ words, focusIds, onRecord, onSh
   const [count, setCount] = useState(10);
   const [srcLib, setSrcLib] = useState(true);
   const [srcBank, setSrcBank] = useState(true);
-  const [catsOpen, setCatsOpen] = useState(false);
 
   const [level, setLevel] = useLevel('wb_synant_level');
   const lv = focus ? '' : level;
@@ -75,9 +75,8 @@ export const SynAntTrainer: React.FC<Props> = ({ words, focusIds, onRecord, onSh
     words.forEach(w => { if (splitList(w.syn).length || splitList(w.ant).length) m.set(w.cat || NONE, (m.get(w.cat || NONE) || 0) + 1); });
     return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], 'fa'));
   }, [words]);
-  const [unchecked, setUnchecked] = useState<Set<string>>(() => new Set());
-  const selCats = useMemo(() => (unchecked.size === 0 ? null : new Set(catCounts.map(c => c[0]).filter(c => !unchecked.has(c)))), [unchecked, catCounts]);
-  const toggleCat = (c: string) => setUnchecked(prev => { const n = new Set(prev); if (n.has(c)) n.delete(c); else n.add(c); return n; });
+  const [catSel, setCatSel] = useState<Set<string>>(() => new Set()); // خالی = همهٔ دسته‌ها
+  const selCats = catSel.size === 0 ? null : catSel;
 
   const opts = useMemo(() => ({ lib: srcLib, bank: srcBank && !focus, kinds, cats: selCats, ids: focus, level: lv }), [srcLib, srcBank, focus, kinds, selCats, lv]);
   const pool = useMemo(() => buildPool(words, opts), [words, opts]);
@@ -188,7 +187,6 @@ export const SynAntTrainer: React.FC<Props> = ({ words, focusIds, onRecord, onSh
   const header = null;
 
   if (phase === 'setup') {
-    const catLabel = !selCats ? `همهٔ دسته‌ها (${toFa(catCounts.length)})` : `${toFa(selCats.size)} از ${toFa(catCounts.length)} دسته`;
     return (
       <div className="space-y-3 text-right max-w-2xl mx-auto pb-10" dir="rtl">
         {!focus && toolSlot && createPortal(
@@ -228,24 +226,14 @@ export const SynAntTrainer: React.FC<Props> = ({ words, focusIds, onRecord, onSh
 
           {srcLib && catCounts.length > 0 && (
             <div className="space-y-1.5">
-              <button onClick={() => setCatsOpen(o => !o)} className="w-full flex items-center justify-between rounded-xl border border-line bg-slate-50 dark:bg-sunken px-3 py-2.5 text-sm font-bold" aria-expanded={catsOpen}>
-                <span>🗂️ دسته‌ها: {catLabel}</span><span className={`transition ${catsOpen ? 'rotate-180' : ''}`}>▾</span>
-              </button>
-              {catsOpen && (
-                <div className="rounded-xl border border-line p-2 space-y-1 max-h-60 overflow-y-auto">
-                  <div className="flex gap-2 pb-1 text-xs font-bold">
-                    <button onClick={() => setUnchecked(new Set())} className="text-primary">انتخاب همه</button>
-                    <button onClick={() => setUnchecked(new Set(catCounts.map(c => c[0])))} className="text-primary">هیچ‌کدام</button>
-                  </div>
-                  {catCounts.map(([c, n]) => (
-                    <label key={c || 'none'} className="flex items-center gap-2 py-1 text-sm cursor-pointer">
-                      <input type="checkbox" checked={!unchecked.has(c)} onChange={() => toggleCat(c)} />
-                      <span className="truncate">{c || 'بدون دسته'}</span><span className="mr-auto text-2xs text-muted">{toFa(n)}</span>
-                    </label>
-                  ))}
-                  <div className="text-2xs text-muted pt-1">فیلتر دسته فقط روی «واژه‌های من» اثر دارد.</div>
-                </div>
-              )}
+              <CategoryMultiSelect
+                unit="واژه"
+                total={catCounts.reduce((t, c) => t + c[1], 0)}
+                options={catCounts.map(([c, n]) => ({ value: c, label: c || 'بدون دسته', count: n }))}
+                selected={catSel}
+                onChange={setCatSel}
+              />
+              <div className="text-2xs text-muted pt-1">فیلتر دسته فقط روی «واژه‌های من» اثر دارد.</div>
             </div>
           )}
           {srcLib && catCounts.length === 0 && !focus && <div className="text-2xs leading-5 text-muted">هنوز واژه‌ای با فیلد مترادف/متضاد نداری؛ بانک داخلی کار را راه می‌اندازد.</div>}
