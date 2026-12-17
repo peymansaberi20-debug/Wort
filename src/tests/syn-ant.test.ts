@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bankItems, buildPool, pickSession, makeChoices, judgeTyped, libItems, stripArt, splitList, Item, LibWord } from '../utils/synAnt';
+import { bankPrintGroups, bankItems, buildPool, pickSession, makeChoices, judgeTyped, libItems, stripArt, splitList, Item, LibWord } from '../utils/synAnt';
 
 let s = 1; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
 
@@ -82,4 +82,11 @@ test('bank levels: every level A1..C1 has enough questions', () => {
   for (const level of ['A1', 'A2', 'B1', 'B2', 'C1']) {
     assert.ok(buildPool([], { lib: false, bank: true, kinds: 'both', level }).length >= 30, level);
   }
+});
+
+test('bankPrintGroups: one group per selected level, all levels when empty', () => {
+  assert.deepEqual(bankPrintGroups('', 'both').map(g => g.level), ['A1', 'A2', 'B1', 'B2', 'C1']);
+  assert.deepEqual(bankPrintGroups('B1', 'both').map(g => g.level), ['B1']);
+  assert.equal(bankPrintGroups('C2', 'both').length, 0);
+  assert.ok(bankPrintGroups('A1', 'syn')[0].rows.every(r => r.ant.length === 0));
 });
