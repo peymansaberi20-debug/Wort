@@ -2563,6 +2563,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
         onClose={() => onSelectMode(null)}
         onHelp={() => onOpenHelp(activeMode)}
         tools={<>
+          {activeMode === 'synant' && <span id="wb-synant-tools" className="contents" />}
           {!isSelfContainedMode(qMode) && (
             <IconBtn onClick={handleOpenWordProfile} title="شناسنامه واژه"><BookOpen size={18} className="text-primary-500" /></IconBtn>
           )}
