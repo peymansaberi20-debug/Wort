@@ -21,7 +21,7 @@ import { createPortal } from 'react-dom';
 import { WordFamily, FamilyMember } from '../utils/wordFamily';
 import { parseFamily } from '../utils/storage';
 import { PrintBar } from './PrintBar';
-import { runPrint, watchPrintDirections } from '../utils/printLayer';
+import { runPrint, usePrintScale, watchPrintDirections } from '../utils/printLayer';
 
 interface Props {
   families: WordFamily[];
@@ -186,12 +186,12 @@ const CSS = `
 .wf-print-root *{box-sizing:border-box}
 .wf-stage{padding:12px 8px 24px;background:#fff}
 .wf-scaler{margin:0 auto;overflow:visible}
-.wf-paper{--u:1px;width:${PAPER_W + 2 * PAPER_PAD}px;transform-origin:top left;margin:0;padding:${PAPER_PAD}px;background:#fff;color:#000;border:1px solid #000}
-.wf-title{display:flex;justify-content:space-between;align-items:baseline;gap:calc(8 * var(--u));margin-bottom:calc(10 * var(--u));font-size:calc(14 * var(--u));font-weight:700;color:#000}
-.wf-title small{font-weight:400;font-size:calc(11 * var(--u));color:#000}
-.wf-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:calc(11 * var(--u));direction:ltr;background:#fff}
-.wf-table th{background:#fff;border:1px solid #000;padding:calc(6 * var(--u)) calc(${CELL_PAD} * var(--u));font-size:calc(12 * var(--u));font-weight:800;text-align:center;color:#000}
-.wf-table th small{display:block;font-weight:400;color:#000;font-size:calc(10 * var(--u));margin-top:1px}
+.wf-paper{--u:1px;--v:calc(1px * var(--wpr-fs, 1));width:${PAPER_W + 2 * PAPER_PAD}px;transform-origin:top left;margin:0;padding:${PAPER_PAD}px;background:#fff;color:#000;border:1px solid #000}
+.wf-title{display:flex;justify-content:space-between;align-items:baseline;gap:calc(8 * var(--u));margin-bottom:calc(10 * var(--u));font-size:calc(14 * var(--v));font-weight:700;color:#000}
+.wf-title small{font-weight:400;font-size:calc(11 * var(--v));color:#000}
+.wf-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:calc(11 * var(--v));direction:ltr;background:#fff}
+.wf-table th{background:#fff;border:1px solid #000;padding:calc(6 * var(--u)) calc(${CELL_PAD} * var(--u));font-size:calc(12 * var(--v));font-weight:800;text-align:center;color:#000}
+.wf-table th small{display:block;font-weight:400;color:#000;font-size:calc(10 * var(--v));margin-top:1px}
 .wf-table td{border:1px solid #000;padding:calc(6 * var(--u)) calc(${CELL_PAD} * var(--u));vertical-align:top;text-align:left;color:#000;background:#fff;overflow:hidden}
 .wf-table .wf-title-row th{border:0;padding:0;text-align:left}
 .wf-fam>tr:first-child>td{border-top:2px solid #000}
@@ -199,8 +199,8 @@ const CSS = `
 .wf-it{margin-bottom:calc(6 * var(--u));break-inside:avoid;page-break-inside:avoid}
 .wf-it:last-child{margin-bottom:0}
 .wf-w{display:block;font-weight:700;line-height:1.3;overflow-wrap:anywhere;word-break:break-word;color:#000;font-size:calc(var(--s, 13) * var(--u))}
-.wf-fa{display:block;margin-top:1px;font-size:calc(11 * var(--u));color:#000;line-height:1.4;text-align:right;overflow-wrap:anywhere}
-.wf-meta{display:inline-block;margin-top:calc(5 * var(--u));border:1px solid #000;border-radius:4px;padding:0 calc(5 * var(--u));font-size:calc(10 * var(--u));color:#000}
+.wf-fa{display:block;margin-top:1px;font-size:calc(11 * var(--v));color:#000;line-height:1.4;text-align:right;overflow-wrap:anywhere}
+.wf-meta{display:inline-block;margin-top:calc(5 * var(--u));border:1px solid #000;border-radius:4px;padding:0 calc(5 * var(--u));font-size:calc(10 * var(--v));color:#000}
 .wf-empty{padding:24px;text-align:center;color:#000;font-size:14px}
 
 @media print{
@@ -224,8 +224,9 @@ const CSS = `
 
 const Entry: React.FC<{ m: FamilyMember; w: number; isHead?: boolean }> = ({ m, w, isHead }) => {
   const family = useContext(FitCtx);
+  const sc = usePrintScale();
   const text = formatWord(m);
-  const size = fitSize(text, isHead ? 14 : 13, w, family);
+  const size = fitSize(text, (isHead ? 14 : 13) * sc, w, family);
   const fa = mainFa(m);
   return (
     <div className="wf-it">
@@ -237,7 +238,8 @@ const Entry: React.FC<{ m: FamilyMember; w: number; isHead?: boolean }> = ({ m, 
 
 const PlainHead: React.FC<{ f: WordFamily; w: number; isHead?: boolean }> = ({ f, w, isHead }) => {
   const family = useContext(FitCtx);
-  const size = fitSize(f.head, isHead ? 14 : 13, w, family);
+  const sc = usePrintScale();
+  const size = fitSize(f.head, (isHead ? 14 : 13) * sc, w, family);
   return (
     <div className="wf-it">
       <b className="wf-w" dir="ltr" style={{ ['--s' as any]: size } as React.CSSProperties}>{f.head}</b>

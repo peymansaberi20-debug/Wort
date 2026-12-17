@@ -12,8 +12,57 @@
  *  data-print-root بده و نوار بالایش را از <PrintBar/> بگیر. هیچ CSS چاپ جداگانه‌ای لازم نیست.
  */
 
+import { useSyncExternalStore } from 'react';
+
 const GLOBAL_STYLE_ID = 'wpr-global-print-css';
 const PAGE_STYLE_ID = 'wpr-page-style';
+
+
+/* ───────────── اندازهٔ فونت چاپ (سراسری، ماندگار) ─────────────
+ * یک ضریب برای همهٔ چاپ‌ها در localStorage ذخیره می‌شود؛ دکمه‌های A− / A+ در PrintBar (همان پیش‌نمایش)
+ * آن را عوض می‌کنند و نتیجه همان لحظه در برگه دیده می‌شود. پیش‌فرض کمی درشت‌تر از قبل است. */
+export const PRINT_SCALE_DEFAULT = 1.15;
+export const PRINT_SCALE_MIN = 0.8;
+export const PRINT_SCALE_MAX = 2;
+export const PRINT_SCALE_STEP = 0.1;
+const PRINT_BASE_ZOOM = 0.88; // zoom پایهٔ برگه (قبلاً ثابت .88)
+const SCALE_KEY = 'wpr-font-scale';
+
+const clampScale = (v: number): number => Math.min(PRINT_SCALE_MAX, Math.max(PRINT_SCALE_MIN, Math.round(v * 100) / 100));
+const loadScale = (): number => {
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(SCALE_KEY) : null;
+    const n = raw ? parseFloat(raw) : NaN;
+    return Number.isFinite(n) ? clampScale(n) : PRINT_SCALE_DEFAULT;
+  } catch { return PRINT_SCALE_DEFAULT; }
+};
+let printScale = loadScale();
+const scaleListeners = new Set<() => void>();
+
+export const getPrintScale = (): number => printScale;
+/** متغیرهای CSS مربوط به اندازهٔ فونت را روی <html> می‌گذارد (برای پیش‌نمایش و چاپ) */
+export const applyPrintScaleVars = (el: HTMLElement | null = typeof document !== 'undefined' ? document.documentElement : null): void => {
+  if (!el) return;
+  el.style.setProperty('--wpr-fs', String(printScale));
+  el.style.setProperty('--wpr-zoom-eff', String(Math.round(PRINT_BASE_ZOOM * printScale * 1000) / 1000));
+};
+export const setPrintScale = (v: number): void => {
+  const nv = clampScale(v);
+  if (nv === printScale) return;
+  printScale = nv;
+  try { localStorage.setItem(SCALE_KEY, String(nv)); } catch { /* ignore */ }
+  applyPrintScaleVars();
+  scaleListeners.forEach(f => f());
+};
+export const stepPrintScale = (dir: 1 | -1): void => setPrintScale(printScale + dir * PRINT_SCALE_STEP);
+const subscribePrintScale = (cb: () => void): (() => void) => { scaleListeners.add(cb); return () => { scaleListeners.delete(cb); }; };
+/** هوک React: ضریب فعلی فونت چاپ؛ با تغییر آن، کامپوننت دوباره رندر می‌شود */
+export const usePrintScale = (): number => useSyncExternalStore(subscribePrintScale, getPrintScale, getPrintScale);
+
+/** @page با شمارهٔ صفحهٔ «x از y» در پایین وسط (Chrome/Edge: margin box؛ مرورگری که پشتیبانی نکند آن را نادیده می‌گیرد) */
+const pageCss = (landscape: boolean): string =>
+  `@page { size: A4 ${landscape ? 'landscape' : 'portrait'}; margin: ${landscape ? '8mm' : '13mm'}; ` +
+  `@bottom-center { content: counter(page) " از " counter(pages); font: 400 9pt/1 sans-serif; color: #000; direction: ltr; unicode-bidi: plaintext; } }`;
 
 export const PRINT_PREVIEW_CSS = `
 /* ───── پیش‌نمایش روی صفحه: سفید و بی‌رنگ ───── */
@@ -21,6 +70,8 @@ export const PRINT_PREVIEW_CSS = `
 .wpr-bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 4px; padding: 6px 12px; padding-top: max(6px, env(safe-area-inset-top)); background: #fff; border-bottom: 1px solid #000; }
 .wpr-bar button[data-ico] { color: #000 !important; }
 .wpr-bar button[data-ico]:hover { color: #000 !important; opacity: .65; }
+.wpr-bar button[data-ico="zoomOut"] { --o: 82; }
+.wpr-bar button[data-ico="zoomIn"] { --o: 84; }
 .wpr-pages { max-width: 780px; margin: 18px auto 48px; padding: 0 10px; }
 .wpr-landscape .wpr-pages { max-width: 1120px; }
 .wpr-page { background: #fff; color: #000; padding: 42px 46px; min-height: 1010px; border: 1px solid #000; margin-bottom: 20px; }
@@ -33,8 +84,7 @@ export const PRINT_PREVIEW_CSS = `
 /* عنوان/متا مخلوط آلمانی-فارسی است: پایهٔ هر خط از اولین نویسهٔ قوی */
 .wpr-title, .wpr-meta { unicode-bidi: plaintext; }
 /* ───── برگهٔ سراسری: سرصفحه در thead است تا در همهٔ صفحه‌های چاپ تکرار شود ───── */
-.wpr-screen { --wpr-zoom: .88; }
-.wpr-sheet { width: 100%; border-collapse: collapse; table-layout: fixed; zoom: var(--wpr-zoom); }
+.wpr-sheet { width: 100%; border-collapse: collapse; table-layout: fixed; zoom: var(--wpr-zoom-eff, .88); }
 .wpr-sheet > thead { display: table-header-group; }
 .wpr-sheet > thead > tr > td, .wpr-sheet > tbody > tr > td { padding: 0 !important; border: 0 !important; vertical-align: top; text-align: start; }
 .wpr-page li { break-inside: avoid; page-break-inside: avoid; }
@@ -127,7 +177,9 @@ export function watchPrintDirections(root: HTMLElement): () => void {
 
 /** CSS مشترک را یک بار در <head> می‌گذارد */
 export function ensurePrintCss(): void {
-  if (typeof document === 'undefined' || document.getElementById(GLOBAL_STYLE_ID)) return;
+  if (typeof document === 'undefined') return;
+  applyPrintScaleVars();
+  if (document.getElementById(GLOBAL_STYLE_ID)) return;
   const st = document.createElement('style');
   st.id = GLOBAL_STYLE_ID;
   st.textContent = PRINT_PREVIEW_CSS;
@@ -137,7 +189,7 @@ export function ensurePrintCss(): void {
 const setPageStyle = (landscape: boolean): void => {
   let st = document.getElementById(PAGE_STYLE_ID) as HTMLStyleElement | null;
   if (!st) { st = document.createElement('style'); st.id = PAGE_STYLE_ID; document.head.appendChild(st); }
-  st.textContent = `@page { size: A4 ${landscape ? 'landscape' : 'portrait'}; margin: ${landscape ? '8mm' : '13mm'}; }`;
+  st.textContent = pageCss(landscape);
 };
 const clearPageStyle = (): void => { document.getElementById(PAGE_STYLE_ID)?.remove(); };
 
@@ -164,13 +216,20 @@ function printInNewWindow(title: string, landscape: boolean): boolean {
   const heads = Array.from(document.head.querySelectorAll('link[rel="stylesheet"], style')).map(n => n.outerHTML).join('\n');
   // دکمهٔ ✕ داخل خودِ پنجرهٔ تازه عمل کند (حتی وقتی برنامهٔ اصلی در پس‌زمینه متوقف است)
   clone.querySelector('.wpr-bar [data-ico="close"]')?.setAttribute('onclick', 'window.close()');
-  const page = `@page { size: A4 ${landscape ? 'landscape' : 'portrait'}; margin: ${landscape ? '8mm' : '13mm'}; }`;
+  const page = pageCss(landscape);
   w.document.open();
-  w.document.write(`<!doctype html><html lang="fa" dir="rtl" class="${escHtml(document.documentElement.className)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escHtml(title)}</title>${heads}<style>${page} html,body{background:#fff!important;margin:0}</style></head><body>${clone.outerHTML}</body></html>`);
+  w.document.write(`<!doctype html><html lang="fa" dir="rtl" class="${escHtml(document.documentElement.className)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escHtml(title)}</title>${heads}<style>${page} html,body{background:#fff!important;margin:0}html{--wpr-fs:${printScale};--wpr-zoom-eff:${Math.round(PRINT_BASE_ZOOM * printScale * 1000) / 1000}}</style></head><body>${clone.outerHTML}</body></html>`);
   w.document.close();
   const bar = w.document.querySelector('.wpr-bar');
   bar?.querySelector('[data-ico="print"]')?.addEventListener('click', () => { try { w.print(); } catch { /* ignore */ } });
   bar?.querySelector('[data-ico="close"]')?.addEventListener('click', () => { try { w.close(); } catch { /* ignore */ } });
+  // دکمه‌های اندازهٔ فونت داخل پنجرهٔ تازه (React آن‌جا نیست)
+  const bump = (dir: 1 | -1) => {
+    stepPrintScale(dir);
+    applyPrintScaleVars(w.document.documentElement);
+  };
+  bar?.querySelector('[data-ico="zoomOut"]')?.addEventListener('click', () => bump(-1));
+  bar?.querySelector('[data-ico="zoomIn"]')?.addEventListener('click', () => bump(1));
   return true;
 }
 
@@ -226,6 +285,7 @@ export function installPrintLayer(): void {
   if (installed || typeof window === 'undefined') return;
   installed = true;
   ensurePrintCss();
+  applyPrintScaleVars();
   window.addEventListener('beforeprint', () => document.documentElement.setAttribute('data-printing', ''));
   window.addEventListener('afterprint', () => document.documentElement.removeAttribute('data-printing'));
 }
