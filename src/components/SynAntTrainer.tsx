@@ -6,7 +6,11 @@
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { Word } from '../types';
-import { buildPool, hintFor, judgeTyped, makeChoices, pickSession, splitList, type Choices, type Item, type Verdict } from '../utils/synAnt';
+import { createPortal } from 'react-dom';
+import { Printer } from 'lucide-react';
+import { PrintPreview } from './trainerUI';
+import { IconBtn } from './IconBtn';
+import { bankPrintGroups, buildPool, hintFor, judgeTyped, makeChoices, pickSession, splitList, type PrintRow, type Choices, type Item, type Verdict } from '../utils/synAnt';
 import { speak } from '../utils/audio';
 import { LevelChips, useLevel } from './LevelChips';
 
@@ -19,6 +23,30 @@ type Fmt = 'mix' | 'mc' | 'type';
 type Kinds = 'both' | 'syn' | 'ant';
 const NONE = '';
 
+const cell: React.CSSProperties = { border: '1px solid #000', padding: '3px 6px', verticalAlign: 'top' };
+const PrintTable: React.FC<{ rows: PrintRow[]; kinds: Kinds }> = ({ rows, kinds }) => (
+  <table dir="ltr" style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', fontSize: 11.5, textAlign: 'left' }}>
+    <thead>
+      <tr>
+        <th style={cell}>Wort</th>
+        {kinds !== 'ant' && <th style={cell}>Synonyme</th>}
+        {kinds !== 'syn' && <th style={cell}>Antonyme</th>}
+        <th style={cell} dir="rtl">معنی</th>
+      </tr>
+    </thead>
+    <tbody>
+      {rows.map(r => (
+        <tr key={r.word} style={{ breakInside: 'avoid' }}>
+          <td style={{ ...cell, fontWeight: 700 }}>{r.word}</td>
+          {kinds !== 'ant' && <td style={cell}>{r.syn.join(', ')}</td>}
+          {kinds !== 'syn' && <td style={cell}>{r.ant.join(', ')}</td>}
+          <td style={cell} dir="rtl">{r.fa}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+);
+
 interface Props {
   words: Word[];
   /** شناسهٔ واژه‌های تمرین اختصاصی (از کتابخانه)؛ اگر باشد فقط همان‌ها و بدون بانک */
@@ -28,7 +56,7 @@ interface Props {
   onClose?: () => void;
 }
 
-export const SynAntTrainer: React.FC<Props> = ({ words, focusIds, onRecord, onClose }) => {
+export const SynAntTrainer: React.FC<Props> = ({ words, focusIds, onRecord, onShowToast, onClose }) => {
   const focus = useMemo(() => (focusIds && focusIds.length ? new Set(focusIds) : null), [focusIds]);
   const [phase, setPhase] = useState<'setup' | 'quiz' | 'done'>('setup');
   const [kinds, setKinds] = useState<Kinds>('both');
@@ -132,6 +160,17 @@ export const SynAntTrainer: React.FC<Props> = ({ words, focusIds, onRecord, onCl
   });
   const say = (t: string) => { try { void speak(t); } catch { /* ignore */ } };
 
+  // ───────── چاپ بانک داخلی (دکمه در سربرگ تمرین) ─────────
+  const [toolSlot, setToolSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => { setToolSlot(document.getElementById('wb-synant-tools')); }, []);
+  const [printOpen, setPrintOpen] = useState(false);
+  const printGroups = useMemo(() => (printOpen ? bankPrintGroups(level, kinds) : []), [printOpen, level, kinds]);
+  const printPage = (g: (typeof printGroups)[number]) => ({
+    title: `مترادف و متضاد — سطح ${g.level}`,
+    meta: `${toFa(g.rows.length)} واژه`,
+    content: <PrintTable rows={g.rows} kinds={kinds} />
+  });
+
   // ───────── نمایش ─────────
   // سربرگ (عنوان + ✕ خروج) را فقط ExerciseHeader بیرونیِ ExercisesView نشان می‌دهد؛ اینجا دوباره ساخته نمی‌شود
   const header = null;
@@ -140,6 +179,21 @@ export const SynAntTrainer: React.FC<Props> = ({ words, focusIds, onRecord, onCl
     const catLabel = !selCats ? `همهٔ دسته‌ها (${toFa(catCounts.length)})` : `${toFa(selCats.size)} از ${toFa(catCounts.length)} دسته`;
     return (
       <div className="space-y-3 text-right max-w-2xl mx-auto pb-10" dir="rtl">
+        {!focus && toolSlot && createPortal(
+          <IconBtn onClick={() => (bankPrintGroups(level, kinds).length ? setPrintOpen(true) : onShowToast?.('بانک داخلی برای این سطح واژه‌ای ندارد.', true))} title="چاپ بانک داخلی"><Printer size={18} /></IconBtn>,
+          toolSlot
+        )}
+        {printGroups.length > 0 && (
+          <PrintPreview
+            open={printOpen}
+            onClose={() => setPrintOpen(false)}
+            docTitle={`Synonyme und Antonyme ${level || 'A1-C1'}`}
+            title={printPage(printGroups[0]).title}
+            meta={printPage(printGroups[0]).meta}
+            questions={printPage(printGroups[0]).content}
+            extraPages={printGroups.slice(1).map(printPage)}
+          />
+        )}
         <div className={card + ' space-y-4'}>
           {header}
           {focus && <div className="text-xs leading-6 p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-200">تمرین اختصاصی روی {toFa(focus.size)} واژهٔ انتخاب‌شده (بدون بانک داخلی).</div>}
