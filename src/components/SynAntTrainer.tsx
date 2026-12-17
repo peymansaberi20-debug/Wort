@@ -1,6 +1,6 @@
 /**
  * SynAntTrainer.tsx — تمرین «مترادف و متضاد» (بازطراحی کامل).
- * منابع: واژه‌های من (فیلد مترادف/متضاد) + بانک داخلی B1→C1 (کار می‌کند حتی با کتابخانهٔ بدون مترادف/متضاد).
+ * منابع: واژه‌های من (فیلد مترادف/متضاد) + بانک داخلی A1→C1 (کار می‌کند حتی با کتابخانهٔ بدون مترادف/متضاد).
  * قالب‌ها: چهارگزینه‌ای (با «تلهٔ» مخالف: در سؤال مترادف، متضاد هم در گزینه‌هاست)، نوشتاری (با سرنخ و تحمل غلط املایی)، ترکیبی.
  * فیلتر دسته: فهرست آبشاری با تیک چندتایی. جلسه‌های اشتباه‌شده یک‌بار دوباره می‌آیند؛ نتیجهٔ واژه‌های من به مرور فاصله‌دار می‌رود.
  */
@@ -157,7 +157,7 @@ export const SynAntTrainer: React.FC<Props> = ({ words, focusIds, onRecord, onCl
 
           <div className="space-y-2"><div className="text-2xs font-bold text-muted">منبع سؤال‌ها</div>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={srcLib} onChange={e => setSrcLib(e.target.checked)} /> <span>📚 واژه‌های من (فیلد مترادف/متضاد)</span><span className="mr-auto text-2xs text-muted">{toFa(libCount)} سؤال</span></label>
-            {!focus && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={srcBank} onChange={e => setSrcBank(e.target.checked)} /> <span>🏦 بانک داخلی B1→C1</span><span className="mr-auto text-2xs text-muted">{toFa(bankCount)} سؤال</span></label>}
+            {!focus && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={srcBank} onChange={e => setSrcBank(e.target.checked)} /> <span>🏦 بانک داخلی A1→C1</span><span className="mr-auto text-2xs text-muted">{toFa(bankCount)} سؤال</span></label>}
           </div>
 
           {srcLib && catCounts.length > 0 && (
