@@ -18,8 +18,8 @@ interface HeaderProps {
   onOpenCloudModal?: () => void;
 }
 
-// مسیر ابر (۲۴×۲۴)
-const CLOUD_PATH = 'M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z';
+// مسیر ابر پف‌دار شبیه ایموجی ☁️ (۲۴×۲۴): سه برآمدگی و کف صاف
+const CLOUD_PATH = 'M6.5 18.5A4.5 4.5 0 0 1 6.6 9.5A5.5 5.5 0 0 1 17.4 9.5A4.5 4.5 0 0 1 17.5 18.5Z';
 
 export const Header: React.FC<HeaderProps> = ({
   onBack,
@@ -135,34 +135,39 @@ export const Header: React.FC<HeaderProps> = ({
             )}
           </div>
 
-          {/* دکمه ابر: ابر برداری تمیز + حلقهٔ نور روی لبهٔ ابر هنگام همگام‌سازی + تیک پایانی */}
+          {/* دکمه ابر: همان کادر شمارنده‌ها، ابر پف‌دار درشت، پرتوی نورانی دور ابر هنگام همگام‌سازی + تیک پایانی */}
           <button
             onClick={handleCloudClick}
-            className={`wb-cloud-btn relative flex items-center justify-center w-10 h-10 rounded-2xl bg-white/15 hover:bg-white/25 active:scale-95 border border-white/20 backdrop-blur-sm transition ${spinning ? 'is-syncing' : ''}`}
+            data-no-ico
+            className={`wb-cloud-btn relative flex items-center justify-center w-11 h-11 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 border border-white/20 transition ${spinning ? 'is-syncing' : ''}`}
             title={isLoggedIn ? 'همگام‌سازی ابری (متصل)' : 'حساب ابری متصل نیست'}
             aria-label="وضعیت ابری"
           >
             {backupDue && (
               <span className="absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-amber-400 border-2 border-primary z-10" />
             )}
+            {spinning && <span aria-hidden="true" className="wb-cloud-halo absolute inset-0 rounded-2xl" />}
 
             <svg
               viewBox="0 0 24 24"
-              width="24"
-              height="24"
+              width="32"
+              height="32"
               fill="none"
               aria-hidden="true"
-              className={`wb-cloud ${isLoggedIn ? '' : 'opacity-60'}`}
+              className={`wb-cloud relative ${isLoggedIn ? '' : 'opacity-60'}`}
             >
-              {/* بدنهٔ ابر با پرشدگی ملایم که هنگام همگام‌سازی «نفس» می‌کشد */}
-              <path className="wb-cloud-fill" d={CLOUD_PATH} fill="currentColor" fillOpacity={isLoggedIn ? 0.18 : 0.08} stroke="currentColor" strokeOpacity={0.9} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-              {/* پرتوی نورانی که دور ابر می‌دود */}
+              <defs>
+                <linearGradient id="wb-cloud-grad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor="#ffffff" />
+                  <stop offset="1" stopColor="#c9def5" />
+                </linearGradient>
+              </defs>
+              <path className="wb-cloud-fill" d={CLOUD_PATH} fill="url(#wb-cloud-grad)" stroke="#a9c6e8" strokeWidth="0.8" strokeLinejoin="round" />
               {spinning && (
-                <path className="wb-cloud-trace" d={CLOUD_PATH} pathLength={100} stroke="#6ee7b7" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                <path className="wb-cloud-trace" d={CLOUD_PATH} pathLength={100} stroke="#10d9a0" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
               )}
-              {/* ابر خط‌خورده وقتی حساب متصل نیست */}
               {!isLoggedIn && (
-                <path d="M4 4 L20 20" stroke="#f87171" strokeWidth="2" strokeLinecap="round" />
+                <path d="M4 3.5 L20 20.5" stroke="#f87171" strokeWidth="2.2" strokeLinecap="round" />
               )}
             </svg>
 

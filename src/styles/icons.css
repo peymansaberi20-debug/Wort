@@ -1,7 +1,6 @@
 /* هماهنگ با icon-config.json (منبع نام‌ها و ترتیب). اسکریپت gen-icons.mjs در مخزن موجود نیست؛ هر دو فایل را با هم ویرایش کنید. */
 /* لایهٔ سراسری ایکون‌ها: بدون پس‌زمینه، هم‌اندازه، هم‌وزن، ترتیب ثابت، ضربدر منتهی‌الیه چپ */
-:root { --ico-size: 18px; --ico-box: 36px; --ico-fg: var(--c-muted); --ico-fg-hover: var(--c-primary); --ico-border: #000; --ico-red: #dc2626; }
-html.dark { --ico-border: #e5e7eb; }
+:root { --ico-size: 18px; --ico-box: 36px; --ico-fg: var(--c-muted); --ico-fg-hover: var(--c-primary); --ico-border: color-mix(in srgb, var(--c-muted) 32%, transparent); --ico-red: #dc2626; }
 
 button[data-ico], [role="button"][data-ico] {
   background: transparent !important; border: 1px solid var(--ico-border) !important; box-shadow: none !important;
@@ -15,8 +14,8 @@ button[data-ico="delete"]:hover { color: var(--c-danger); }
 button[data-ico]:active { transform: scale(.94); }
 button[data-ico]:disabled { opacity: .4; cursor: default; }
 button[data-ico][aria-pressed="true"] { color: var(--c-primary); }
-/* روی سرصفحه‌های تیره (bg-primary-solid) ایکون سفید */
-.bg-primary-solid button[data-ico] { color: #fff; background: transparent !important; }
+/* روی سرصفحه‌های تیره (bg-primary-solid) ایکون سفید؛ کادر و زمینه مثل باکس شمارنده‌های هدر */
+.bg-primary-solid button[data-ico] { color: #fff; background: rgba(255,255,255,.10) !important; border-color: rgba(255,255,255,.20) !important; }
 .bg-primary-solid button[data-ico]:hover { color: rgba(255,255,255,.75); }
 
 /* ایکون‌های lucide: همه یک اندازه و یک ضخامت */
