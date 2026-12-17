@@ -82,6 +82,20 @@ export function buildPool(words: LibWord[], o: BuildOpts): Item[] {
   return items;
 }
 
+export interface PrintRow { word: string; fa: string; syn: string[]; ant: string[] }
+/** بانک داخلی برای چاپ: به تفکیک سطح (A1→C1)، هر واژه یک سطر با مترادف‌ها و متضادهایش. level خالی = همهٔ سطوح */
+export function bankPrintGroups(level: string, kinds: 'syn' | 'ant' | 'both'): { level: string; rows: PrintRow[] }[] {
+  return ['A1', 'A2', 'B1', 'B2', 'C1'].filter(l => !level || l === level).map(l => {
+    const rows = new Map<string, PrintRow>();
+    buildPool([], { lib: false, bank: true, kinds, level: l }).forEach(i => {
+      const r = rows.get(i.prompt) || { word: i.prompt, fa: i.promptFa, syn: [], ant: [] };
+      i.answers.forEach(a => { if (!r[i.kind].includes(a)) r[i.kind].push(a); });
+      rows.set(i.prompt, r);
+    });
+    return { level: l, rows: [...rows.values()].sort((a, b) => stripArt(a.word).localeCompare(stripArt(b.word), 'de')) };
+  }).filter(g => g.rows.length > 0);
+}
+
 const shuffle = <T,>(a: T[], rnd: () => number): T[] => {
   const x = [...a];
   for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; }
