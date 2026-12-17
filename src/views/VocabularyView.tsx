@@ -131,6 +131,8 @@ interface VocabularyViewProps {
   onOpenGroupImport: () => void;
   openCatMgrSignal?: number;
   openDupSignal?: number;
+  /** called after the signal was consumed, so a later re-mount does not jump to the tab again */
+  onDupSignalHandled?: () => void;
   renderDuplicates?: (close: () => void) => React.ReactNode;
   onAddWords?: (ws: Partial<Word>[]) => number;
   renderGroupImport?: (close: () => void) => React.ReactNode;
@@ -251,6 +253,7 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
   onOpenGroupImport,
   openCatMgrSignal,
   openDupSignal,
+  onDupSignalHandled,
   renderDuplicates,
   onAddWords,
   renderGroupImport,
@@ -287,7 +290,7 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
   const [catMergePending, setCatMergePending] = useState<{ from: string; to: string } | null>(null);
   const [flatView, setFlatView] = useState(false);
   React.useEffect(() => { if (openCatMgrSignal) setTab('catmgr'); }, [openCatMgrSignal]);
-  React.useEffect(() => { if (openDupSignal) setTab('dups'); }, [openDupSignal]);
+  React.useEffect(() => { if (openDupSignal) { setTab('dups'); onDupSignalHandled?.(); } }, [openDupSignal]);
   const [compareOpen, setCompareOpen] = useState(false);
   const [collapsedInSearch, setCollapsedInSearch] = useState<Set<string>>(new Set());
 

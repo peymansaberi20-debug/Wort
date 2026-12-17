@@ -1,7 +1,7 @@
 import { isPluralWord } from '../utils/pluralWord';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Word } from '../types';
-import { lev, fullWord } from '../utils/storage';
+import { fullWord } from '../utils/storage';
 import { generateWithGemini } from '../utils/ai';
 import { WordDetailModal } from './WordDetailModal';
 
@@ -28,6 +28,153 @@ interface DuplicateDetectorModalProps {
   /** true while the edit form of a word opened from this list is on screen */
   hidden?: boolean;
   onShowToast: (msg: string, isErr?: boolean) => void;
+}
+
+
+/**
+ * Bounded Levenshtein: true iff edit distance <= max. Works in O(len * max) with early exit,
+ * and allocates nothing — the old full-matrix version was called for every word pair (O(n²))
+ * and froze the screen on large libraries.
+ */
+const withinEdits = (a: string, b: string, max = 2): boolean => {
+  const la = a.length, lb = b.length;
+  if (Math.abs(la - lb) > max) return false;
+  if (a === b) return true;
+  let prev = new Array<number>(lb + 1);
+  let cur = new Array<number>(lb + 1);
+  for (let j = 0; j <= lb; j++) prev[j] = j;
+  for (let i = 1; i <= la; i++) {
+    cur[0] = i;
+    let rowMin = cur[0];
+    const ca = a.charCodeAt(i - 1);
+    for (let j = 1; j <= lb; j++) {
+      const v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca === b.charCodeAt(j - 1) ? 0 : 1));
+      cur[j] = v;
+      if (v < rowMin) rowMin = v;
+    }
+    if (rowMin > max) return false;
+    const t = prev; prev = cur; cur = t;
+  }
+  return prev[lb] <= max;
+};
+
+/** Groups are rendered in pages — hundreds of groups at once made the tab slow/blank. */
+const PAGE_SIZE = 30;
+
+const stripUmlauts = (s: string) =>
+  (s || '')
+    .toLowerCase()
+    .replace(/ä/g, 'ae')
+    .replace(/ö/g, 'oe')
+    .replace(/ü/g, 'ue')
+    .replace(/ß/g, 'ss')
+    .replace(/[^a-z0-9]/g, '');
+
+const norm = (s: string) => (s || '').trim().toLowerCase();
+
+export function computeGroups(words: Word[]): DuplicateGroup[] {
+  const groups: DuplicateGroup[] = [];
+  const usedWordIds = new Set<string>();
+
+  // 1. Exact duplicates: exact headword and article match
+  const exactMap = new Map<string, Word[]>();
+  words.forEach(w => {
+    const k = `${(w.art || '').toLowerCase()} ${norm(w.de)}`.trim();
+    if (!exactMap.has(k)) exactMap.set(k, []);
+    exactMap.get(k)!.push(w);
+  });
+  exactMap.forEach((ws, k) => {
+    if (ws.length > 1) {
+      ws.forEach(w => usedWordIds.add(w.id));
+      groups.push({
+        id: `exact_${k}`,
+        type: 'exact',
+        title: fullWord(ws[0]),
+        reason: 'تکرار دقیق: واژهٔ آلمانی و آرتیکل کاملاً یکسان هستند.',
+        words: ws
+      });
+    }
+  });
+
+  // 2. Likely duplicates: same headword regardless of article or capitalization/umlaut variations
+  const likelyMap = new Map<string, Word[]>();
+  words.forEach(w => {
+    if (usedWordIds.has(w.id)) return;
+    const k = stripUmlauts(w.de);
+    if (k.length >= 3) {
+      if (!likelyMap.has(k)) likelyMap.set(k, []);
+      likelyMap.get(k)!.push(w);
+    }
+  });
+  likelyMap.forEach((ws, k) => {
+    if (ws.length > 1) {
+      ws.forEach(w => usedWordIds.add(w.id));
+      groups.push({
+        id: `likely_${k}`,
+        type: 'likely',
+        title: ws.map(w => fullWord(w)).join(' / '),
+        reason: 'تکرار محتمل: املای واژه آلمانی یا تفاوت فقط در آرتیکل یا حروف خاص است.',
+        words: ws
+      });
+    }
+  });
+
+  // 3. Similar entries: same Persian translation OR edit distance <= 2 on German words.
+  //    Candidates are looked up through two indexes (by Persian meaning, by length ±2)
+  //    instead of comparing every pair; the result is identical to the old pairwise scan.
+  const n = words.length;
+  const de = words.map(w => norm(w.de));
+  const fa = words.map(w => norm(w.fa));
+  const byFa = new Map<string, number[]>();
+  const byLen = new Map<number, number[]>();
+  for (let i = 0; i < n; i++) {
+    if (fa[i]) {
+      const l = byFa.get(fa[i]);
+      if (l) l.push(i); else byFa.set(fa[i], [i]);
+    }
+    if (de[i].length >= 4) {
+      const l = byLen.get(de[i].length);
+      if (l) l.push(i); else byLen.set(de[i].length, [i]);
+    }
+  }
+
+  for (let i = 0; i < n; i++) {
+    const a = words[i];
+    if (usedWordIds.has(a.id)) continue;
+
+    const cand = new Set<number>();
+    if (fa[i]) for (const j of byFa.get(fa[i]) || []) if (j > i) cand.add(j);
+    if (de[i].length >= 4) {
+      for (let d = -2; d <= 2; d++) {
+        for (const j of byLen.get(de[i].length + d) || []) if (j > i) cand.add(j);
+      }
+    }
+    if (!cand.size) continue;
+
+    const cluster: Word[] = [a];
+    for (const j of Array.from(cand).sort((x, y) => x - y)) {
+      const b = words[j];
+      if (usedWordIds.has(b.id)) continue;
+      const sameFa = !!fa[i] && fa[i] === fa[j];
+      if (sameFa || (de[i].length >= 4 && de[j].length >= 4 && withinEdits(de[i], de[j], 2))) {
+        cluster.push(b);
+        usedWordIds.add(b.id);
+      }
+    }
+
+    if (cluster.length > 1) {
+      usedWordIds.add(a.id);
+      groups.push({
+        id: `sim_${a.id}`,
+        type: 'similar',
+        title: cluster.map(w => fullWord(w)).join(' • '),
+        reason: 'مشابه نیازمند بررسی: دارای املای نزدیک یا ترجمه فارسی یکسان.',
+        words: cluster
+      });
+    }
+  }
+
+  return groups;
 }
 
 const DISMISS_KEY = 'wb_dismissed_dups';
@@ -84,107 +231,30 @@ export const DuplicateDetectorModal: React.FC<DuplicateDetectorModalProps> = ({
     draft: Partial<Word>;
   } | null>(null);
 
-  // Normalize string ignoring umlauts
-  const stripUmlauts = (s: string) =>
-    s
-      .toLowerCase()
-      .replace(/ä/g, 'ae')
-      .replace(/ö/g, 'oe')
-      .replace(/ü/g, 'ue')
-      .replace(/ß/g, 'ss')
-      .replace(/[^a-z0-9]/g, '');
+  // Scan and detect duplicate/similar groups (deferred so the tab paints a spinner first, never a blank screen)
+  const [duplicateGroups, setDuplicateGroups] = useState<DuplicateGroup[]>([]);
+  const [scanning, setScanning] = useState(true);
+  const [scanError, setScanError] = useState<string | null>(null);
 
-  const norm = (s: string) => (s || '').trim().toLowerCase();
-
-  // Scan and detect duplicate/similar groups
-  const duplicateGroups = useMemo(() => {
-    const groups: DuplicateGroup[] = [];
-    const usedWordIds = new Set<string>();
-
-    // 1. Exact duplicates: exact headword and article match
-    const exactMap = new Map<string, Word[]>();
-    words.forEach(w => {
-      const k = `${(w.art || '').toLowerCase()} ${norm(w.de)}`.trim();
-      if (!exactMap.has(k)) exactMap.set(k, []);
-      exactMap.get(k)!.push(w);
-    });
-
-    exactMap.forEach((ws, k) => {
-      if (ws.length > 1) {
-        ws.forEach(w => usedWordIds.add(w.id));
-        groups.push({
-          id: `exact_${k}`,
-          type: 'exact',
-          title: fullWord(ws[0]),
-          reason: 'تکرار دقیق: واژهٔ آلمانی و آرتیکل کاملاً یکسان هستند.',
-          words: ws
-        });
+  useEffect(() => {
+    setScanning(true);
+    setScanError(null);
+    const timer = window.setTimeout(() => {
+      try {
+        setDuplicateGroups(computeGroups(words));
+      } catch (err) {
+        console.error('Duplicate scan failed:', err);
+        setScanError(err instanceof Error ? err.message : String(err));
+        setDuplicateGroups([]);
+      } finally {
+        setScanning(false);
       }
-    });
-
-    // 2. Likely duplicates: same headword regardless of article or capitalization/umlaut variations
-    const likelyMap = new Map<string, Word[]>();
-    words.forEach(w => {
-      if (usedWordIds.has(w.id)) return;
-      const k = stripUmlauts(w.de);
-      if (k.length >= 3) {
-        if (!likelyMap.has(k)) likelyMap.set(k, []);
-        likelyMap.get(k)!.push(w);
-      }
-    });
-
-    likelyMap.forEach((ws, k) => {
-      if (ws.length > 1) {
-        ws.forEach(w => usedWordIds.add(w.id));
-        groups.push({
-          id: `likely_${k}`,
-          type: 'likely',
-          title: ws.map(w => fullWord(w)).join(' / '),
-          reason: 'تکرار محتمل: املای واژه آلمانی یا تفاوت فقط در آرتیکل یا حروف خاص است.',
-          words: ws
-        });
-      }
-    });
-
-    // 3. Similar entries: same Persian translation OR Levenshtein distance <= 2 on German words
-    for (let i = 0; i < words.length; i++) {
-      const a = words[i];
-      if (usedWordIds.has(a.id)) continue;
-
-      const similarCluster: Word[] = [a];
-
-      for (let j = i + 1; j < words.length; j++) {
-        const b = words[j];
-        if (usedWordIds.has(b.id)) continue;
-
-        const deA = norm(a.de);
-        const deB = norm(b.de);
-        const faA = norm(a.fa);
-        const faB = norm(b.fa);
-
-        const isCloseGerman = deA.length >= 4 && deB.length >= 4 && lev(deA, deB) <= 2;
-        const isSameFa = faA && faB && faA === faB;
-
-        if (isCloseGerman || isSameFa) {
-          similarCluster.push(b);
-          usedWordIds.add(b.id);
-        }
-      }
-
-      if (similarCluster.length > 1) {
-        usedWordIds.add(a.id);
-        groups.push({
-          id: `sim_${a.id}`,
-          type: 'similar',
-          title: similarCluster.map(w => fullWord(w)).join(' • '),
-          reason: 'مشابه نیازمند بررسی: دارای املای نزدیک یا ترجمه فارسی یکسان.',
-          words: similarCluster
-        });
-      }
-    }
-
-    return groups;
+    }, 30);
+    return () => window.clearTimeout(timer);
   }, [words]);
+
+  const [shown, setShown] = useState(PAGE_SIZE);
+  useEffect(() => { setShown(PAGE_SIZE); }, [activeFilter, words]);
 
   const visibleGroups = useMemo(() => {
     return duplicateGroups
@@ -514,12 +584,20 @@ Reply with ONLY a valid JSON object matching these keys:
           onScroll={e => { scrollTopRef.current = e.currentTarget.scrollTop; }}
           className={embedded ? 'p-4 space-y-4' : 'p-4 overflow-y-auto flex-1 max-h-[58vh] space-y-4'}
         >
-          {visibleGroups.length === 0 ? (
+          {scanError ? (
+            <div className="text-center py-10 text-red-600 text-sm">
+              خطا در بررسی تکراری‌ها: {scanError}
+            </div>
+          ) : scanning ? (
+            <div className="text-center py-12 text-muted text-sm">
+              <span className="inline-block animate-spin">⏳</span> در حال بررسی {words.length} واژه…
+            </div>
+          ) : visibleGroups.length === 0 ? (
             <div className="text-center py-12 text-slate-400 text-sm">
               🎉 موردی برای نمایش یافت نشد. همهٔ واژگان متمایز و پاکیزه هستند!
             </div>
           ) : (
-            visibleGroups.map(group => {
+            visibleGroups.slice(0, shown).map(group => {
               const isMerging = mergingGroupId === group.id;
               return (
                 <div
@@ -630,6 +708,15 @@ Reply with ONLY a valid JSON object matching these keys:
                 </div>
               );
             })
+          )}
+          {!scanning && !scanError && visibleGroups.length > shown && (
+            <button
+              type="button"
+              onClick={() => setShown(n => n + PAGE_SIZE)}
+              className="w-full py-2.5 rounded-xl border border-line bg-card text-sm font-bold text-primary"
+            >
+              نمایش بیشتر ({visibleGroups.length - shown} گروه دیگر)
+            </button>
           )}
         </div>
       </div>
