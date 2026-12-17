@@ -12,24 +12,26 @@
    ========================================================================== */
 
 /* ---------- Deutschland (light) ----------
-   سیاه  #111111  ·  قرمز  #DD0000  ·  طلایی  #FFCE00 */
+   سیاه  #111111  ·  قرمز  #DD0000  ·  طلایی  #FFCE00
+   روشن: دکمه‌ها و عنوان‌ها سیاه، تأکیدها طلایی، قرمز فقط به‌عنوان رنگ تأکید و نوار پرچم
+   تیره: زمینهٔ سیاه، متن/لینک طلایی، دکمه‌ها قرمز */
 [data-palette="germany"] {
-  --c-page: #F4F2EC;
+  --c-page: #F7F6F2;
   --c-card: #FFFFFF;
-  --c-sunken: #ECE9E0;
+  --c-sunken: #EFEDE6;
   --c-ink: #111111;
   --c-muted: #4A4A47;
   --c-subtle: #77756F;
-  --c-line: #DDD9CC;
-  --c-primary: #C40000;
-  --c-primary-solid: #DD0000;
-  --c-primary-strong: #A80000;
-  --c-primary-soft: #FDE9E7;
-  --c-accent: #8A6700;
+  --c-line: #E0DCD0;
+  --c-primary: #111111;
+  --c-primary-solid: #111111;
+  --c-primary-strong: #000000;
+  --c-primary-soft: #F0EEE8;
+  --c-accent: #C40000;
   --c-accent-solid: #FFCE00;
   --c-accent-soft: #FFF3BF;
   --c-on-accent: #161100;
-  --c-danger: #9E1212;
+  --c-danger: #B00020;
   --c-danger-soft: #FBE3E1;
   --c-shadow: 17 17 17;
   --c-shadow-a: .08;
@@ -58,10 +60,10 @@ html.dark [data-palette="germany"] {
   --c-muted: #BDB9AC;
   --c-subtle: #8E8A7E;
   --c-line: #2E2C27;
-  --c-primary: #FF5648;
-  --c-primary-solid: #DD0000;
-  --c-primary-strong: #B30000;
-  --c-primary-soft: #2B1010;
+  --c-primary: #FFCE00;
+  --c-primary-solid: #C40000;
+  --c-primary-strong: #9E0000;
+  --c-primary-soft: #2B2300;
   --c-accent: #FFCE00;
   --c-accent-solid: #FFCE00;
   --c-accent-soft: #2B2300;
@@ -88,7 +90,7 @@ html.dark [data-palette="germany"] {
   content: "";
   position: fixed;
   inset: 0 0 auto 0;
-  height: 4px;
+  height: 6px;
   z-index: 9999;
   pointer-events: none;
   background: linear-gradient(
@@ -100,9 +102,9 @@ html.dark [data-palette="germany"] {
 }
 /* فوکوس کیبورد: طلایی روشن، روی هر دو حالت خوانا */
 [data-palette="germany"] :where(button, a, input, select, textarea):focus-visible {
-  outline: 2px solid #FFCE00;
+  outline: 2px solid #DD0000;
   outline-offset: 2px;
-  box-shadow: 0 0 0 4px #111111;
+  box-shadow: 0 0 0 4px #FFCE00;
 }
 
 /* ---------- F — Indigo (light) ---------- */

@@ -206,15 +206,15 @@ html.dark [data-palette="nordsee"] {
   --c-meta: #14171A;
 }
 
-/* E — Sonnenschein (bright, cheerful: sunny cream paper + sky blue + golden yellow) */
+/* E — Sonnenschein (bright, cheerful: white paper + sky blue + golden yellow) */
 [data-palette="sunny"] {
-  --c-page: #FFF8E1;
+  --c-page: #FFFFFF;
   --c-card: #FFFFFF;
-  --c-sunken: #FFEFC2;
+  --c-sunken: #F3F7FA;
   --c-ink: #23303B;
   --c-muted: #55616D;
   --c-subtle: #78838E;
-  --c-line: #F5E0A3;
+  --c-line: #E1E8EE;
   --c-primary: #0A78B5;
   --c-primary-solid: #0B7FBF;
   --c-primary-strong: #08659A;
@@ -225,8 +225,8 @@ html.dark [data-palette="nordsee"] {
   --c-on-accent: #3A2600;
   --c-danger: #C62828;
   --c-danger-soft: #FDEAEA;
-  --c-shadow: 190 130 10;
-  --c-shadow-a: .10;
+  --c-shadow: 30 60 90;
+  --c-shadow-a: .08;
   --c-meta: #0B7FBF;
 }
 html.dark[data-palette="sunny"],
