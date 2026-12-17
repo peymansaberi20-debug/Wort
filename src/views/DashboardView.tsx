@@ -178,20 +178,19 @@ const AccordionSection: React.FC<{
 
 /** تب‌های داشبورد در حالت «تب‌های بالا» — به همان ترتیب بخش‌های کلاسیک */
 const DASH_TABS = [
-  { id: 'home', icon: '🏠', label: 'امروز' },
+  { id: 'home', icon: '🏠', label: 'نمای کلی' },
   { id: 'exam-goal', icon: '🎯', label: 'هدف آزمون' },
-  { id: 'activity', icon: '🔥', label: 'فعالیت ۷ روز اخیر' },
   { id: 'late-practices', icon: '⏰', label: 'تمرین‌های انجام‌نشده' },
   { id: 'weakness', icon: '🧩', label: 'نقاط ضعف و مسیر' },
-  { id: 'achievements', icon: '🏅', label: 'استمرار و نشان‌ها' },
+  { id: 'review-list', icon: '📋', label: 'آمادهٔ مرور' },
+  { id: 'hard-words', icon: '🩸', label: 'واژه‌های سخت' },
+  { id: 'stats', icon: '📈', label: 'آمار کلی تمرین‌ها' },
+  { id: 'analysis', icon: '🧠', label: 'تحلیل هوشمند' },
   { id: 'journey', icon: '🗺️', label: 'مسیر سفر A1 تا C2' },
   { id: 'forgetting', icon: '📉', label: 'منحنی فراموشی' },
   { id: 'weekly-report', icon: '📊', label: 'گزارش هفتگی' },
-  { id: 'analysis', icon: '🧠', label: 'تحلیل هوشمند' },
-  { id: 'stats', icon: '📈', label: 'آمار کلی تمرین‌ها' },
   { id: 'coach', icon: '💡', label: 'نکات مربی‌گری' },
-  { id: 'review-list', icon: '📋', label: 'آمادهٔ مرور' },
-  { id: 'hard-words', icon: '🩸', label: 'واژه‌های سخت' }
+  { id: 'achievements', icon: '🏅', label: 'استمرار و نشان‌ها' }
 ] as const;
 type DashTabId = typeof DASH_TABS[number]['id'];
 
@@ -589,7 +588,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </AccordionSection>
 
       {/* ─────────── ۲) فعالیت ۷ روز اخیر (در حالت کلاسیک همیشه باز؛ در حالت تب، تب جدا) ─────────── */}
-      {(!tabsMode || dashTab === 'activity') && (
+      {(!tabsMode || dashTab === 'home') && (
       <div className="bg-card border border-line rounded-2xl p-4 md:p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div className="flex items-center gap-2">
