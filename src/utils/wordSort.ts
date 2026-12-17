@@ -29,8 +29,11 @@ const lvlRank = (l?: string): number => {
   return i === -1 ? LVL_ORDER.length : i;
 };
 
-const de = (a: string, b: string) => (a || '').localeCompare(b || '', 'de', { sensitivity: 'base' });
-const fa = (a: string, b: string) => (a || '').localeCompare(b || '', 'fa');
+// Collator یک‌بار ساخته می‌شود؛ localeCompare(..., locale, opts) در هر مقایسه یک Collator تازه می‌سازد و برای هزاران واژه بسیار کند است
+const deCollator = new Intl.Collator('de', { sensitivity: 'base' });
+const faCollator = new Intl.Collator('fa');
+const de = (a: string, b: string) => deCollator.compare(a || '', b || '');
+const fa = (a: string, b: string) => faCollator.compare(a || '', b || '');
 const byWord = (a: Word, b: Word) => de(a.de, b.de) || de(a.art, b.art) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
 /**

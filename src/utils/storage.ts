@@ -810,13 +810,14 @@ export function renameExtraCat(oldN: string, newN: string) {
   const b = a.filter(x => x !== oldN); if (!b.includes(newN)) b.push(newN); saveExtraCats(b);
 }
 
+const CAT_COLLATOR = new Intl.Collator('fa');
 export function getCategories(words: Word[]): [string, number][] {
   const m = new Map<string, number>();
   words.forEach(w => {
     if (w.cat) m.set(w.cat, (m.get(w.cat) || 0) + 1);
   });
   getExtraCats().forEach(c => { if (!m.has(c)) m.set(c, 0); });
-  return [...m].sort((a, b) => a[0].localeCompare(b[0], 'fa'));
+  return [...m].sort((a, b) => CAT_COLLATOR.compare(a[0], b[0]));
 }
 
 export function matchCat(n: string, words: Word[], extra?: string[]): string {

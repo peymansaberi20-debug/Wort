@@ -1,6 +1,6 @@
 import { isPluralWord } from '../utils/pluralWord';
 import { setVip } from './VipStar';
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback, useDeferredValue, useRef, useLayoutEffect } from 'react';
 import { CompletionIcon, COMPLETION_BTN } from './CompletionIcon';
 import { isMidFilled } from '../utils/completion';
 import { SORT_LABELS, SortKey, hasTimestamp, sortWords, splitCategoryName } from '../utils/wordSort';
@@ -9,6 +9,73 @@ import { getCategories, resolveCat } from '../utils/storage';
 import { IconBtn } from './IconBtn';
 import { X, Eye, EyeOff } from 'lucide-react';
 import { CategoryMultiSelect } from './CategoryMultiSelect';
+
+/** ردیف واژه؛ memo تا با هر تیک فقط همان ردیف دوباره رندر شود (نه هزاران ردیف) */
+const WordRow = React.memo<{
+  w: Word;
+  checked: boolean;
+  faShown: boolean;
+  onToggle: (id: string) => void;
+  onToggleFa: (id: string, e: React.MouseEvent) => void;
+}>(({ w, checked, faShown, onToggle, onToggleFa }) => {
+  const c = splitCategoryName(w.cat || 'بدون دسته');
+  return (
+    <label
+      style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 48px' }}
+      className={`flex items-center justify-between gap-3 p-2.5 rounded-xl cursor-pointer transition select-none ${
+        checked
+          ? 'bg-primary-50/80 dark:bg-primary-950/40 border border-primary-200 dark:border-primary-900'
+          : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
+      }`}
+    >
+      <div className="flex items-center gap-3 min-w-0 flex-1">
+        <input
+          type="checkbox"
+          checked={checked}
+          onChange={() => onToggle(w.id)}
+          className="w-4 h-4 rounded-lg text-primary flex-shrink-0"
+        />
+        <div className="flex flex-col items-start gap-0.5 min-w-0 flex-1">
+          <div className="flex items-center gap-2 max-w-full">
+            <div className="flex items-baseline gap-2 min-w-0 break-words" dir="ltr">
+              {w.art && (
+                <span className={`text-xs font-bold ${
+                  w.art === 'der' ? 'text-blue-600 dark:text-blue-400' :
+                  isPluralWord(w) ? 'text-slate-500 dark:text-slate-400' :
+                  w.art === 'die' ? 'text-pink-600 dark:text-pink-400' :
+                  'text-emerald-600 dark:text-emerald-400'
+                }`}>
+                  {w.art}
+                </span>
+              )}
+              <span className="font-bold text-sm text-slate-900 dark:text-slate-100">{w.de}</span>
+            </div>
+            {w.fa && (
+              <button
+                type="button"
+                onClick={e => onToggleFa(w.id, e)}
+                aria-label={faShown ? 'پنهان‌کردن ترجمه' : 'نمایش ترجمه'}
+                title={faShown ? 'پنهان‌کردن ترجمه' : 'نمایش ترجمه'}
+                className="list-ico w-6 h-6 flex items-center justify-center flex-shrink-0 text-slate-500 dark:text-slate-300 transition"
+              >
+                {faShown ? <EyeOff size={14} /> : <Eye size={14} />}
+              </button>
+            )}
+          </div>
+          {w.fa && faShown && (
+            <span dir="rtl" className="block max-w-full text-right text-xs leading-5 text-muted break-words">{w.fa}</span>
+          )}
+        </div>
+      </div>
+      <span className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 text-2xs leading-4 px-2 py-1 rounded-xl flex-shrink-0 max-w-[7.5rem] text-center">
+        <span className="block" dir="rtl">{c.fa}</span>
+        {c.de && <span className="block text-2xs opacity-80" dir="ltr">{c.de}</span>}
+      </span>
+    </label>
+  );
+});
+
+const PAGE = 80; // تعداد ردیفِ رندرشده در هر مرحله؛ با اسکرول بیشتر می‌شود
 
 interface WordManagerModalProps {
   words: Word[];
@@ -46,13 +113,17 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
   const [sortKey, setSortKey] = useState<SortKey>('cat');
   // ترجمه به‌صورت پیش‌فرض پنهان است؛ با آیکون چشمِ هر واژه همان‌جا نشان داده/پنهان می‌شود (چیدمان ردیف تغییر نمی‌کند)
   const [shownFa, setShownFa] = useState<Set<string>>(() => new Set());
-  const toggleFa = (id: string, e: React.MouseEvent) => {
+  const toggleFa = useCallback((id: string, e: React.MouseEvent) => {
     e.preventDefault();   // ردیف یک <label> است؛ نباید انتخاب/عدم‌انتخاب واژه را تغییر دهد
     e.stopPropagation();
     setShownFa(prev => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
-  };
+  }, []);
 
   const categories = useMemo(() => getCategories(words), [words]);
+  const catOptions = useMemo(() => [
+    ...categories.map(([c, n]) => ({ value: c, label: c, count: n })),
+    { value: '__none', label: 'بدون دسته', count: words.filter(w => !w.cat).length },
+  ], [categories, words]);
 
   // Drop IDs only after the corresponding records are actually gone; canceling confirmation preserves selection.
   useEffect(() => {
@@ -63,24 +134,45 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
     });
   }, [words]);
 
+  // تایپ در کادر جستجو روان می‌ماند؛ فیلتر سنگین با اولویت پایین‌تر اجرا می‌شود
+  const deferredQuery = useDeferredValue(searchQuery);
+
+  // متنِ قابل‌جستجوی هر واژه فقط وقتی words عوض شود ساخته می‌شود (نه با هر کلید)
+  const haystack = useMemo(() => {
+    const m = new Map<string, string>();
+    words.forEach(w => m.set(w.id, (w.de + ' ' + w.fa).toLowerCase()));
+    return m;
+  }, [words]);
+
+
   // Filtered words
   const filteredWords = useMemo(() => {
-    const visible = words
-      .filter(w => {
-        const matchesCategory = srcCats.size === 0 || srcCats.has(w.cat || '__none');
-        const matchesQuery =
-          !searchQuery.trim() ||
-          (w.de + ' ' + w.fa).toLowerCase().includes(searchQuery.trim().toLowerCase());
-        return matchesCategory && matchesQuery;
-      });
+    const q = deferredQuery.trim().toLowerCase();
+    const visible = words.filter(w => {
+      if (srcCats.size > 0 && !srcCats.has(w.cat || '__none')) return false;
+      return !q || (haystack.get(w.id) || '').includes(q);
+    });
     // sorting works on a copy: the stored vocabulary order is never changed
     return sortWords(visible, sortKey);
-  }, [words, srcCats, searchQuery, sortKey]);
+  }, [words, srcCats, deferredQuery, sortKey, haystack]);
+
+  // رندر تدریجی: فقط ردیف‌های نزدیک به صفحه ساخته می‌شوند
+  const [limit, setLimit] = useState(PAGE);
+  const listRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { setLimit(PAGE); listRef.current?.scrollTo?.({ top: 0 }); }, [srcCats, deferredQuery, sortKey]);
+  const growIfNeeded = useCallback(() => {
+    const el = listRef.current;
+    if (!el) return;
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < 600) setLimit(l => l + PAGE * 2);
+  }, []);
+  // اگر ردیف‌های فعلی ظرف را پر نکرده‌اند (صفحهٔ بلند)، ادامه بده
+  useLayoutEffect(() => { if (limit < filteredWords.length) growIfNeeded(); }, [limit, filteredWords.length, growIfNeeded]);
+  const shownWords = limit >= filteredWords.length ? filteredWords : filteredWords.slice(0, limit);
   const anyTimestamp = useMemo(() => words.some(hasTimestamp), [words]);
 
   // نمایش/پنهان‌کردن ترجمهٔ همهٔ واژه‌های فهرست فعلی
-  const withFa = filteredWords.filter(w => w.fa);
-  const allFaShown = withFa.length > 0 && withFa.every(w => shownFa.has(w.id));
+  const withFa = useMemo(() => filteredWords.filter(w => w.fa), [filteredWords]);
+  const allFaShown = useMemo(() => withFa.length > 0 && withFa.every(w => shownFa.has(w.id)), [withFa, shownFa]);
   const toggleAllFa = () => {
     setShownFa(prev => {
       const next = new Set(prev);
@@ -89,14 +181,14 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
     });
   };
 
-  const toggleSelect = (id: string) => {
+  const toggleSelect = useCallback((id: string) => {
     setSelectedIds(prev => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
-  };
+  }, []);
 
   const selectAllVisible = () => {
     setSelectedIds(prev => {
@@ -138,6 +230,8 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
     onBatchDelete(Array.from(selectedIds));
   };
   
+  const anyMidPending = useMemo(() => words.some(w => selectedIds.has(w.id) && !isMidFilled(w)), [words, selectedIds]);
+
   const handleFull = () => {
     if (selectedIds.size === 0 || !onBatchFull) return;
     onBatchFull(Array.from(selectedIds));
@@ -177,10 +271,7 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
               </label>
               <CategoryMultiSelect
                 total={words.length}
-                options={[
-                  ...categories.map(([c, n]) => ({ value: c, label: c, count: n })),
-                  { value: '__none', label: 'بدون دسته', count: words.filter(w => !w.cat).length },
-                ]}
+                options={catOptions}
                 selected={srcCats}
                 onChange={setSrcCats}
               />
@@ -257,76 +348,31 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
         </div>
 
         {/* Word Table / List */}
-        <div className="p-4 overflow-y-auto flex-1 max-h-[46vh] space-y-1.5 divide-y divide-slate-100 dark:divide-slate-800">
+        <div
+          ref={listRef}
+          onScroll={growIfNeeded}
+          className="p-4 overflow-y-auto flex-1 max-h-[46vh] space-y-1.5 divide-y divide-slate-100 dark:divide-slate-800"
+        >
           {filteredWords.length === 0 ? (
             <p className="text-center py-10 text-slate-400 text-sm">هیچ واژه‌ای با این مشخصات یافت نشد.</p>
           ) : (
-            filteredWords.map(w => {
-              const isChecked = selectedIds.has(w.id);
-              return (
-                <label
+            <>
+              {shownWords.map(w => (
+                <WordRow
                   key={w.id}
-                  className={`flex items-center justify-between gap-3 p-2.5 rounded-xl cursor-pointer transition select-none ${
-                    isChecked
-                      ? 'bg-primary-50/80 dark:bg-primary-950/40 border border-primary-200 dark:border-primary-900'
-                      : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
-                  }`}
-                >
-                  <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <input
-                      type="checkbox"
-                      checked={isChecked}
-                      onChange={() => toggleSelect(w.id)}
-                      className="w-4 h-4 rounded-lg text-primary flex-shrink-0"
-                    />
-                    <div className="flex flex-col items-start gap-0.5 min-w-0 flex-1">
-                      <div className="flex items-center gap-2 max-w-full">
-                        <div className="flex items-baseline gap-2 min-w-0 break-words" dir="ltr">
-                          {w.art && (
-                            <span className={`text-xs font-bold ${
-                              w.art === 'der' ? 'text-blue-600 dark:text-blue-400' :
-                              isPluralWord(w) ? 'text-slate-500 dark:text-slate-400' :
- w.art === 'die' ? 'text-pink-600 dark:text-pink-400' :
-                              'text-emerald-600 dark:text-emerald-400'
-                            }`}>
-                              {w.art}
-                            </span>
-                          )}
-                          <span className="font-bold text-sm text-slate-900 dark:text-slate-100">
-                            {w.de}
-                          </span>
-                        </div>
-                        {w.fa && (
-                          <button
-                            type="button"
-                            onClick={e => toggleFa(w.id, e)}
-                            aria-label={shownFa.has(w.id) ? 'پنهان‌کردن ترجمه' : 'نمایش ترجمه'}
-                            title={shownFa.has(w.id) ? 'پنهان‌کردن ترجمه' : 'نمایش ترجمه'}
-                            className="list-ico w-6 h-6 flex items-center justify-center flex-shrink-0 text-slate-500 dark:text-slate-300 transition"
-                          >
-                            {shownFa.has(w.id) ? <EyeOff size={14} /> : <Eye size={14} />}
-                          </button>
-                        )}
-                      </div>
-                      {w.fa && shownFa.has(w.id) && (
-                        <span dir="rtl" className="block max-w-full text-right text-xs leading-5 text-muted break-words">
-                          {w.fa}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  {(() => {
-                    const c = splitCategoryName(w.cat || 'بدون دسته');
-                    return (
-                      <span className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 text-2xs leading-4 px-2 py-1 rounded-xl flex-shrink-0 max-w-[7.5rem] text-center">
-                        <span className="block" dir="rtl">{c.fa}</span>
-                        {c.de && <span className="block text-2xs opacity-80" dir="ltr">{c.de}</span>}
-                      </span>
-                    );
-                  })()}
-                </label>
-              );
-            })
+                  w={w}
+                  checked={selectedIds.has(w.id)}
+                  faShown={shownFa.has(w.id)}
+                  onToggle={toggleSelect}
+                  onToggleFa={toggleFa}
+                />
+              ))}
+              {shownWords.length < filteredWords.length && (
+                <p className="text-center py-3 text-xs text-slate-400">
+                  {shownWords.length} از {filteredWords.length} واژه نمایش داده شد؛ برای دیدن بقیه اسکرول کنید…
+                </p>
+              )}
+            </>
           )}
         </div>
 
@@ -377,7 +423,7 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
               {onBatchMid && (
                 <button
                   onClick={handleMid}
-                  disabled={!words.some(w => selectedIds.has(w.id) && !isMidFilled(w))}
+                  disabled={!anyMidPending}
                   className={`${COMPLETION_BTN.mid} h-11 px-2 rounded-xl text-xs md:text-sm font-bold shadow-sm disabled:opacity-40 transition flex items-center justify-center gap-1 whitespace-nowrap`}
                 >
                   <CompletionIcon depth="mid" />
