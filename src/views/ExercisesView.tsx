@@ -14,6 +14,7 @@ import { MainTabBar } from '../components/MainTabBar';
 import { ExCard, ExSection, ExHero, ScrollRow, faNum, getRecent, pushRecent, markReturn, consumeReturn, type ExTone } from '../components/ExUI';
 import React, { useState, useMemo, useEffect, useLayoutEffect, useRef, lazy, Suspense } from 'react';
 import WordwallCategoryTab from '../components/WordwallCategoryTab';
+import { CategoryMultiSelect } from '../components/CategoryMultiSelect';
 import GrammarSearchBox from '../components/GrammarSearchBox';
 import GrammarAccordion from '../components/GrammarAccordion';
 import type { VPrepTab } from '../components/VerbPrepHub';
@@ -888,7 +889,11 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   const [isFreeStarted, setIsFreeStarted] = useState<boolean>(false);
 
   const [flashDir, setFlashDir] = useState<'de' | 'fa' | 'rand'>(settings?.dir || 'de');
-  const [flashCat, setFlashCat] = useState<string>('');
+  // انتخاب چنددسته‌ای + فیلتر «فقط حیاتی‌ها» (با هم: حیاتی‌های همان دسته‌ها)
+  const [flashCats, setFlashCats] = useState<Set<string>>(new Set());
+  const [flashVip, setFlashVip] = useState<boolean>(false);
+  // مقدار مشتق‌شده برای بقیهٔ منطق: '' = بدون فیلتر، '__vip__' = حیاتی‌ها، '__cats__' = دسته‌های انتخابی
+  const flashCat = flashVip ? '__vip__' : flashCats.size > 0 ? '__cats__' : '';
   const [isFlashConfigured, setIsFlashConfigured] = useState<boolean>(false);
 
   const [queue, setQueue] = useState<string[]>([]);
@@ -1153,7 +1158,9 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
       return;
     } else if (activeMode === 'flash' || activeMode === 'review') {
       if (!isFlashConfigured && activeMode === 'flash') return;
-      if (flashCat) pool = pool.filter(w => flashCat === '__vip__' ? !!w.vip : w.cat === flashCat);
+      // pool همین‌جا با «دسته‌های فعال» تنظیمات فیلتر شده است؛ فیلتر انتخابی روی آن اعمال می‌شود
+      if (flashVip) pool = pool.filter(w => !!w.vip);
+      if (flashCats.size > 0) pool = pool.filter(w => flashCats.has(w.cat));
 
       if (flashCat === '__vip__') {
         pool = [...pool].sort((a, b) => (a.due || 0) - (b.due || 0));
@@ -1267,7 +1274,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     setHintLevel(0);
     setFaShown(false);
     setConjPron(Math.floor(Math.random() * 6));
-  }, [activeMode, practiceWordIds, isFlashConfigured, flashCat, settings?.order, settings?.activeCats, settings?.leechAct, settings?.leechN, gramStarted]);
+  }, [activeMode, practiceWordIds, isFlashConfigured, flashCat, flashCats, flashVip, settings?.order, settings?.activeCats, settings?.leechAct, settings?.leechN, gramStarted]);
 
   const currentItem = useMemo(() => {
     if (queue.length === 0 || currentIndex >= queue.length) return null;
@@ -2332,6 +2339,15 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   }
 
   if (activeMode === 'flash' && !isFlashConfigured) {
+    // فقط دسته‌های فعال تنظیمات (همان منطقی که صف جلسه با آن ساخته می‌شود)
+    const activeSet = settings?.activeCats && settings.activeCats.length > 0 ? new Set(settings.activeCats) : null;
+    const flashActiveWords = activeSet ? words.filter(w => activeSet.has(w.cat)) : words;
+    const flashAllCats = categories;
+    const flashCatOptions = flashAllCats
+      .filter(([c]) => !activeSet || activeSet.has(c))
+      .map(([c]) => ({ value: c, label: c, count: flashActiveWords.filter(w => w.cat === c).length }));
+    const flashHiddenCats = flashAllCats.length - flashCatOptions.length;
+    const flashVipCount = flashActiveWords.filter(w => w.vip).length;
     return (
       <div ref={topRef} className="relative z-0 bg-card border border-line rounded-2xl p-5 md:p-6 shadow-sm space-y-4 text-right max-w-xl mx-auto">
         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
@@ -2348,27 +2364,24 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
         </div>
 
         <div>
-          <label className="block text-sm font-bold mb-1.5">تمرین مخصوص یک دستهٔ خاص (اختیاری):</label>
+          <label className="block text-sm font-bold mb-1.5">تمرین مخصوص یک یا چند دستهٔ خاص (اختیاری):</label>
           <button
             type="button"
-            onClick={() => setFlashCat(flashCat === '__vip__' ? '' : '__vip__')}
-            className={`w-full mb-2 rounded-xl px-3.5 py-2.5 text-sm font-bold border ${flashCat === '__vip__' ? 'bg-amber-500 text-white border-amber-500' : 'border-line text-amber-600'}`}
+            onClick={() => setFlashVip(v => !v)}
+            className={`w-full mb-2 rounded-xl px-3.5 py-2.5 text-sm font-bold border ${flashVip ? 'bg-amber-500 text-white border-amber-500' : 'border-line text-amber-600'}`}
           >
-            ⭐ فقط حیاتی‌ها ({words.filter(w => w.vip).length})
+            ⭐ فقط حیاتی‌ها ({flashVipCount})
           </button>
-          <select
-            value={flashCat}
-            onChange={e => setFlashCat(e.target.value)}
-            className="w-full bg-slate-50 dark:bg-sunken border border-line rounded-xl px-3.5 py-2.5 text-sm outline-none"
-          >
-            <option value="">همهٔ دسته‌ها (کلیت واژگان)</option>
-            <option value="__vip__">⭐ فقط حیاتی‌ها ({words.filter(w => w.vip).length} واژه)</option>
-            {categories.map(([c, n]) => (
-              <option key={c} value={c}>
-                {c} ({n} واژه)
-              </option>
-            ))}
-          </select>
+          <CategoryMultiSelect
+            total={flashActiveWords.length}
+            options={flashCatOptions}
+            selected={flashCats}
+            onChange={setFlashCats}
+          />
+          <p className="text-sm text-muted mt-1.5">
+            فقط دسته‌های فعالِ تنظیمات اینجا دیده می‌شوند.
+            {flashHiddenCats > 0 ? ` (${flashHiddenCats} دستهٔ غیرفعال پنهان است)` : ''}
+          </p>
         </div>
 
         <div>
