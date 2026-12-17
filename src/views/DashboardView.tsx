@@ -184,7 +184,6 @@ const DASH_TABS = [
   { id: 'weakness', icon: '🧩', label: 'نقاط ضعف و مسیر' },
   { id: 'review-list', icon: '📋', label: 'آمادهٔ مرور' },
   { id: 'hard-words', icon: '🩸', label: 'واژه‌های سخت' },
-  { id: 'stats', icon: '📈', label: 'آمار کلی تمرین‌ها' },
   { id: 'analysis', icon: '🧠', label: 'تحلیل هوشمند' },
   { id: 'journey', icon: '🗺️', label: 'مسیر سفر A1 تا C2' },
   { id: 'forgetting', icon: '📉', label: 'منحنی فراموشی' },
@@ -694,8 +693,29 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       ) : undefined} openId={curId} setOpenId={setCurId}>
         <div className="bg-card border border-line rounded-2xl p-5 shadow-sm space-y-4">
         <p className="text-xs text-muted">
-          ارزیابی مرحله به مرحلهٔ تسلط، راندمان تثبیت و برنامهٔ مرور لایتنر
+          آمار کلی تمرین‌ها، ارزیابی مرحله‌به‌مرحلهٔ تسلط، راندمان تثبیت و برنامهٔ مرور لایتنر
         </p>
+
+        {/* آمار کلی — ادغام‌شده (واژگان کل و مسلط در باکس‌های مراحل تسلط پایین‌تر هست) */}
+        {(() => {
+          const tiles = [
+            { label: 'کل واژگان', value: s.words.length, cls: 'text-slate-800 dark:text-slate-200' },
+            { label: 'پاسخ‌های درست', value: s.okTotal, cls: 'text-emerald-600' },
+            { label: 'پاسخ‌های نادرست', value: state.hist.length - s.okTotal, cls: 'text-red-500' },
+            { label: 'دقت کلی', value: pct(s.okTotal, state.hist.length), cls: 'text-primary' },
+            ...(s.retentionRate !== null ? [{ label: 'نرخ ماندگاری', value: `${s.retentionRate}٪`, cls: 'text-emerald-600' }] : [])
+          ];
+          return (
+            <div className={`grid ${tiles.length === 5 ? 'grid-cols-5' : 'grid-cols-4'} gap-1 sm:gap-2`}>
+              {tiles.map(tile => (
+                <div key={tile.label} className="bg-slate-50 dark:bg-sunken border border-line p-1.5 sm:p-2.5 rounded-xl text-center flex flex-col justify-center gap-0.5">
+                  <span className="text-xs leading-tight text-muted">{tile.label}</span>
+                  <b className={`text-sm sm:text-base ${tile.cls}`}>{tile.value}</b>
+                </div>
+              ))}
+            </div>
+          );
+        })()}
 
         {/* باکس‌های مرحلهٔ تسلط */}
         <div className="grid grid-cols-5 gap-1 sm:gap-1.5 text-center">
@@ -756,25 +776,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           ) : (
             <div className="text-xs text-muted">سهمیه روزانه شما ({state.set.nw} واژه) متناسب با عملکرد فعلی است.</div>
           )}
-        </div>
-        </div>
-      </AccordionSection>
-
-      <AccordionSection id="stats" icon="📊" title="آمار کلی تمرین‌ها" openId={curId} setOpenId={setCurId}>
-        <div className="bg-card border border-line rounded-2xl p-5 shadow-sm space-y-3">
-        <div className="grid grid-cols-5 gap-1 sm:gap-2 pt-1">
-          {[
-            { label: 'کل واژگان', value: s.words.length, cls: 'text-slate-800 dark:text-slate-200' },
-            { label: 'واژه‌های مسلط', value: s.stageLists.mastered.length, cls: 'text-emerald-600' },
-            { label: 'پاسخ‌های درست', value: s.okTotal, cls: 'text-emerald-600' },
-            { label: 'پاسخ‌های نادرست', value: state.hist.length - s.okTotal, cls: 'text-red-500' },
-            { label: 'دقت کلی', value: pct(s.okTotal, state.hist.length), cls: 'text-primary' }
-          ].map(tile => (
-            <div key={tile.label} className="bg-slate-50 dark:bg-sunken border border-line p-1.5 sm:p-2.5 rounded-xl text-center flex flex-col justify-center gap-0.5">
-              <span className="text-xs sm:text-xs leading-tight text-muted">{tile.label}</span>
-              <b className={`text-sm sm:text-base ${tile.cls}`}>{tile.value}</b>
-            </div>
-          ))}
         </div>
         </div>
       </AccordionSection>

@@ -1,6 +1,5 @@
 import React from 'react';
 import { SheetWindow } from './SheetWindow';
-import { CURRENT_SCHEMA_VERSION } from '../utils/migrations';
 
 interface AboutModalProps {
   onClose: () => void;
@@ -12,13 +11,13 @@ interface AboutModalProps {
 const PILLARS: { icon: string; title: string; desc: string }[] = [
   { icon: '🎓', title: 'یادگیری هوشمند', desc: 'تکرار فاصله‌دار لایتنر + تحلیل نقاط ضعف + مسیر تطبیقی برای رسیدن به B2' },
   { icon: '🤖', title: 'هوش مصنوعی', desc: 'تکمیل واژگان، تصحیح جمله، تولید تمرین و مکالمه با Gemini، Groq و OpenRouter' },
-  { icon: '📚', title: '۲۰+ تمرین', desc: 'از فلش‌کارت تا آزمون جامع B2 — شامل اصطلاحات، Konjunktiv، Passiv و دیالوگ' },
+  { icon: '📚', title: '۱۰۰+ تمرین', desc: 'از فلش‌کارت تا آزمون جامع B2 — شامل اصطلاحات، Konjunktiv، Passiv و دیالوگ' },
   { icon: '🔒', title: 'حریم خصوصی', desc: 'همهٔ داده‌ها روی مرورگر شما — هیچ سروری به آن‌ها دسترسی ندارد' },
 ];
 
 export const AboutModal: React.FC<AboutModalProps> = ({ onClose, embedded }) => {
   const body = (
-      <div className={`${embedded ? 'rounded-2xl overflow-hidden border border-line bg-card shadow-sm' : '-m-3 md:-m-4'} flex flex-col text-right`}>
+      <div className={`${embedded ? 'rounded-2xl overflow-hidden border border-line bg-card' : '-m-3 md:-m-4'} flex flex-col text-right`}>
 
         {/* ─────────── Hero: لوگو + نام + نسخه ─────────── */}
         <div className="relative px-6 pt-8 pb-6 bg-primary-solid text-white text-center">
@@ -34,7 +33,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ onClose, embedded }) => 
           </p>
           <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-2xs font-mono">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-300" />
-            نسخهٔ ۶.۰ — {CURRENT_SCHEMA_VERSION}
+            نسخهٔ ۲۸
           </div>
         </div>
 

@@ -10,7 +10,7 @@ import { mergeStates } from '../utils/cloudSync';
 import { IconBtn } from './IconBtn';
 import { Upload, Download, LogOut, HelpCircle, Check, RefreshCw } from 'lucide-react';
 import { SheetWindow } from './SheetWindow';
-import { CURRENT_SCHEMA_VERSION } from '../utils/migrations';
+import { SettingsSectionCard } from './SettingsSectionCard';
 
 interface CloudAccountModalProps {
   open: boolean;
@@ -28,14 +28,9 @@ interface CloudAccountModalProps {
 }
 
 const CloudShell: React.FC<{ embedded?: boolean; onClose: () => void; helpBtn: React.ReactNode; children: React.ReactNode }> = ({ embedded, onClose, helpBtn, children }) => embedded ? (
-  <div className="bg-card border border-slate-200/90 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-4 text-right" dir="rtl">
-    <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-4">
-      <span className="text-lg leading-none" aria-hidden="true">☁️</span>
-      <h2 className="text-sm font-extrabold flex-1 min-w-0 truncate text-ink">حساب ابری</h2>
-      <div dir="ltr" className="flex items-center gap-1.5 flex-shrink-0">{helpBtn}</div>
-    </div>
+  <SettingsSectionCard icon="☁️" title="فضای ابری" desc="ورود به حساب و همگام‌سازی خودکار کتابخانه بین دستگاه‌ها" actions={helpBtn}>
     {children}
-  </div>
+  </SettingsSectionCard>
 ) : (
   <SheetWindow title="حساب ابری" icon="☁️" onClose={onClose} actions={helpBtn}>
     {children}
@@ -176,7 +171,7 @@ export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
                 <li>• <b>حریم خصوصی:</b> هر حساب فقط به دیتای خودش دسترسی دارد — هیچ‌کس دیگر، حتی ما.</li>
                 <li>• <b>بدون اینترنت / بدون حساب:</b> برنامه کامل کار می‌کند؛ ابر فقط یک کپی امنِ اضافه است.</li>
                 <li>• <b>ذخیره‌سازی داده‌ها:</b> تمام داده‌ها روی مرورگر شما ذخیره می‌شود و کلیدهای هوش مصنوعی فقط روی دستگاه می‌مانند.</li>
-                <li>• <b>دربارهٔ برنامه:</b> WörterBuch — پلتفرم هوشمند یادگیری آلمانی · نسخهٔ {CURRENT_SCHEMA_VERSION}.۰ · طراحی: پیمان صابری</li>
+                <li>• <b>دربارهٔ برنامه:</b> WörterBuch — پلتفرم هوشمند یادگیری آلمانی · نسخهٔ ۲۸ · طراحی: پیمان صابری</li>
               </ul>
               <button type="button" onClick={() => setHelpOpen(false)} className="text-2xs font-bold text-sky-700 dark:text-sky-300 underline">
                    فهمیدم، بستن    

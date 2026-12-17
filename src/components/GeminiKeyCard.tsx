@@ -31,7 +31,7 @@ const loadDraft = (p: ProviderId): Draft => ({
  * Settings card of the AI providers (Gemini, Groq, OpenRouter).
  * (The file/export name is kept for compatibility with the settings screen.)
  */
-export function GeminiKeyCard() {
+export function GeminiKeyCard({ bare = false }: { bare?: boolean } = {}) {
   const [active, setActive] = useState<ProviderId>(() => getActiveProvider());
   const [selected, setSelected] = useState<ProviderId>(() => getActiveProvider());
   const [drafts, setDrafts] = useState<Record<ProviderId, Draft>>(() => ({
@@ -82,12 +82,14 @@ export function GeminiKeyCard() {
   return (
     <div
       dir="rtl"
-      className="bg-card border border-line rounded-2xl p-5 space-y-4"
+      className={bare ? 'space-y-4' : 'bg-card border border-line rounded-2xl p-5 space-y-4'}
     >
-      <h3 className="text-lg font-bold flex items-center gap-2">
-        <span>🤖</span>
-        <span>اتصال به هوش مصنوعی</span>
-      </h3>
+      {!bare && (
+        <h3 className="text-lg font-bold flex items-center gap-2">
+          <span>🤖</span>
+          <span>اتصال به هوش مصنوعی</span>
+        </h3>
+      )}
 
       <p className="text-sm text-muted leading-7">
         یکی از سه سرویس را انتخاب و کلید API خودتان را وارد کنید. محدودیت و سهمیهٔ رایگان را خود هر سرویس تعیین می‌کند

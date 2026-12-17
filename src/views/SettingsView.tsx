@@ -6,9 +6,8 @@ import { GeminiKeyCard } from '../components/GeminiKeyCard';
 import { PROVIDERS, describeAiError, getActiveProvider, getApiKey, getModel, testConnection } from '../utils/aiProvider';
 // درخواست کاربر ۱۸: یادآور روزانه با PWA Notifications
 import { loadNotificationSettings, enableNotifications, disableNotifications, updateNotificationTime, notificationsSupported, notificationPermission, nextReminderText, formatTime } from '../utils/notifications';
-// نسخهٔ schema برای نمایش در فوتر تنظیمات
-import { CURRENT_SCHEMA_VERSION } from '../utils/migrations';
 import { ThemeSettingsSection } from '../components/ThemeSettingsSection';
+import { SettingsSectionCard } from '../components/SettingsSectionCard';
 import { MainTabBar } from '../components/MainTabBar';
 import { AboutModal } from '../components/AboutModal';
 import { CategoryMultiSelect } from '../components/CategoryMultiSelect';
@@ -334,7 +333,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           {/* Review Algorithm & Difficult Words */}
           <div className="bg-card border border-slate-200/90 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-5 transition-all">
             <div className="flex items-center gap-3.5 border-b border-slate-100 dark:border-slate-800 pb-4">
-              <div className="w-10 h-10 rounded-2xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xl shadow-inner">🧠</div>
+              <div className="w-10 h-10 rounded-2xl bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 flex items-center justify-center text-xl shadow-inner">🧠</div>
               <div>
                 <h3 className="font-extrabold text-base md:text-lg text-slate-900 dark:text-slate-100">الگوریتم تکرار فاصله‌دار و واژه‌های دشوار</h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">تنظیم ضرایب لایتنر و مدیریت لغات سخت (Leeches)</p>
@@ -391,9 +390,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
 
           {/* Flashcard Timer */}
-          <div className="bg-card border border-slate-200/90 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-4 transition-all">
+          <div className="bg-card border border-slate-200/90 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-5 transition-all">
             <div className="flex items-center gap-3.5 border-b border-slate-100 dark:border-slate-800 pb-4">
-              <div className="w-10 h-10 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xl shadow-inner">⏱️</div>
+              <div className="w-10 h-10 rounded-2xl bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 flex items-center justify-center text-xl shadow-inner">⏱️</div>
               <div>
                 <h3 className="font-extrabold text-base md:text-lg text-slate-900 dark:text-slate-100">تایمر تمرین‌ها و نمایش خودکار</h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">راهنمای زمان‌سنج اختصاصی هر بخش + تنظیمات نمایش خودکار</p>
@@ -444,7 +443,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {show('audio') && (
         <div className="bg-card border border-slate-200/90 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-5 transition-all">
           <div className="flex items-center gap-3.5 border-b border-slate-100 dark:border-slate-800 pb-4">
-            <div className="w-10 h-10 rounded-2xl bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 flex items-center justify-center text-xl shadow-inner">🔊</div>
+            <div className="w-10 h-10 rounded-2xl bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 flex items-center justify-center text-xl shadow-inner">🔊</div>
             <div>
               <h3 className="font-extrabold text-base md:text-lg text-slate-900 dark:text-slate-100">تلفظ و تنظیمات صوتی آلمانی</h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">مدیریت صداهای ابری، لهجه و سرعت گفتار</p>
@@ -720,9 +719,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
       {/* درخواست کاربر ۱۸: یادآور روزانه با PWA Notifications */}
       {show('goal') && (
-        <div className="bg-card border border-amber-200/90 dark:border-amber-900/50 rounded-2xl p-6 shadow-sm space-y-5 transition-all">
-          <div className="flex items-center gap-3.5 border-b border-amber-100 dark:border-amber-950 pb-4">
-            <div className="w-10 h-10 rounded-2xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xl shadow-inner">🔔</div>
+        <div className="bg-card border border-slate-200/90 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-5 transition-all">
+          <div className="flex items-center gap-3.5 border-b border-slate-100 dark:border-slate-800 pb-4">
+            <div className="w-10 h-10 rounded-2xl bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 flex items-center justify-center text-xl shadow-inner">🔔</div>
             <div>
               <h3 className="font-extrabold text-base md:text-lg text-slate-900 dark:text-slate-100">یادآور روزانه</h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">هر روز در ساعت مشخص، یادت می‌آید که تمرین کنی</p>
@@ -732,19 +731,35 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
       )}
 
-      {show('ai') && <GeminiKeyCard />}
+      {show('ai') && (
+        <SettingsSectionCard icon="🤖" title="اتصال به هوش مصنوعی" desc="انتخاب سرویس و وارد کردن کلید API">
+          <GeminiKeyCard bare />
+        </SettingsSectionCard>
+      )}
 
-      {show('backup') && (renderBackup ? renderBackup() : null)}
-      {show('restore') && (renderRestore ? renderRestore() : null)}
-      {show('io') && (renderImport ? renderImport() : null)}
+      {show('backup') && (
+        <SettingsSectionCard icon="💾" title="ذخیره و پشتیبان‌گیری" desc="نسخهٔ کامل، CSV، کارت‌های Anki و پشتیبان‌های خودکار">
+          {renderBackup ? renderBackup() : null}
+        </SettingsSectionCard>
+      )}
+      {show('restore') && (
+        <SettingsSectionCard icon="♻️" title="بازیابی پشتیبان" desc="برگرداندن واژگان و تنظیمات از فایل JSON">
+          {renderRestore ? renderRestore() : null}
+        </SettingsSectionCard>
+      )}
+      {show('io') && (
+        <SettingsSectionCard icon="📥" title="ورود واژگان" desc="ورود از Excel، CSV یا JSON و استخراج از تصویر">
+          {renderImport ? renderImport() : null}
+        </SettingsSectionCard>
+      )}
 
       {show('data') && (
-        <div className="bg-card border border-red-200/90 dark:border-red-900/50 rounded-2xl p-6 shadow-sm space-y-5 transition-all">
-          <div className="flex items-center gap-3.5 border-b border-red-100 dark:border-red-950 pb-4">
-            <div className="w-10 h-10 rounded-2xl bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 flex items-center justify-center text-xl shadow-inner">⚠️</div>
+        <div className="bg-card border border-slate-200/90 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-5 transition-all">
+          <div className="flex items-center gap-3.5 border-b border-slate-100 dark:border-slate-800 pb-4">
+            <div className="w-10 h-10 rounded-2xl bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 flex items-center justify-center text-xl shadow-inner">⚠️</div>
             <div>
-              <h3 className="font-extrabold text-base md:text-lg text-red-700 dark:text-red-400">مدیریت داده‌ها و عملیات حساس</h3>
-              <p className="text-xs text-red-600/80 dark:text-red-400/80 mt-0.5">بخش مدیریت سوابق و حذف اطلاعات (نیازمند دقت)</p>
+              <h3 className="font-extrabold text-base md:text-lg text-slate-900 dark:text-slate-100">مدیریت داده‌ها و عملیات حساس</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">بخش مدیریت سوابق و حذف اطلاعات (نیازمند دقت)</p>
             </div>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -805,7 +820,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
       {show('about') && (
         <>
-          <AboutModal embedded onClose={() => onNavigateSection('cloud')} />
+          <SettingsSectionCard icon="ℹ️" title="درباره برنامه" desc="نسخه، قابلیت‌ها و سازنده">
+            <AboutModal embedded onClose={() => onNavigateSection('cloud')} />
+          </SettingsSectionCard>
           <button
             type="button"
             onClick={() => onSaveAndExit?.()}
