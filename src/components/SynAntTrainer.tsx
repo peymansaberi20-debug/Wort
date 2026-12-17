@@ -162,7 +162,19 @@ export const SynAntTrainer: React.FC<Props> = ({ words, focusIds, onRecord, onSh
 
   // ───────── چاپ بانک داخلی (دکمه در سربرگ تمرین) ─────────
   const [toolSlot, setToolSlot] = useState<HTMLElement | null>(null);
-  useEffect(() => { setToolSlot(document.getElementById('wb-synant-tools')); }, []);
+  // این کامپوننت همیشه (حتی پنهان) در App سوار است، ولی «جای آیکون» (#wb-synant-tools) را ExercisesView
+  // فقط وقتی تمرین مترادف/متضاد باز است می‌سازد. جستجوی یک‌باره هنگام mount همیشه null می‌داد؛
+  // پس تا وقتی عنصر ظاهر شود (یا عوض شود) DOM را رصد می‌کنیم.
+  useEffect(() => {
+    const find = () => {
+      const el = document.getElementById('wb-synant-tools');
+      setToolSlot(prev => (prev === el ? prev : el));
+    };
+    find();
+    const mo = new MutationObserver(find);
+    mo.observe(document.body, { childList: true, subtree: true });
+    return () => mo.disconnect();
+  }, []);
   const [printOpen, setPrintOpen] = useState(false);
   const printGroups = useMemo(() => (printOpen ? bankPrintGroups(level, kinds) : []), [printOpen, level, kinds]);
   const printPage = (g: (typeof printGroups)[number]) => ({
