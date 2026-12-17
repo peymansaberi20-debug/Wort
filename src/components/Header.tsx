@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { LOGO_192 } from '../brand';
 
 interface HeaderProps {
@@ -17,6 +17,9 @@ interface HeaderProps {
   onOpenCloud?: () => void;
   onOpenCloudModal?: () => void;
 }
+
+// مسیر ابر (۲۴×۲۴)
+const CLOUD_PATH = 'M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z';
 
 export const Header: React.FC<HeaderProps> = ({
   onBack,
@@ -42,7 +45,7 @@ export const Header: React.FC<HeaderProps> = ({
     return () => clearTimeout(t);
   }, [cloudSyncStatus]);
 
-  // نوار هدر چسبان (همیشه دیده می‌شود): بازگشت، لوگو، شمارنده‌ها، ابر
+  // نوار هدر چسبان (همیشه دیده می‌شود): لوگو، شمارنده‌ها، ابر (بدون دکمهٔ بازگشت)
   return (
       <header className="sticky top-0 z-20 bg-primary-solid text-white shadow-lg flex items-center justify-between gap-2 px-3 md:px-5 h-16 md:h-[4.5rem]">
         {/* ── پس‌زمینهٔ تزئینی: همان رنگ تم برنامه + الگوی W ظریف + درخشش طلایی + نوار پرچم؛ ارتفاع هدر عوض نمی‌شود ── */}
@@ -67,18 +70,8 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
         </div>
 
-        {/* ── بخش راست: دکمه بازگشت، لوگوی کوچک و نام برنامه ── */}
+        {/* ── بخش راست: لوگوی کوچک و نام برنامه ── */}
         <div className="relative flex items-center gap-2.5 min-w-0">
-          {canGoBack && (
-            <button
-              onClick={onBack}
-              className="w-10 h-10 rounded-xl bg-white/15 hover:bg-card/25 transition flex items-center justify-center flex-shrink-0"
-              title="بازگشت"
-              aria-label="بازگشت"
-            >
-              <ArrowRight size={20} />
-            </button>
-          )}
           <img
             src={LOGO_192}
             alt=""
@@ -86,7 +79,7 @@ export const Header: React.FC<HeaderProps> = ({
             width={36}
             height={36}
             draggable={false}
-            className={`w-9 h-9 rounded-xl flex-shrink-0 shadow-sm select-none ${canGoBack ? 'hidden sm:block' : ''}`}
+            className="w-9 h-9 rounded-xl flex-shrink-0 shadow-sm select-none"
           />
           <div className="flex flex-col min-w-0 overflow-hidden gap-0.5">
             <div className="flex items-center gap-1.5 min-w-0">
@@ -142,52 +135,46 @@ export const Header: React.FC<HeaderProps> = ({
             )}
           </div>
 
-          {/* دکمه ابر هوشمند با ایموجی ☁️ */}
+          {/* دکمه ابر: ابر برداری تمیز + حلقهٔ نور روی لبهٔ ابر هنگام همگام‌سازی + تیک پایانی */}
           <button
             onClick={handleCloudClick}
-            className="relative group flex items-center justify-center w-10 h-10 rounded-2xl bg-white/15 hover:bg-card/25 border border-white/20 transition text-lg"
+            className={`wb-cloud-btn relative flex items-center justify-center w-10 h-10 rounded-2xl bg-white/15 hover:bg-white/25 active:scale-95 border border-white/20 backdrop-blur-sm transition ${spinning ? 'is-syncing' : ''}`}
             title={isLoggedIn ? 'همگام‌سازی ابری (متصل)' : 'حساب ابری متصل نیست'}
             aria-label="وضعیت ابری"
           >
-            {spinning && (
-              <>
-                {/* هالهٔ نرم که آرام پخش می‌شود */}
-                <span aria-hidden="true" className="absolute inset-0 rounded-2xl bg-emerald-400/20 animate-ping" style={{ animationDuration: '1.6s' }} />
-                {/* حلقهٔ چرخانِ گرادیانی با دُم محو و درخشش */}
-                <span
-                  aria-hidden="true"
-                  className="absolute -inset-0.5 rounded-2xl animate-spin"
-                  style={{
-                    animationDuration: '1.1s',
-                    background: 'conic-gradient(from 0deg, rgba(52,211,153,0) 0deg, rgba(52,211,153,0.25) 120deg, #34d399 300deg, #ecfdf5 360deg)',
-                    WebkitMask: 'radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px))',
-                    mask: 'radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px))',
-                    filter: 'drop-shadow(0 0 4px rgba(52,211,153,0.9))'
-                  }}
-                />
-              </>
-            )}
-
             {backupDue && (
               <span className="absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-amber-400 border-2 border-primary z-10" />
             )}
 
-            {isLoggedIn ? (
-              <div className="relative flex items-center justify-center">
-                <span className={spinning ? 'animate-pulse' : ''}>☁️</span>
-                {cloudSyncStatus === 'success' && (
-                  <span className="absolute -bottom-1 -right-1 bg-emerald-500 text-white rounded-full text-2xs w-3.5 h-3.5 flex items-center justify-center font-black shadow-sm">
-                    ✓
-                  </span>
-                )}
-              </div>
-            ) : (
-              <div className="relative flex items-center justify-center opacity-70">
-                <span>☁️</span>
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                  <div className="w-full h-0.5 bg-red-400 rotate-45 rounded-full shadow-sm" />
-                </div>
-              </div>
+            <svg
+              viewBox="0 0 24 24"
+              width="24"
+              height="24"
+              fill="none"
+              aria-hidden="true"
+              className={`wb-cloud ${isLoggedIn ? '' : 'opacity-60'}`}
+            >
+              {/* بدنهٔ ابر با پرشدگی ملایم که هنگام همگام‌سازی «نفس» می‌کشد */}
+              <path className="wb-cloud-fill" d={CLOUD_PATH} fill="currentColor" fillOpacity={isLoggedIn ? 0.18 : 0.08} stroke="currentColor" strokeOpacity={0.9} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+              {/* پرتوی نورانی که دور ابر می‌دود */}
+              {spinning && (
+                <path className="wb-cloud-trace" d={CLOUD_PATH} pathLength={100} stroke="#6ee7b7" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+              )}
+              {/* ابر خط‌خورده وقتی حساب متصل نیست */}
+              {!isLoggedIn && (
+                <path d="M4 4 L20 20" stroke="#f87171" strokeWidth="2" strokeLinecap="round" />
+              )}
+            </svg>
+
+            {isLoggedIn && cloudSyncStatus === 'success' && !spinning && (
+              <span className="wb-cloud-check absolute -bottom-1 -right-1 bg-emerald-500 text-white rounded-full w-4 h-4 flex items-center justify-center shadow-sm ring-2 ring-white/30">
+                <svg viewBox="0 0 12 12" width="9" height="9" fill="none" aria-hidden="true">
+                  <path d="M2.5 6.4 L5 8.8 L9.5 3.6" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </span>
+            )}
+            {isLoggedIn && cloudSyncStatus === 'error' && !spinning && (
+              <span className="wb-cloud-check absolute -bottom-1 -right-1 bg-red-500 text-white rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-black shadow-sm ring-2 ring-white/30">!</span>
             )}
           </button>
         </div>

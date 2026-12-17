@@ -193,3 +193,24 @@ details[open] > summary::before { transform: rotate(-90deg); }
 [dir="ltr"] summary::before { transform: none; }
 [dir="ltr"] details[open] > summary::before { transform: rotate(90deg); }
 summary.justify-between > :first-child { margin-inline-end: auto; }
+
+/* ── ابر هدر (WörterBuch): انیمیشن همگام‌سازی مدرن ── */
+.wb-cloud { overflow: visible; color: #fff; transition: transform .3s ease; }
+.wb-cloud-btn.is-syncing .wb-cloud { animation: wbCloudFloat 2.2s ease-in-out infinite; }
+.wb-cloud-btn.is-syncing .wb-cloud-fill { animation: wbCloudBreathe 1.6s ease-in-out infinite; }
+.wb-cloud-trace {
+  stroke-dasharray: 26 74;
+  filter: drop-shadow(0 0 3px rgba(110, 231, 183, .95));
+  animation: wbCloudTrace 1.25s linear infinite;
+}
+.wb-cloud-check { animation: wbCloudPop .45s cubic-bezier(.34, 1.56, .64, 1) both; }
+@keyframes wbCloudTrace { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -100; } }
+@keyframes wbCloudFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.5px); } }
+@keyframes wbCloudBreathe { 0%, 100% { fill-opacity: .14; } 50% { fill-opacity: .38; } }
+@keyframes wbCloudPop { 0% { transform: scale(0) rotate(-25deg); opacity: 0; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .wb-cloud-btn.is-syncing .wb-cloud,
+  .wb-cloud-btn.is-syncing .wb-cloud-fill,
+  .wb-cloud-trace,
+  .wb-cloud-check { animation: none; }
+}
