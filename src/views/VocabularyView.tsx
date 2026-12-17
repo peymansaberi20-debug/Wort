@@ -19,7 +19,7 @@ import { copyText } from '../utils/clipboard';
 import { IconBtn } from '../components/IconBtn';
 import { WordCompareModal } from '../components/WordCompareModal';
 import { X, Save, HelpCircle, Eye, EyeOff, Printer, Camera, Network } from 'lucide-react';
-import { familyIndexOf } from '../utils/wordFamily';
+import { familyIndexOf, buildWordFamilies } from '../utils/wordFamily';
 import { ImageCropper } from '../components/ImageCropper';
 import { PrintPreview, prG, prFa, toFa } from '../components/trainerUI';
 // درخواست کاربر ۳: تب خانواده واژگان
@@ -1447,8 +1447,19 @@ FILE SIZE
           <h3 className="font-extrabold text-sm md:text-base text-slate-900 dark:text-slate-100 break-words">{title}</h3>
         </div>
         <div className="flex items-center gap-2" dir="ltr">
-          <IconBtn onClick={() => setTab('list')} title="بازگشت به لیست واژگان"><X size={18} className="text-red-500" /></IconBtn>
+          <IconBtn
+            onClick={() => {
+              // درخت باز است → ✕ به لیست خانواده‌ها برمی‌گردد
+              if (helpTopic === 'families' && openFamilyId && buildWordFamilies(words).some(f => f.id === openFamilyId)) {
+                listReturnRef.current = null;
+                familyEditReturnRef.current = null;
+                setOpenFamilyId(null);
+              } else setTab('list');
+            }}
+            title={helpTopic === 'families' && openFamilyId ? 'بازگشت به لیست خانواده‌ها' : 'بازگشت به لیست واژگان'}
+          ><X size={18} className="text-red-500" /></IconBtn>
           <IconBtn onClick={() => onOpenHelp(helpTopic)} title={`راهنمای ${title}`}><HelpCircle size={18} className="text-primary" /></IconBtn>
+          {helpTopic === 'families' && <span id="wb-embed-tools" className="contents" />}
         </div>
       </div>
       <div className="embed-host">{content}</div>
