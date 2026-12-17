@@ -77,3 +77,9 @@ test('judgeTyped: case/umlaut/article tolerant; typo → close; wrong → bad', 
   assert.equal(judgeTyped('erlauben', v).verdict, 'bad');
   assert.equal(judgeTyped('  ', v).verdict, 'bad');
 });
+
+test('bank levels: every level A1..C1 has enough questions', () => {
+  for (const level of ['A1', 'A2', 'B1', 'B2', 'C1']) {
+    assert.ok(buildPool([], { lib: false, bank: true, kinds: 'both', level }).length >= 30, level);
+  }
+});
