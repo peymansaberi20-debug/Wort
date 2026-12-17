@@ -8,6 +8,7 @@ import { Word } from '../types';
 import { getCategories, resolveCat } from '../utils/storage';
 import { IconBtn } from './IconBtn';
 import { X, Eye, EyeOff } from 'lucide-react';
+import { CategoryMultiSelect } from './CategoryMultiSelect';
 
 interface WordManagerModalProps {
   words: Word[];
@@ -36,7 +37,8 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
   qualityIssueCount = 0,
   embedded
 }) => {
-  const [srcCat, setSrcCat] = useState<string>('*'); // default: all words!
+  // دسته‌های تیک‌خورده؛ مجموعهٔ خالی یعنی همهٔ واژه‌ها
+  const [srcCats, setSrcCats] = useState<Set<string>>(() => new Set());
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [targetCat, setTargetCat] = useState<string>('');
@@ -65,9 +67,7 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
   const filteredWords = useMemo(() => {
     const visible = words
       .filter(w => {
-        const matchesCategory =
-          srcCat === '*' ||
-          (srcCat === '__none' ? !w.cat : w.cat === srcCat);
+        const matchesCategory = srcCats.size === 0 || srcCats.has(w.cat || '__none');
         const matchesQuery =
           !searchQuery.trim() ||
           (w.de + ' ' + w.fa).toLowerCase().includes(searchQuery.trim().toLowerCase());
@@ -75,7 +75,7 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
       });
     // sorting works on a copy: the stored vocabulary order is never changed
     return sortWords(visible, sortKey);
-  }, [words, srcCat, searchQuery, sortKey]);
+  }, [words, srcCats, searchQuery, sortKey]);
   const anyTimestamp = useMemo(() => words.some(hasTimestamp), [words]);
 
   // نمایش/پنهان‌کردن ترجمهٔ همهٔ واژه‌های فهرست فعلی
@@ -175,21 +175,15 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
               <label className="block text-xs font-bold text-muted mb-1">
                 فیلتر بر اساس دسته:
               </label>
-              <select
-                value={srcCat}
-                onChange={e => setSrcCat(e.target.value)}
-                className="w-full bg-card border border-line rounded-xl px-3 py-2 text-xs md:text-sm outline-none"
-              >
-                <option value="*">همهٔ واژه‌ها ({words.length} واژه)</option>
-                {categories.map(([c, n]) => (
-                  <option key={c} value={c}>
-                    {c} ({n} واژه)
-                  </option>
-                ))}
-                <option value="__none">
-                  بدون دسته ({words.filter(w => !w.cat).length} واژه)
-                </option>
-              </select>
+              <CategoryMultiSelect
+                total={words.length}
+                options={[
+                  ...categories.map(([c, n]) => ({ value: c, label: c, count: n })),
+                  { value: '__none', label: 'بدون دسته', count: words.filter(w => !w.cat).length },
+                ]}
+                selected={srcCats}
+                onChange={setSrcCats}
+              />
             </div>
 
             <div>
