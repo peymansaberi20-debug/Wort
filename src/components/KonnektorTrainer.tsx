@@ -30,11 +30,11 @@ import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank, om
 import { getExplain, saveExplain } from '../utils/aiCache';
 import type { Word } from '../types';
 import { greetFirst } from '../utils/userName';
+import { showToast } from '../utils/feedback';
 
 interface KonnektorTrainerProps {
   /** optional — the hub may be shown without a close button (e.g. embedded tab) */
   onClose?: () => void;
-  onShowToast: (msg: string, isErr?: boolean) => void;
   /** کل کتابخانه — گیتِ تکراری/Partizip II/مترادف */
   words?: Word[];
   onQuickAddWord?: (w: Partial<Word>) => boolean;
@@ -160,7 +160,7 @@ Antworte kurz und klar auf Persisch (Farsi); Fachbegriffe und Beispiele auf Deut
 /* استایل چاپ → PrintPreview مشترک در trainerUI (نمای یکدست همهٔ تمرین‌ها) */
 
 
-export const KonnektorTrainer: React.FC<KonnektorTrainerProps> = ({ onShowToast, words, onQuickAddWord, onViewWord }) => {
+export const KonnektorTrainer: React.FC<KonnektorTrainerProps> = ({ words, onQuickAddWord, onViewWord }) => {
   const [exercises, setExercises] = useState<KonnektorItem[]>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
@@ -254,13 +254,13 @@ export const KonnektorTrainer: React.FC<KonnektorTrainerProps> = ({ onShowToast,
       ...ex,
       blanks: ex.blanks.map((b, i) => i !== blankIdx ? b : { ...b, alt: Array.from(new Set([...(b.alt || []), a])) })
     }));
-    onShowToast('پاسخ تو برای این جای خالی به‌عنوان پاسخ قابل‌قبول ذخیره شد ✓');
+    showToast('پاسخ تو برای این جای خالی به‌عنوان پاسخ قابل‌قبول ذخیره شد ✓');
   };
 
   const handleGenerateNew = async () => {
     if (generating) return;
     if (!hasAIKey()) {
-      onShowToast('معلم در تنظیمات برنامه فعال نیست — از صفحهٔ تنظیمات کلید را وارد و ذخیره کن.', true);
+      showToast('معلم در تنظیمات برنامه فعال نیست — از صفحهٔ تنظیمات کلید را وارد و ذخیره کن.', true);
       return;
     }
     setGenerating(true);
@@ -316,10 +316,10 @@ export const KonnektorTrainer: React.FC<KonnektorTrainerProps> = ({ onShowToast,
       pushAiBank(BANK_SKILL, newItem.id, toBank(newItem), { level, topic: topic.trim(), count: blankMatches.length });
       setCurrentId(newItem.id);
       setExOpen(true); // تمرین تازه در پنجرهٔ تمام‌صفحه باز می‌شود
-      onShowToast(`تمرین جدید با ${blankMatches.length} جای خالی ساخته شد ✓`);
+      showToast(`تمرین جدید با ${blankMatches.length} جای خالی ساخته شد ✓`);
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : '';
-      onShowToast(msg && /[\u0600-\u06FF]/.test(msg) ? msg : aiErr(e), true);
+      showToast(msg && /[\u0600-\u06FF]/.test(msg) ? msg : aiErr(e), true);
     } finally {
       setGenerating(false);
     }
@@ -340,7 +340,7 @@ export const KonnektorTrainer: React.FC<KonnektorTrainerProps> = ({ onShowToast,
     const hist0 = currentEx.chats || [];
     const shared = QUICK_QS.includes(q) && !hist0.some((m) => m.role === 'user' && m.text === q);
     if (!shared && !hasAIKey()) {
-      onShowToast('معلم در تنظیمات برنامه فعال نیست — از صفحهٔ تنظیمات کلید را وارد و ذخیره کن.', true);
+      showToast('معلم در تنظیمات برنامه فعال نیست — از صفحهٔ تنظیمات کلید را وارد و ذخیره کن.', true);
       return;
     }
     setChatBusy(true);
@@ -354,7 +354,7 @@ export const KonnektorTrainer: React.FC<KonnektorTrainerProps> = ({ onShowToast,
       if (shared && !saved) saveExplain('konq', parts, ans.trim());
       pushChatMsg({ role: 'ai', text: greetFirst(ans.trim(), hist0) });
     } catch (e) {
-      onShowToast(aiErr(e), true);
+      showToast(aiErr(e), true);
       // پیام ناموفق کاربر حذف می‌شود و متنش برمی‌گردد به ورودی
       saveArchive(exercises.map(ex => ex.id === currentEx.id
         ? { ...ex, chats: (ex.chats || []).filter(m => !(m.role === 'user' && m.text === q)) }

@@ -10,13 +10,15 @@ import { stripHeadAnnotation } from '../utils/conjugation';
 import { PageOverlay } from './PageOverlay';
 import { relatedIrregular } from '../utils/irrRelated';
 import type { IrrVerb } from '../data/irregularVerbs';
+import { showToast } from '../utils/feedback';
+import { CategoryMultiSelect } from './CategoryMultiSelect';
+import { SearchInput } from './SearchInput';
 
 export interface ConjSearchProps {
   words: Word[];
   onSaveWord: (data: Partial<Word>, isEdit: boolean) => void;
   onCompleteWord?: (updated: Word) => void;
   onViewWord?: (word: Word) => void;
-  onShowToast: (msg: string, isErr?: boolean) => void;
 }
 
 const key = (s: string): string =>
@@ -96,7 +98,7 @@ const RelatedIrregular: React.FC<{ word: Word; verbs: Word[]; onOpen: (w: Word) 
   );
 };
 
-export const ConjSearch: React.FC<ConjSearchProps> = ({ words, onSaveWord, onCompleteWord, onViewWord, onShowToast }) => {
+export const ConjSearch: React.FC<ConjSearchProps> = ({ words, onSaveWord, onCompleteWord, onViewWord, }) => {
   const [query, setQuery] = useState('');
   /** پشتهٔ پنجره‌ها: هر فعل هم‌آهنگ یک لایه؛ ✕ فقط یک لایه برمی‌گردد (جستجو و اسکرول زیر آن دست‌نخورده می‌ماند) */
   const [stack, setStack] = useState<Word[]>([]);
@@ -161,7 +163,7 @@ export const ConjSearch: React.FC<ConjSearchProps> = ({ words, onSaveWord, onCom
       }
       setQuery(w.de);
     } catch (e: any) {
-      onShowToast(e?.message || 'تکمیل فعل ناموفق بود.', true);
+      showToast(e?.message || 'تکمیل فعل ناموفق بود.', true);
     } finally {
       setBusy(false);
     }
@@ -169,27 +171,7 @@ export const ConjSearch: React.FC<ConjSearchProps> = ({ words, onSaveWord, onCom
 
   return (
     <div className="space-y-3">
-      <div className="relative">
-        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted pointer-events-none" />
-        <input
-          dir="auto"
-          value={query}
-          onChange={e => setQuery(e.target.value)}
-          disabled={busy}
-          placeholder="Verb / Präteritum / Perfekt / معنی"
-          aria-label="جستجوی فعل"
-          autoCapitalize="none"
-          autoCorrect="off"
-          autoComplete="off"
-          spellCheck={false}
-          className="w-full bg-card border border-line rounded-xl pl-9 pr-10 py-3 text-base font-sans outline-none focus:border-primary"
-        />
-        {query && !busy && (
-          <button type="button" data-no-ico onClick={() => setQuery('')} aria-label="پاک کردن" className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-muted">
-            <X size={16} />
-          </button>
-        )}
-      </div>
+      <SearchInput value={query} onChange={setQuery} disabled={busy} placeholder="Verb / Präteritum / Perfekt / معنی" ariaLabel="جستجوی فعل" />
 
       {suggestions.length > 0 && (
         <div className="flex flex-wrap gap-1.5" dir="ltr">
@@ -225,16 +207,8 @@ export const ConjSearch: React.FC<ConjSearchProps> = ({ words, onSaveWord, onCom
             «<bdi>{found ? found.de : query.trim()}</bdi>» {found ? 'در واژگان هست ولی جدول صرف ندارد. تکمیل شود؟' : 'در واژگان نیست. می‌خواهید اضافه شود؟'}
           </p>
           {!found && (
-            <select
-              value={cat}
-              onChange={e => setCat(e.target.value)}
-              disabled={busy}
-              aria-label="انتخاب دسته"
-              className="w-full bg-slate-50 dark:bg-sunken border border-line rounded-xl px-3 py-2.5 text-sm outline-none focus:border-primary"
-            >
-              <option value="">🤖 دسته: خودکار</option>
-              {categories.map(c => <option key={c} value={c}>{c}</option>)}
-            </select>
+            <CategoryMultiSelect options={categories.map(c => ({ value: c, label: c }))}
+  single={{ value: cat, onSelect: setCat, extra: [{ value: '', label: '🤖 دسته: خودکار' }] }} disabled={busy} />
           )}
           <button type="button" onClick={() => void complete()} disabled={busy} className={`w-full py-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50 ${COMPLETION_BTN.full}`}>
             {busy ? <><span className="inline-block animate-spin">⏳</span> در حال تکمیل…</> : <><CompletionIcon depth="full" size={16} /> تکمیل کامل</>}

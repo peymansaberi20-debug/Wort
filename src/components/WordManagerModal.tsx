@@ -3,12 +3,16 @@ import { setVip } from './VipStar';
 import React, { useState, useMemo, useEffect, useCallback, useDeferredValue, useRef, useLayoutEffect } from 'react';
 import { CompletionIcon, COMPLETION_BTN } from './CompletionIcon';
 import { isMidFilled } from '../utils/completion';
-import { SORT_LABELS, SortKey, hasTimestamp, sortWords, splitCategoryName } from '../utils/wordSort';
+import { SORT_LABELS, WORD_SORT_KEYS, SortKey, hasTimestamp, sortWords, splitCategoryName } from '../utils/wordSort';
 import { Word } from '../types';
 import { getCategories, resolveCat } from '../utils/storage';
 import { IconBtn } from './IconBtn';
 import { X, Eye, EyeOff } from 'lucide-react';
 import { CategoryMultiSelect } from './CategoryMultiSelect';
+import { showToast } from '../utils/feedback';
+import { SortSelect } from './SortSelect';
+import { SearchInput } from './SearchInput';
+import { norm } from '../utils/text';
 
 /** ردیف واژه؛ memo تا با هر تیک فقط همان ردیف دوباره رندر شود (نه هزاران ردیف) */
 const WordRow = React.memo<{
@@ -140,14 +144,14 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
   // متنِ قابل‌جستجوی هر واژه فقط وقتی words عوض شود ساخته می‌شود (نه با هر کلید)
   const haystack = useMemo(() => {
     const m = new Map<string, string>();
-    words.forEach(w => m.set(w.id, (w.de + ' ' + w.fa).toLowerCase()));
+    words.forEach(w => m.set(w.id, norm(w.de + ' ' + w.fa)));
     return m;
   }, [words]);
 
 
   // Filtered words
   const filteredWords = useMemo(() => {
-    const q = deferredQuery.trim().toLowerCase();
+    const q = norm(deferredQuery);
     const visible = words.filter(w => {
       if (srcCats.size > 0 && !srcCats.has(w.cat || '__none')) return false;
       return !q || (haystack.get(w.id) || '').includes(q);
@@ -208,14 +212,14 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
     if (targetCat === '__new') {
       const resolved = resolveCat(newCatName, words);
       if (!resolved) {
-        alert('لطفاً نام دسته جدید را وارد کنید.');
+        showToast('لطفاً نام دسته جدید را وارد کنید.', true);
         return;
       }
       finalCat = resolved;
     } else if (targetCat === '__none') {
       finalCat = '';
     } else if (!targetCat) {
-      alert('لطفاً دسته مقصد را انتخاب کنید.');
+      showToast('لطفاً دسته مقصد را انتخاب کنید.', true);
       return;
     }
 
@@ -281,31 +285,15 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
               <label className="block text-xs font-bold text-muted mb-1">
                 مرتب‌سازی: <span className="text-primary">{SORT_LABELS[sortKey]}</span>
               </label>
-              <select
-                value={sortKey}
-                onChange={e => setSortKey(e.target.value as SortKey)}
-                aria-label="مرتب‌سازی فهرست"
-                className="w-full bg-card border border-line rounded-xl px-3 py-2 text-xs md:text-sm outline-none"
-              >
-                {(Object.keys(SORT_LABELS) as SortKey[])
-                  .filter(k => anyTimestamp || (k !== 'newest' && k !== 'oldest'))
-                  .map(k => (
-                    <option key={k} value={k}>{SORT_LABELS[k]}</option>
-                  ))}
-              </select>
+              <SortSelect value={sortKey} onChange={setSortKey}
+                options={WORD_SORT_KEYS.filter(k => anyTimestamp || (k !== 'newest' && k !== 'oldest'))} />
             </div>
 
             <div>
               <label className="block text-xs font-bold text-muted mb-1">
                 جستجوی واژه:
               </label>
-              <input
-                type="text"
-                placeholder="جستجو به آلمانی یا فارسی..."
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                className="w-full bg-card border border-line rounded-xl px-3 py-2 text-xs md:text-sm outline-none"
-              />
+              <SearchInput value={searchQuery} onChange={setSearchQuery} placeholder="جستجو به آلمانی یا فارسی..." />
             </div>
           </div>
 
@@ -383,20 +371,8 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
               <label className="text-xs font-bold text-muted flex-shrink-0">
                 انتقال به دستهٔ:
               </label>
-              <select
-                value={targetCat}
-                onChange={e => setTargetCat(e.target.value)}
-                className="bg-card border border-line rounded-xl px-3 py-1.5 text-xs md:text-sm flex-1 outline-none"
-              >
-                <option value="">— انتخاب دسته مقصد —</option>
-                {categories.map(([c, n]) => (
-                  <option key={c} value={c}>
-                    {c} ({n} واژه)
-                  </option>
-                ))}
-                <option value="__none">بدون دسته</option>
-                <option value="__new">➕ دستهٔ جدید…</option>
-              </select>
+              <div className="flex-1 min-w-0"><CategoryMultiSelect options={categories.map(([c, n]) => ({ value: c, label: c, count: n }))}
+  single={{ value: targetCat, onSelect: setTargetCat, extra: [{ value: '__none', label: 'بدون دسته' }, { value: '__new', label: '➕ دستهٔ جدید…' }] }} /></div>
 
               {targetCat === '__new' && (
                 <input

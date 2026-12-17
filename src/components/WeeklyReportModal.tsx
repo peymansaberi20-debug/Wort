@@ -15,17 +15,17 @@ import { AppState } from '../types';
 import { generateWeeklyReport, loadWeeklyReports, hasThisWeekReport, WeeklyReport, getReportWeekday, setReportWeekday, isReportDay, WEEKDAY_LABELS, Weekday } from '../utils/weeklyReport';
 import { IconBtn } from './IconBtn';
 import { X, BarChart3 } from 'lucide-react';
+import { showToast } from '../utils/feedback';
 
 interface Props {
   open: boolean;
   state: AppState;
   onClose: () => void;
-  onShowToast?: (msg: string, isErr?: boolean) => void;
 }
 
 const faDate = (ts: number): string => new Date(ts).toLocaleDateString('fa-IR', { weekday: 'short', day: 'numeric', month: 'short' });
 
-export const WeeklyReportModal: React.FC<Props> = ({ open, state, onClose, onShowToast }) => {
+export const WeeklyReportModal: React.FC<Props> = ({ open, state, onClose, }) => {
   const [reports, setReports] = useState<WeeklyReport[]>([]);
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState<WeeklyReport | null>(null);
@@ -49,7 +49,7 @@ export const WeeklyReportModal: React.FC<Props> = ({ open, state, onClose, onSho
   const handleGenerate = async () => {
     // درخواست کاربر ۱۱: فقط در روز انتخاب‌شده اجازه ساخت گزارش
     if (!isReportDay()) {
-      onShowToast?.(`ساخت گزارش فقط در روز ${WEEKDAY_LABELS[reportDay]} مجاز است.`, true);
+      showToast(`ساخت گزارش فقط در روز ${WEEKDAY_LABELS[reportDay]} مجاز است.`, true);
       return;
     }
     setBusy(true); setErr('');
@@ -59,10 +59,10 @@ export const WeeklyReportModal: React.FC<Props> = ({ open, state, onClose, onSho
       arch.sort((a, b) => b.generatedAt - a.generatedAt);
       setReports(arch);
       setSelected(r);
-      onShowToast?.('گزارش هفتگی ساخته شد ✓');
+      showToast('گزارش هفتگی ساخته شد ✓');
     } catch (e: any) {
       setErr(e?.message || 'ساخت گزارش ناموفق بود.');
-      onShowToast?.('ساخت گزارش ناموفق بود.', true);
+      showToast('ساخت گزارش ناموفق بود.', true);
     } finally {
       setBusy(false);
     }

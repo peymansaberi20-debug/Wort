@@ -11,7 +11,6 @@ import { EyeOffG, EyeOn } from './EyeGlyph';
 interface SentenceBuilderModalProps {
   word: Word | null;
   onClose: () => void;
-  onShowToast?: (msg: string, isErr?: boolean) => void;
 }
 
 interface SentenceIssue {
@@ -42,7 +41,7 @@ const ISSUE_BADGE: Record<string, string> = {
   'معنا و منطق جمله': 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
 };
 
-export const SentenceBuilderModal: React.FC<SentenceBuilderModalProps> = ({ word, onClose, onShowToast }) => {
+export const SentenceBuilderModal: React.FC<SentenceBuilderModalProps> = ({ word, onClose, }) => {
   const [text, setText] = useState('');
   const [showFa, setShowFa] = useState(false);
   const [loading, setLoading] = useState(false);

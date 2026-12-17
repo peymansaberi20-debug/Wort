@@ -103,6 +103,7 @@ import { VerbPhrase, headVPFor } from '../components/VerbPhrase';
 import { ClickableWords, WordLookupModal } from '../components/WordLookup';
 
 import { EyeOn } from '../components/EyeGlyph';
+import { showToast } from '../utils/feedback';
 export type ExerciseMode =
   | 'nvv'
   | 'flash'
@@ -798,7 +799,6 @@ interface ExercisesViewProps {
   onSelectMode: (mode: ExerciseMode | null) => void;
   onRecordResult: (word: Word | CaseQuestion, mode: string, grade: number, isRetry: boolean, source?: 'daily') => void;
   onOpenHelp: (topic: string) => void;
-  onShowToast: (msg: string, isErr?: boolean) => void;
   onEditWord?: (word: Word) => void;
   onDeleteWord?: (word: Word) => void;
   onImageChange?: (word: Word, newImg: string) => void;
@@ -843,7 +843,6 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   onSelectMode: onSelectModeRaw,
   onRecordResult,
   onOpenHelp,
-  onShowToast,
   onEditWord,
   onDeleteWord,
   onImageChange,
@@ -921,9 +920,9 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
       const bare = (x: string) => stripHeadAnnotation(x).replace(/^sich\s+/i, '').trim().toLocaleLowerCase('de');
       if (lev(bare(got.de), bare(w.de)) > 3) throw new Error('هوش مصنوعی واژهٔ دیگری برگرداند؛ چیزی تغییر نکرد.');
       onCompleteWord(mergeCompletion(w, got, depth));
-      onShowToast(depth === 'full' ? '✅ واژه به‌صورت کامل تکمیل شد.' : '✅ واژه به‌صورت نیمه تکمیل شد.');
+      showToast(depth === 'full' ? '✅ واژه به‌صورت کامل تکمیل شد.' : '✅ واژه به‌صورت نیمه تکمیل شد.');
     } catch (e: any) {
-      onShowToast(e?.message || 'تکمیل واژه ناموفق بود.', true);
+      showToast(e?.message || 'تکمیل واژه ناموفق بود.', true);
     } finally {
       setCompleting(null);
     }
@@ -1492,7 +1491,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     const art = caseArtInput.trim().toLowerCase();
 
     if (!prep && !art && !force) {
-      onShowToast('لطفاً هر دو جای خالی را پر کنید.', true);
+      showToast('لطفاً هر دو جای خالی را پر کنید.', true);
       return;
     }
 
@@ -1533,7 +1532,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     if (!currentItem || answerResult) return;
     const trimmed = userInput.trim();
     if (!trimmed && !force) {
-      onShowToast('لطفاً پاسخ را وارد کنید.', true);
+      showToast('لطفاً پاسخ را وارد کنید.', true);
       return;
     }
 
@@ -2090,7 +2089,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
       <div ref={topRef} className="relative z-0 space-y-4 text-right max-w-2xl mx-auto pb-10">
         {renderTabHeader()}
         <Suspense fallback={<LazyFallback label="در حال بارگذاری Sprechen…" />}>
-          <SprechenTrainer onClose={() => setMainTab('flash')} onShowToast={onShowToast} onQuickAddWord={onQuickAddWord} words={allWords} onViewWord={onViewWord} />
+          <SprechenTrainer onClose={() => setMainTab('flash')} onQuickAddWord={onQuickAddWord} words={allWords} onViewWord={onViewWord} />
         </Suspense>
       </div>
     );
@@ -2101,7 +2100,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
       <div ref={topRef} className="relative z-0 space-y-4 text-right max-w-2xl mx-auto pb-10">
         {renderTabHeader()}
         <Suspense fallback={<LazyFallback label="در حال بارگذاری Lesen…" />}>
-          <LesenTrainer onClose={() => setMainTab('flash')} onShowToast={onShowToast} onQuickAddWord={onQuickAddWord} words={allWords} onViewWord={onViewWord} />
+          <LesenTrainer onClose={() => setMainTab('flash')} onQuickAddWord={onQuickAddWord} words={allWords} onViewWord={onViewWord} />
         </Suspense>
       </div>
     );
@@ -2121,13 +2120,13 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
             onAddWords={onAddWords}
             renderComp={() => (
               <Suspense fallback={<LazyFallback label="در حال بارگذاری آزمون واژگان و گرامر…" />}>
-                <ComprehensiveExam embedded words={allWords} onShowToast={onShowToast} onExit={() => setMainTab('flash')} />
+                <ComprehensiveExam embedded words={allWords} onExit={() => setMainTab('flash')} />
               </Suspense>
             )}
           />
         ) : (
           <Suspense fallback={<LazyFallback label="در حال بارگذاری آزمون واژگان و گرامر…" />}>
-            <ComprehensiveExam words={allWords} onShowToast={onShowToast} onExit={() => setMainTab('flash')} />
+            <ComprehensiveExam words={allWords} onExit={() => setMainTab('flash')} />
           </Suspense>
         )}
       </div>
@@ -2159,7 +2158,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
           <div className="space-y-3">
             <ExerciseHeader title={<span dir="ltr">{PHRASE_KIND_LABEL[phraseKind]}</span>} onClose={() => setPhraseKind(null)} />
             <Suspense fallback={<LazyFallback label="در حال بارگذاری…" />}>
-              <PhraseTrainer key={phraseKind} initialKind={phraseKind} lockedKind onShowToast={onShowToast} />
+              <PhraseTrainer key={phraseKind} initialKind={phraseKind} lockedKind />
             </Suspense>
           </div>
         )}
@@ -2286,7 +2285,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
               ) : (
                 <div className="space-y-3 text-right">
                   <button
-                    onClick={() => { setShowHard(false); if (onStartHard) onStartHard(hardWords.map(w => w.id)); else onShowToast('تمرین اختصاصی ممکن نشد.', true); }}
+                    onClick={() => { setShowHard(false); if (onStartHard) onStartHard(hardWords.map(w => w.id)); else showToast('تمرین اختصاصی ممکن نشد.', true); }}
                     className="w-full h-12 rounded-xl bg-red-600 text-white font-bold text-sm shadow-md"
                   >
                     🎯 تمرین اختصاصی واژه‌های سخت ({hardWords.length})
@@ -2328,11 +2327,11 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
         {!showMenu ? gramStickyBars : renderTabHeader(mainTab === 'grammatik' ? gramStickyBars : undefined)}
         <GramStart mode={activeMode!} words={words} level={gramLvl} count={gramCount}
           onLevel={setGramLvl} onCount={setGramCount} onStart={() => setGramStarted(activeMode)} onClose={() => onSelectMode(null)} onHelp={() => onOpenHelp(activeMode!)}
-          search={{ words: allWords, onSaveWord, onCompleteWord, onViewWord, onShowToast }}
+          search={{ words: allWords, onSaveWord, onCompleteWord, onViewWord }}
           extra={activeMode === 'case' ? {
-            lesson: <PraepHub mode="prep_kase" only="learn" settings={settings} onUpdateSettings={onUpdateSettings} onShowToast={onShowToast} />,
-            list: <PrepCaseTable onShowToast={onShowToast} />,
-            practice2: <PraepHub mode="prep_kase" only="practice" settings={settings} onUpdateSettings={onUpdateSettings} onShowToast={onShowToast} />,
+            lesson: <PraepHub mode="prep_kase" only="learn" settings={settings} onUpdateSettings={onUpdateSettings} />,
+            list: <PrepCaseTable />,
+            practice2: <PraepHub mode="prep_kase" only="practice" settings={settings} onUpdateSettings={onUpdateSettings} />,
           } : undefined} />
       </div>
     );
@@ -2502,7 +2501,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
         {!showMenu ? gramStickyBars : renderTabHeader(mainTab === 'grammatik' ? gramStickyBars : undefined)}
         <ExerciseHeader title={<span dir="ltr">{PHRASE_KIND_LABEL.nvv}</span>} onClose={() => onSelectMode(null)} />
         <Suspense fallback={<LazyFallback label="در حال بارگذاری…" />}>
-          <PhraseTrainer initialKind="nvv" lockedKind onShowToast={onShowToast} />
+          <PhraseTrainer initialKind="nvv" lockedKind />
         </Suspense>
       </div>
     );
@@ -2516,7 +2515,6 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
         <WordFamilyTrainer
           words={allWords}
           onRecord={(w, g) => onRecordResult(w, 'word_family', g, false)}
-          onShowToast={onShowToast}
           onClose={() => onSelectMode(null)}
           onOpenHelp={() => onOpenHelp('word_family')}
           settings={settings}
@@ -2618,7 +2616,6 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
         <SentenceBuilderModal
           word={sentenceModalWord}
           onClose={() => setSentenceModalWord(null)}
-          onShowToast={onShowToast}
         />
       )}
 
@@ -2626,7 +2623,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
           با بستن، کاربر دقیقاً به همان جای تمرین برمی‌گردد */}
       {freeOpen && (
         <PageOverlay icon="✒️" title="تولید جملهٔ آزاد" onClose={() => setFreeOpen(false)}>
-          <FreeSentencePractice onShowToast={onShowToast} onQuickAddWord={onQuickAddWord} words={allWords} onViewWord={onViewWord} />
+          <FreeSentencePractice onQuickAddWord={onQuickAddWord} words={allWords} onViewWord={onViewWord} />
         </PageOverlay>
       )}
 
@@ -2779,7 +2776,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                 </div>
               </div>
 
-              {chatWord && <WordChatPopup word={chatWord} onClose={() => setChatWord(null)} onShowToast={onShowToast} />}
+              {chatWord && <WordChatPopup word={chatWord} onClose={() => setChatWord(null)} />}
               {/* نمایش بزرگ تصویر واژه: ضربدر گوشهٔ تصویر یا لمس بیرون آن، می‌بندد */}
               {flashImgZoom && isCardRevealed && w.img && (
                 <div className="fixed inset-0 z-[1200] bg-black/80 flex items-center justify-center p-4" onClick={() => setFlashImgZoom(false)}>
@@ -3216,7 +3213,6 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
               {qMode === 'freesent' && (
                 <FreeSentencePractice
                   key={currentKey}
-                  onShowToast={onShowToast}
                   onQuickAddWord={onQuickAddWord}
                   words={allWords}
                   onViewWord={onViewWord}
@@ -3227,7 +3223,6 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                 <SchreibenCorrector
                   key={currentKey}
                   variant="pruefen"
-                  onShowToast={onShowToast}
                   onQuickAddWord={onQuickAddWord}
                   words={allWords}
                   onViewWord={onViewWord}
@@ -3239,15 +3234,14 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                 <SchreibenCorrector
                   key={currentKey}
                   variant="pruefung"
-                  onShowToast={onShowToast}
                   onQuickAddWord={onQuickAddWord}
                   words={allWords}
                   onViewWord={onViewWord}
                 />
                 </Suspense>
               )}
-              {qMode === 'dikt' && <Diktat key={currentKey} words={words} onShowToast={onShowToast} onQuickAddWord={onQuickAddWord} onViewWord={onViewWord} />}
-              {qMode === 'errnb' && <ErrorNotebook key={currentKey} onShowToast={onShowToast} />}
+              {qMode === 'dikt' && <Diktat key={currentKey} words={words} onQuickAddWord={onQuickAddWord} onViewWord={onViewWord} />}
+              {qMode === 'errnb' && <ErrorNotebook key={currentKey} />}
               {qMode === 'prod' && (
                 <div className="space-y-2">
                   <p className="text-sm font-semibold text-muted">معادل آلمانی را تایپ کنید (با آرتیکل در صورت اسم بودن):</p>
@@ -3409,7 +3403,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
       {profileModalWord && (() => {
         const inLibrary = words.some(x => x.id === profileModalWord.id);
         const liveWord = words.find(x => x.id === profileModalWord.id) || profileModalWord;
-        const notSaved = () => onShowToast('این مورد نمونهٔ آموزشی است و در کتابخانهٔ شما ذخیره نشده است.', true);
+        const notSaved = () => showToast('این مورد نمونهٔ آموزشی است و در کتابخانهٔ شما ذخیره نشده است.', true);
         return (
           <WordDetailModal
             word={liveWord}
@@ -3421,7 +3415,6 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
             }}
             onDelete={w => (inLibrary ? onDeleteWord?.(w) : notSaved())}
             onImageChange={(w, img) => (inLibrary ? onImageChange?.(w, img) : notSaved())}
-            onShowToast={onShowToast}
             onOpenFamily={onOpenWordFamily ? (w => {
               const ok = onOpenWordFamily(w);
               if (ok) setProfileModalWord(null);

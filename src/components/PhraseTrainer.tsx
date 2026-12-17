@@ -26,33 +26,28 @@ import { generateText, hasApiKey, unwrapChatText } from '../utils/aiProvider';
 import { CountChips, LevelChips, PrimaryBtn, PrintPreview, Section, toFa, useConfirm, prG, prFa } from './trainerUI';
 import { PhraseEditor, type PhraseDraft } from './PhraseEditor';
 import { greetFirst } from '../utils/userName';
+import { showToast } from '../utils/feedback';
+import { CategoryMultiSelect } from './CategoryMultiSelect';
+import { LevelChips as LevelPick } from './LevelChips';
+import { card, chip, inp } from './ui';
+import { SearchInput } from './SearchInput';
+import { matches } from '../utils/text';
 
-const card = 'bg-card border border-line rounded-2xl p-4';
-const chip = (on: boolean) => `px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border transition ${on ? 'bg-primary-solid text-white border-primary' : 'bg-card dark:bg-sunken border-line text-slate-700 dark:text-slate-300'}`;
-const inp = 'w-full bg-slate-50 dark:bg-sunken border border-line rounded-xl px-3 py-2 text-sm outline-none focus:border-primary';
 const USE_FA: Record<string, string> = { S: '✍️ نوشتاری', M: '🗣️ گفتاری', SM: '✍️🗣️ نوشتاری و گفتاری' };
 const smallBtn = 'w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 text-sm flex items-center justify-center';
 /** لیست کشویی (آبشاری) موضوع‌ها — جای ردیف خطی چیپ‌ها؛ با تعداد عبارت‌ها و گروه‌بندی اختیاری (optgroup) */
 interface TopicOpt { id: string; label: string; count?: number; group?: string }
 const TopicSelect: React.FC<{ value: string; onChange: (v: string) => void; options: TopicOpt[]; allValue?: string; allLabel?: string; allCount?: number }> = ({ value, onChange, options, allValue = 'all', allLabel = 'همهٔ موضوع‌ها', allCount }) => {
-  const groups: { name: string; items: TopicOpt[] }[] = [];
-  options.forEach(o => {
-    const name = o.group || '';
-    let g = groups.find(x => x.name === name);
-    if (!g) { g = { name, items: [] }; groups.push(g); }
-    g.items.push(o);
-  });
-  const lab = (o: TopicOpt) => (o.count === undefined ? o.label : `${o.label} (${toFa(o.count)})`);
   return (
-    <label className="flex items-center gap-2">
+    <div className="flex items-center gap-2">
       <span className="text-xs font-bold text-muted flex-shrink-0">📂 موضوع</span>
-      <select value={value} onChange={e => onChange(e.target.value)} className={inp + ' font-bold'} aria-label="انتخاب موضوع">
-        <option value={allValue}>{allCount === undefined ? allLabel : `${allLabel} (${toFa(allCount)})`}</option>
-        {groups.map(g => g.name
-          ? <optgroup key={g.name} label={g.name}>{g.items.map(o => <option key={o.id} value={o.id}>{lab(o)}</option>)}</optgroup>
-          : g.items.map(o => <option key={o.id} value={o.id}>{lab(o)}</option>))}
-      </select>
-    </label>
+      <CategoryMultiSelect
+        ariaLabel="انتخاب موضوع"
+        placeholder="جستجوی موضوع…"
+        options={options.map(o => ({ value: o.id, label: o.label, count: o.count, group: o.group }))}
+        single={{ value, onSelect: onChange, extra: [{ value: allValue, label: allCount === undefined ? allLabel : `${allLabel} (${toFa(allCount)})` }] }}
+      />
+    </div>
   );
 };
 /** گروه‌بندی دسته‌های Redemittel: عمومی / مدل‌های telc نوشتاری / مدل‌های telc گفتاری */
@@ -194,9 +189,8 @@ const IdiomPractice: React.FC<{
   all: Phrase[];
   srsMap: Record<string, IdSrs>;
   setSrsMap: (m: Record<string, IdSrs>) => void;
-  onShowToast: (m: string, isErr?: boolean) => void;
   say: (t: string) => void;
-}> = ({ all, srsMap, setSrsMap, onShowToast, say }) => {
+}> = ({ all, srsMap, setSrsMap, say }) => {
   const [fCat, setFCat] = useState('');
   const [fLvl, setFLvl] = useState('');
   const [count, setCount] = useState(8);
@@ -225,7 +219,7 @@ const IdiomPractice: React.FC<{
   const startSession = () => {
     const now = Date.now();
     const pool = filtered.filter(i => { const s = srsMap[i.id]; if (s?.graduated) return false; if (!s) return true; return s.due <= now || s.streak < 3; });
-    if (!pool.length) { onShowToast('اصطلاحی برای تمرین نیست — همهٔ اصطلاحات دانش‌آموخته‌اند.', true); return; }
+    if (!pool.length) { showToast('اصطلاحی برای تمرین نیست — همهٔ اصطلاحات دانش‌آموخته‌اند.', true); return; }
     const chosen = shuffle(pool).slice(0, count);
     setQueue(chosen); setIdx(0); setSess({ i: 0, ok: 0, bad: 0 }); setPhase('q'); setTyped(''); setMcPick(''); setGood(null);
     if (pMode === 'mc') buildMc(chosen[0]);
@@ -239,7 +233,7 @@ const IdiomPractice: React.FC<{
     else { s.bad++; s.box = 0; s.due = Date.now(); }
     jsave(IDIOM_STATS_KEY, { ...stats, [i.id]: s });
     const r = recordIdSrs(i.id, ok); setSrsMap(r.srs);
-    if (r.graduated) onShowToast(`🎓 اصطلاح «${i.de}» با ۳ پاسخ درست پیاپی دانش‌آموخته شد!`);
+    if (r.graduated) showToast(`🎓 اصطلاح «${i.de}» با ۳ پاسخ درست پیاپی دانش‌آموخته شد!`);
     if (sess) setSess({ ...sess, i: sess.i + 1, ok: sess.ok + (ok ? 1 : 0), bad: sess.bad + (ok ? 0 : 1) });
   };
   const checkMc = (choice: string) => {
@@ -255,7 +249,7 @@ const IdiomPractice: React.FC<{
   };
   const nextQ = () => {
     if (idx + 1 >= queue.length) {
-      onShowToast(`تمرین به پایان رسید — ${toFa(sess?.ok || 0)}/${toFa(queue.length)} درست`);
+      showToast(`تمرین به پایان رسید — ${toFa(sess?.ok || 0)}/${toFa(queue.length)} درست`);
       setQueue([]); setSess(null);
       return;
     }
@@ -325,7 +319,6 @@ const IdiomPractice: React.FC<{
 
 /* ═══════════════════════════ کامپوننت اصلی ═══════════════════════════ */
 interface PhraseTrainerProps {
-  onShowToast?: (m: string, e?: boolean) => void;
   /** نوع اولیه (برای مسیرهای قدیمی اصطلاحات) */
   initialKind?: PhraseKind;
   initialView?: 'learn' | 'practice';
@@ -333,8 +326,8 @@ interface PhraseTrainerProps {
   lockedKind?: boolean;
 }
 
-export const PhraseTrainer: React.FC<PhraseTrainerProps> = ({ onShowToast, initialKind, initialView, lockedKind }) => {
-  const toast = (m: string, e?: boolean) => { if (onShowToast) onShowToast(m, e); };
+export const PhraseTrainer: React.FC<PhraseTrainerProps> = ({ initialKind, initialView, lockedKind }) => {
+  const toast = showToast;
   const { ask, dialog } = useConfirm();
 
   const [userRecs, setUserRecs] = useState<UserRec[]>(() => loadUserRecs());
@@ -389,7 +382,7 @@ export const PhraseTrainer: React.FC<PhraseTrainerProps> = ({ onShowToast, initi
       if (cat !== 'all' && p.cat !== cat) return false;
       if (isIdiom && lvl && p.level !== lvl) return false;
       if (!q) return true;
-      return plain(p.de).toLowerCase().includes(q) || p.fa.includes(search.trim()) || (p.ex || '').toLowerCase().includes(q) || (p.literal || '').includes(search.trim());
+      return matches(search, plain(p.de), p.fa, p.ex, p.literal);
     });
   }, [kindItems, cat, lvl, search, isIdiom]);
 
@@ -529,12 +522,9 @@ export const PhraseTrainer: React.FC<PhraseTrainerProps> = ({ onShowToast, initi
           </div>
 
           <div className={card + ' !p-3 space-y-2'}>
-            <input dir="rtl" className={inp} placeholder="جست‌وجو (آلمانی، فارسی یا مثال)…" value={search} onChange={e => setSearch(e.target.value)} />
+            <SearchInput value={search} onChange={setSearch} placeholder="جست‌وجو (آلمانی، فارسی یا مثال)…" />
             {isIdiom && (
-              <select className={inp} value={lvl} onChange={e => setLvl(e.target.value)}>
-                <option value="">همهٔ سطوح</option>
-                {IDIOM_LEVELS.map(l => <option key={l} value={l}>{l}</option>)}
-              </select>
+              <LevelPick value={lvl} onChange={setLvl} levels={IDIOM_LEVELS} />
             )}
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <b className="text-sm">{toFa(displayList.length)} مورد</b>
@@ -608,7 +598,7 @@ export const PhraseTrainer: React.FC<PhraseTrainerProps> = ({ onShowToast, initi
       {/* ───────── تمرین ───────── */}
       {view === 'practice' && (
         isIdiom ? (
-          <IdiomPractice all={kindItems} srsMap={idSrs} setSrsMap={setIdSrs} onShowToast={toast} say={say} />
+          <IdiomPractice all={kindItems} srsMap={idSrs} setSrsMap={setIdSrs} say={say} />
         ) : (
           <PhrasePractice key={kind + ':' + cat} items={filtered} recs={recs} onGrade={onGrade} onBack={() => setView('learn')} catLabel={catLabel} say={say} />
         )

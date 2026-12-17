@@ -6,6 +6,7 @@ import { generateWithGemini } from '../utils/ai';
 import { WordDetailModal } from './WordDetailModal';
 
 import { EyeOn } from './EyeGlyph';
+import { showToast } from '../utils/feedback';
 export interface DuplicateGroup {
   id: string;
   type: 'exact' | 'likely' | 'similar';
@@ -27,7 +28,6 @@ interface DuplicateDetectorModalProps {
   onImageChange?: (word: Word, newImg: string) => void;
   /** true while the edit form of a word opened from this list is on screen */
   hidden?: boolean;
-  onShowToast: (msg: string, isErr?: boolean) => void;
 }
 
 
@@ -194,7 +194,6 @@ export const DuplicateDetectorModal: React.FC<DuplicateDetectorModalProps> = ({
   onEditWord,
   onImageChange,
   hidden,
-  onShowToast,
   embedded
 }) => {
   // Word shown in the full profile (opened with "مشاهده"); the list context below is kept untouched
@@ -266,7 +265,7 @@ export const DuplicateDetectorModal: React.FC<DuplicateDetectorModalProps> = ({
 
   const handleDismissGroup = (group: DuplicateGroup) => {
     setDismissedGroupIds(prev => new Set(prev).add(sigOf(group)));
-    onShowToast('موارد این گروه حفظ شدند و دیگر در این فهرست نمایش داده نمی‌شوند.');
+    showToast('موارد این گروه حفظ شدند و دیگر در این فهرست نمایش داده نمی‌شوند.');
   };
 
   // The app shows its own confirmation dialog, so no extra confirm here.
@@ -284,7 +283,7 @@ export const DuplicateDetectorModal: React.FC<DuplicateDetectorModalProps> = ({
   // AI-Assisted Merge
   const handleStartAiMerge = async (group: DuplicateGroup) => {
     setMergingGroupId(group.id);
-    onShowToast('در حال مقایسه و ادغام هوشمند لغات با هوش مصنوعی...');
+    showToast('در حال مقایسه و ادغام هوشمند لغات با هوش مصنوعی...');
 
     const promptText = `You are an expert German lexicographer. Merge the following duplicate/similar German vocabulary entries into ONE unified, complete dictionary entry.
 Reconcile and pick the best, most comprehensive values:
@@ -370,7 +369,7 @@ Reply with ONLY a valid JSON object matching these keys:
           notes: parsed.notes || canonical.notes || ''
         }
       });
-      onShowToast('پیش‌نویس ادغام آماده شد. لطفاً بررسی و تأیید نمایید.');
+      showToast('پیش‌نویس ادغام آماده شد. لطفاً بررسی و تأیید نمایید.');
     } catch (err: any) {
       console.warn('AI merge fallback to manual consolidation:', err);
       // Fallback merge without crashing
@@ -401,7 +400,7 @@ Reply with ONLY a valid JSON object matching these keys:
           notes: [canonical.notes, other?.notes].filter(Boolean).join('\n')
         }
       });
-      onShowToast('ادغام اولیه با مقادیر تکمیلی آماده شد. لطفاً ویرایش و ذخیره کنید.');
+      showToast('ادغام اولیه با مقادیر تکمیلی آماده شد. لطفاً ویرایش و ذخیره کنید.');
     } finally {
       setMergingGroupId(null);
     }
@@ -411,7 +410,7 @@ Reply with ONLY a valid JSON object matching these keys:
     if (!mergePreview) return;
     onMergeWords(mergePreview.canonicalId, mergePreview.draft, mergePreview.removedIds);
     setMergePreview(null);
-    onShowToast('ادغام با موفقیت ذخیره شد و سابقهٔ مرور منتقل گردید.');
+    showToast('ادغام با موفقیت ذخیره شد و سابقهٔ مرور منتقل گردید.');
   };
 
   return (
@@ -731,7 +730,6 @@ Reply with ONLY a valid JSON object matching these keys:
           }}
           onDelete={w => onDeleteWord(w)}
           onImageChange={(w, img) => onImageChange?.(w, img)}
-          onShowToast={onShowToast}
         />
       )}
     </div>

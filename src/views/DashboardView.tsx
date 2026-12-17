@@ -28,6 +28,8 @@ import { daysUntil } from '../utils/examPlan';
 import type { DailyQuest } from '../utils/dailyQuest';
 
 import { EyeOffG, EyeOn } from '../components/EyeGlyph';
+import { SearchInput } from '../components/SearchInput';
+import { matches } from '../utils/text';
 interface DashboardViewProps {
   state: AppState;
   ignoredQualityIds: Record<string, number>;
@@ -421,8 +423,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const dueBase = showAllDue ? s.dueReviewWords : s.dueQuotaWords;
   const dueFiltered = dueQuery.trim()
     ? dueBase.filter(w => {
-        const q = dueQuery.trim().toLowerCase();
-        return w.de.toLowerCase().includes(q) || (w.fa || '').includes(dueQuery.trim()) || (w.cat || '').includes(dueQuery.trim());
+                return matches(dueQuery, w.de, w.fa, w.cat);
       })
     : dueBase;
 
@@ -432,8 +433,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const activeStage = stageView ? stageDefs.find(x => x.key === stageView) : null;
   const stageFiltered = activeStage && stageQuery.trim()
     ? activeStage.list.filter(w => {
-        const q = stageQuery.trim().toLowerCase();
-        return w.de.toLowerCase().includes(q) || (w.fa || '').includes(stageQuery.trim()) || (w.cat || '').toLowerCase().includes(q);
+                return matches(stageQuery, w.de, w.fa, w.cat);
       })
     : activeStage?.list;
 
@@ -833,14 +833,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </button>
             )}
             {dueBase.length > 8 && (
-              <input
-                type="text"
-                value={dueQuery}
-                onChange={e => setDueQuery(e.target.value)}
-                placeholder="جست‌وجو در فهرست مرور…"
-                aria-label="جست‌وجو در فهرست واژه‌های آمادهٔ مرور"
-                className="flex-1 min-w-[140px] px-3 py-1.5 rounded-lg border border-line bg-card dark:bg-sunken text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary"
-              />
+              <SearchInput value={dueQuery} onChange={setDueQuery} placeholder="جست‌وجو در فهرست مرور…" className="flex-1 min-w-[140px]" />
             )}
           </div>
         )}
@@ -990,14 +983,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         return (
           <PageOverlay icon={activeStage.icon} title={`${activeStage.label} (${activeStage.list.length})`} onClose={() => { setStageView(null); setStageQuery(''); }}>
             {activeStage.list.length > 8 && (
-              <input
-                type="text"
-                value={stageQuery}
-                onChange={e => setStageQuery(e.target.value)}
-                placeholder="جست‌وجو در این فهرست…"
-                aria-label={`جست‌وجو در فهرست ${activeStage.label}`}
-                className="w-full mb-2 px-3.5 py-2.5 rounded-xl border border-line bg-card dark:bg-sunken text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary"
-              />
+              <SearchInput value={stageQuery} onChange={setStageQuery} placeholder="جست‌وجو در این فهرست…" className="mb-2" />
             )}
             {sorted.length === 0 ? (
               <div className="p-4 rounded-xl bg-card text-center text-sm text-muted">

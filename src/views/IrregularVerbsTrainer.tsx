@@ -28,6 +28,9 @@ import { Printer, X } from 'lucide-react';
 import { IrrLearnGuide } from '../components/IrrLearnGuide';
 
 import { EyeOn } from '../components/EyeGlyph';
+import { showToast } from '../utils/feedback';
+import { SearchInput } from '../components/SearchInput';
+import { norm } from '../utils/text';
 /* ───────────────────────── قطعهٔ قرمزشده ───────────────────────── */
 
 const CHANGED_CLS = 'text-red-600 dark:text-red-400 font-black underline decoration-red-500/60 decoration-2 underline-offset-4';
@@ -146,7 +149,6 @@ interface IrregularVerbsTrainerProps {
   onUpdateSettings?: (patch: Partial<AppSettings>) => void;
   /** کتاب واژگان کاربر — فعل‌های بی‌قاعده‌اش خودکار به بازی اضافه می‌شوند (به‌صورت زنده) */
   words?: Word[];
-  onShowToast?: (msg: string) => void;
   /** افزودن واژهٔ لمس‌شده به کتابخانه (گیت تکراری/Partizip II/مترادف) */
   onQuickAddWord?: (w: Partial<Word>) => boolean;
   onViewWord?: (w: Word) => void;
@@ -171,7 +173,7 @@ const shuffle = <T,>(arr: T[]): T[] => {
   return a;
 };
 
-export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ settings, onUpdateSettings, words, onShowToast, onQuickAddWord, onViewWord }) => {
+export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ settings, onUpdateSettings, words, onQuickAddWord, onViewWord }) => {
   const [phase, setPhase] = useState<Phase>('setup');
   /** سطح انتخابی: یکی از A1…C2 یا «همه» (همهٔ سطوح) */
   const [lvlSel, setLvlSel] = useState<IrrLvl | typeof ALL_LVL>('A1');
@@ -235,22 +237,12 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ se
   );
   /** فهرست نهایی بازی/جدول/چاپ: فعل‌های سطح انتخابی که با جستجو می‌خوانند */
   const levelVerbs = useMemo(() => {
-    const t = q.trim().toLowerCase();
+    const t = norm(q);
     if (!t) return allLevelVerbs;
-    return allLevelVerbs.filter(v => [v.inf, v.prt, v.pp, v.fa].some(f => (f || '').toLowerCase().includes(t)));
+    return allLevelVerbs.filter(v => [v.inf, v.prt, v.pp, v.fa].some(f => norm(f).includes(t)));
   }, [allLevelVerbs, q]);
   const SearchBox = (
-    <div className="relative">
-      <input
-        type="text" inputMode="search" dir="auto" value={q} onChange={e => setQ(e.target.value)}
-        placeholder="جستجوی فعل…" aria-label="search"
-        className="w-full bg-card border border-line rounded-xl pl-3 pr-10 py-2.5 text-sm outline-none focus:border-primary"
-      />
-      {q && (
-        <button type="button" data-no-ico onClick={() => setQ('')} aria-label="clear"
-          className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-muted"><X size={16} /></button>
-      )}
-    </div>
+    <SearchInput value={q} onChange={setQ} placeholder="جستجوی فعل…" />
   );
   const current = queue[qi] as IrrVerb | undefined;
   const [count, setCount] = useState<number>(settings?.irrCount ?? 0);
@@ -308,7 +300,7 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ se
     } else {
       if (qi + 1 >= queue.length) {
         setPhase('result');
-        if (onShowToast && mistakes.length === 0) onShowToast('🎉 بی‌نقص! هیچ اشتباهی نداشتی');
+        if (mistakes.length === 0) showToast('🎉 بی‌نقص! هیچ اشتباهی نداشتی');
       } else {
         setQi(qi + 1);
         setStep('prt');
@@ -316,7 +308,7 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ se
         setVerdict(null);
       }
     }
-  }, [step, qi, queue.length, mistakes.length, onShowToast]);
+  }, [step, qi, queue.length, mistakes.length, ]);
 
   /** ثبت نتیجهٔ یک قدم */
   const settle = (ok: boolean, note?: string): void => {

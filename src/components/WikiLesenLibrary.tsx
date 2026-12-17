@@ -17,12 +17,14 @@ import React, { useState } from 'react';
 import { S, askJson } from '../utils/trainerKit';
 import { LevelChips } from './trainerUI';
 import { WikiHit, cutAtSentence, extractParagraphs, splitIntoParts, stripHtml, wikiUrl } from '../utils/wikiText';
+import { showToast } from '../utils/feedback';
+import { cardBase as card, chip } from './ui';
+import { SearchInput } from './SearchInput';
 
 interface WikiLesenLibraryProps {
   onBack: () => void;
   /** آزمون آمادهٔ Lesen (همان ساختار ReadingExam) */
   onExam: (exam: any) => void;
-  onShowToast: (msg: string, isErr?: boolean) => void;
 }
 
 interface Q { id: number; question: string; options: string[]; correct: string; explanation?: string }
@@ -34,7 +36,6 @@ const LEVELS = ['A2', 'B1', 'B2', 'C1'] as const;
 type Lvl = typeof LEVELS[number];
 type Mode = 'simplified' | 'original';
 
-const card = 'bg-card border border-line';
 
 /** fetch با مهلت؛ خطای شبکه/HTTP به پیام فارسی */
 const getJson = async (url: string, ms = 15000): Promise<any> => {
@@ -151,7 +152,7 @@ Write the questions for a reading comprehension test (Leseverstehen) for learner
 Return ONLY a valid JSON object (no markdown, no extra text):
 ${JSON_SHAPE.replace('%TEXTFIELD%', '')}`;
 
-export const WikiLesenLibrary: React.FC<WikiLesenLibraryProps> = ({ onBack, onExam, onShowToast }) => {
+export const WikiLesenLibrary: React.FC<WikiLesenLibraryProps> = ({ onBack, onExam, }) => {
   const [query, setQuery] = useState('');
   const [hits, setHits] = useState<WikiHit[] | null>(null);
   const [searching, setSearching] = useState(false);
@@ -229,11 +230,10 @@ export const WikiLesenLibrary: React.FC<WikiLesenLibraryProps> = ({ onBack, onEx
     } catch (e: any) {
       const m = e instanceof Error && /[\u0600-\u06FF]/.test(e.message) ? e.message : 'ساخت آزمون انجام نشد؛ دوباره تلاش کن (کلید هوش مصنوعی را هم در تنظیمات بررسی کن).';
       setErr(m);
-      onShowToast(m, true);
+      showToast(m, true);
     } finally { setBuilding(false); }
   };
 
-  const chip = (on: boolean) => `text-xs rounded-full px-3 py-1.5 border font-bold transition ${on ? 'bg-primary-solid text-white border-transparent' : 'bg-slate-50 dark:bg-sunken border-line text-slate-700 dark:text-slate-200'}`;
 
   return (
     <div className={`${card} rounded-2xl p-5 md:p-6 shadow-sm space-y-4 text-right`}>
@@ -247,19 +247,13 @@ export const WikiLesenLibrary: React.FC<WikiLesenLibraryProps> = ({ onBack, onEx
       </p>
 
       {/* جست‌وجو */}
-      <div className="flex gap-2">
-        <input
-          value={query}
-          onChange={e => setQuery(e.target.value)}
-          onKeyDown={e => { if (e.key === 'Enter') void doSearch(query); }}
-          dir="ltr"
-          placeholder="موضوع را بنویس… مثلاً Klimawandel"
-          className="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl border border-line bg-card dark:bg-sunken text-sm outline-none focus:ring-2 focus:ring-primary"
-        />
+      <div className="flex gap-2 items-start">
+        <SearchInput value={query} onChange={setQuery} className="flex-1" placeholder="موضوع را بنویس… مثلاً Klimawandel"
+          onKeyDown={e => { if (e.key === 'Enter') void doSearch(query); }} />
         <button
           onClick={() => void doSearch(query)}
           disabled={searching || !query.trim()}
-          className="px-4 rounded-xl bg-primary-solid text-white text-sm font-bold disabled:opacity-40"
+          className="h-11 px-4 rounded-xl bg-primary-solid text-white text-sm font-bold disabled:opacity-40"
         >{searching ? '…' : '🔍'}</button>
       </div>
       <div className="flex flex-wrap gap-1.5" dir="ltr">

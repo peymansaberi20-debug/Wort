@@ -42,7 +42,6 @@ interface WordDetailModalProps {
   /** تکمیل واژه با هوش مصنوعی (همان تکمیل کامل/نیمهٔ مدیریت واژگان) */
   onCompleteWord?: (word: Word, depth: 'full' | 'mid') => Promise<void> | void;
   /** پیام‌های کوتاه (مثلاً «هوش مصنوعی فعال نیست») برای چت با معلم */
-  onShowToast?: (msg: string, isErr?: boolean) => void;
 }
 
 export const WordDetailModal: React.FC<WordDetailModalProps> = ({
@@ -56,7 +55,6 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
   onImageChange,
   onOpenFamily,
   onCompleteWord,
-  onShowToast
 }) => {
     // ناوبری داخلی: باز کردن پروفایل مترادف/متضاد و برگشت به پروفایل قبلی (با همان جای اسکرول)
   const [viewId, setViewId] = useState<string | null>(null);
@@ -395,7 +393,7 @@ const seg = pluralSegments2();
       }}
     >
       {shadowOpen && <ShadowingModal word={word} onClose={() => setShadowOpen(false)} />}
-      {chatOpen && <WordChatPopup word={word} onClose={() => setChatOpen(false)} onShowToast={onShowToast} />}
+      {chatOpen && <WordChatPopup word={word} onClose={() => setChatOpen(false)} />}
       {pendingImg && (
         <ImageCropper src={pendingImg} title="برش تصویر واژه" onCancel={() => setPendingImg(null)} onConfirm={saveCropped} />
       )}

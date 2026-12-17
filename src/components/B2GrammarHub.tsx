@@ -20,6 +20,8 @@ import { Printer, X } from 'lucide-react';
 import { EXTRA } from '../data/konjPassivData';
 import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank } from '../utils/aiBank';
 import { greetFirst } from '../utils/userName';
+import { showToast } from '../utils/feedback';
+import { cardStack as card } from './ui';
 
 type HubMode = 'konjunktiv' | 'passiv' | 'trennbar';
 
@@ -146,12 +148,11 @@ Antworte NUR mit einem JSON-Array: [{"prompt":"...","answer":"...","fa":"...","h
 
 interface Props {
   mode: HubMode;
-  onShowToast: (m: string, e?: boolean) => void;
   /** وقتی یک آزمون در حال اجراست true می‌شود (هاب بیرونی می‌تواند سوئیچ آموزش/تمرین را پنهان کند) */
   onRunningChange?: (running: boolean) => void;
 }
 
-export const B2GrammarHub: React.FC<Props> = ({ mode, onShowToast, onRunningChange }) => {
+export const B2GrammarHub: React.FC<Props> = ({ mode, onRunningChange }) => {
   const [level, setLevel] = useState<Lvl>('B2');
   const [count, setCount] = useState(5);
   const [busy, setBusy] = useState(false);
@@ -173,7 +174,6 @@ export const B2GrammarHub: React.FC<Props> = ({ mode, onShowToast, onRunningChan
   const [missed, setMissed] = useState<B2Item[]>([]);
   const { ask: askDel, dialog: delDialog } = useConfirm();
   const meta = MODE_META[mode];
-  const card = 'bg-card border border-line rounded-2xl p-4 space-y-3';
 
   // همگام‌سازی آرشیو با بانک مشترک
   useEffect(() => {
@@ -205,7 +205,7 @@ export const B2GrammarHub: React.FC<Props> = ({ mode, onShowToast, onRunningChan
   }, [mode]);
 
   const generate = async () => {
-    if (!hasApiKey()) { onShowToast('معلم در تنظیمات فعال نیست.', true); return; }
+    if (!hasApiKey()) { showToast('معلم در تنظیمات فعال نیست.', true); return; }
     setBusy(true);
     try {
       const raw = await generateText(PROMPTS[mode](level, count) + (focus ? `\nSchwerpunkt: ${FOCUS[mode][focus]}.` : '') + '\nOptional je Objekt: "alt": Array weiterer korrekter Antworten (z. B. andere Wortstellung).', { json: true, timeoutMs: 90000, retries: 1 });
@@ -234,9 +234,9 @@ export const B2GrammarHub: React.FC<Props> = ({ mode, onShowToast, onRunningChan
       save(ARCH_KEY, next); setArch(next.filter((x: B2Arch) => x.mode === mode));
       pushAiBank(BANK_KEY, entry.id, entry, { kind: mode, level, count: entry.count });
       start(its);
-      onShowToast(`${its.length} تمرین ساخته شد ✓`);
+      showToast(`${its.length} تمرین ساخته شد ✓`);
     } catch (e) {
-      onShowToast(describeAiError ? describeAiError(e) : String(e), true);
+      showToast(describeAiError ? describeAiError(e) : String(e), true);
     } finally { setBusy(false); }
   };
 
@@ -271,7 +271,7 @@ export const B2GrammarHub: React.FC<Props> = ({ mode, onShowToast, onRunningChan
     if (chatBusy || !cur) return;
     const q = chatDraft.trim();
     if (!q) return;
-    if (!hasApiKey()) { onShowToast('معلم فعال نیست.', true); return; }
+    if (!hasApiKey()) { showToast('معلم فعال نیست.', true); return; }
     setChatMsgs(m => [...m, { role: 'user', text: q }]);
     setChatDraft(''); setChatBusy(true);
     try {

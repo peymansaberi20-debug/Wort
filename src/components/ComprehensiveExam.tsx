@@ -28,6 +28,9 @@ import { loadList, saveList } from '../utils/trainerKit';
 import { PrintPreview, prG, prFa, toFa, LevelChips, useConfirm } from './trainerUI';
 import { ArchiveEntry, ComparePanel, ExamArchive, PrintCompare, findPrevious } from './ExamArchive';
 import { Printer, Eye, EyeOff, Timer as TimerIcon } from 'lucide-react';
+import { showToast } from '../utils/feedback';
+import { askConfirm } from '../utils/feedback';
+import { card } from './ui';
 
 type Org = 'Goethe' | 'ÖSD' | 'telc' | 'EPD';
 
@@ -67,7 +70,6 @@ const ARCH_MAX = 60;
 const shuffle = <T,>(a: T[]): T[] => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 const pick = <T,>(a: T[]): T => a[Math.floor(Math.random() * a.length)];
 
-const card = 'bg-card border border-line rounded-2xl p-4';
 
 const faDate = (ts: number): string => {
   try { return new Date(ts).toLocaleDateString('fa-IR', { year: 'numeric', month: 'long', day: 'numeric' }); }
@@ -89,7 +91,6 @@ const toEntry = (r: ExamRec): ArchiveEntry => ({
 
 interface Props {
   words: Word[];
-  onShowToast: (m: string, isErr?: boolean) => void;
   onExit: () => void;
   /** داخل ExamHub: عنوان و ضربدر را خودِ هاب نشان می‌دهد؛ این‌جا تکرار نشود */
   embedded?: boolean;
@@ -188,7 +189,7 @@ function genArticle(words: Word[], n: number, strict: boolean): ExamItem[] {
 
 /* ───────────────────── Component ───────────────────── */
 
-export const ComprehensiveExam: React.FC<Props> = ({ words, onShowToast, onExit, embedded }) => {
+export const ComprehensiveExam: React.FC<Props> = ({ words, onExit, embedded }) => {
   const [phase, setPhase] = useState<'setup' | 'running' | 'between' | 'done'>('setup');
   const [level, setLevel] = useState('B1');
   const [strict, setStrict] = useState(false);
@@ -239,7 +240,7 @@ export const ComprehensiveExam: React.FC<Props> = ({ words, onShowToast, onExit,
 
   /** اجرای یک مجموعه بخش آماده */
   const launch = (built: SectionResult[]) => {
-    if (!built.length) { onShowToast('برای این سطح/واژگان سؤالی ساخته نشد — واژگان بیشتری اضافه کن.', true); return; }
+    if (!built.length) { showToast('برای این سطح/واژگان سؤالی ساخته نشد — واژگان بیشتری اضافه کن.', true); return; }
     setSections(built); setSecIdx(0); setItemIdx(0); setTyped(''); setRevealedAns({});
     setTimer(built[0].minutes * 60);
     setPhase('running');
@@ -317,8 +318,8 @@ export const ComprehensiveExam: React.FC<Props> = ({ words, onShowToast, onExit,
     setPhase('running');
   };
 
-  const abort = () => {
-    if (window.confirm('آزمون نیمه‌کاره رها شود؟ نتیجه‌ای ذخیره نمی‌شود.')) {
+  const abort = async () => {
+    if (await askConfirm('رها کردن آزمون', 'آزمون نیمه‌کاره رها شود؟ نتیجه‌ای ذخیره نمی‌شود.', 'بله، رها شود')) {
       if (timerRef.current) clearInterval(timerRef.current);
       setPhase('setup');
     }

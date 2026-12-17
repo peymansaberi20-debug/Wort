@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { ErrItem, dueErrors, getErrors, gradeError, normSentence, removeError } from '../utils/errorBook';
+import { showToast } from '../utils/feedback';
+import { cardStack as card } from './ui';
 
-const card = 'bg-card border border-line rounded-2xl p-4 space-y-3';
 const shuffle = <T,>(a: T[]): T[] => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
-export const ErrorNotebook: React.FC<{ onShowToast: (m: string, e?: boolean) => void }> = ({ onShowToast }) => {
+export const ErrorNotebook: React.FC<{ }> = ({ }) => {
   const [version, setVersion] = useState(0);
   const [all, setAll] = useState(false);          // practise everything, not only due items
   const [queue, setQueue] = useState<string[] | null>(null);
@@ -39,7 +40,7 @@ export const ErrorNotebook: React.FC<{ onShowToast: (m: string, e?: boolean) => 
     if (!cur) return;
     removeError(cur.id); setVersion(v => v + 1); setAnswer(''); setRevealed(false); setAuto(null);
     setQueue(q => (q ? q.filter(id => id !== cur.id) : q));
-    onShowToast('از دفتر خطاها حذف شد.');
+    showToast('از دفتر خطاها حذف شد.');
   };
 
   // ---------- overview ----------

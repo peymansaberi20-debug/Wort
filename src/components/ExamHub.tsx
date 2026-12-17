@@ -8,6 +8,7 @@ import { ExamGoalCard } from './ExamGoalCard';
 import { ExerciseHeader } from './ExerciseHeader';
 import { ExHero, faNum } from './ExUI';
 import { EXAM_HISTORY, loadList, minutesFor } from '../utils/trainerKit';
+import { card } from './ui';
 
 type Seg = 'goal' | 'full' | 'comp';
 const SEGS: { id: Seg; icon: string; label: string; desc: string }[] = [
@@ -15,7 +16,6 @@ const SEGS: { id: Seg; icon: string; label: string; desc: string }[] = [
   { id: 'full', icon: '🏁', label: 'آزمون کامل ۴ مهارت', desc: 'شبیه‌سازی کامل Lesen ← Hören ← Schreiben ← Sprechen' },
   { id: 'comp', icon: '🧪', label: 'آزمون واژگان و گرامر', desc: 'آزمون چندبخشی از تمرین‌های واژگان و گرامر' },
 ];
-const card = 'bg-card border border-line rounded-2xl p-4';
 
 export const ExamHub: React.FC<{
   words: Word[];

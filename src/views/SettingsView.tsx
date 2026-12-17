@@ -12,6 +12,8 @@ import { ThemeSettingsSection } from '../components/ThemeSettingsSection';
 import { MainTabBar } from '../components/MainTabBar';
 import { AboutModal } from '../components/AboutModal';
 import { CategoryMultiSelect } from '../components/CategoryMultiSelect';
+import { showToast } from '../utils/feedback';
+import { askConfirm } from '../utils/feedback';
 
 /** تب‌های تنظیمات — به ترتیب: فضای ابری، پوسته و تم‌ها، سپس بقیه (یادگیری ← هدف ← صدا ← هوش مصنوعی ← داده‌ها ← درباره) */
 const SETTINGS_TABS = [
@@ -80,7 +82,6 @@ interface SettingsViewProps {
   onUpdateSettings: (newSettings: Partial<AppSettings>) => void;
   onClearHistory: () => void;
   onClearAllWords: () => void;
-  onShowToast: (msg: string, isErr?: boolean) => void;
   // درخواست کاربر: بخش‌های باقی‌ماندهٔ منوی سه‌نقطهٔ هدر به تب تنظیمات منتقل شدند
   onOpenOverlay?: (kind: 'backup' | 'restore' | 'io') => void;
   onOpenCloud?: () => void;
@@ -103,7 +104,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onUpdateSettings,
   onClearHistory,
   onClearAllWords,
-  onShowToast,
   onOpenOverlay,
   onOpenCloud,
   onAbout,
@@ -143,7 +143,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       });
       setPrewarmTotal(texts.length);
       await prewarmTts(texts, (d, t) => setPrewarmDone(d));
-      onShowToast?.(`🎙 پیش‌تولید صدا برای ${texts.length} مورد کامل شد.`);
+      showToast(`🎙 پیش‌تولید صدا برای ${texts.length} مورد کامل شد.`);
     } catch (e: any) {
       setPrewarmError(e?.message || 'پیش‌تولید ناموفق بود.');
     } finally { setPrewarmBusy(false); }
@@ -184,15 +184,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       const key = getApiKey(p);
       if (!key) {
         setTestStatus(`⚠️ برای «${PROVIDERS[p].label}» هنوز کلیدی وارد نشده است.`);
-        onShowToast('ابتدا کلید API را وارد کنید.', true);
+        showToast('ابتدا کلید API را وارد کنید.', true);
       } else {
         const r = await testConnection(p, key);
         setTestStatus(`${r.ok ? '✅' : '❌'} ${r.message} (مدل: ${getModel(p)})`);
-        onShowToast(r.message, !r.ok);
+        showToast(r.message, !r.ok);
       }
     } catch (err: any) {
       setTestStatus(`❌ ${describeAiError(err)}`);
-      onShowToast('خطا در آزمون اتصال', true);
+      showToast('خطا در آزمون اتصال', true);
     } finally {
       setTesting(false);
     }
@@ -204,21 +204,21 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       rate: settings.rate,
       vreg: settings.vreg,
       voiceName: settings.voice,
-      onErr: msg => onShowToast(msg, true)
+      onErr: msg => showToast(msg, true)
     });
   };
 
-  const handleClearHistoryClick = () => {
-    if (window.confirm('آیا از پاک کردن کامل تاریخچهٔ مرور و ریست شدن فواصل لایتنر مطمئن هستید؟ واژگان شما دست‌نخورده باقی خواهند ماند.')) {
+  const handleClearHistoryClick = async () => {
+    if (await askConfirm('پاک کردن تاریخچهٔ مرور', 'آیا از پاک کردن کامل تاریخچهٔ مرور و ریست شدن فواصل لایتنر مطمئن هستید؟ واژگان شما دست‌نخورده باقی خواهند ماند.', 'بله، پاک شود')) {
       onClearHistory();
     }
   };
 
-  const handleDeleteAllWordsClick = () => {
+  const handleDeleteAllWordsClick = async () => {
     if (deleteStep === 0) {
       setDeleteStep(1);
     } else if (deleteStep === 1) {
-      if (window.confirm('⚠️ اخطار نهایی: کلیه واژگان، ترجمه‌ها، مثال‌ها و دسته‌بندی‌ها برای همیشه حذف خواهند شد. این عملیات قابل بازگشت نیست. آیا کاملاً مطمئن هستید؟')) {
+      if (await askConfirm('⚠️ اخطار نهایی', 'کلیه واژگان، ترجمه‌ها، مثال‌ها و دسته‌بندی‌ها برای همیشه حذف خواهند شد. این عملیات قابل بازگشت نیست. آیا کاملاً مطمئن هستید؟')) {
         onClearAllWords();
         setDeleteStep(0);
       }
@@ -471,7 +471,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 type="button"
                 onClick={() => {
                   setTtsWorkerBase(ttsWorkerDraft);
-                  onShowToast?.(ttsWorkerDraft.trim() ? 'آدرس صوت ابری ذخیره شد.' : 'صدای ابری خاموش شد؛ صدای مرورگر فعال است.');
+                  showToast(ttsWorkerDraft.trim() ? 'آدرس صوت ابری ذخیره شد.' : 'صدای ابری خاموش شد؛ صدای مرورگر فعال است.');
                 }}
                 className="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold transition shadow-sm"
               >
@@ -728,7 +728,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">هر روز در ساعت مشخص، یادت می‌آید که تمرین کنی</p>
             </div>
           </div>
-          <NotificationsSettingsCard onShowToast={onShowToast} />
+          <NotificationsSettingsCard />
         </div>
       )}
 
@@ -799,7 +799,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
 
           {/* درخواست کاربر: ارتقای تنظیمات — نمایش فضای ذخیره‌سازی + بازنشانی تنظیمات به حالت پیش‌فرض */}
-          <StorageInfoAndReset onShowToast={onShowToast} onResetSettings={() => onUpdateSettings({})} />
+          <StorageInfoAndReset onResetSettings={() => onUpdateSettings({})} />
         </div>
       )}
 
@@ -835,7 +835,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 };
 
 /** کارت اطلاعات فضای ذخیره‌سازی + بازنشانی تنظیمات به حالت پیش‌فرض */
-const StorageInfoAndReset: React.FC<{ onShowToast: (m: string, e?: boolean) => void; onResetSettings: () => void }> = ({ onShowToast, onResetSettings }) => {
+const StorageInfoAndReset: React.FC<{ onResetSettings: () => void }> = ({ onResetSettings }) => {
   const [usage, setUsage] = useState<{ bytes: number; percent: number; quotaMB?: number } | null>(null);
   useEffect(() => {
     const calc = () => {
@@ -859,10 +859,10 @@ const StorageInfoAndReset: React.FC<{ onShowToast: (m: string, e?: boolean) => v
       }).catch(() => { /* ignore */ });
     }
   }, []);
-  const handleReset = () => {
-    if (!window.confirm('⚠️ همهٔ تنظیمات به حالت پیش‌فرض برگردانده شود؟ واژگان و تاریخچه دست‌نخورده می‌مانند، فقط تنظیمات (پوسته، صدا، سهمیه، …) ریست می‌شوند.')) return;
+  const handleReset = async () => {
+    if (!(await askConfirm('بازنشانی تنظیمات', 'همهٔ تنظیمات به حالت پیش‌فرض برگردانده شود؟ واژگان و تاریخچه دست‌نخورده می‌مانند، فقط تنظیمات (پوسته، صدا، سهمیه، …) ریست می‌شوند.', 'بله، ریست شود'))) return;
     onResetSettings();
-    onShowToast('✅ تنظیمات به حالت پیش‌فرض برگردانده شد — صفحه تازه می‌شود…');
+    showToast('✅ تنظیمات به حالت پیش‌فرض برگردانده شد — صفحه تازه می‌شود…');
     setTimeout(() => window.location.reload(), 1000);
   };
   return (
@@ -904,7 +904,7 @@ const StorageInfoAndReset: React.FC<{ onShowToast: (m: string, e?: boolean) => v
 };
 
 /** کارت تنظیمات یادآور روزانه (درخواست کاربر ۱۸) */
-const NotificationsSettingsCard: React.FC<{ onShowToast: (m: string, e?: boolean) => void }> = ({ onShowToast }) => {
+const NotificationsSettingsCard: React.FC<{ }> = ({ }) => {
   const [settings, setSettings] = useState(loadNotificationSettings());
   const [perm, setPerm] = useState(notificationPermission());
   const [nextText, setNextText] = useState(nextReminderText());
@@ -922,15 +922,15 @@ const NotificationsSettingsCard: React.FC<{ onShowToast: (m: string, e?: boolean
     if (settings.enabled) {
       disableNotifications();
       setSettings(loadNotificationSettings());
-      onShowToast('یادآور روزانه غیرفعال شد.');
+      showToast('یادآور روزانه غیرفعال شد.');
     } else {
       const r = await enableNotifications(settings.hour, settings.minute);
       if (r.ok) {
         setSettings(loadNotificationSettings());
         setPerm(notificationPermission());
-        onShowToast('🔔 یادآور روزانه فعال شد — هر روز ساعت ' + formatTime(settings.hour, settings.minute) + ' یادت می‌آیم.');
+        showToast('🔔 یادآور روزانه فعال شد — هر روز ساعت ' + formatTime(settings.hour, settings.minute) + ' یادت می‌آیم.');
       } else {
-        onShowToast(r.error || 'فعال‌سازی یادآور ناموفق بود.', true);
+        showToast(r.error || 'فعال‌سازی یادآور ناموفق بود.', true);
       }
     }
   };

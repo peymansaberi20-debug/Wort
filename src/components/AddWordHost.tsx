@@ -20,7 +20,6 @@ interface Props {
   onDeleteWord: (word: Word) => void;
   onSelectWord: (word: Word) => void;
   onOpenHelp: (topic: string) => void;
-  onShowToast: (msg: string, isErr?: boolean) => void;
   /** با باز/بسته شدن پنجره صدا زده می‌شود (App از آن برای توقف ثانیه‌شمار تمرین استفاده می‌کند) */
   onOpenChange?: (open: boolean) => void;
 }
@@ -32,7 +31,6 @@ export const AddWordHost: React.FC<Props> = ({
   onDeleteWord,
   onSelectWord,
   onOpenHelp,
-  onShowToast,
   onOpenChange
 }) => {
   const [draft, setDraft] = useState<Partial<Word> | null>(null);
@@ -79,7 +77,6 @@ export const AddWordHost: React.FC<Props> = ({
           onOpenWordManager={() => {}}
           onOpenGroupImport={() => {}}
           onOpenHelp={onOpenHelp}
-          onShowToast={onShowToast}
         />
       </div>
     </div>

@@ -4,6 +4,8 @@ import { AIP, buildSinglePromptDepth, generateWithGemini, parseAI, aiToIMP, Prom
 import { getCategories, resolveCat } from '../utils/storage';
 import { isDuplicateEntry } from '../utils/duplicates';
 import { CompletionIcon, COMPLETION_BTN } from './CompletionIcon';
+import { showToast } from '../utils/feedback';
+import { CategoryMultiSelect } from './CategoryMultiSelect';
 
 export interface QuickAddTarget { de: string; art: string; meaning?: string }
 
@@ -14,7 +16,6 @@ interface Props {
   /** همان رفتار قبلی: باز کردن فرم «افزودن واژه» */
   onOpenForm: () => void;
   onClose: () => void;
-  onShowToast: (msg: string, isErr?: boolean) => void;
 }
 
 const DEPTHS: { id: PromptDepth; label: string }[] = [
@@ -24,7 +25,7 @@ const DEPTHS: { id: PromptDepth; label: string }[] = [
 ];
 
 /** افزودن مستقیم واژه از جستجوی بی‌نتیجه: انتخاب دسته + عمق تکمیل → ذخیره */
-export const QuickAddPopup: React.FC<Props> = ({ target, words, onSaveWord, onOpenForm, onClose, onShowToast }) => {
+export const QuickAddPopup: React.FC<Props> = ({ target, words, onSaveWord, onOpenForm, onClose, }) => {
   const [cat, setCat] = useState('');
   const [newCat, setNewCat] = useState('');
   const [busy, setBusy] = useState<PromptDepth | null>(null);
@@ -63,7 +64,7 @@ export const QuickAddPopup: React.FC<Props> = ({ target, words, onSaveWord, onOp
       if (!alive.current) return;
       const msg = e?.message || 'خطا در تکمیل با هوش مصنوعی';
       setError(msg);
-      onShowToast(msg, true);
+      showToast(msg, true);
       setBusy(null);
     }
   };
@@ -75,14 +76,11 @@ export const QuickAddPopup: React.FC<Props> = ({ target, words, onSaveWord, onOp
           <div className="text-sm font-bold text-slate-800 dark:text-slate-100">افزودن «<bdi dir="ltr">{full}</bdi>»</div>
           <button type="button" onClick={onClose} aria-label="بستن" className="px-2 py-1 text-lg text-muted">✕</button>
         </div>
-        <label className="block text-xs font-bold">
+        <div className="block text-xs font-bold">
           دستهٔ واژه:
-          <select value={cat} onChange={e => setCat(e.target.value)} disabled={!!busy} className="mt-1 w-full bg-card dark:bg-sunken border border-line rounded-xl px-3 py-2 outline-none">
-            <option value="">انتخاب خودکار (هوش مصنوعی)</option>
-            {getCategories(words).map(([c, n]) => <option key={c} value={c}>{c} ({n})</option>)}
-            <option value="__new">➕ دستهٔ جدید…</option>
-          </select>
-        </label>
+          <CategoryMultiSelect options={getCategories(words).map(([c, n]) => ({ value: c, label: c, count: n }))}
+  single={{ value: cat, onSelect: setCat, extra: [{ value: '', label: 'انتخاب خودکار (هوش مصنوعی)' }, { value: '__new', label: '➕ دستهٔ جدید…' }] }} disabled={!!busy} className="mt-1" />
+        </div>
         {cat === '__new' && (
           <input type="text" value={newCat} onChange={e => setNewCat(e.target.value)} placeholder="نام دستهٔ جدید..." className="w-full bg-card dark:bg-sunken border border-line rounded-xl px-3 py-2 text-xs outline-none" />
         )}

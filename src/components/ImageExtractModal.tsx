@@ -12,6 +12,8 @@ import { ImageCropper } from './ImageCropper';
 import { BATCH_SIZES, BatchSession, BatchSize, buildExternalPrompt, gotoBatch, loadSession, makeCandidates, markCompleted, newSession,
   nextOpenBatch, saveSession, sessionProgress, setBatchSize, splitCandidates, validateBatchResponse, validationToWords
 } from '../utils/extractSession';
+import { showToast } from '../utils/feedback';
+import { CategoryMultiSelect } from './CategoryMultiSelect';
 
 interface ExtractedCandidate {
   de: string;
@@ -29,7 +31,6 @@ interface ImageExtractModalProps {
   onAddEnrichedWords: (words: Word[]) => void;
   /** Duplicate-aware import (new words + update/keep decisions); used by the external-AI batch workflow. */
   onApplyImportPlan?: (fresh: Word[], decisions: ImportDecision[]) => void;
-  onShowToast: (msg: string, isErr?: boolean) => void;
 }
 
 export const ImageExtractModal: React.FC<ImageExtractModalProps> = ({
@@ -37,7 +38,6 @@ export const ImageExtractModal: React.FC<ImageExtractModalProps> = ({
   onClose,
   onAddEnrichedWords,
   onApplyImportPlan,
-  onShowToast
 }) => {
   const [candidates, setCandidates] = useState<ExtractedCandidate[]>([]);
   const [loading, setLoading] = useState(false);
@@ -145,7 +145,7 @@ export const ImageExtractModal: React.FC<ImageExtractModalProps> = ({
   // Step 1: Maximum-speed initial extraction without translations, articles, or enrichment
   const handleExtract = async () => {
     if (files.length === 0) {
-      onShowToast('ابتدا یک یا چند تصویر انتخاب کنید.', true);
+      showToast('ابتدا یک یا چند تصویر انتخاب کنید.', true);
       return;
     }
 
@@ -225,7 +225,7 @@ Rules:
     } catch (err: any) {
       console.error('Image extraction error:', err);
       setStatusMsg(`خطا: ${err.message || 'عملیات ناموفق بود.'}`);
-      onShowToast(err.message || 'خطا در استخراج لغات', true);
+      showToast(err.message || 'خطا در استخراج لغات', true);
     } finally {
       setLoading(false);
     }
@@ -262,7 +262,7 @@ Rules:
       next[index].correctedSpell = '';
       return next;
     });
-    onShowToast('املای لغت با موفقیت اصلاح شد.');
+    showToast('املای لغت با موفقیت اصلاح شد.');
   };
 
   const updateCandidateCategory = (index: number, cat: string) => {
@@ -279,7 +279,7 @@ Rules:
 
     const selected = candidates.filter(c => c.on);
     if (selected.length === 0) {
-      onShowToast('لطفاً حداقل یک واژه را با تیک کنار آن انتخاب کنید.', true);
+      showToast('لطفاً حداقل یک واژه را با تیک کنار آن انتخاب کنید.', true);
       return;
     }
 
@@ -345,22 +345,22 @@ Rules:
 
       if (remainingCandidates.length === 0) {
         onClose();
-        onShowToast(`تمامی ${validCompletedWords.length} واژه با مشخصات کامل (ترجمه، آرتیکل، مثال، صرف و...) ثبت شدند.`);
+        showToast(`تمامی ${validCompletedWords.length} واژه با مشخصات کامل (ترجمه، آرتیکل، مثال، صرف و...) ثبت شدند.`);
       } else {
         const failedCount = selected.length - validCompletedWords.length;
         if (failedCount > 0) {
-          onShowToast(
+          showToast(
             `${validCompletedWords.length} واژه با موفقیت تکمیل و ثبت شدند. ${failedCount} واژه با خطا مواجه شد و برای بررسی مجدد باقی ماند.`,
             true
           );
         } else {
           onClose();
-          onShowToast(`${validCompletedWords.length} واژه با مشخصات کامل با موفقیت ثبت شد.`);
+          showToast(`${validCompletedWords.length} واژه با مشخصات کامل با موفقیت ثبت شد.`);
         }
       }
     } catch (err: any) {
       console.error('Enrichment error:', err);
-      onShowToast(`خطا در تکمیل خودکار واژگان: ${err.message || 'ناموفق'}`, true);
+      showToast(`خطا در تکمیل خودکار واژگان: ${err.message || 'ناموفق'}`, true);
       setProgressMsg(`خطا: ${err.message || 'عملیات با خطا مواجه شد.'}`);
     } finally {
       setEnriching(false);
@@ -375,7 +375,7 @@ Rules:
   // Option B: local OCR in the browser (no AI provider, no API key)
   const handleOcr = async () => {
     if (files.length === 0) {
-      onShowToast('ابتدا یک یا چند تصویر انتخاب کنید.', true);
+      showToast('ابتدا یک یا چند تصویر انتخاب کنید.', true);
       return;
     }
     setLoading(true);
@@ -404,7 +404,7 @@ Rules:
       );
     } catch (err: any) {
       setStatusMsg(`خطا: ${err.message || 'OCR ناموفق بود.'}`);
-      onShowToast(err.message || 'خطا در OCR', true);
+      showToast(err.message || 'خطا در OCR', true);
     } finally {
       setOcrMsg('');
       setLoading(false);
@@ -427,7 +427,7 @@ Rules:
   const startExternal = () => {
     const selected = candidates.filter(c => c.on);
     if (selected.length === 0) {
-      onShowToast('لطفاً حداقل یک واژه را با تیک کنار آن انتخاب کنید.', true);
+      showToast('لطفاً حداقل یک واژه را با تیک کنار آن انتخاب کنید.', true);
       return;
     }
     const sc = makeCandidates(selected.map(c => ({ de: c.de })));
@@ -449,10 +449,10 @@ Rules:
     const ok = await copyText(batchPrompt);
     if (ok) {
       setCopyFallback('');
-      onShowToast('دستور این گروه کپی شد. آن را در ChatGPT، Claude یا هر هوش مصنوعی دیگر بچسبانید و پاسخ JSON را اینجا وارد کنید.');
+      showToast('دستور این گروه کپی شد. آن را در ChatGPT، Claude یا هر هوش مصنوعی دیگر بچسبانید و پاسخ JSON را اینجا وارد کنید.');
     } else {
       setCopyFallback(batchPrompt);
-      onShowToast('کپی خودکار ممکن نشد؛ متن دستور را از کادر زیر دستی کپی کنید.', true);
+      showToast('کپی خودکار ممکن نشد؛ متن دستور را از کادر زیر دستی کپی کنید.', true);
     }
   };
 
@@ -797,17 +797,8 @@ Rules:
                 <option value="mid">⚙️ نیمه (+pl+pos)</option>
                 <option value="full">💎 کامل (۲۸ فیلد)</option>
               </select>
-              <select
-                value={bulkCat}
-                onChange={e => setBulkCat(e.target.value)}
-                disabled={enriching}
-                className="bg-card dark:bg-slate-800 border border-line rounded-xl px-2.5 py-1.5 text-xs font-bold outline-none max-w-[200px] truncate"
-              >
-                <option value="">📁 دستهٔ واژه‌های بی‌دسته: خودکار AI</option>
-                {existingCategories.map(([c]) => (
-                  <option key={c} value={c}>📁 {c}</option>
-                ))}
-              </select>
+              <div className="w-52"><CategoryMultiSelect options={existingCategories.map(([c]) => ({ value: c, label: c }))}
+  single={{ value: bulkCat, onSelect: setBulkCat, extra: [{ value: '', label: '📁 دستهٔ واژه‌های بی‌دسته: خودکار AI' }] }} disabled={enriching} /></div>
               <select
                 value={minLevelFilter}
                 onChange={e => setMinLevelFilter(e.target.value)}
@@ -900,19 +891,8 @@ Rules:
                     </div>
 
                     <div className="flex-1 min-w-[160px]">
-                      <select
-                        value={cand.cat}
-                        disabled={enriching}
-                        onChange={e => updateCandidateCategory(idx, e.target.value)}
-                        className="w-full bg-card dark:bg-sunken border border-line rounded-lg px-2 py-1 text-xs outline-none"
-                      >
-                        <option value="">📁 دسته‌بندی خودکار با هوش مصنوعی</option>
-                        {existingCategories.map(([c]) => (
-                          <option key={c} value={c}>
-                            {c}
-                          </option>
-                        ))}
-                      </select>
+                      <CategoryMultiSelect options={existingCategories.map(([c]) => ({ value: c, label: c }))}
+  single={{ value: cand.cat, onSelect: v => updateCandidateCategory(idx, v), extra: [{ value: '', label: '📁 دسته‌بندی خودکار با هوش مصنوعی' }] }} disabled={enriching} />
                     </div>
                   </div>
                 </div>

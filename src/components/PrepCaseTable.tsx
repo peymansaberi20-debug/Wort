@@ -18,6 +18,11 @@ import { VPP_PRINT_CSS } from './VerbPrep';
 
 import { EyeOffG, EyeOn } from './EyeGlyph';
 import { greetFirst } from '../utils/userName';
+import { showToast } from '../utils/feedback';
+import { LevelChips } from './LevelChips';
+import { cardStack as card, inp } from './ui';
+import { SearchInput } from './SearchInput';
+import { norm } from '../utils/text';
 /**
  * تب آموزشی «جدول حروف اضافه و حالت‌ها» زیر دستهٔ حروف اضافه (کنار «یادگیری فعل‌ها»).
  * همان جدول داخلی (data/prepCases.ts) که علامت +A/+D/+G را در واژگان کنار حروف اضافه می‌گذارد
@@ -50,8 +55,6 @@ const KASES: PrepKase[] = ['A', 'D', 'G', 'A/D'];
 const printKase = (k: PrepKase) => (k === 'A' ? '+Akk' : k === 'D' ? '+Dat' : k === 'G' ? '+Gen' : '+Akk/Dat');
 const KASE_ORDER: Record<string, number> = { A: 0, D: 1, G: 2, 'A/D': 3 };
 
-const card = 'bg-card border border-line rounded-2xl p-4 space-y-3';
-const inp = 'w-full bg-slate-50 dark:bg-sunken border border-line rounded-xl px-3 py-2 text-sm outline-none focus:border-primary';
 
 const toVP = (e: PrepEntry): VP => ({ id: `${e.prep}|prep`, verb: e.prep, prep: '', kase: e.kase, fa: e.fa, ex: e.ex });
 
@@ -88,8 +91,8 @@ const entryFromRaw = (o: any, lvl: string): PrepEntry | null => {
   return typeof r === 'string' ? null : r;
 };
 
-export const PrepCaseTable: React.FC<{ onShowToast?: (m: string, e?: boolean) => void }> = ({ onShowToast }) => {
-  const toast = (m: string, err?: boolean) => { if (onShowToast) onShowToast(m, err); };
+export const PrepCaseTable: React.FC<{ }> = ({ }) => {
+  const toast = showToast;
   const [kf, setKf] = useState<KFilter>('all');
   const [lvl, setLvl] = useState('');
   const [search, setSearch] = useState('');
@@ -131,11 +134,11 @@ export const PrepCaseTable: React.FC<{ onShowToast?: (m: string, e?: boolean) =>
   }, [all]);
 
   const list = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = norm(search);
     return all
       .filter(e => kf === 'all' || e.kase === kf)
       .filter(e => !lvl || e.lvl === lvl)
-      .filter(e => !q || e.prep.includes(q) || e.fa.includes(search.trim()) || e.ex.toLowerCase().includes(q))
+      .filter(e => !q || norm(e.prep).includes(q) || norm(e.fa).includes(q) || norm(e.ex).includes(q))
       .slice()
       .sort((a, b) => a.prep.localeCompare(b.prep, 'de'));
   }, [all, kf, lvl, search]);
@@ -283,9 +286,6 @@ export const PrepCaseTable: React.FC<{ onShowToast?: (m: string, e?: boolean) =>
     } finally { setChatBusy(false); setTimeout(() => chatEndRef.current?.scrollIntoView({ block: 'end' }), 100); }
   };
 
-  const chipBase = 'px-3 py-1.5 rounded-full text-xs font-bold border';
-  const chipOn = 'bg-primary-solid text-white border-primary';
-  const chipOff = 'bg-card dark:bg-card border-line dark:border-line';
 
   const KaseSel = (value: PrepKase, onChange: (k: PrepKase) => void) => (
     <select className={inp} value={value} onChange={e => onChange(e.target.value as PrepKase)}>
@@ -299,7 +299,7 @@ export const PrepCaseTable: React.FC<{ onShowToast?: (m: string, e?: boolean) =>
       <div className={`grid gap-2 ${withLvl ? 'grid-cols-3' : 'grid-cols-2'}`}>
         <input dir="ltr" className={inp} placeholder="Präposition (z. B. während)" value={v.prep} onChange={e => set({ ...v, prep: e.target.value })} />
         {KaseSel(v.kase, k => set({ ...v, kase: k }))}
-        {withLvl && <select className={inp} value={v.lvl} onChange={e => set({ ...v, lvl: e.target.value })}>{LEVELS.map(l => <option key={l} value={l}>{l}</option>)}</select>}
+        {withLvl && <LevelChips value={v.lvl} onChange={l => set({ ...v, lvl: l })} levels={LEVELS} all={false} />}
       </div>
       <input className={inp} placeholder="معنی فارسی" value={v.fa} onChange={e => set({ ...v, fa: e.target.value })} />
       <input dir="ltr" className={inp} placeholder={v.kase === 'A/D' ? 'Beispielsatz mit Akkusativ (Wohin?)' : 'Beispielsatz (mit der Präposition)'} value={v.ex} onChange={e => set({ ...v, ex: e.target.value })} />
@@ -353,24 +353,9 @@ export const PrepCaseTable: React.FC<{ onShowToast?: (m: string, e?: boolean) =>
       )}
 
       {/* جستجو */}
-      <div className="relative">
-        <input
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          placeholder="🔍 جستجو: حرف اضافهٔ آلمانی یا معنی فارسی …"
-          className="w-full bg-card border-2 border-line rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-primary"
-        />
-        {search && (
-          <button onClick={() => setSearch('')} className="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold">✕</button>
-        )}
-      </div>
+      <SearchInput value={search} onChange={setSearch} placeholder="جستجو: حرف اضافهٔ آلمانی یا معنی فارسی …" />
 
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-xs font-bold text-muted">سطح:</span>
-        {['', ...LEVELS].map(l => (
-          <button key={l || 'all'} onClick={() => setLvl(l)} className={`${chipBase} ${lvl === l ? chipOn : chipOff}`}>{l || 'همه'}</button>
-        ))}
-      </div>
+      <LevelChips value={lvl} onChange={setLvl} levels={LEVELS} />
 
       {/* خودآزمایی */}
       <button
@@ -466,7 +451,7 @@ export const PrepCaseTable: React.FC<{ onShowToast?: (m: string, e?: boolean) =>
           <div className="space-y-3">
             <div className={card + ' !p-3 flex items-center gap-3'}>
               <span className="text-xs font-bold flex-shrink-0">سطح حروف اضافهٔ افزوده:</span>
-              <select value={addLvl} onChange={e => setAddLvl(e.target.value)} className={inp}>{LEVELS.map(l => <option key={l} value={l}>{l}</option>)}</select>
+              <LevelChips value={addLvl} onChange={setAddLvl} levels={LEVELS} all={false} label={false} />
             </div>
             <div className={card}>
               <div className="font-extrabold text-sm">🤖 ساخت حروف اضافهٔ بیشتر با هوش مصنوعی</div>

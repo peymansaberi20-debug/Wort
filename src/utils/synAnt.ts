@@ -5,6 +5,7 @@
  */
 import { SYN_BANK, ANT_BANK, BANK_LEVELS } from '../data/synAntBank';
 import { normAns, similarity } from './phrases';
+import { norm } from './text';
 
 export type Kind = 'syn' | 'ant';
 export type Pos = 'n' | 'v' | 'a' | 'x';
@@ -154,9 +155,7 @@ export function tableRows(words: LibWord[]): TableRow[] {
 }
 
 /** تطبیق جستجو: بدون حساسیت به حروف بزرگ/کوچک، umlaut، ß و آرتیکل؛ فارسی با یکسان‌سازی ی/ک و نیم‌فاصله */
-export const foldText = (s: string): string =>
-  String(s || '').toLowerCase().replace(/ß/g, 'ss').replace(/[äÄ]/g, 'a').replace(/[öÖ]/g, 'o').replace(/[üÜ]/g, 'u')
-    .replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/[\u200c\u200f\u200e]/g, ' ').replace(/[\u064b-\u065f]/g, '').replace(/\s+/g, ' ').trim();
+export const foldText = norm;
 export function rowMatches(r: TableRow, q: string): boolean {
   const f = foldText(q);
   if (!f) return true;

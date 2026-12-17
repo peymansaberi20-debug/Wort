@@ -21,6 +21,7 @@ import type { Word } from '../types';
 
 import { EyeOn } from './EyeGlyph';
 import { greetFirst } from '../utils/userName';
+import { showToast } from '../utils/feedback';
 /** Shrinks a photo to max 1800px JPEG so the upload stays small and reliable. */
 const shrinkImage = (file: File): Promise<{ dataUrl: string; mimeType: string; base64: string }> =>
   new Promise((resolve, reject) => {
@@ -363,7 +364,6 @@ const chatCheck = S.obj({ answer: S.req });
 const wc = (t: string) => t.split(/\s+/).filter(w => /\p{L}/u.test(w)).length;
 
 interface SchreibenCorrectorProps {
-  onShowToast: (m: string, e?: boolean) => void;
   onQuickAddWord?: (w: Partial<Word>) => boolean;
   /** کل کتابخانه — گیتِ تکراری/Partizip II/مترادف */
   words?: Word[];
@@ -372,7 +372,7 @@ interface SchreibenCorrectorProps {
   exam?: ExamRun;
 }
 
-export const SchreibenCorrector: React.FC<SchreibenCorrectorProps> = ({ onShowToast, onQuickAddWord, words, onViewWord, variant = 'pruefen', exam }) => {
+export const SchreibenCorrector: React.FC<SchreibenCorrectorProps> = ({ onQuickAddWord, words, onViewWord, variant = 'pruefen', exam }) => {
   const isExamMode = variant === 'pruefung' || !!exam;
   const [noHelp, setNoHelp] = useNoHelp();
   const limited = !!exam || noHelp;           // hides the Persian task text and key points
@@ -453,13 +453,13 @@ export const SchreibenCorrector: React.FC<SchreibenCorrectorProps> = ({ onShowTo
   const handleFilesSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []).filter(f => f.type.startsWith('image/'));
     e.target.value = '';
-    if (files.length === 0) { onShowToast('لطفاً فقط فایل تصویری انتخاب کنید.', true); return; }
+    if (files.length === 0) { showToast('لطفاً فقط فایل تصویری انتخاب کنید.', true); return; }
     try {
       const shrunk = await Promise.all(files.map(shrinkImage));
       // اولین عکس به کراپ می‌رود؛ بقیه در صف می‌مانند و یکی‌یکی کراپ می‌شوند
       setPendingCrop({ dataUrl: shrunk[0].dataUrl, rest: shrunk.slice(1) });
     }
-    catch { onShowToast('خواندن تصویر ممکن نشد.', true); }
+    catch { showToast('خواندن تصویر ممکن نشد.', true); }
   };
 
   const pushImage = (dataUrl: string) => setImages(prev => [...prev, { dataUrl, mimeType: 'image/jpeg', base64: (dataUrl.split(',')[1] || '') }].slice(0, 8));
@@ -605,7 +605,7 @@ Return ONLY valid JSON: {"taskDe":"...","taskFa":"ترجمه و راهنمای �
         saveTaskHist(topicId, r.taskDe);   // برای تکرارنشدن دفعات بعد
       }
     } catch (e: any) {
-      onShowToast(describeAiError(e), true);
+      showToast(describeAiError(e), true);
     } finally { setGeneratingPrompt(false); }
   };
 
@@ -680,7 +680,7 @@ Return ONLY valid JSON: {"taskDe":"...","taskFa":"ترجمه و راهنمای �
       setPromptData(pd);
       if (r.taskDe) { rememberExercise(t.id, lvl, pd, examId); saveTaskHist(histKey, r.taskDe); }
     } catch (e: any) {
-      onShowToast(describeAiError(e), true);
+      showToast(describeAiError(e), true);
     } finally { setGeneratingPrompt(false); }
   };
 
@@ -698,7 +698,7 @@ Return ONLY valid JSON: {"ideas":[{"de":"...","fa":"ترجمهٔ فارسی کو
       const r = await askJson<any>(p, ideasCheck, { timeoutMs: 35000 });
       setIdeas((r.ideas || []).filter((it: any) => it && it.de));
     } catch (e: any) {
-      onShowToast(describeAiError(e), true);
+      showToast(describeAiError(e), true);
     } finally { setIdeasBusy(false); }
   };
 
@@ -783,7 +783,7 @@ Return ONLY a valid JSON array with one object:
       exam?.onFinish({ score, max: 100, note: r.tip_fa, detail: schreibenDetail(activeExamLabel, promptData?.taskDe || '', promptData?.sourceText || '', source, r.corrected_de, issues) });
     } catch (e: any) {
       setErrMsg(describeAiError(e));
-      onShowToast(describeAiError(e), true);
+      showToast(describeAiError(e), true);
     } finally { setBusy(false); }
   };
   runCheckRef.current = () => { void runCheck(); };

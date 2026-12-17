@@ -29,6 +29,8 @@ import {
   chipCls, faDate, prFa, prG, toFa, useConfirm,
 } from './trainerUI';
 import { greetFirst } from '../utils/userName';
+import { showToast } from '../utils/feedback';
+import { cardStack as card } from './ui';
 
 export interface HubTopic {
   id: string; mode: string; label: string; icon: string; desc: string;
@@ -55,7 +57,6 @@ interface Props {
   cfg: HubConfig;
   settings?: AppSettings;
   onUpdateSettings?: (patch: Partial<AppSettings>) => void;
-  onShowToast: (m: string, e?: boolean) => void;
   /** فقط یک بخش، بدون نوار تب (برای جاسازی داخل تب دیگر) */
   only?: 'learn' | 'practice';
 }
@@ -121,7 +122,7 @@ export const LessonCard: React.FC<{ l: AdjLesson; open?: boolean }> = ({ l, open
   </details>
 );
 
-export const GrammarTopicHub: React.FC<Props> = ({ cfg, settings, onUpdateSettings, onShowToast, only }) => {
+export const GrammarTopicHub: React.FC<Props> = ({ cfg, settings, onUpdateSettings, only }) => {
   const { topic, buildSet, archKey, bankKey, errType, docTag } = cfg;
   const mode = topic.mode;
   const [tab, setTab] = useState<'learn' | 'practice' | 'table' | 'games'>(only ?? 'learn');
@@ -162,7 +163,6 @@ export const GrammarTopicHub: React.FC<Props> = ({ cfg, settings, onUpdateSettin
   const setTimerCfg = (cfg: { on: boolean; sec: number }) =>
     onUpdateSettings?.({ timers: { ...(settings?.timers || {}), [mode]: cfg } } as Partial<AppSettings>);
 
-  const card = 'bg-card border border-line rounded-2xl p-4 space-y-3';
   const q = items[idx];
   const useMc = fmt === 'mc' && !!q?.opts && q.opts.length >= 2;
   const mcOpts = useMemo(() => (q?.opts ? shuffle(q.opts) : []), [q?.id, idx]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -193,7 +193,7 @@ export const GrammarTopicHub: React.FC<Props> = ({ cfg, settings, onUpdateSettin
 
   const startBank = () => {
     const list = buildSet(levelsSel(), count);
-    if (!list.length) { onShowToast('برای این سطح هنوز سؤال آماده نیست — «ساخت آزمون جدید» را بزن.', true); return; }
+    if (!list.length) { showToast('برای این سطح هنوز سؤال آماده نیست — «ساخت آزمون جدید» را بزن.', true); return; }
     begin(list, 'bank', false, lvl);
   };
 
@@ -212,7 +212,7 @@ Regeln:
 Antworte NUR mit einem JSON-Array: [{"prompt":"...","answer":"...","opts":["..","..","..",".."],"fa":"...","rule":"...","hint":"...","level":"B1"}]`;
 
   const generate = async () => {
-    if (!hasApiKey()) { onShowToast('معلم در تنظیمات فعال نیست؛ می‌توانی «بانک آماده» را شروع کنی.', true); return; }
+    if (!hasApiKey()) { showToast('معلم در تنظیمات فعال نیست؛ می‌توانی «بانک آماده» را شروع کنی.', true); return; }
     setBusy(true);
     try {
       const levels = levelsSel() as string[];
@@ -244,9 +244,9 @@ Antworte NUR mit einem JSON-Array: [{"prompt":"...","answer":"...","opts":["..",
       saveArch(archKey, next); setArch(next.filter(a => a.mode === mode));
       pushAiBank(bankKey, entry.id, entry, { kind: mode, level: lvl, count: entry.count });
       begin(its, 'ai', true, lvl);
-      onShowToast(`${toFa(its.length)} سؤال ساخته و ذخیره شد ✓`);
+      showToast(`${toFa(its.length)} سؤال ساخته و ذخیره شد ✓`);
     } catch (e) {
-      onShowToast(describeAiError ? describeAiError(e) : String(e), true);
+      showToast(describeAiError ? describeAiError(e) : String(e), true);
     } finally { setBusy(false); }
   };
 
@@ -256,7 +256,7 @@ Antworte NUR mit einem JSON-Array: [{"prompt":"...","answer":"...","opts":["..",
     const next = [entry, ...loadArch(archKey)].slice(0, 40);
     saveArch(archKey, next); setArch(next.filter(a => a.mode === mode));
     setCur(c => ({ ...c, saved: true }));
-    onShowToast('آزمون در آرشیو ذخیره شد ✓');
+    showToast('آزمون در آرشیو ذخیره شد ✓');
   };
 
   const runArch = (a: Arch) => begin(shuffle(a.items || []), a.src || 'ai', true, a.level);
@@ -304,7 +304,7 @@ Antworte NUR mit einem JSON-Array: [{"prompt":"...","answer":"...","opts":["..",
   const sendChat = async () => {
     const text = chatDraft.trim();
     if (!text || chatBusy || !q) return;
-    if (!hasApiKey()) { onShowToast('معلم فعال نیست.', true); return; }
+    if (!hasApiKey()) { showToast('معلم فعال نیست.', true); return; }
     setChatMsgs(m => [...m, { role: 'user', text }]); setChatDraft(''); setChatBusy(true);
     try {
       const sys = `تو معلم صبور آلمانی برای فارسی‌زبانان هستی. موضوع: «${topic.label}» (سطح ${q.level}). دانش‌آموز این سؤال را حل می‌کند:
@@ -490,7 +490,7 @@ Antworte NUR mit einem JSON-Array: [{"prompt":"...","answer":"...","opts":["..",
         </div>
         <div className="grid grid-cols-2 gap-2">
           <button onClick={() => begin(shuffle(items), cur.src, cur.saved, cur.level)} className="h-11 rounded-xl bg-primary-solid text-white text-xs font-bold">🔁 آزمون دوباره</button>
-          <button onClick={() => { const w = items.filter(i => wrongIds.includes(i.id)); if (w.length) begin(shuffle(w), cur.src, cur.saved, cur.level); else onShowToast('همه را درست زدی 🎉'); }} className="h-11 rounded-xl border border-line bg-slate-50 dark:bg-slate-800 text-xs font-bold">🩹 فقط غلط‌ها ({toFa(wrongIds.length)})</button>
+          <button onClick={() => { const w = items.filter(i => wrongIds.includes(i.id)); if (w.length) begin(shuffle(w), cur.src, cur.saved, cur.level); else showToast('همه را درست زدی 🎉'); }} className="h-11 rounded-xl border border-line bg-slate-50 dark:bg-slate-800 text-xs font-bold">🩹 فقط غلط‌ها ({toFa(wrongIds.length)})</button>
           <button onClick={() => setPrintItems({ items, title: topic.label, score })} className="h-11 rounded-xl border border-line bg-slate-50 dark:bg-slate-800 text-xs font-bold flex items-center justify-center gap-1"><Printer size={14} /> چاپ با پاسخنامه</button>
           <button onClick={saveCurrent} disabled={cur.saved} className="h-11 rounded-xl border border-line bg-slate-50 dark:bg-slate-800 text-xs font-bold disabled:opacity-50">{cur.saved ? '✓ ذخیره شد' : '💾 ذخیره در آرشیو'}</button>
         </div>

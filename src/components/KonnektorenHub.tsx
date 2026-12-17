@@ -16,7 +16,6 @@ export type KonnektorenTab = 'ai' | 'cloze';
 
 interface KonnektorenHubProps {
   settings?: AppSettings;
-  onShowToast: (msg: string, isErr?: boolean) => void;
   onQuickAddWord?: (w: Partial<Word>) => boolean;
   /** کل کتابخانه — گیتِ تکراری/Partizip II/مترادف */
   words?: Word[];
@@ -37,7 +36,7 @@ const loadTab = (initialTab?: KonnektorenTab): KonnektorenTab => {
   return 'ai';
 };
 
-export const KonnektorenHub: React.FC<KonnektorenHubProps> = ({ settings, onShowToast, onQuickAddWord, words, onViewWord, onClose, initialTab }) => {
+export const KonnektorenHub: React.FC<KonnektorenHubProps> = ({ settings, onQuickAddWord, words, onViewWord, onClose, initialTab }) => {
   const [tab, setTab] = useState<KonnektorenTab>(() => loadTab(initialTab));
 
   const pick = (t: KonnektorenTab): void => {
@@ -66,7 +65,6 @@ export const KonnektorenHub: React.FC<KonnektorenHubProps> = ({ settings, onShow
       {tab === 'ai' ? (
         <KonnektorProTrainer
           settings={settings}
-          onShowToast={onShowToast}
           onQuickAddWord={onQuickAddWord}
           words={words}
           onViewWord={onViewWord}
@@ -75,7 +73,6 @@ export const KonnektorenHub: React.FC<KonnektorenHubProps> = ({ settings, onShow
       ) : (
         <KonnektorTrainer
           onClose={onClose}
-          onShowToast={onShowToast}
           words={words}
           onQuickAddWord={onQuickAddWord}
           onViewWord={onViewWord}

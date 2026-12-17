@@ -16,10 +16,11 @@ import type { Word } from '../types';
 import { Clock, Volume2, Square, Eye, EyeOff, Lightbulb, PauseCircle, Printer } from 'lucide-react';
 import { lesenDetail } from '../utils/skillDetail';
 import { ExHero, faNum } from './ExUI';
+import { showToast } from '../utils/feedback';
+import { cardBase as card } from './ui';
 
 interface LesenTrainerProps {
   onClose: () => void;
-  onShowToast: (msg: string, isErr?: boolean) => void;
   onQuickAddWord?: (w: Partial<Word>) => boolean;
   /** کل کتابخانه — گیتِ تکراری/Partizip II/مترادف */
   words?: Word[];
@@ -96,7 +97,7 @@ const examCheck = (x: any): ReadingExam => {
   return { org: '', level: '', title: S.str()(x?.title) || 'Leseverstehen', durationMinutes: S.num(5, 180, 60)(x?.durationMinutes), parts };
 };
 
-export const LesenTrainer: React.FC<LesenTrainerProps> = ({ onShowToast, onQuickAddWord, words, onViewWord, exam: run }) => {
+export const LesenTrainer: React.FC<LesenTrainerProps> = ({ onQuickAddWord, words, onViewWord, exam: run }) => {
   const [view, setView] = useState<'menu' | 'creator' | 'archive_levels' | 'archive_exams' | 'exam_active' | 'result' | 'wiki' | 'luecke'>(run ? 'exam_active' : 'menu');
 
   const [examOrg, setExamOrg] = useState<'ÖSD' | 'Goethe' | 'telc' | 'EPD'>(run ? run.org : 'ÖSD');
@@ -273,7 +274,7 @@ export const LesenTrainer: React.FC<LesenTrainerProps> = ({ onShowToast, onQuick
     if (view !== 'exam_active' || isLoading || secondsLeft <= 0 || isTimerPaused) return;
     const timer = setInterval(() => {
       setSecondsLeft(prev => {
-        if (prev <= 1) { clearInterval(timer); onShowToast('زمان آزمون به پایان رسید!', true); finishExam(); return 0; }
+        if (prev <= 1) { clearInterval(timer); showToast('زمان آزمون به پایان رسید!', true); finishExam(); return 0; }
         return prev - 1;
       });
     }, 1000);
@@ -336,7 +337,7 @@ Return ONLY a valid JSON object (no markdown, no extra text):
       pushAiBank(BANK_SKILL, ex.id, ex, { level: ex.level, title: ex.title, count: (ex.parts || []).length });
     } catch (e: any) {
       if (run) setLoadErr(describeAiError(e));
-      else { onShowToast(describeAiError(e), true); setView('menu'); }
+      else { showToast(describeAiError(e), true); setView('menu'); }
     } finally {
       setIsLoading(false);
     }
@@ -349,11 +350,10 @@ Return ONLY a valid JSON object (no markdown, no extra text):
 
   const handleToggleAudio = (text: string) => {
     if (isPlayingAudio) { stopSpeaking(); setIsPlayingAudio(false); }
-    else { setIsPlayingAudio(true); speakLong(text, { onEnd: () => setIsPlayingAudio(false), onErr: m => onShowToast(m, true) }); }
+    else { setIsPlayingAudio(true); speakLong(text, { onEnd: () => setIsPlayingAudio(false), onErr: m => showToast(m, true) }); }
   };
 
   const availableLevels: ('A1' | 'A2' | 'B1' | 'B2' | 'C1')[] = examOrg === 'EPD' ? ['B2', 'C1'] : ['A1', 'A2', 'B1', 'B2', 'C1'];
-  const card = 'bg-card border border-line';
 
   return (
     <div className="space-y-4 text-right max-w-2xl mx-auto pb-10" dir="rtl">
@@ -392,11 +392,11 @@ Return ONLY a valid JSON object (no markdown, no extra text):
       )}
 
       {view === 'luecke' && (
-        <TatoebaLuecke words={words || []} onShowToast={onShowToast} onViewWord={onViewWord} onBack={() => setView('menu')} />
+        <TatoebaLuecke words={words || []} onViewWord={onViewWord} onBack={() => setView('menu')} />
       )}
 
       {view === 'wiki' && (
-        <WikiLesenLibrary onBack={() => setView('menu')} onExam={startWikiExam} onShowToast={onShowToast} />
+        <WikiLesenLibrary onBack={() => setView('menu')} onExam={startWikiExam} />
       )}
 
       {view === 'creator' && (

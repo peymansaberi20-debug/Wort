@@ -20,11 +20,11 @@ import { IconBtn } from './IconBtn';
 import { X, Volume2, Check, X as XIcon, ChevronRight } from 'lucide-react';
 
 import { EyeOn } from './EyeGlyph';
+import { showToast } from '../utils/feedback';
 interface Props {
   open: boolean;
   words: Word[];
   onClose: () => void;
-  onShowToast?: (m: string, e?: boolean) => void;
   onRecordResult?: (w: Word, ok: boolean) => void;
 }
 
@@ -33,7 +33,7 @@ const PER_CARD = 12;
 
 interface CardResult { word: Word; ok: boolean | null; duration: number }
 
-export const QuickReview60: React.FC<Props> = ({ open, words, onClose, onShowToast, onRecordResult }) => {
+export const QuickReview60: React.FC<Props> = ({ open, words, onClose, onRecordResult }) => {
   const [started, setStarted] = useState(false);
   const [queue, setQueue] = useState<Word[]>([]);
   const [idx, setIdx] = useState(0);
@@ -57,7 +57,7 @@ export const QuickReview60: React.FC<Props> = ({ open, words, onClose, onShowToa
   const start = () => {
     const q = buildQueue();
     if (q.length === 0) {
-      onShowToast?.('واژه‌ای برای مرور نیست.', true);
+      showToast('واژه‌ای برای مرور نیست.', true);
       return;
     }
     setQueue(q); setIdx(0); setRevealed(false); setResults([]); setDone(false);
@@ -181,7 +181,7 @@ export const QuickReview60: React.FC<Props> = ({ open, words, onClose, onShowToa
             </div>
             {revealed && (
               <div className="mt-3">
-                <button onClick={() => speak(current.de, { onErr: m => onShowToast?.(m, true) })} className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold mb-2">
+                <button onClick={() => speak(current.de, { onErr: m => showToast(m, true) })} className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold mb-2">
                   <Volume2 size={14} /> پخش
                 </button>
                 <p className="text-base font-bold text-primary">{current.fa}</p>

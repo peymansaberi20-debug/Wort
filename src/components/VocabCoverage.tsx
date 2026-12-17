@@ -7,8 +7,8 @@ import React, { useMemo, useState } from 'react';
 import type { Word } from '../types';
 import { REF_B2, REF_B2_CAT, REF_B2_SECTIONS, type RefB2Row } from '../data/refB2';
 import { computeCoverage } from '../utils/vocabCoverage';
+import { card } from './ui';
 
-const card = 'bg-card border border-line rounded-2xl p-4';
 const bar = (p: number) => p >= 80 ? 'bg-emerald-500' : p >= 40 ? 'bg-amber-500' : 'bg-rose-500';
 
 const toWord = (r: RefB2Row): Partial<Word> => ({ de: r[0], art: r[1], fa: r[2], pl: r[3], pos: r[4], sep: r[5], cat: REF_B2_CAT, lvl: 'B2' });

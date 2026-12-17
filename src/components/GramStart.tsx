@@ -8,6 +8,7 @@ import { LessonPrint } from './LessonPrint';
 import { LessonCard } from './GrammarTopicHub';
 import { GameTabButton, GameTabPanel, GameTabProvider } from './GameTab';
 import { VERB_LESSONS, type VerbLessonMode } from '../data/verbLessonData';
+import { cardStack as card } from './ui';
 
 export const OLD_GRAM = ['conj', 'tense', 'plural', 'art', 'case', 'adjdecl'];
 export const GRAM_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'همه'];
@@ -46,7 +47,6 @@ export const GramStart: React.FC<{
   const ex = mode === 'case' ? extra : undefined;
   const hasList = mode === 'conj' || mode === 'tense' || !!ex;
   const tabs = ([['learn', '📖 آموزش'], ['practice', '✍️ تمرین'], ['list', ex ? '📋 لیست' : '🔍 جستجو']] as const).filter(t => t[0] !== 'list' || hasList);
-  const card = 'bg-card border border-line rounded-2xl p-4 space-y-3';
   return (
     <GameTabProvider mode={mode}>
     <div className="space-y-3 text-right max-w-2xl mx-auto" dir="rtl">

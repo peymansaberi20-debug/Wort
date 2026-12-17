@@ -12,20 +12,18 @@
  */
 import React, { useEffect, useRef } from 'react';
 import { SKILL_MINUTES, SkillKind, addSkillSeconds, loadDailyQuest, setSkillQuestProgress } from '../utils/dailyQuest';
+import { showToast } from '../utils/feedback';
 
 const IDLE_SEC: Record<SkillKind, number> = { writing: 90, listening: 240, speaking: 180 };
 const EVENTS = ['pointerdown', 'keydown', 'touchstart', 'scroll', 'input', 'click'] as const;
 
 interface SkillQuestTimerProps {
   kind: SkillKind;
-  onShowToast?: (msg: string, isErr?: boolean) => void;
 }
 
-export const SkillQuestTimer: React.FC<SkillQuestTimerProps> = ({ kind, onShowToast }) => {
+export const SkillQuestTimer: React.FC<SkillQuestTimerProps> = ({ kind }) => {
   const lastActive = useRef(Date.now());
   const lastTick = useRef(Date.now());
-  const toastRef = useRef(onShowToast);
-  toastRef.current = onShowToast;
 
   useEffect(() => {
     const touch = () => { lastActive.current = Date.now(); };
@@ -43,7 +41,7 @@ export const SkillQuestTimer: React.FC<SkillQuestTimerProps> = ({ kind, onShowTo
       if (!before || before.kind !== kind || before.completed) return;
       const after = setSkillQuestProgress(kind, Math.floor(total / 60));
       if (after && after.completed && !before.completed) {
-        toastRef.current?.(`🎉 چالش امروز کامل شد! (${SKILL_MINUTES[kind]} دقیقه)`);
+        showToast(`🎉 چالش امروز کامل شد! (${SKILL_MINUTES[kind]} دقیقه)`);
       }
     }, 5000);
 

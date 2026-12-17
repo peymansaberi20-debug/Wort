@@ -7,6 +7,10 @@ import { loadSnapshotsMeta, loadSnapshotData, deleteSnapshot, createSnapshot, sn
 import { createShareCode, parseShareCode, previewShareCode, estimateShareSize } from '../utils/shareCategory';
 
 import { EyeOn } from './EyeGlyph';
+import { showToast } from '../utils/feedback';
+import { askConfirm } from '../utils/feedback';
+import { CategoryMultiSelect } from './CategoryMultiSelect';
+import { card } from './ui';
 const buildAnkiText = (ws: Word[]): string => {
   const rows = ws.map(w => {
     const front = fullWord(w);
@@ -118,7 +122,6 @@ const rel = (t: number) => {
   const d = Math.floor((Date.now() - t) / 86400000);
   return d <= 0 ? 'امروز' : d === 1 ? 'دیروز' : `${d} روز پیش`;
 };
-const card = 'bg-card border border-line rounded-2xl p-4 shadow-sm';
 const histCount = (s: any) => Array.isArray(s?.hist) ? s.hist.length : Object.keys(s?.hist || {}).length;
 const catCount = (ws: any[]) => new Set((ws || []).map(w => w?.cat).filter(Boolean)).size;
 
@@ -130,25 +133,25 @@ const Stat: React.FC<{ icon: string; value: React.ReactNode; label: string }> = 
   </div>
 );
 
-export const BackupPanel: React.FC<{ state: AppState; words: Word[]; onShowToast: (m: string, e?: boolean) => void }> = ({ state, words, onShowToast }) => {
+export const BackupPanel: React.FC<{ state: AppState; words: Word[]; }> = ({ state, words, }) => {
   const [last, setLast] = useState<number>(getLast());
   const days = (state as any)?.set?.bkDays || 0;
   const overdue = !last || (days > 0 && Date.now() - last > days * 86400000);
   const stamp = () => { const t = Date.now(); try { localStorage.setItem(LAST_KEY, String(t)); } catch { /* ignore */ } setLast(t); };
   const json = () => JSON.stringify(state, null, 2);
-  const doJson = () => { downloadFile(`worterbuch_backup_${dateTag()}.json`, json(), 'application/json'); stamp(); onShowToast('پشتیبان کامل ذخیره شد.'); };
+  const doJson = () => { downloadFile(`worterbuch_backup_${dateTag()}.json`, json(), 'application/json'); stamp(); showToast('پشتیبان کامل ذخیره شد.'); };
   const doShare = async () => {
     try {
       const file = new File([json()], `worterbuch_backup_${dateTag()}.json`, { type: 'application/json' });
       const nav: any = navigator;
       if (nav.canShare && nav.canShare({ files: [file] })) { await nav.share({ files: [file], title: 'WörterBuch backup' }); stamp(); }
       else doJson();
-    } catch (e: any) { if (e?.name !== 'AbortError') onShowToast('اشتراک‌گذاری ممکن نشد؛ از دکمهٔ دانلود استفاده کن.', true); }
+    } catch (e: any) { if (e?.name !== 'AbortError') showToast('اشتراک‌گذاری ممکن نشد؛ از دکمهٔ دانلود استفاده کن.', true); }
   };
   const canShare = typeof navigator !== 'undefined' && !!(navigator as any).share;
   const rows: { icon: string; title: string; desc: string; run: () => void }[] = [
     { icon: '📊', title: 'واژگان (CSV)', desc: 'برای باز کردن در اکسل', run: () => downloadFile(`deutschlab_vocab_${dateTag()}.csv`, wordsToCSV(words), 'text/csv') },
-    { icon: '🃏', title: 'کارت‌های Anki', desc: `${words.length} کارت — در Anki: File ← Import`, run: () => { downloadFile('worterbuch_anki_deck.txt', buildAnkiText(words), 'text/plain;charset=utf-8'); onShowToast(`${words.length} کارت Anki ساخته شد.`); } },
+    { icon: '🃏', title: 'کارت‌های Anki', desc: `${words.length} کارت — در Anki: File ← Import`, run: () => { downloadFile('worterbuch_anki_deck.txt', buildAnkiText(words), 'text/plain;charset=utf-8'); showToast(`${words.length} کارت Anki ساخته شد.`); } },
     { icon: '📈', title: 'تاریخچهٔ مرور (JSON)', desc: 'فقط سابقهٔ مرور و آمار', run: () => downloadFile(`deutschlab_history_${dateTag()}.json`, JSON.stringify((state as any).hist, null, 2), 'application/json') }
   ];
   return (
@@ -187,10 +190,10 @@ export const BackupPanel: React.FC<{ state: AppState; words: Word[]; onShowToast
       </div>
 
       {/* درخواست کاربر ۱۶: snapshotهای خودکار هفتگی — نمایش + بازیابی */}
-      <SnapshotsSection state={state} onRestore={onShowToast} />
+      <SnapshotsSection state={state} onRestore={showToast} />
 
       {/* درخواست کاربر ۱۷: اشتراک‌گذاری دستهٔ واژگان */}
-      <ShareCategorySection words={words} onShowToast={onShowToast} />
+      <ShareCategorySection words={words} />
     </div>
   );
 };
@@ -213,7 +216,7 @@ const SnapshotsSection: React.FC<{ state: AppState; onRestore: (msg: string, isE
     setBusy(false);
   };
   const handleRestore = async (id: string, label: string) => {
-    if (!window.confirm(`از snapshot «${label}» بازیابی شود؟ تغییرات از آن زمان به بعد از دست می‌رود (ولی می‌توانی دوباره از همین بخش به snapshot جدید برگردی).`)) return;
+    if (!(await askConfirm('بازیابی snapshot', `از snapshot «${label}» بازیابی شود؟ تغییرات از آن زمان به بعد از دست می‌رود (ولی می‌توانی دوباره از همین بخش به snapshot جدید برگردی).`, 'بله، بازیابی شود'))) return;
     const data = await loadSnapshotData(id);
     if (!data) { onRestore('بازیابی ناموفق بود — داده خراب است.', true); return; }
     try {
@@ -226,7 +229,7 @@ const SnapshotsSection: React.FC<{ state: AppState; onRestore: (msg: string, isE
     }
   };
   const handleDelete = async (id: string) => {
-    if (!window.confirm('این snapshot حذف شود؟')) return;
+    if (!(await askConfirm('حذف snapshot', 'این snapshot حذف شود؟'))) return;
     await deleteSnapshot(id); refresh();
   };
 
@@ -265,7 +268,7 @@ const SnapshotsSection: React.FC<{ state: AppState; onRestore: (msg: string, isE
 };
 
 /** بخش اشتراک‌گذاری دستهٔ واژگان — ساخت کد + وارد کردن کد */
-const ShareCategorySection: React.FC<{ words: Word[]; onShowToast: (m: string, e?: boolean) => void }> = ({ words, onShowToast }) => {
+const ShareCategorySection: React.FC<{ words: Word[]; }> = ({ words, }) => {
   const [cats] = useState<string[]>(() => Array.from(new Set(words.map(w => w.cat).filter(Boolean))));
   const [selectedCat, setSelectedCat] = useState<string>(cats[0] || '');
   const [shareCode, setShareCode] = useState('');
@@ -273,16 +276,16 @@ const ShareCategorySection: React.FC<{ words: Word[]; onShowToast: (m: string, e
   const [preview, setPreview] = useState<{ cat: string; count: number; from: string; valid: boolean; error?: string } | null>(null);
 
   const handleGenerate = () => {
-    if (!selectedCat) { onShowToast('دسته‌ای انتخاب کن.', true); return; }
+    if (!selectedCat) { showToast('دسته‌ای انتخاب کن.', true); return; }
     const code = createShareCode(selectedCat, words);
     setShareCode(code);
     const size = estimateShareSize(selectedCat, words);
-    onShowToast(`کد اشتراک ساخته شد — ${size} KB`);
+    showToast(`کد اشتراک ساخته شد — ${size} KB`);
   };
   const handleCopy = async () => {
     if (!shareCode) return;
-    try { await navigator.clipboard.writeText(shareCode); onShowToast('📋 کد کپی شد — برای دوستت بفرست.'); }
-    catch { onShowToast('کپی نشد — دستی انتخاب و کپی کن.', true); }
+    try { await navigator.clipboard.writeText(shareCode); showToast('📋 کد کپی شد — برای دوستت بفرست.'); }
+    catch { showToast('کپی نشد — دستی انتخاب و کپی کن.', true); }
   };
   const handlePreview = () => {
     if (!importCode.trim()) return;
@@ -294,11 +297,11 @@ const ShareCategorySection: React.FC<{ words: Word[]; onShowToast: (m: string, e
       const payload = parseShareCode(importCode.trim());
       const ev = new CustomEvent('wort-import-shared-category', { detail: payload });
       window.dispatchEvent(ev);
-      onShowToast(`${payload.count} واژه از دستهٔ «${payload.cat}» آمادهٔ وارد شدن است — در صفحهٔ ورود واژگان تأیید کن.`);
+      showToast(`${payload.count} واژه از دستهٔ «${payload.cat}» آمادهٔ وارد شدن است — در صفحهٔ ورود واژگان تأیید کن.`);
       setImportCode('');
       setPreview(null);
     } catch (e: any) {
-      onShowToast(e?.message || 'کد اشتراک نامعتبر است.', true);
+      showToast(e?.message || 'کد اشتراک نامعتبر است.', true);
     }
   };
 
@@ -311,10 +314,8 @@ const ShareCategorySection: React.FC<{ words: Word[]; onShowToast: (m: string, e
       {/* ساخت کد */}
       <div className="space-y-1.5">
         <label className="text-2xs font-bold text-slate-700 dark:text-slate-300">دسته برای اشتراک:</label>
-        <select value={selectedCat} onChange={e => { setSelectedCat(e.target.value); setShareCode(''); }}
-          className="w-full bg-card border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold">
-          {cats.map(c => <option key={c} value={c}>{c} ({words.filter(w => w.cat === c).length} واژه)</option>)}
-        </select>
+        <CategoryMultiSelect options={cats.map(c => ({ value: c, label: c, count: words.filter(w => w.cat === c).length }))}
+  single={{ value: selectedCat, onSelect: v => { setSelectedCat(v); setShareCode(''); }, extra: [] }} />
         <button onClick={handleGenerate} disabled={!selectedCat} className="w-full h-10 rounded-xl bg-primary-solid text-white text-xs font-bold disabled:opacity-40">🔗 ساخت کد اشتراک</button>
         {shareCode && (
           <div className="space-y-1">
@@ -345,7 +346,7 @@ const ShareCategorySection: React.FC<{ words: Word[]; onShowToast: (m: string, e
   );
 };
 
-export const RestorePanel: React.FC<{ state: AppState; onRestore: (s: AppState) => void; onShowToast: (m: string, e?: boolean) => void }> = ({ state, onRestore, onShowToast }) => {
+export const RestorePanel: React.FC<{ state: AppState; onRestore: (s: AppState) => void; }> = ({ state, onRestore, }) => {
   const [pending, setPending] = useState<any>(null);
   const [name, setName] = useState('');
   const [ack, setAck] = useState(false);
@@ -355,9 +356,9 @@ export const RestorePanel: React.FC<{ state: AppState; onRestore: (s: AppState) 
       const parsed = JSON.parse(await f.text());
       if (!parsed || !Array.isArray(parsed.words)) throw new Error('این فایل، پشتیبان کامل برنامه نیست. باید فایل JSON «پشتیبان کامل» باشد.');
       setPending(parsed); setName(f.name); setAck(false);
-    } catch (err: any) { setPending(null); onShowToast(err?.message || 'فایل نامعتبر است.', true); }
+    } catch (err: any) { setPending(null); showToast(err?.message || 'فایل نامعتبر است.', true); }
   };
-  const saveCurrent = () => { downloadFile(`worterbuch_backup_before_restore_${dateTag()}.json`, JSON.stringify(state, null, 2), 'application/json'); try { localStorage.setItem(LAST_KEY, String(Date.now())); } catch { /* ignore */ } onShowToast('نسخهٔ فعلی ذخیره شد.'); };
+  const saveCurrent = () => { downloadFile(`worterbuch_backup_before_restore_${dateTag()}.json`, JSON.stringify(state, null, 2), 'application/json'); try { localStorage.setItem(LAST_KEY, String(Date.now())); } catch { /* ignore */ } showToast('نسخهٔ فعلی ذخیره شد.'); };
   const cur: any = state;
   return (
     <div className="space-y-4 text-right">

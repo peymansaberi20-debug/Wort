@@ -20,12 +20,11 @@ import { GoogleResults, Header, cx, resolve, searchText, searchUrl } from './Wor
 import { WW_ALL, WW_LEVELS, wwAdd, wwIsMine, wwLoad, wwMove, wwRemove, wwSubscribe, type WwData } from '../utils/wordwallStore';
 import GrammarMovePicker from './GrammarMovePicker';
 import { leafTitle, leafTopic, type GramLeaf } from '../data/grammarCategories';
+import { askConfirm } from '../utils/feedback';
+import { btnPrimary as btn, chip, inp as field } from './ui';
 
 const rank = (l: string) => (l === WW_ALL ? WW_LEVELS.length : WW_LEVELS.indexOf(l));
-const field = 'w-full rounded-xl border border-line bg-card px-3 py-2.5 text-base';
-const btn = 'rounded-xl px-3 py-2.5 text-xs font-bold bg-primary-solid text-white disabled:opacity-50';
 const soft = 'rounded-xl px-3 py-2 text-xs font-bold bg-slate-100 dark:bg-slate-800';
-const chip = (on: boolean) => `shrink-0 px-4 py-2.5 rounded-xl text-xs font-bold transition ${on ? 'bg-primary-solid text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800 text-muted hover:bg-slate-200 dark:hover:bg-slate-700'}`;
 const shell = 'fixed inset-0 overflow-y-auto bg-card text-slate-900 dark:text-slate-100 text-right';
 const safe = { paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' };
 
@@ -73,8 +72,8 @@ export default function GrammarGamesModal({ leaf, onClose, inline = false }: { l
     try { await navigator.clipboard.writeText(searchText(topic, level)); setCopied(true); }
     catch { setMsg('کپی نشد؛ متن را دستی انتخاب و کپی کن.'); }
   };
-  const remove = (key: string, src: string) => {
-    if (confirm('این تمرین برای همهٔ کاربران حذف شود؟')) { setPicked([]); void wwRemove(key, src).catch(() => setMsg('حذف نشد؛ دوباره امتحان کن.')); }
+  const remove = async (key: string, src: string) => {
+    if (await askConfirm('حذف تمرین', 'این تمرین برای همهٔ کاربران حذف شود؟')) { setPicked([]); void wwRemove(key, src).catch(() => setMsg('حذف نشد؛ دوباره امتحان کن.')); }
   };
 
   const groups = Object.keys(data || {})
@@ -129,8 +128,8 @@ export default function GrammarGamesModal({ leaf, onClose, inline = false }: { l
 
       {moving && (
         <GrammarMovePicker count={picked.length} fromTopic={topic} onClose={() => setMoving(false)}
-          onPick={t => {
-            if (!confirm(`به «${t.fa}» منتقل شود؟`)) return;
+          onPick={async t => {
+            if (!(await askConfirm('انتقال تمرین', `به «${t.fa}» منتقل شود؟`, 'بله، منتقل شود', 'primary'))) return;
             setMoving(false);
             void wwMove(picked, leafTopic(t)).then(() => setPicked([])).catch(() => setMsg('انتقال انجام نشد؛ دوباره امتحان کن.'));
           }} />

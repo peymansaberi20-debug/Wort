@@ -26,6 +26,8 @@ import { X, Printer, Mic, MicOff } from 'lucide-react';
 // درخواست کاربر ۳: پشتیبانی صوتی — پخش TTS و تشخیص گفتار
 import { speak, stopSpeaking } from '../utils/audio';
 import { greetFirst } from '../utils/userName';
+import { showToast } from '../utils/feedback';
+import { cardStack as card } from './ui';
 
 interface DialogTurn {
   role: 'A' | 'B';
@@ -67,13 +69,12 @@ const SCENARIOS = [
 ];
 
 interface Props {
-  onShowToast: (m: string, isErr?: boolean) => void;
 }
 
 interface ChatMsg { role: 'user' | 'ai'; text: string }
 interface EvalRes { score: number; feedbackFa: string; correctedDe: string }
 
-export const DialogTrainer: React.FC<Props> = ({ onShowToast }) => {
+export const DialogTrainer: React.FC<Props> = ({ }) => {
   const [level, setLevel] = useState<Lvl>('B2');
   const [scenario, setScenario] = useState<string>('Im Restaurant');
   const [count, setCount] = useState(2); // تعداد دیالوگ‌ها
@@ -93,7 +94,6 @@ export const DialogTrainer: React.FC<Props> = ({ onShowToast }) => {
   const [chatDraft, setChatDraft] = useState('');
   const [chatBusy, setChatBusy] = useState(false);
   const { ask: askDel, dialog: delDialog } = useConfirm();
-  const card = 'bg-card border border-line rounded-2xl p-4 space-y-3';
 
   // درخواست کاربر ۳: حالت صوتی — تشخیص گفتار کاربر + پخش خودکار جمله‌های A
   const [listening, setListening] = useState(false);
@@ -133,7 +133,7 @@ export const DialogTrainer: React.FC<Props> = ({ onShowToast }) => {
 
   const startListening = () => {
     const SR: any = (typeof window !== 'undefined') ? ((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition) : null;
-    if (!SR) { onShowToast('مرورگر شما از تشخیص گفتار پشتیبانی نمی‌کند.', true); return; }
+    if (!SR) { showToast('مرورگر شما از تشخیص گفتار پشتیبانی نمی‌کند.', true); return; }
     try { recRef.current?.abort?.(); } catch { /* ignore */ }
     const rec = new SR();
     rec.lang = 'de-DE';
@@ -154,7 +154,7 @@ export const DialogTrainer: React.FC<Props> = ({ onShowToast }) => {
     rec.onerror = (e: any) => {
       setListening(false);
       if (e?.error !== 'aborted' && e?.error !== 'no-speech') {
-        onShowToast('خطای تشخیص گفتار: ' + (e?.error || ''), true);
+        showToast('خطای تشخیص گفتار: ' + (e?.error || ''), true);
       }
     };
     rec.onend = () => { setListening(false); interimRef.current = ''; };
@@ -187,7 +187,7 @@ export const DialogTrainer: React.FC<Props> = ({ onShowToast }) => {
   }, []);
 
   const generate = async () => {
-    if (!hasApiKey()) { onShowToast('معلم در تنظیمات فعال نیست.', true); return; }
+    if (!hasApiKey()) { showToast('معلم در تنظیمات فعال نیست.', true); return; }
     setBusy(true);
     try {
       const sc = SCENARIOS.find(s => s.de === scenario) || SCENARIOS[0];
@@ -225,9 +225,9 @@ Antworte NUR mit einem JSON-Array:
       save(ARCH_KEY, next); setArch(next);
       pushAiBank(BANK_KEY, entry.id, entry, { level, count: entry.count });
       setItems(its); setCurItem(its[0]); setTurnIdx(0); setTyped(''); setEvalRes(null); setDone(false); setScore(0);
-      onShowToast(`${its.length} دیالوگ ساخته شد ✓`);
+      showToast(`${its.length} دیالوگ ساخته شد ✓`);
     } catch (e) {
-      onShowToast(describeAiError ? describeAiError(e) : String(e), true);
+      showToast(describeAiError ? describeAiError(e) : String(e), true);
     } finally { setBusy(false); }
   };
 
@@ -288,7 +288,7 @@ Antworte NUR mit JSON: {"score":0,"feedbackFa":"…","correctedDe":"…"}`;
       const curIdx = items.indexOf(curItem);
       if (curIdx + 1 >= items.length) {
         setDone(true);
-        onShowToast(`تمرین به پایان رسید — ${toFa(score)} پاسخ خوب از ${toFa(bTurnIndices.length * items.length)}`);
+        showToast(`تمرین به پایان رسید — ${toFa(score)} پاسخ خوب از ${toFa(bTurnIndices.length * items.length)}`);
       } else {
         setCurItem(items[curIdx + 1]); setTurnIdx(items[curIdx + 1].turns.findIndex(t => t.role === 'B')); setTyped(''); setEvalRes(null);
       }
@@ -301,7 +301,7 @@ Antworte NUR mit JSON: {"score":0,"feedbackFa":"…","correctedDe":"…"}`;
     if (chatBusy || !curTurn) return;
     const q = chatDraft.trim();
     if (!q) return;
-    if (!hasApiKey()) { onShowToast('معلم فعال نیست.', true); return; }
+    if (!hasApiKey()) { showToast('معلم فعال نیست.', true); return; }
     setChatMsgs(m => [...m, { role: 'user', text: q }]);
     setChatDraft(''); setChatBusy(true);
     try {

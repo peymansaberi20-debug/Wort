@@ -43,6 +43,8 @@ export const faDate = (ts: number): string => {
 import { Cloud, Eye, Play, Printer, RefreshCw, RotateCcw, Scale, Trash2 } from 'lucide-react';
 import { ensurePrintCss, runPrint, PRINT_PREVIEW_CSS, watchPrintDirections } from '../utils/printLayer';
 import { PrintBar } from './PrintBar';
+import { askConfirm } from '../utils/feedback';
+import { LevelChips as SharedLevelChips } from './LevelChips';
 
 /** رجیستری اورلی‌های چاپ باز — فقط آخرین اورلی اجازهٔ چاپ دارد (بقیه suppressed) */
 const wprStack: HTMLElement[] = [];
@@ -136,23 +138,24 @@ export const ConfirmDialog: React.FC<{
   confirmLabel?: string;
   onCancel: () => void;
   onConfirm: () => void;
-}> = ({ title, message, confirmLabel, onCancel, onConfirm }) => createPortal(
+  tone?: 'danger' | 'primary';
+}> = ({ title, message, confirmLabel, onCancel, onConfirm, tone = 'danger' }) => createPortal(
   <div
-    className="fixed inset-0 z-[1001] bg-black/60 flex items-center justify-center p-4"
+    className="fixed inset-0 z-[2450] bg-black/60 flex items-center justify-center p-4"
     role="presentation"
     onClick={e => { if (e.target === e.currentTarget) onCancel(); }}
   >
     <section
       role="alertdialog"
       aria-modal="true"
-      className="w-full max-w-sm rounded-2xl border border-red-200 dark:border-red-900 bg-card p-5 shadow-lg text-right"
+      className="w-full max-w-sm rounded-2xl border border-line bg-card p-5 shadow-lg text-right"
       dir="rtl"
     >
-      <h2 className="text-base font-extrabold text-red-700 dark:text-red-300 mb-2">{title}</h2>
+      <h2 className={`text-base font-extrabold mb-2 ${tone === 'danger' ? 'text-danger' : 'text-primary'}`}>{title}</h2>
       <p className="text-sm leading-7 text-slate-700 dark:text-slate-200">{message}</p>
       <div className="mt-4 flex gap-2">
         <button onClick={onCancel} className="flex-1 rounded-xl px-4 py-2.5 text-sm font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700">انصراف</button>
-        <button onClick={onConfirm} className="flex-1 rounded-xl px-4 py-2.5 text-sm font-bold bg-red-600 hover:bg-red-700 text-white">{confirmLabel || 'بله، حذف شود'}</button>
+        <button onClick={onConfirm} className={`flex-1 rounded-xl px-4 py-2.5 text-sm font-bold text-white ${tone === 'danger' ? 'bg-red-600 hover:bg-red-700' : 'bg-primary-solid hover:bg-primary-strong'}`}>{confirmLabel || (tone === 'danger' ? 'بله، حذف شود' : 'بله')}</button>
       </div>
     </section>
   </div>,
@@ -164,26 +167,15 @@ export function useConfirm(): {
   ask: (title: string, message: string, confirmLabel?: string) => Promise<boolean>;
   dialog: React.ReactElement | null;
 } {
-  const [state, setState] = useState<{ title: string; message: string; label?: string; resolve: (v: boolean) => void } | null>(null);
-  const ask = (title: string, message: string, confirmLabel?: string): Promise<boolean> =>
-    new Promise<boolean>(resolve => setState({ title, message, label: confirmLabel, resolve }));
-  const dialog = state ? (
-    <ConfirmDialog
-      title={state.title}
-      message={state.message}
-      confirmLabel={state.label}
-      onCancel={() => { setState(null); state.resolve(false); }}
-      onConfirm={() => { setState(null); state.resolve(true); }}
-    />
-  ) : null;
-  return { ask, dialog };
+  // رندر در FeedbackHost انجام می‌شود؛ dialog برای سازگاری فراخوان‌ها باقی مانده است
+  return { ask: askConfirm, dialog: null };
 }
 
 /* ───────────────────────── اجزای پیکربندی ───────────────────────── */
 
 const CHIP_ON = 'bg-primary-solid text-white border-transparent shadow-sm';
 const CHIP_OFF = 'bg-slate-50 dark:bg-sunken border-line text-slate-700 dark:text-slate-200 hover:border-primary/50';
-export const chipCls = (active: boolean): string => `rounded-xl font-bold border transition ${active ? CHIP_ON : CHIP_OFF}`;
+export const chipCls = (active: boolean): string => `rounded-lg font-bold border transition ${active ? CHIP_ON : CHIP_OFF}`;
 
 export const Section: React.FC<{
   n: string;
@@ -208,14 +200,10 @@ export const LevelChips: React.FC<{
   onChange: (l: string) => void;
   levels: string[];
   disabled?: boolean;
-}> = ({ value, onChange, levels, disabled }) => (
-  <div className={`grid gap-1.5 ${disabled ? 'opacity-45 pointer-events-none' : ''}`} style={{ gridTemplateColumns: `repeat(${Math.min(levels.length, 7)}, minmax(0, 1fr))` }}>
-    {[...levels.filter(l => /^[ABC][12]/.test(l)), ...levels.filter(l => !/^[ABC][12]/.test(l))].map(l => (
-      <button key={l} onClick={() => onChange(l)} className={`${chipCls(value === l)} py-2 px-1 text-2xs text-center whitespace-nowrap`}>
-        {l}
-      </button>
-    ))}
-  </div>
+}> = ({ levels, ...rest }) => (
+  // ابتدا سطح‌های CEFR، سپس گزینه‌های دیگر (مثل «همه»)
+  <SharedLevelChips {...rest} all={false} label={false} grid
+    levels={[...levels.filter(l => /^[ABC][12]/.test(l)), ...levels.filter(l => !/^[ABC][12]/.test(l))]} />
 );
 
 export const CountChips: React.FC<{

@@ -14,6 +14,7 @@ import { toFa } from './trainerUI';
 import { ClickableWords, WordLookupModal } from './WordLookup';
 import { generateWithGemini, parseAI } from '../utils/ai';
 import { greetFirst } from '../utils/userName';
+import { showToast } from '../utils/feedback';
 
 const germanTokens = (t: string): string[] => t.split(/[^\p{L}]+/u).filter(Boolean);
 
@@ -50,12 +51,11 @@ const FREE_ISSUE_BADGE: Record<string, string> = {
 };
 
 export const FreeSentencePractice: React.FC<{
-  onShowToast: (m: string, e?: boolean) => void;
   onQuickAddWord?: (w: Partial<Word>) => boolean;
   /** کل کتابخانه — گیتِ تکراری/Partizip II/مترادف */
   words?: Word[];
   onViewWord?: (w: Word) => void;
-}> = ({ onShowToast, onQuickAddWord, words, onViewWord }) => {
+}> = ({ onQuickAddWord, words, onViewWord }) => {
   const [text, setText] = useState('');
   const [report, setReport] = useState<FreeReport | null>(null);
   const [lookup, setLookup] = useState<string | null>(null);
@@ -88,7 +88,7 @@ export const FreeSentencePractice: React.FC<{
       });
     } catch (e: any) {
       setErrMsg(e?.message || 'تصحیح با معلم ناموفق بود.');
-      onShowToast(e?.message || 'تصحیح ناموفق بود.', true);
+      showToast(e?.message || 'تصحیح ناموفق بود.', true);
     } finally { setBusy(false); }
   };
 

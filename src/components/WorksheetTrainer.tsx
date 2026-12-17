@@ -25,6 +25,7 @@ import { getExplain, saveExplain } from '../utils/aiCache';
 import { Printer } from 'lucide-react';
 import type { Word } from '../types';
 import { greetFirst } from '../utils/userName';
+import { showToast } from '../utils/feedback';
 
 /* ───────────── مدل برگه ───────────── */
 
@@ -329,13 +330,12 @@ const KIND_INFO: Record<Kind, { title: string; icon: string }> = {
 
 export const WorksheetTrainer: React.FC<{
   kind: Kind;
-  onShowToast?: (m: string, e?: boolean) => void;
   onClose?: () => void;
   /** کل کتابخانه — گیتِ تکراری/Partizip II/مترادف */
   words?: Word[];
   onQuickAddWord?: (w: Partial<Word>) => boolean;
   onViewWord?: (w: Word) => void;
-}> = ({ kind, onShowToast, words, onQuickAddWord, onViewWord }) => {
+}> = ({ kind, words, onQuickAddWord, onViewWord }) => {
   const info = KIND_INFO[kind];
   const [phase, setPhase] = useState<Phase>('config');
   const [sess, setSess] = useState<Session | null>(null);
@@ -425,7 +425,7 @@ export const WorksheetTrainer: React.FC<{
   };
 
   const generate = async (lvl?: string, cnt?: number): Promise<void> => {
-    if (!hasAIKey()) { onShowToast?.('هوش مصنوعی در تنظیمات برنامه فعال نیست — از صفحهٔ تنظیمات کلید را وارد و ذخیره کن.', true); return; }
+    if (!hasAIKey()) { showToast('هوش مصنوعی در تنظیمات برنامه فعال نیست — از صفحهٔ تنظیمات کلید را وارد و ذخیره کن.', true); return; }
     const theLvl = lvl || level;
     const theCnt = Math.max(1, Math.min(20, cnt || count));
     setBusy(true);
@@ -442,7 +442,7 @@ export const WorksheetTrainer: React.FC<{
         const before = items.length;
         const oneToOne = items.length === combos.length;
         items = items.filter((entry, i) => itemHasVerb(entry, oneToOne ? combos[i] : undefined));
-        if (items.length < before) onShowToast?.(`${toFa(before - items.length)} جملهٔ نامعتبر (بدون فعل) حذف شد.`);
+        if (items.length < before) showToast(`${toFa(before - items.length)} جملهٔ نامعتبر (بدون فعل) حذف شد.`);
       }
       if (!items.length) throw new Error('پاسخ هوش مصنوعی ساختار معتبر نداشت — دوباره تلاش کن.');
       if (combos.length) savePrepRecent(theLvl, combos);
@@ -451,9 +451,9 @@ export const WorksheetTrainer: React.FC<{
       // ☁️ ذخیرهٔ برگهٔ تازه در بانک مشترک — با هر دستگاه/ایمیل/بدون ورود در دسترس همه
       pushAiBank(BANK_SKILL, meta.id, toBank({ id: meta.id, ts: meta.ts, kind, level: meta.level, topic: meta.topic, items, chats: {} }),
         { kind, level: theLvl, topic: meta.topic, count: items.length });
-      onShowToast?.(`برگهٔ جدید با ${items.length} مورد ساخته شد ✓ ☁️`);
+      showToast(`برگهٔ جدید با ${items.length} مورد ساخته شد ✓ ☁️`);
     } catch (e) {
-      onShowToast?.(aiErr(e), true);
+      showToast(aiErr(e), true);
     } finally {
       setBusy(false);
     }
@@ -482,7 +482,7 @@ export const WorksheetTrainer: React.FC<{
     if (sess.idx + 1 >= sess.order.length) {
       setSess({ ...sess, idx: sess.idx + 1, ok, wrong, score: { ok, total: sess.order.length } });
       setPhase('done');
-      onShowToast?.(`نتیجهٔ برگه ذخیره شد: ${ok} از ${sess.order.length}`);
+      showToast(`نتیجهٔ برگه ذخیره شد: ${ok} از ${sess.order.length}`);
       return;
     }
     const nItem = sess.items[sess.order[sess.idx + 1]];
@@ -501,7 +501,7 @@ export const WorksheetTrainer: React.FC<{
     if (sess.idx + 1 >= sess.order.length) {
       setSess({ ...sess, idx: sess.idx + 1, ok, wrong, score: { ok, total: sess.order.length } });
       setPhase('done');
-      onShowToast?.('این مورد بدون پاسخ رد شد و نادرست حساب شد.');
+      showToast('این مورد بدون پاسخ رد شد و نادرست حساب شد.');
       return;
     }
     const nItem = sess.items[sess.order[sess.idx + 1]];
@@ -549,7 +549,7 @@ export const WorksheetTrainer: React.FC<{
         ? { ...prev, chats: { ...prev.chats, [itemIdx]: [...(prev.chats[itemIdx] || []), { role: 'ai', text: greetFirst(ans.trim(), hist0) }] } }
         : prev);
     } catch (e) {
-      onShowToast?.(aiErr(e), true);
+      showToast(aiErr(e), true);
       setSess((prev) => prev
         ? { ...prev, chats: { ...prev.chats, [itemIdx]: (prev.chats[itemIdx] || []).filter((m) => !(m.role === 'user' && m.text === q)) } }
         : prev);

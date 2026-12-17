@@ -27,3 +27,13 @@ der/die/das-Badges (blue / pink-rose / emerald) und Kasusfarben `.vp-case-a/d/g`
 - Schatten: `shadow-sm` Karten · `shadow-md` angehoben · `shadow-lg` Overlays
 - Schrift: `text-2xs` 11 (nur Badges) · `xs` 12 · `sm` 14 · `base` 16 · `lg` 18 · `xl` 20 · `2xl` 24 · `3xl` 30
 - Abstand: Tailwind-4px-Raster (`1`=4px … `4`=16px, `6`=24px); keine freien px-Werte für Padding/Margin.
+
+## Gemeinsame Bausteine (immer diese verwenden)
+| Zweck | Baustein |
+|---|---|
+| Karte / Input / Chip / Button | `src/components/ui.ts` |
+| Meldung / Bestätigung | `showToast`, `askConfirm` (`src/utils/feedback.ts`) – nie `window.alert/confirm` |
+| Niveau A1–C2 | `LevelChips` |
+| Kategorie (einfach/mehrfach) | `CategoryMultiSelect` (`single`) |
+| Suche | `SearchInput` + `norm` / `matches` (`src/utils/text.ts`) |
+| Sortierung | `SortSelect` + `SORT_LABELS` |

@@ -16,10 +16,9 @@ interface Props {
   mode: string;
   settings?: AppSettings;
   onUpdateSettings?: (patch: Partial<AppSettings>) => void;
-  onShowToast: (m: string, e?: boolean) => void;
 }
 
-export const AdjektivHub: React.FC<Props> = ({ mode, settings, onUpdateSettings, onShowToast }) => {
+export const AdjektivHub: React.FC<Props> = ({ mode, settings, onUpdateSettings, }) => {
   const cfg = useMemo<HubConfig>(() => {
     const base = ADJ_BY_MODE[mode];
     const lessons = [...base.lessons, ...(base.id === 'deklin' ? DEKLIN_PLUS : []), ...ADJ_TRAPS[base.id]]
@@ -34,5 +33,5 @@ export const AdjektivHub: React.FC<Props> = ({ mode, settings, onUpdateSettings,
       docTag: 'Adjektive',
     };
   }, [mode]);
-  return <GrammarTopicHub cfg={cfg} settings={settings} onUpdateSettings={onUpdateSettings} onShowToast={onShowToast} />;
+  return <GrammarTopicHub cfg={cfg} settings={settings} onUpdateSettings={onUpdateSettings} />;
 };

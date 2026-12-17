@@ -5,6 +5,8 @@ import React, { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Word } from '../types';
 import { buildWordFamilies } from '../utils/wordFamily';
+import { SearchInput } from './SearchInput';
+import { matches } from '../utils/text';
 
 export const pinToFamily = (id: string, root: string) =>
   window.dispatchEvent(new CustomEvent('wb-pin-family', { detail: { id, root } }));
@@ -24,13 +26,7 @@ const Sheet: React.FC<{
           <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 leading-7">{title}</h3>
           <button type="button" onClick={onClose} className="text-red-500 text-sm font-bold px-2 py-1" aria-label="بستن">✕</button>
         </div>
-        <input
-          value={query}
-          onChange={e => onQuery(e.target.value)}
-          placeholder={placeholder}
-          className="w-full px-3 py-2.5 rounded-xl border border-line bg-card dark:bg-sunken text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-primary"
-          style={{ fontSize: 16 }}
-        />
+        <SearchInput value={query} onChange={onQuery} placeholder={placeholder} />
         <div className="overflow-y-auto min-h-0 divide-y divide-slate-100 dark:divide-slate-800">{children}</div>
       </div>
     </div>,
@@ -52,7 +48,7 @@ export const FamilyPicker: React.FC<{
   const term = q.trim().toLowerCase();
   const list = families
     .filter(f => f.id !== currentId)
-    .filter(f => !term || f.head.toLowerCase().includes(term) || (f.headFa || '').includes(term) || f.members.some(m => m.word.de.toLowerCase().includes(term)))
+    .filter(f => matches(q, f.head, f.headFa, ...f.members.map(m => m.word.de)))
     .sort((a, b) => a.id.localeCompare(b.id, 'de'));
   const newRoot = term.replace(/^sich\s+/, '');
   const canCreate = /^[a-zäöüß]{3,}$/.test(newRoot) && newRoot !== currentId && !families.some(f => f.id === newRoot);
@@ -89,7 +85,7 @@ export const AddToFamilyPicker: React.FC<{
   const [q, setQ] = useState('');
   const term = q.trim().toLowerCase();
   const list = term
-    ? words.filter(w => !memberIds.has(w.id) && (w.de.toLowerCase().includes(term) || (w.fa || '').includes(term))).slice(0, 40)
+    ? words.filter(w => !memberIds.has(w.id) && matches(q, w.de, w.fa)).slice(0, 40)
     : [];
 
   return (

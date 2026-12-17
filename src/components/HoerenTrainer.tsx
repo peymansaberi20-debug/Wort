@@ -19,6 +19,7 @@ import { hoerenDetail } from '../utils/skillDetail';
 import type { Word } from '../types';
 
 import { EyeOffG, EyeOn } from './EyeGlyph';
+import { inp } from './ui';
 type ExamType = 'Standard' | 'Goethe' | 'OESD' | 'Telc' | 'EPD';
 type TF = { statement: string; answer: boolean; explanation: string; translation?: string };
 type MC = { question: string; options: string[]; answerIndex: number; explanation: string; translation?: string };
@@ -711,7 +712,6 @@ ${numbered}`,
   };
 
   const fmt = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-  const inp = 'w-full bg-card dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-sans outline-none';
   const faBtn = (id: string, t?: string) => (!t || (limited && !submitted)) ? null : (showFa[id]
     ? <p className="text-xs text-slate-400">{t}</p>
     : <button onClick={() => setShowFa(p => ({ ...p, [id]: true }))} className="text-xs font-bold text-primary"><EyeOn /> نمایش فارسی</button>);

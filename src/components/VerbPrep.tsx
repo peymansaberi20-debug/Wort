@@ -15,6 +15,11 @@ import { Printer, Eye, EyeOff, Check, Search, RotateCcw, X } from 'lucide-react'
 
 import { EyeOffG, EyeOn } from './EyeGlyph';
 import { greetFirst } from '../utils/userName';
+import { showToast } from '../utils/feedback';
+import { LevelChips as LevelPick } from './LevelChips';
+import { cardStack as card, inp } from './ui';
+import { SearchInput } from './SearchInput';
+import { matches } from '../utils/text';
 const STATS_KEY = 'wb_vprep_stats';
 const CUSTOM_KEY = 'wb_vprep_custom';
 const DAY = 86400000;
@@ -59,8 +64,6 @@ const resetSrs = (id: string): Record<string, Srs> => {
 };
 
 interface St { box: number; due: number; ok: number; bad: number }
-const card = 'bg-card border border-line rounded-2xl p-4 space-y-3';
-const inp = 'w-full bg-slate-50 dark:bg-sunken border border-line rounded-xl px-3 py-2 text-sm outline-none focus:border-primary';
 const kName = (k: string) => k === 'A' ? 'Akkusativ' : k === 'D' ? 'Dativ' : k === 'G' ? 'Genitiv' : k === 'A/D' ? 'Akkusativ/Dativ' : String(k || '');
 /* حالت اکوزاتیو: نارنجی کمرنگ (درخواست کاربر) — داتیو: سبز کمرنگ — گنتیو: آبی فیروزه‌ای */
 const kCol = (k: string) => (k === 'A' ? 'bg-orange-100 text-orange-800 dark:bg-orange-950/60 dark:text-orange-300' : k === 'D' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300' : k === 'G' ? 'bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300' : 'bg-primary-100 text-primary-800 dark:bg-primary-950/60 dark:text-primary-300');
@@ -148,7 +151,7 @@ function sentenceParts(v: VP): { before: string; art: string | null; rest: strin
   return { before, art: null, rest: trimmed };
 }
 
-export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void; onQuickAddWord?: (w: Partial<Word>) => boolean; initialTab?: 'learn' | 'practice' | 'add'; showTabBar?: boolean; words?: Word[]; onViewWord?: (w: Word) => void }> = ({ onShowToast, onQuickAddWord, initialTab, showTabBar }) => {
+export const VerbPrep: React.FC<{ onQuickAddWord?: (w: Partial<Word>) => boolean; initialTab?: 'learn' | 'practice' | 'add'; showTabBar?: boolean; words?: Word[]; onViewWord?: (w: Word) => void }> = ({ onQuickAddWord, initialTab, showTabBar }) => {
   const [tab, setTab] = useState<'learn' | 'practice' | 'add'>(initialTab === 'add' ? 'learn' : (initialTab || 'practice'));
   // اگر از بیرون (نوار تب‌های دستهٔ گرامر) تب عوض شد، هم‌گام بمان؛ «افزودن» دیگر تب بالا نیست (درخواست کاربر) → پاپ‌آپ پایین صفحه
   const [addOpen, setAddOpen] = useState(initialTab === 'add');
@@ -187,12 +190,12 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
     try {
       const saved = await getExplain('tr', [v.ex]);
       if (saved) { setExFaMap(prev => { const n = { ...prev, [v.id]: saved }; try { localStorage.setItem('wb_vp_exfa_v1', JSON.stringify(n)); } catch { /* ignore */ } return n; }); return; }
-      if (!hasApiKey()) { onShowToast('معلم در تنظیمات فعال نیست.', true); return; }
+      if (!hasApiKey()) { showToast('معلم در تنظیمات فعال نیست.', true); return; }
       const out = await generateText(`Übersetze diesen deutschen Satz natürlich ins Persische (nur die Übersetzung, ohne Anführungszeichen, ohne Erklärung):\n${v.ex}`, { timeoutMs: 30000, retries: 1 });
       const t = String(out || '').trim().replace(/^["«»“”]+|["«»“”]+$/g, '');
       if (t) saveExplain('tr', [v.ex], t);
       if (t) setExFaMap(prev => { const n = { ...prev, [v.id]: t }; try { localStorage.setItem('wb_vp_exfa_v1', JSON.stringify(n)); } catch { /* ignore */ } return n; });
-    } catch (e) { onShowToast(describeAiError ? describeAiError(e) : String(e), true); }
+    } catch (e) { showToast(describeAiError ? describeAiError(e) : String(e), true); }
     finally { setExFaBusy(null); }
   };
   const toggleRowReveal = (id: string) => setRevealedRows(prev => {
@@ -216,17 +219,14 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
   /** فهرست نمایشی تب یادگیری بر اساس کارت انتخابی (همه/یادگرفته‌ها/نوبت مرور) + فیلتر/جستجوی فعلی */
   const displayLearnList = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const matches = all.filter(v => {
+    const found = all.filter(v => {
       if (fPrep && v.prep !== fPrep) return false;
       if (fLvl && levelOf(v) !== fLvl) return false;
       if (!q) return true;
-      return v.verb.toLowerCase().includes(q)
-        || v.prep.toLowerCase() === q
-        || (v.fa || '').includes(search.trim())
-        || v.ex.toLowerCase().includes(q);
+      return v.prep.toLowerCase() === q || matches(search, v.verb, v.fa, v.ex);
     });
     // معنی‌های نزدیک به هم کنار هم، بعد الفبای آلمانی (درخواست کاربر)
-    return [...matches].sort((a, b) => (a.fa || '').localeCompare(b.fa || '', 'fa') || a.verb.localeCompare(b.verb, 'de'));
+    return [...found].sort((a, b) => (a.fa || '').localeCompare(b.fa || '', 'fa') || a.verb.localeCompare(b.verb, 'de'));
   }, [all, fPrep, fLvl, search]);
   // practice session
   const [count, setCount] = useState(10);
@@ -259,17 +259,14 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
   /* ── یادگیری: فیلتر جستجو + سورت بر اساس معنی (نزدیک‌ها کنار هم) سپس الفبای آلمانی ── */
   const learnList = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const matches = all.filter(v => {
+    const found = all.filter(v => {
       if (fPrep && v.prep !== fPrep) return false;
       if (fLvl && levelOf(v) !== fLvl) return false;
       if (!q) return true;
-      return v.verb.toLowerCase().includes(q)
-        || v.prep.toLowerCase() === q
-        || (v.fa || '').includes(search.trim())
-        || v.ex.toLowerCase().includes(q);
+      return v.prep.toLowerCase() === q || matches(search, v.verb, v.fa, v.ex);
     });
     // معنی‌های نزدیک به هم کنار هم، بعد الفبای آلمانی (درخواست کاربر)
-    return [...matches].sort((a, b) => (a.fa || '').localeCompare(b.fa || '', 'fa') || a.verb.localeCompare(b.verb, 'de'));
+    return [...found].sort((a, b) => (a.fa || '').localeCompare(b.fa || '', 'fa') || a.verb.localeCompare(b.verb, 'de'));
   }, [all, fPrep, fLvl, search]);
 
   /* ── چاپ فهرست فعل + حرف اضافه (درخواست کاربر): پیش‌نمایش + برگهٔ A4 مرتب بر اساس حرف اضافه ── */
@@ -299,7 +296,7 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
   const start = () => {
     const now = Date.now();
     const base = pool.filter(v => pMode === 'classic' || splitEx(v.ex, v.prep));
-    if (!base.length) { onShowToast('برای این فیلتر فعلِ مناسب پیدا نشد.', true); return; }
+    if (!base.length) { showToast('برای این فیلتر فعلِ مناسب پیدا نشد.', true); return; }
     // درخواست کاربر: صف تمرین بر اساس SRS — دانش‌آموخته‌ها حذف، اولیت: هرگز تمرین‌نشده → سررسیده → بقیه
     const fresh = shuffle(base.filter(v => !srsMap[v.id]));
     const due = base.filter(v => {
@@ -312,7 +309,7 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
     }).sort((a, b) => (srsMap[a.id]?.due || 0) - (srsMap[b.id]?.due || 0));
     const chosen = [...fresh, ...due, ...later].slice(0, count);
     if (!chosen.length) {
-      onShowToast('فعلی برای تمرین نیست — همهٔ فعل‌ها دانش‌آموخته‌اند (با کلیک روی «یادگرفته‌ها» یک فعل را بازنشانی کن).', true);
+      showToast('فعلی برای تمرین نیست — همهٔ فعل‌ها دانش‌آموخته‌اند (با کلیک روی «یادگرفته‌ها» یک فعل را بازنشانی کن).', true);
       return;
     }
     // آرتیکل جاخالی‌شوندهٔ هر جمله (تمرین جمله‌ای: حرف اضافه + حالت کلمهٔ بعد)
@@ -341,7 +338,7 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
     const r = recordSrs(v.id, ok);
     setSrsMap(r.srs);
     if (r.graduated) {
-      onShowToast(`🎓 فعل «${head(v)}» با ۳ پاسخ درست پیاپی دانش‌آموخته شد — از صف تمرین خارج شد. از تب «یادگرفته‌ها» می‌توانی آن را بازنشانی کنی.`);
+      showToast(`🎓 فعل «${head(v)}» با ۳ پاسخ درست پیاپی دانش‌آموخته شد — از صف تمرین خارج شد. از تب «یادگرفته‌ها» می‌توانی آن را بازنشانی کنی.`);
     }
     setSess(prev => prev ? { ...prev, ok: prev.ok + (ok ? 1 : 0), bad: prev.bad + (ok ? 0 : 1), goodIds: ok ? [...prev.goodIds, v.id] : prev.goodIds, badIds: ok ? prev.badIds : [...prev.badIds, v.id] } : prev);
     if (!ok) {
@@ -372,7 +369,7 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
     // درخواست کاربر: SRS جدا
     const r = recordSrs(cur.id, ok);
     setSrsMap(r.srs);
-    if (r.graduated) onShowToast(`🎓 فعل «${head(cur)}» دانش‌آموخته شد!`);
+    if (r.graduated) showToast(`🎓 فعل «${head(cur)}» دانش‌آموخته شد!`);
     setSess({ ...sess, ok: sess.ok + (ok ? 1 : 0), bad: sess.bad + (ok ? 0 : 1), goodIds: ok ? [...sess.goodIds, cur.id] : sess.goodIds, badIds: ok ? sess.badIds : [...sess.badIds, cur.id] });
     if (!ok) {
       const wrongEx = prepOk ? cur.ex : !cur.prep ? `${cur.verb} ${pick}` : cur.ex.replace(new RegExp('(^|\\s)' + cur.prep + '(?=[\\s.,!?]|$)', 'i'), `$1${pick && pick !== OHNE ? pick : '___'}`);
@@ -399,9 +396,9 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
 
   const addCustom = (items: VP[]) => {
     const seen = new Set(all.map(v => v.id)); const add = items.filter(v => !seen.has(v.id));
-    if (!add.length) { onShowToast('همهٔ این فعل‌ها از قبل هست.', true); return 0; }
+    if (!add.length) { showToast('همهٔ این فعل‌ها از قبل هست.', true); return 0; }
     const nc = [...custom, ...add.map(v => ({ ...v, custom: true }))]; setCustom(nc); save(CUSTOM_KEY, nc);
-    onShowToast(`${add.length} فعل اضافه شد.`); return add.length;
+    showToast(`${add.length} فعل اضافه شد.`); return add.length;
   };
 
   /* ── ویرایش و حذف فعل‌ها (درخواست کاربر) ──
@@ -416,46 +413,46 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
     if (!editOrig) return;
     const origId = editOrig.editOf || editOrig.id; // برای فعل پایه همیشه شناسهٔ اصلی دیتاست
     const it = parseVP(`${editF.verb}|${editF.prep || (editF.kase === 'G' ? 'G' : '')}|${editF.kase}|${editF.fa}|${editF.ex}`, true).filter(v => !v.prep || splitEx(v.ex, v.prep));
-    if (!it.length) { onShowToast('فعل، معنی و جملهٔ مثال (شامل همان حرف اضافه) لازم است.', true); return; }
+    if (!it.length) { showToast('فعل، معنی و جملهٔ مثال (شامل همان حرف اضافه) لازم است.', true); return; }
     const nv: VP = { ...it[0], lvl: editF.lvl };
     // تداخل: فعل دیگری با همین شناسه نباید از قبل باشد (حتی در فهرست حذف‌شده‌ها — وگرنه پس از بازیابی دو تا می‌شد)
-    if (all.some(x => x.id === nv.id && x.id !== origId && x.id !== editOrig.id) || delSet.has(nv.id)) { onShowToast('این فعل با این حرف اضافه از قبل در فهرست هست.', true); return; }
+    if (all.some(x => x.id === nv.id && x.id !== origId && x.id !== editOrig.id) || delSet.has(nv.id)) { showToast('این فعل با این حرف اضافه از قبل در فهرست هست.', true); return; }
     if (editOrig.custom) {
       // فعل افزودهٔ کاربر: همان ردیف به‌روزرسانی می‌شود (اگر فعل/حرف اضافه عوض شود شناسه هم عوض می‌شود)
       const nc = custom.map(c => (c.id === editOrig.id ? { ...nv, custom: true } : c));
       setCustom(nc); save(CUSTOM_KEY, nc);
-      onShowToast('فعل ویرایش شد.');
+      showToast('فعل ویرایش شد.');
     } else {
       // فعل پایه: نسخهٔ جایگزین با کلید شناسهٔ اصلی — آمار مرور فاصله‌دار دست‌نخورده می‌ماند
       setEdits(upsertVPrepEdit(origId, { ...nv, custom: false }));
-      onShowToast('فعل ویرایش شد — بازگشت به نسخهٔ اصلی از داخل همین پاپ‌آپ ممکن است.');
+      showToast('فعل ویرایش شد — بازگشت به نسخهٔ اصلی از داخل همین پاپ‌آپ ممکن است.');
     }
     setEditOrig(null);
   };
   const resetEdit = (origId: string) => {
     setEdits(removeVPrepEdit(origId));
-    onShowToast('نسخهٔ اصلی دیتاست بازگردانده شد.');
+    showToast('نسخهٔ اصلی دیتاست بازگردانده شد.');
   };
   const delVerb = async (v: VP) => {
     if (v.custom) {
       if (await ask('حذف فعل', `«${head(v)}» برای همیشه از فهرست فعل‌های تو حذف می‌شود. مطمئن هستی؟`)) {
         const nc = custom.filter(c => c.id !== v.id); setCustom(nc); save(CUSTOM_KEY, nc);
-        onShowToast('فعل حذف شد.');
+        showToast('فعل حذف شد.');
       }
     } else if (await ask('حذف فعل', `«${head(v)}» از فهرست یادگیری و تمرین پنهان می‌شود؛ دیتاست پایه دست‌نخورده می‌ماند و هر وقت بخواهی از بخش «افزودن فعل جدید» می‌توانی بازیابی‌اش کنی. مطمئن هستی؟`)) {
       setDeletedIds(deleteVerbPrep(v.editOf || v.id));
-      onShowToast('فعل حذف شد — از بخش «افزودن فعل جدید» قابل بازیابی است.');
+      showToast('فعل حذف شد — از بخش «افزودن فعل جدید» قابل بازیابی است.');
     }
   };
   const restoreDel = (id: string) => {
     setDeletedIds(restoreVerbPrep(id));
-    onShowToast('فعل بازیابی شد.');
+    showToast('فعل بازیابی شد.');
   };
   const restoreAllDeleted = () => {
     let ids = deletedIds;
     for (const v of deletedList) ids = restoreVerbPrep(v.editOf || v.id);
     setDeletedIds(ids);
-    onShowToast('همهٔ فعل‌های حذف‌شده بازیابی شدند.');
+    showToast('همهٔ فعل‌های حذف‌شده بازیابی شدند.');
   };
   /** شناسهٔ اصلی یک فعل (برای فعل پایهٔ ویرایش‌شده = editOf) */
   const origIdOf = (v: VP): string => v.editOf || v.id;
@@ -468,7 +465,7 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
       const items = parseVP(arr.map(o => `${o.verb}|${String(o.prep || aiPrep).toLowerCase()}|${o.kase}|${o.fa}|${o.ex}`).join('\n'), true).filter(v => splitEx(v.ex, v.prep)).map(v => ({ ...v, lvl: addLvl }));
       if (!items.length) throw new Error('پاسخ نامعتبر بود.');
       addCustom(items);
-    } catch (e) { onShowToast(describeAiError(e), true); }
+    } catch (e) { showToast(describeAiError(e), true); }
     finally { setAiBusy(false); }
   };
 
@@ -479,7 +476,7 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
     const parts = [v.verb, v.prep, v.kase, v.ex, v.fa];
     const saved = await getExplain('vpwhy', parts);
     if (saved) { setAiExpl(m => ({ ...m, [v.id]: saved })); setWhyBusy(null); return; }
-    if (!aiReadyFn()) { setWhyBusy(null); onShowToast('هوش مصنوعی در تنظیمات برنامه فعال نیست — از صفحهٔ تنظیمات فعالش کن.', true); return; }
+    if (!aiReadyFn()) { setWhyBusy(null); showToast('هوش مصنوعی در تنظیمات برنامه فعال نیست — از صفحهٔ تنظیمات فعالش کن.', true); return; }
     const prompt = !v.prep ? `تو معلم آلمانی برای فارسی‌زبانان هستی. فعل «${v.verb}» بدون حرف اضافه، مفعول Genitiv می‌گیرد. جملهٔ مثال: «${v.ex}» (معنی: ${v.fa}).
 در حداکثر ۴ جملهٔ فارسی توضیح بده: چرا مفعول Genitiv است، پرسش آن با Wessen? و پاسخ با dessen/deren چگونه است (از wo- و da- استفاده نکن)، و اگر در گفتار روزمره شکل رایج‌تری دارد آن را بگو.
 بدون Markdown و بدون سرصفحه؛ فقط متن پاسخ.` : `تو معلم آلمانی برای فارسی‌زبانان هستی. در تمرین «فعل + حرف اضافه» دانش‌آموز فعل «${v.verb} ___» را اشتباه جواب داده؛ پاسخ درست: «${v.verb} ${v.prep} + ${kName(v.kase)}». جملهٔ مثال: «${v.ex}» (معنی: ${v.fa}).
@@ -492,7 +489,7 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
       const out = await generateText(prompt, { timeoutMs: 45000, retries: 1 });
       saveExplain('vpwhy', parts, out.trim());
       setAiExpl(m => ({ ...m, [v.id]: out.trim() }));
-    } catch (e) { onShowToast(describeAiError(e), true); }
+    } catch (e) { showToast(describeAiError(e), true); }
     finally { setWhyBusy(null); }
   };
 
@@ -565,29 +562,13 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
       {tab === 'learn' && (
         <div className="space-y-3">
           {/* جستجو: هم آلمانی هم فارسی (درخواست کاربر) */}
-          <div className="relative">
-            <Search size={16} aria-hidden="true" className="absolute right-3 top-1/2 -translate-y-1/2 text-subtle pointer-events-none" />
-            <input
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              placeholder="جستجو: واژهٔ آلمانی یا معنی فارسی …"
-              className="w-full bg-card border-2 border-line rounded-xl pr-10 pl-11 py-2.5 text-sm outline-none focus:border-primary"
-            />
-            {search && (
-              <button onClick={() => setSearch('')} title="پاک کردن جستجو" aria-label="پاک کردن جستجو" className="absolute left-1 top-1/2 -translate-y-1/2"><X size={16} /></button>
-            )}
-          </div>
+          <SearchInput value={search} onChange={setSearch} placeholder="جستجو: واژهٔ آلمانی یا معنی فارسی …" />
           <div className="flex flex-wrap gap-1.5">
             {['', ...PREPS].map(p => (
               <button key={p || 'all'} onClick={() => setFPrep(p)} className={`px-3 py-1.5 rounded-full text-xs font-bold border ${fPrep === p ? 'bg-primary-solid text-white border-primary' : 'bg-card dark:bg-card border-line dark:border-line'}`}>{p || 'همه'}</button>
             ))}
           </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs font-bold text-muted">سطح:</span>
-            {['', ...LEVELS].map(l => (
-              <button key={l || 'all'} onClick={() => setLvl(l)} className={`px-3 py-1.5 rounded-full text-xs font-bold border ${fLvl === l ? 'bg-primary-solid text-white border-primary' : 'bg-card dark:bg-card border-line dark:border-line'}`}>{l || 'همه'}</button>
-            ))}
-          </div>
+          <LevelPick value={fLvl} onChange={setLvl} levels={LEVELS} />
 
           {/* خودآزمایی — دقیقاً مثل «جدول حروف اضافه و حالت‌ها»: حرف اضافه، حالت و مثال پنهان می‌شود؛ با چشمِ هر ردیف باز می‌شود */}
           <button
@@ -636,7 +617,7 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
                       </button>
                     )}
                     {isGraduated && (
-                      <button onClick={() => { setSrsMap(resetSrs(v.id)); onShowToast(`فعل «${head(v)}» به صف تمرین بازگردانده شد.`); }} title="بازنشانی به صف تمرین" aria-label="بازنشانی به صف تمرین"><RotateCcw size={14} /></button>
+                      <button onClick={() => { setSrsMap(resetSrs(v.id)); showToast(`فعل «${head(v)}» به صف تمرین بازگردانده شد.`); }} title="بازنشانی به صف تمرین" aria-label="بازنشانی به صف تمرین"><RotateCcw size={14} /></button>
                     )}
                     <span className="text-2xs font-bold px-2 py-0.5 rounded-full bg-primary-100 text-primary-800 dark:bg-primary-950/60 dark:text-primary-300 font-sans">{levelOf(v)}</span>
                     {(!hideMode || revealed) && <span className={`text-2xs font-bold px-2 py-0.5 rounded-full font-sans ${kCol(v.kase)}`}>{kName(v.kase)}</span>}
@@ -891,7 +872,7 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
           <div className="space-y-3">
           <div className={card + ' !p-3 flex items-center gap-3'}>
             <span className="text-xs font-bold flex-shrink-0">سطح فعل‌های افزوده:</span>
-            <select value={addLvl} onChange={e => setAddLvl(e.target.value)} className={inp}>{LEVELS.map(l => <option key={l} value={l}>{l}</option>)}</select>
+            <LevelPick value={addLvl} onChange={setAddLvl} levels={LEVELS} all={false} />
           </div>
           <div className={card}>
             <div className="font-extrabold text-sm">🤖 ساخت فعل‌های بیشتر با هوش مصنوعی</div>
@@ -904,13 +885,13 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
             <div className="grid grid-cols-2 gap-2">{PrepSel(f.prep, p => setF({ ...f, prep: p, kase: p ? f.kase : 'G' }), undefined, true)}<select className={inp} value={f.kase} onChange={e => setF({ ...f, kase: e.target.value as 'A' | 'D' | 'G' | 'A/D' })}><option value="A">Akkusativ</option><option value="D">Dativ</option><option value="G">Genitiv</option><option value="A/D">Akkusativ/Dativ</option></select></div>
             <input className={inp} placeholder="معنی فارسی" value={f.fa} onChange={e => setF({ ...f, fa: e.target.value })} />
             <input dir="ltr" className={inp} placeholder="Beispielsatz (mit der Präposition)" value={f.ex} onChange={e => setF({ ...f, ex: e.target.value })} />
-            <button onClick={() => { if (!f.verb.trim()) { onShowToast('فعل را بنویس.', true); return; } if (!f.ex.trim()) { onShowToast('جملهٔ مثال را بنویس.', true); return; } if (!f.prep && f.kase !== 'G') { onShowToast('فعل بدون حرف اضافه فقط با Genitiv ثبت می‌شود.', true); return; } if (f.prep && !splitEx(f.ex.trim(), f.prep)) { onShowToast(`در جملهٔ مثال باید «${f.prep}» به‌صورت واژهٔ جدا بیاید (نه ادغام‌شده مثل im یا zum). حرف اضافهٔ انتخاب‌شده را هم بررسی کن.`, true); return; } const it = parseVP(`${f.verb}|${f.prep || 'G'}|${f.kase}|${f.fa}|${f.ex}`, true).map(v => ({ ...v, lvl: addLvl })); if (!it.length) { onShowToast('نویسهٔ | را از فیلدها حذف کن.', true); return; } if (addCustom(it)) setF({ ...f, verb: '', fa: '', ex: '' }); }} className="w-full h-11 rounded-xl bg-emerald-600 text-white font-bold text-sm">افزودن</button>
+            <button onClick={() => { if (!f.verb.trim()) { showToast('فعل را بنویس.', true); return; } if (!f.ex.trim()) { showToast('جملهٔ مثال را بنویس.', true); return; } if (!f.prep && f.kase !== 'G') { showToast('فعل بدون حرف اضافه فقط با Genitiv ثبت می‌شود.', true); return; } if (f.prep && !splitEx(f.ex.trim(), f.prep)) { showToast(`در جملهٔ مثال باید «${f.prep}» به‌صورت واژهٔ جدا بیاید (نه ادغام‌شده مثل im یا zum). حرف اضافهٔ انتخاب‌شده را هم بررسی کن.`, true); return; } const it = parseVP(`${f.verb}|${f.prep || 'G'}|${f.kase}|${f.fa}|${f.ex}`, true).map(v => ({ ...v, lvl: addLvl })); if (!it.length) { showToast('نویسهٔ | را از فیلدها حذف کن.', true); return; } if (addCustom(it)) setF({ ...f, verb: '', fa: '', ex: '' }); }} className="w-full h-11 rounded-xl bg-emerald-600 text-white font-bold text-sm">افزودن</button>
           </div>
           <div className={card}>
             <div className="font-extrabold text-sm">📋 افزودن گروهی (هر خط یک فعل)</div>
             <p className="text-2xs text-muted" dir="ltr">verb|prep|A or D|فارسی|Beispielsatz</p>
             <textarea dir="ltr" rows={4} className={inp} value={bulk} onChange={e => setBulk(e.target.value)} placeholder="warten|auf|A|منتظر بودن|Ich warte auf den Bus." />
-            <button onClick={() => { const it = parseVP(bulk, true).filter(v => (!v.prep && v.kase === 'G') || splitEx(v.ex, v.prep)).map(v => ({ ...v, lvl: addLvl })); if (!it.length) { onShowToast('هیچ خط معتبری پیدا نشد.', true); return; } addCustom(it); setBulk(''); }} className="w-full h-11 rounded-xl border border-primary text-primary dark:text-primary-300 font-bold text-sm">افزودن همه</button>
+            <button onClick={() => { const it = parseVP(bulk, true).filter(v => (!v.prep && v.kase === 'G') || splitEx(v.ex, v.prep)).map(v => ({ ...v, lvl: addLvl })); if (!it.length) { showToast('هیچ خط معتبری پیدا نشد.', true); return; } addCustom(it); setBulk(''); }} className="w-full h-11 rounded-xl border border-primary text-primary dark:text-primary-300 font-bold text-sm">افزودن همه</button>
           </div>
           {custom.length > 0 && (
             <div className={card}>
@@ -977,7 +958,7 @@ export const VerbPrep: React.FC<{ onShowToast: (m: string, e?: boolean) => void;
             <div className="grid grid-cols-3 gap-2">
               {PrepSel(editF.prep, p => setEditF({ ...editF, prep: p, kase: p ? editF.kase : 'G' }), undefined, true)}
               <select className={inp} value={editF.kase} onChange={e => setEditF({ ...editF, kase: e.target.value as 'A' | 'D' | 'G' | 'A/D' })}><option value="A">Akkusativ</option><option value="D">Dativ</option><option value="G">Genitiv</option><option value="A/D">Akkusativ/Dativ</option></select>
-              <select className={inp} value={editF.lvl} onChange={e => setEditF({ ...editF, lvl: e.target.value })}>{LEVELS.map(l => <option key={l} value={l}>{l}</option>)}</select>
+              <LevelPick value={editF.lvl} onChange={l => setEditF({ ...editF, lvl: l })} levels={LEVELS} all={false} />
             </div>
             <input className={inp} placeholder="معنی فارسی" value={editF.fa} onChange={e => setEditF({ ...editF, fa: e.target.value })} />
             <input dir="ltr" className={inp} placeholder="Beispielsatz (mit der Präposition)" value={editF.ex} onChange={e => setEditF({ ...editF, ex: e.target.value })} />

@@ -34,6 +34,7 @@ import { ClickableWords } from '../components/WordLookup';
 import { useVocabGate } from '../components/VocabDecisionDialog';
 import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank } from '../utils/aiBank';
 import { greetFirst } from '../utils/userName';
+import { showToast } from '../utils/feedback';
 
 /* ─────────────────────────── پل هوش مصنوعی برنامه ───────────────────────────
  * کلید و مدل از تنظیمات برنامه (aiProvider — Gemini/Groq/OpenRouter) می‌آید.
@@ -272,7 +273,6 @@ const gapList = (segs: Seg[]): Extract<Seg, { t: 'gap' }>[] =>
 
 interface TenseStoryTrainerProps {
   settings?: AppSettings;
-  onShowToast: (msg: string, isErr?: boolean) => void;
   onQuickAddWord?: (w: Partial<Word>) => boolean;
   /** کل کتابخانه — گیتِ تکراری/Partizip II/مترادف */
   words?: Word[];
@@ -280,7 +280,7 @@ interface TenseStoryTrainerProps {
   onClose?: () => void;
 }
 
-export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, onShowToast, onQuickAddWord, words, onViewWord, onClose }) => {
+export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, onQuickAddWord, words, onViewWord, onClose }) => {
   const [screen, setScreen] = useState<'config' | 'play' | 'review'>('config');
   const [lvl, setLvl] = useState<TLvl>('A1');
   const [tense, setTense] = useState<Tense>('prt');
@@ -378,7 +378,7 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
   /* ── ساخت تمرین با هوش مصنوعی ── */
   const generateAI = async () => {
     if (!aiReady()) {
-      onShowToast('معلم در تنظیمات برنامه فعال نیست — یا «داستان آماده» را بزن.', true);
+      showToast('معلم در تنظیمات برنامه فعال نیست — یا «داستان آماده» را بزن.', true);
       return;
     }
     setBusy('gen');
@@ -410,9 +410,9 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
       pushAiBank(BANK_SKILL, e.id, toBank({ id: e.id, ts: e.ts, lvl: e.lvl, tense: e.tense, topic: e.topic, title: e.title, titleFa: e.titleFa, src: 'ai', segs: e.segs, answers: {}, done: false }),
         { level: lvl, topic: e.topic, count: no });
       startEx(e);
-      onShowToast(`داستان ساخته شد — ${no} جای خالی`);
+      showToast(`داستان ساخته شد — ${no} جای خالی`);
     } catch (err) {
-      onShowToast('ساخت داستان ناموفق: ' + describeAiError(err), true);
+      showToast('ساخت داستان ناموفق: ' + describeAiError(err), true);
     } finally {
       setBusy(null);
     }
@@ -434,7 +434,7 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
       title: pick.title, titleFa: pick.titleFa, src: 'bank', segs
     };
     startEx(e);
-    onShowToast(`داستان آماده: «${pick.titleFa || pick.title}» — ${no} جای خالی`);
+    showToast(`داستان آماده: «${pick.titleFa || pick.title}» — ${no} جای خالی`);
   };
 
   const startEx = (e: Exercise) => {
@@ -481,9 +481,9 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
   const checkAll = async () => {
     if (!ex) return;
     const answered = Object.values(answers).filter(v => v.trim()).length;
-    if (answered === 0) { onShowToast('اول حداقل یک جای خالی را پر کن.', true); return; }
+    if (answered === 0) { showToast('اول حداقل یک جای خالی را پر کن.', true); return; }
     if (!aiReady()) {
-      if (ex.src !== 'bank') { onShowToast('برای تصحیح هوشمند، معلم را در تنظیمات برنامه فعال کن.', true); return; }
+      if (ex.src !== 'bank') { showToast('برای تصحیح هوشمند، معلم را در تنظیمات برنامه فعال کن.', true); return; }
       // داستان بانک: تصحیح آفلاین با پاسخ‌های شناخته‌شده
       const res: Record<number, GapResult> = {};
       for (const g of gaps) {
@@ -500,7 +500,7 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
       setChecked(true);
       setScore({ ok: okN, total: gaps.length });
       persist(ex, answers, res, true);
-      onShowToast(`تصحیح آفلاین: ${okN} از ${gaps.length} درست`);
+      showToast(`تصحیح آفلاین: ${okN} از ${gaps.length} درست`);
       return;
     }
     setBusy('check');
@@ -529,9 +529,9 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
       setChecked(true);
       setScore({ ok: okN, total: gaps.length });
       persist(ex, answers, res, true);
-      onShowToast(`نتیجه: ${okN} از ${gaps.length} درست`);
+      showToast(`نتیجه: ${okN} از ${gaps.length} درست`);
     } catch (err) {
-      onShowToast('تصحیح ناموفق: ' + describeAiError(err), true);
+      showToast('تصحیح ناموفق: ' + describeAiError(err), true);
     } finally {
       setBusy(null);
     }
@@ -586,7 +586,7 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
     const q = q0;
     const hist = chats[g.no] || [];
     const shared = QUICK_QS.includes(q) && !hist.some(m => m.role === 'user' && m.text === q);
-    if (!shared && !aiReady()) { onShowToast('معلم در تنظیمات برنامه فعال نیست.', true); return; }
+    if (!shared && !aiReady()) { showToast('معلم در تنظیمات برنامه فعال نیست.', true); return; }
     const parts = [sentOf(ex.segs, g.no), g.inf, g.ans, ex.tense, ex.lvl, q];
     setChats(c => ({ ...c, [g.no]: [...(c[g.no] || []), { role: 'user', text: q }] }));
     setChatDraft('');

@@ -10,6 +10,8 @@ import { mergeStates } from '../utils/cloudSync';
 import { IconBtn } from './IconBtn';
 import { Upload, Download, LogOut, HelpCircle, Check, RefreshCw } from 'lucide-react';
 import { SheetWindow } from './SheetWindow';
+import { showToast } from '../utils/feedback';
+import { inp as input } from './ui';
 
 interface CloudAccountModalProps {
   open: boolean;
@@ -17,7 +19,6 @@ interface CloudAccountModalProps {
   user: User | null;
   state: AppState;
   onApplyState: (s: AppState) => void;
-  onShowToast?: (msg: string, isErr?: boolean) => void;
   onSyncEnabled?: (uid: string) => void;
   /** نام ذخیره‌شدهٔ کاربر (از تنظیمات — روی همهٔ دستگاه‌های این حساب یکسان) */
   userName?: string;
@@ -42,7 +43,7 @@ const CloudShell: React.FC<{ embedded?: boolean; onClose: () => void; helpBtn: R
 );
 
 export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
-  open: openProp, onClose, user, state, onApplyState, onShowToast, onSyncEnabled, userName, onSaveName, embedded
+  open: openProp, onClose, user, state, onApplyState, onSyncEnabled, userName, onSaveName, embedded
 }) => {
   const open = embedded ? true : openProp;
   const [nameDraft, setNameDraft] = useState('');
@@ -84,13 +85,13 @@ export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
     finally { setBusy(''); }
   };
 
-  const doGoogle = () => run('google', async () => { await signInWithGoogle(); onShowToast?.('ورود با گوگل موفق بود.', false); });
+  const doGoogle = () => run('google', async () => { await signInWithGoogle(); showToast('ورود با گوگل موفق بود.', false); });
 
   const doEmail = () => run(mode, async () => {
     if (!email.trim() || pw.length < 6) throw { friendly: 'ایمیل و رمز (حداقل ۶ کاراکتر) را کامل کن.' };
     if (mode === 'register') await registerWithEmail(email, pw);
     else await signInWithEmail(email, pw);
-    onShowToast?.(mode === 'register' ? 'حساب ساخته و وارد شدی.' : 'ورود موفق بود.', false);
+    showToast(mode === 'register' ? 'حساب ساخته و وارد شدی.' : 'ورود موفق بود.', false);
   });
 
   const saveBackupFile = (data: unknown, prefix: string) => {
@@ -115,7 +116,7 @@ export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
     setConfirmUpload(false);
         if (onSyncEnabled) onSyncEnabled(user.uid);
     setMsg({ text: `☁️ آپلود کامل شد (${state.words.length} واژه). از این به بعد تغییرات خودکار همگام می‌شوند.`, err: false });
-    onShowToast?.('کتابخانه به فضای ابری آپلود شد؛ sync خودکار فعال شد.', false);
+    showToast('کتابخانه به فضای ابری آپلود شد؛ sync خودکار فعال شد.', false);
   });
 
   const doDownload = () => run('download', async () => {
@@ -133,7 +134,7 @@ export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
     onApplyState(cloud);
     setConfirmDownload(false);
     setMsg({ text: `⬇️ دریافت کامل شد (${cloud.words.length} واژه). نسخهٔ قبلی به‌صورت فایل پشتیبان ذخیره شد.`, err: false });
-    onShowToast?.('داده‌ها از فضای ابری بازیابی شد.', false);
+    showToast('داده‌ها از فضای ابری بازیابی شد.', false);
   });
 
   /** همگام‌سازی دستی و بدون اتلاف: دانلود ابر ← ادغام با این دستگاه (با «سنگ‌قبر»ِ حذف‌ها) ← آپلود نتیجه.
@@ -151,10 +152,9 @@ export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
     if (merged.words.length > 0) await uploadStateToCloud(user, merged);
     setMeta(await fetchCloudMeta(user));
     setMsg({ text: `🔄 همگام‌سازی کامل شد (${merged.words.length} واژه در این دستگاه و ابر).`, err: false });
-    onShowToast?.('همگام‌سازی با ابر انجام شد.', false);
+    showToast('همگام‌سازی با ابر انجام شد.', false);
   });
 
-  const input = 'w-full bg-card dark:bg-sunken border border-line rounded-xl px-3 py-2 text-sm outline-none';
 
   const nameSaved = (userName || '').trim();
   const nameDirty = nameDraft.trim() !== nameSaved;
@@ -252,7 +252,7 @@ export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
                     value={nameDraft}
                     maxLength={30}
                     onChange={e => setNameDraft(e.target.value)}
-                    onKeyDown={e => { if (e.key === 'Enter' && nameDraft.trim() && nameDirty) { onSaveName?.(nameDraft.trim()); onShowToast?.('نام ذخیره شد؛ روی همهٔ دستگاه‌های این حساب یکسان می‌شود.', false); } }}
+                    onKeyDown={e => { if (e.key === 'Enter' && nameDraft.trim() && nameDirty) { onSaveName?.(nameDraft.trim()); showToast('نام ذخیره شد؛ روی همهٔ دستگاه‌های این حساب یکسان می‌شود.', false); } }}
                     placeholder="مثلاً پیمان"
                     className={input}
                   />
@@ -260,7 +260,7 @@ export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
                     type="button"
                     data-ico="generic"
                     disabled={!nameDraft.trim() || !nameDirty}
-                    onClick={() => { onSaveName?.(nameDraft.trim()); onShowToast?.('نام ذخیره شد؛ روی همهٔ دستگاه‌های این حساب یکسان می‌شود.', false); }}
+                    onClick={() => { onSaveName?.(nameDraft.trim()); showToast('نام ذخیره شد؛ روی همهٔ دستگاه‌های این حساب یکسان می‌شود.', false); }}
                     aria-label="save"
                   ><Check /></button>
                 </div>

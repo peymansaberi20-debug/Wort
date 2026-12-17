@@ -8,6 +8,9 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CATS, KIND_LABEL, type Phrase, type PhraseKind } from '../data/phrasebank';
+import { CategoryMultiSelect } from './CategoryMultiSelect';
+import { LevelChips } from './LevelChips';
+import { inp } from './ui';
 
 export type PhraseDraft = Omit<Phrase, 'id' | 'kind'>;
 
@@ -21,7 +24,6 @@ interface PhraseEditorProps {
   onClose: () => void;
 }
 
-const inp = 'w-full bg-slate-50 dark:bg-sunken border border-line rounded-xl px-3 py-2 text-sm outline-none focus:border-primary';
 const LEVELS = ['A2', 'B1', 'B2', 'C1'];
 
 export const PhraseEditor: React.FC<PhraseEditorProps> = ({ kind, initial, defaultCat, onSave, onClose }) => {
@@ -92,21 +94,18 @@ export const PhraseEditor: React.FC<PhraseEditorProps> = ({ kind, initial, defau
         </label>
 
         {cats.length > 1 && (
-          <label className="block text-xs font-bold text-muted">
+          <div className="block text-xs font-bold text-muted">
             دسته
-            <select value={cat} onChange={e => setCat(e.target.value)} className={inp + ' mt-1'}>
-              {cats.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
-            </select>
-          </label>
+            <CategoryMultiSelect options={cats.map(c => ({ value: c.id, label: c.label }))}
+  single={{ value: cat, onSelect: setCat, extra: [] }} className="mt-1" />
+          </div>
         )}
 
         {kind === 'idiom' && (
-          <label className="block text-xs font-bold text-muted">
+          <div className="block text-xs font-bold text-muted">
             سطح
-            <select value={level} onChange={e => setLevel(e.target.value)} className={inp + ' mt-1'}>
-              {LEVELS.map(l => <option key={l} value={l}>{l}</option>)}
-            </select>
-          </label>
+            <LevelChips value={level} onChange={setLevel} levels={LEVELS} all={false} label={false} />
+          </div>
         )}
 
         {kind === 'redemittel' && (

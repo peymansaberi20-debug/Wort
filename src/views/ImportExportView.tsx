@@ -7,6 +7,9 @@ import { fullWord, getCategories, norm, matchCat, resolveCat } from '../utils/st
 import { AIPM, buildMasterPrompt, generateWithGemini, parseAI, aiToIMP, processBatchWordsWithGemini, checkGermanSpelling } from '../utils/ai';
 import * as XLSX from 'xlsx';
 import { ImportHelpModal } from '../components/ImportHelpModal';
+import { showToast } from '../utils/feedback';
+import { askConfirm } from '../utils/feedback';
+import { CategoryMultiSelect } from '../components/CategoryMultiSelect';
 
 interface ImportExportViewProps {
   state: AppState;
@@ -15,7 +18,6 @@ interface ImportExportViewProps {
   onRestoreBackup: (backupState: AppState) => void;
   onOpenImageExtract: () => void;
   onOpenHelp: (topic: string) => void;
-  onShowToast: (msg: string, isErr?: boolean) => void;
 }
 
 export const ImportExportView: React.FC<ImportExportViewProps> = ({
@@ -25,7 +27,6 @@ export const ImportExportView: React.FC<ImportExportViewProps> = ({
   onRestoreBackup,
   onOpenImageExtract,
   onOpenHelp,
-  onShowToast
 }) => {
   // Bulk AI state
   const [bulkText, setBulkText] = useState('');
@@ -281,10 +282,10 @@ const buildAnkiText = (ws: Word[]): string => {
       XLSX.utils.book_append_sheet(wb, wsInst, 'راهنمای تکمیل');
 
       XLSX.writeFile(wb, 'deutschlab_template.xlsx');
-      onShowToast('قالب استاندارد اکسل (.xlsx) با موفقیت دانلود شد.');
+      showToast('قالب استاندارد اکسل (.xlsx) با موفقیت دانلود شد.');
     } catch (err: any) {
       console.error('Template generation error:', err);
-      onShowToast('خطا در تولید فایل قالب اکسل', true);
+      showToast('خطا در تولید فایل قالب اکسل', true);
     }
   };
 
@@ -373,7 +374,7 @@ const buildAnkiText = (ws: Word[]): string => {
   const handleBulkAutoFill = async () => {
     const lines = bulkText.split('\n').map(l => l.trim()).filter(Boolean);
     if (lines.length === 0) {
-      onShowToast('ابتدا فهرست کلمات را بنویسید.', true);
+      showToast('ابتدا فهرست کلمات را بنویسید.', true);
       return;
     }
 
@@ -407,7 +408,7 @@ const buildAnkiText = (ws: Word[]): string => {
       if (cleanedLines.length === 0) {
         setPendingImport(null);
         setBulkStatus(spellMsgs.join(' • ') || 'واژهٔ معتبری برای افزودن پیدا نشد.');
-        onShowToast('هیچ‌کدام از واژه‌ها املای معتبر آلمانی نداشتند.', true);
+        showToast('هیچ‌کدام از واژه‌ها املای معتبر آلمانی نداشتند.', true);
         return;
       }
 
@@ -426,7 +427,7 @@ const buildAnkiText = (ws: Word[]): string => {
       setBulkStatus(`تکمیل شد: ${ws.length} واژه آماده وارد کردن است.`);
     } catch (err: any) {
       console.error(err);
-      onShowToast(err.message || 'خطا در تکمیل خودکار', true);
+      showToast(err.message || 'خطا در تکمیل خودکار', true);
       setBulkStatus('خطا در ارتباط با هوش مصنوعی. می‌توانید از دکمه «کپی دستور گروهی» استفاده کنید.');
     } finally {
       setBulkLoading(false);
@@ -436,7 +437,7 @@ const buildAnkiText = (ws: Word[]): string => {
   const handleCopyBulkPrompt = async () => {
     const lines = bulkText.split('\n').map(l => l.trim()).filter(Boolean);
     if (lines.length === 0) {
-      onShowToast('ابتدا فهرست کلمات را بنویسید.', true);
+      showToast('ابتدا فهرست کلمات را بنویسید.', true);
       return;
     }
     let finalCatOverride: string | undefined = undefined;
@@ -449,9 +450,9 @@ const buildAnkiText = (ws: Word[]): string => {
     // no network request: the prompt is only built and copied (works without any API key or quota)
     const prompt = AIPM(lines, words, finalCatOverride);
     if (await copyText(prompt)) {
-      onShowToast('دستور گروهی کپی شد. می‌توانید در ChatGPT یا Claude بچسبانید.');
+      showToast('دستور گروهی کپی شد. می‌توانید در ChatGPT یا Claude بچسبانید.');
     } else {
-      onShowToast('کپی در کلیپ‌بورد ممکن نشد؛ مرورگر اجازهٔ کپی نمی‌دهد.', true);
+      showToast('کپی در کلیپ‌بورد ممکن نشد؛ مرورگر اجازهٔ کپی نمی‌دهد.', true);
     }
   };
 
@@ -471,9 +472,9 @@ const buildAnkiText = (ws: Word[]): string => {
         errors: errs
       });
       setPastedJson('');
-      onShowToast(`${ws.length} واژه در پیش‌نمایش بارگذاری شد.`);
+      showToast(`${ws.length} واژه در پیش‌نمایش بارگذاری شد.`);
     } catch (e: any) {
-      onShowToast('محتوای چسبانده‌شده یک JSON معتبر نیست.', true);
+      showToast('محتوای چسبانده‌شده یک JSON معتبر نیست.', true);
     }
   };
 
@@ -496,7 +497,7 @@ const buildAnkiText = (ws: Word[]): string => {
             errors: [],
             backupState: parsed
           });
-          onShowToast('فایل پشتیبان کامل JSON بارگذاری شد.');
+          showToast('فایل پشتیبان کامل JSON بارگذاری شد.');
         } else if (Array.isArray(parsed)) {
           const { ws, errs } = aiToIMP(parsed, words);
           setPendingImport({ words: ws, errors: errs });
@@ -598,7 +599,7 @@ const buildAnkiText = (ws: Word[]): string => {
         }
 
         setPendingImport({ words: ws, errors: errs });
-        onShowToast(`${ws.length} واژه از فایل اکسل (${file.name}) بارگذاری شد.`);
+        showToast(`${ws.length} واژه از فایل اکسل (${file.name}) بارگذاری شد.`);
       } else {
         // Comprehensive CSV parsing
         const text = await file.text();
@@ -658,11 +659,11 @@ const buildAnkiText = (ws: Word[]): string => {
         });
 
         setPendingImport({ words: ws, errors: errs });
-        onShowToast(`${ws.length} واژه از فایل CSV خوانده شد.`);
+        showToast(`${ws.length} واژه از فایل CSV خوانده شد.`);
       }
     } catch (err: any) {
       console.error('File upload error:', err);
-      onShowToast(err.message || 'خطا در خواندن فایل', true);
+      showToast(err.message || 'خطا در خواندن فایل', true);
     }
   };
 
@@ -725,7 +726,7 @@ const buildAnkiText = (ws: Word[]): string => {
                             );
                             return { ...prev, words: nextWords };
                           });
-                          onShowToast(`دسته جدید «${w.suggestedNewCat}» تایید شد.`);
+                          showToast(`دسته جدید «${w.suggestedNewCat}» تایید شد.`);
                         }}
                         className="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg font-bold text-2xs"
                       >
@@ -742,7 +743,7 @@ const buildAnkiText = (ws: Word[]): string => {
                             );
                             return { ...prev, words: nextWords };
                           });
-                          onShowToast(`در دسته موجود (${w.cat}) ماند.`);
+                          showToast(`در دسته موجود (${w.cat}) ماند.`);
                         }}
                         className="bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 text-slate-800 dark:text-slate-200 px-2.5 py-1 rounded-lg text-2xs"
                       >
@@ -807,8 +808,8 @@ const buildAnkiText = (ws: Word[]): string => {
               ➕ افزودن (بدون بازنویسی تکراری‌ها)
             </button>
             <button
-              onClick={() => {
-                if (confirm('واژه‌های تکراری با مقادیر جدید بازنویسی شوند؟')) {
+              onClick={async () => {
+                if (await askConfirm('بازنویسی تکراری‌ها', 'واژه‌های تکراری با مقادیر جدید بازنویسی شوند؟', 'بله، بازنویسی شود')) {
                   onImportWords(pendingImport.words, true);
                   setPendingImport(null);
                 }
@@ -819,8 +820,8 @@ const buildAnkiText = (ws: Word[]): string => {
             </button>
             {pendingImport.backupState && (
               <button
-                onClick={() => {
-                  if (confirm('⚠️ کلیه واژگان و تاریخچه‌های فعلی با این نسخه پشتیبان جایگزین خواهند شد. ادامه؟')) {
+                onClick={async () => {
+                  if (await askConfirm('جایگزینی با پشتیبان', 'کلیه واژگان و تاریخچه‌های فعلی با این نسخه پشتیبان جایگزین خواهند شد. ادامه؟', 'بله، جایگزین شود')) {
                     onRestoreBackup(pendingImport.backupState!);
                     setPendingImport(null);
                   }
@@ -888,19 +889,8 @@ const buildAnkiText = (ws: Word[]): string => {
         {/* Category */}
         <div className="space-y-2">
           <label className="block text-xs font-bold text-slate-800 dark:text-slate-200">دستهٔ لغات</label>
-          <select
-            value={bulkCategory}
-            onChange={e => setBulkCategory(e.target.value)}
-            className="w-full bg-slate-50 dark:bg-sunken border border-line rounded-xl px-3 py-2.5 text-sm outline-none font-medium focus:border-primary"
-          >
-            <option value="">📁 به تشخیص هوش مصنوعی</option>
-            {categories.map(([c, n]) => (
-              <option key={c} value={c}>
-                {c} ({n} واژه)
-              </option>
-            ))}
-            <option value="__new">➕ دستهٔ جدید…</option>
-          </select>
+          <CategoryMultiSelect options={categories.map(([c, n]) => ({ value: c, label: c, count: n }))}
+  single={{ value: bulkCategory, onSelect: setBulkCategory, extra: [{ value: '', label: '📁 به تشخیص هوش مصنوعی' }, { value: '__new', label: '➕ دستهٔ جدید…' }] }} />
           {bulkCategory === '__new' && (
             <input
               type="text"

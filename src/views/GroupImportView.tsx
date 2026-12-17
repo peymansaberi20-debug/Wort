@@ -9,12 +9,13 @@ import { generateWithImages } from '../utils/aiProvider';
 import { recognizeImage, releaseOcr } from '../utils/ocr';
 import { IconBtn } from '../components/IconBtn';
 import { X, Camera, FileText, Keyboard, ChevronLeft, Sparkles, Clock } from 'lucide-react';
+import { showToast } from '../utils/feedback';
+import { CategoryMultiSelect } from '../components/CategoryMultiSelect';
 
 interface GroupImportViewProps {
   words: Word[];
   onAddEnrichedWords: (ws: Word[]) => void;
   onClose: () => void;
-  onShowToast: (msg: string, isErr?: boolean) => void;
   /** inside the vocabulary sub-tab: no full-screen overlay, no own header (the tab provides it) */
   embedded?: boolean;
 }
@@ -32,7 +33,7 @@ const isBelowLevel = (cefr: string, min: string) => {
   return !!cefr && a > 0 && b > 0 && a <= b;
 };
 
-export const GroupImportView: React.FC<GroupImportViewProps> = ({ words, onAddEnrichedWords, onClose, onShowToast, embedded }) => {
+export const GroupImportView: React.FC<GroupImportViewProps> = ({ words, onAddEnrichedWords, onClose, embedded }) => {
   const [errMsg, setErrMsg] = useState('');
   const [source, setSource] = useState<'file' | 'text' | null>(null);
   const [method, setMethod] = useState<'ai' | 'noai'>('ai');
@@ -268,7 +269,7 @@ export const GroupImportView: React.FC<GroupImportViewProps> = ({ words, onAddEn
           if (r.text) {
             setManualText(prev => (prev ? prev + '\n' + r.text : r.text));
             setSource('text');
-            onShowToast('متن PDF خوانده شد.', false);
+            showToast('متن PDF خوانده شد.', false);
           }
           images.push(...r.images);
           continue;
@@ -289,7 +290,7 @@ export const GroupImportView: React.FC<GroupImportViewProps> = ({ words, onAddEn
       else if (images.length) setStatusMsg(`${images.length} تصویر اضافه شد — «استخراج» را بزن.`);
       else setStatusMsg('ورودی آماده است — «استخراج» را بزن.');
     } catch (e: any) {
-      onShowToast(e?.message || 'خطا در خواندن فایل', true);
+      showToast(e?.message || 'خطا در خواندن فایل', true);
       setStatusMsg(e?.message || '');
     } finally { setOcrMsg(''); setLoading(false); }
   };
@@ -335,10 +336,10 @@ Rules:
         if (typed.length === 0) { setStatusMsg('هیچ واژه‌ای از تصویر خوانده نشد. عکس را واضح‌تر بگیر یا ردیف را دستی اضافه کن.'); return; }
         pushCands(list);
         setStatusMsg(`✅ ${typed.length} واژه در جدول پایین فهرست شد — ویرایش کن و ثبت بزن.`);
-        onShowToast(`${typed.length} واژه استخراج شد.`, false);
+        showToast(`${typed.length} واژه استخراج شد.`, false);
       } catch (e: any) {
         setStatusMsg(`خطا: ${e?.message || 'استخراج ناموفق بود.'}`);
-        onShowToast(e?.message || 'خطا در استخراج', true);
+        showToast(e?.message || 'خطا در استخراج', true);
       } finally { setLoading(false); }
       return;
     }
@@ -419,7 +420,7 @@ Return ONLY a JSON array, no Markdown:
   const commit = async () => {
     const eff = (c: GCand) => ((c.fix || '').trim() || c.de).trim();
     const selected = cands.filter(c => c.on && eff(c).length >= 2);
-    if (!selected.length) { onShowToast('حداقل یک واژه را انتخاب کن.', true); return; }
+    if (!selected.length) { showToast('حداقل یک واژه را انتخاب کن.', true); return; }
     setEnriching(true); setProgressPercent(5); setErrMsg('');
     setProgressMsg(`تکمیل ${selected.length} واژه (${depth === 'full' ? 'کامل' : depth === 'mid' ? 'نیمه' : 'سبک'})…`);
     try {
@@ -483,7 +484,7 @@ Return ONLY a JSON array, no Markdown:
       }
       onAddEnrichedWords(toAdd);
       setProgressPercent(100);
-      onShowToast(`${toAdd.length} واژه ثبت شد` + (dupCount ? `، ${dupCount} تکراری رد شد` : '') + (failedCount ? `، ${failedCount} ناموفق` : '') + '.', failedCount > 0);
+      showToast(`${toAdd.length} واژه ثبت شد` + (dupCount ? `، ${dupCount} تکراری رد شد` : '') + (failedCount ? `، ${failedCount} ناموفق` : '') + '.', failedCount > 0);
       if (failedCount > 0) {
         // keep only the failed rows so the user can retry them; show the reasons
         const okKeys = new Set(toAdd.map(w => w.de.toLowerCase()));
@@ -495,7 +496,7 @@ Return ONLY a JSON array, no Markdown:
       }
     } catch (e: any) {
       setErrMsg(e?.message || 'خطا در ثبت گروهی');
-      onShowToast(e?.friendly || e?.message || 'خطا در ثبت گروهی', true);
+      showToast(e?.friendly || e?.message || 'خطا در ثبت گروهی', true);
       setProgressMsg(`خطا: ${e?.message || ''}`);
     } finally { setEnriching(false); }
   };
@@ -593,11 +594,8 @@ Return ONLY a JSON array, no Markdown:
                 <option value="mid">⚙️ نیمه (+pl+pos)</option>
                 <option value="full">💎 کامل (۲۸ فیلد)</option>
               </select>
-              <select value={bulkCat} onChange={e => setBulkCat(e.target.value)} disabled={enriching}
-                className="col-span-2 w-full bg-card dark:bg-slate-800 border border-line rounded-xl px-2.5 py-1.5 text-xs font-bold outline-none">
-                <option value="">📁 دستهٔ بی‌دسته‌ها: خودکار AI</option>
-                {existingCategories.map(([c]) => <option key={c} value={c}>📁 {c}</option>)}
-              </select>
+              <div className="col-span-2"><CategoryMultiSelect options={existingCategories.map(([c]) => ({ value: c, label: c }))}
+  single={{ value: bulkCat, onSelect: setBulkCat, extra: [{ value: '', label: '📁 دستهٔ بی‌دسته‌ها: خودکار AI' }] }} disabled={enriching} /></div>
               <select value={minLevelFilter} onChange={e => applyLevelFilter(e.target.value)} disabled={enriching}
                 className="col-span-2 w-full bg-card dark:bg-slate-800 border border-line rounded-xl px-2.5 py-2 text-xs font-bold outline-none">
                 <option value="">فیلتر سطح: هیچ</option>
@@ -634,11 +632,8 @@ Return ONLY a JSON array, no Markdown:
                     <input dir="ltr" value={c.fix || ''} disabled={enriching} onChange={e => updateCand(i, { fix: e.target.value })} placeholder="املای صحیح احتمالی…"
                       className={`flex-1 min-w-0 bg-card dark:bg-sunken border rounded-lg px-2 py-1 text-xs font-bold outline-none focus:border-primary ${c.fix?.trim() ? 'border-amber-400' : 'border-line dark:border-line'}`} />
                     {c.complete ? <span className="text-2xs text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 px-1.5 rounded-full flex-shrink-0">کامل از فایل</span> : (
-                      <select value={c.cat} disabled={enriching} onChange={e => updateCand(i, { cat: e.target.value })}
-                        className="w-[34%] min-w-0 bg-card dark:bg-sunken border border-line rounded-lg px-1 py-1.5 text-2xs outline-none">
-                        <option value="">دسته: خودکار</option>
-                        {existingCategories.map(([cc]) => <option key={cc} value={cc}>{cc}</option>)}
-                      </select>
+                      <div className="w-[34%] min-w-0"><CategoryMultiSelect options={existingCategories.map(([c]) => ({ value: c, label: c }))}
+  single={{ value: c.cat, onSelect: v => updateCand(i, { cat: v }), extra: [{ value: '', label: 'دسته: خودکار' }] }} disabled={enriching} className="!px-1 !py-1.5 !text-2xs" /></div>
                     )}
                     <button onClick={() => deleteCand(i)} disabled={enriching} title="حذف ردیف"
                       className="w-10 h-9 flex-shrink-0 text-2xl leading-none text-red-500 font-bold rounded-lg active:bg-red-50">✕</button>

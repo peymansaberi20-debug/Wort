@@ -10,6 +10,8 @@ import { Printer } from 'lucide-react';
 import type { Word } from '../types';
 
 import { EyeOn } from './EyeGlyph';
+import { askConfirm } from '../utils/feedback';
+import { card } from './ui';
 type Org = 'ÖSD' | 'Goethe' | 'telc' | 'EPD';
 /** ts اختیاری است تا رکوردهای قدیمی (فقط id مثل fe_1733…) هم کار کنند */
 interface HistoryRec { id: string; ts?: number; date: string; org: Org; level: string; results: Partial<Record<Skill, SkillResult>>; avg: number }
@@ -32,12 +34,11 @@ const toEntry = (h: HistoryRec): ArchiveEntry => ({
 });
 
 interface Props {
-  onShowToast: (m: string, e?: boolean) => void;
   onQuickAddWord?: (w: Partial<Word>) => boolean;
   onExit: () => void;
 }
 
-export const FullExam: React.FC<Props> = ({ onShowToast, onQuickAddWord, onExit }) => {
+export const FullExam: React.FC<Props> = ({ onQuickAddWord, onExit }) => {
   const [phase, setPhase] = useState<'setup' | 'running' | 'between' | 'done'>('setup');
   const [org, setOrg] = useState<Org>('Goethe');
   const [level, setLevel] = useState('B1');
@@ -49,12 +50,11 @@ export const FullExam: React.FC<Props> = ({ onShowToast, onQuickAddWord, onExit 
   const [viewRec, setViewRec] = useState<HistoryRec | null>(null);
   const { ask, dialog } = useConfirm();
   const levels = org === 'EPD' ? ['B2', 'C1'] : ['A1', 'A2', 'B1', 'B2', 'C1'];
-  const card = 'bg-card border border-line rounded-2xl p-4';
   const totalMin = ORDER.reduce((a, s) => a + minutesFor(level, s), 0);
   const entries = history.map(toEntry);
 
   const start = () => { setResults({}); setStage(0); setPhase('running'); };
-  const abort = () => { if (window.confirm('آزمون نیمه‌کاره رها شود؟ نتیجه‌ای ذخیره نمی‌شود.')) setPhase('setup'); };
+  const abort = async () => { if (await askConfirm('رها کردن آزمون', 'آزمون نیمه‌کاره رها شود؟ نتیجه‌ای ذخیره نمی‌شود.', 'بله، رها شود')) setPhase('setup'); };
 
   const finishSkill = (skill: Skill, r: SkillResult) => {
     const next = { ...results, [skill]: r };
@@ -303,10 +303,10 @@ export const FullExam: React.FC<Props> = ({ onShowToast, onQuickAddWord, onExit 
         <b className="text-sm">{meta.icon} بخش {stage + 1} از {ORDER.length} — {meta.label}</b>
         <button onClick={abort} className="px-3 py-1 rounded-xl bg-card dark:bg-slate-700 text-xs font-bold text-rose-600">رها کردن آزمون</button>
       </div>
-      {skill === 'lesen' && <LesenTrainer key="lesen" onClose={() => undefined} onShowToast={onShowToast} exam={run('lesen')} />}
+      {skill === 'lesen' && <LesenTrainer key="lesen" onClose={() => undefined} exam={run('lesen')} />}
       {skill === 'hoeren' && <HoerenTrainer key="hoeren" onClose={() => undefined} onQuickAddWord={onQuickAddWord} exam={run('hoeren')} />}
-      {skill === 'schreiben' && <SchreibenCorrector key="schreiben" variant="pruefung" onShowToast={onShowToast} exam={run('schreiben')} />}
-      {skill === 'sprechen' && <SprechenTrainer key="sprechen" onClose={() => undefined} onShowToast={onShowToast} exam={run('sprechen')} />}
+      {skill === 'schreiben' && <SchreibenCorrector key="schreiben" variant="pruefung" exam={run('schreiben')} />}
+      {skill === 'sprechen' && <SprechenTrainer key="sprechen" onClose={() => undefined} exam={run('sprechen')} />}
     </div>
   );
 };

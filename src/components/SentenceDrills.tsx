@@ -9,17 +9,17 @@ import { ClickableWords, WordLookupModal } from './WordLookup';
 import { loadTatoebaPack, pickTatoeba } from '../utils/tatoebaPack';
 import { TatoebaMeta } from './TatoebaMeta';
 import { greetFirst } from '../utils/userName';
+import { showToast } from '../utils/feedback';
+import { cardStack as card } from './ui';
 
 interface Item { de: string; fa: string; src: 'own' | 'ai' | 'tat'; tid?: number }
 interface DrillProps {
   words: Word[];
-  onShowToast: (m: string, e?: boolean) => void;
   onQuickAddWord?: (w: Partial<Word>) => boolean;
   /** بازکردن پروفایل واژهٔ کتابخانه («مشاهدهٔ واژه») */
   onViewWord?: (w: Word) => void;
 }
 
-const card = 'bg-card border border-line rounded-2xl p-4 space-y-3';
 const shuffle = <T,>(a: T[]): T[] => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 const clean = (t: string) => t.replace(/^[„"“'(]+|[.,!?;:"“”')]+$/g, '');
 
@@ -74,7 +74,7 @@ const saveSatzArch = (a: SatzArch[]): void => { try { localStorage.setItem(SATZ_
  *  - رنگ‌های روشن‌تر کاشی‌های بانک کلمه‌ها و دکمهٔ بلندگو از قرمز به آبی تغییر کرد.
  *  - سطح‌بندی AI: در سطوح بالاتر جمله‌ها پیچیده‌تر (حرف اضافه، فعل بازتابی، جملهٔ پیرو).
  */
-export const SatzPuzzle: React.FC<DrillProps> = ({ words, onShowToast, onQuickAddWord, onViewWord }) => {
+export const SatzPuzzle: React.FC<DrillProps> = ({ words, onQuickAddWord, onViewWord }) => {
   const ownPool = useMemo(() => collect(words), [words]);
   const [screen, setScreen] = useState<'config' | 'run'>('config');
   const [lookup, setLookup] = useState<string | null>(null);
@@ -176,7 +176,7 @@ export const SatzPuzzle: React.FC<DrillProps> = ({ words, onShowToast, onQuickAd
   /** شروع با جمله‌های خودت */
   const startOwn = () => {
     const q = shuffle(ownPool).slice(0, 10);
-    if (!q.length) { onShowToast('جمله‌ای برای تمرین پیدا نشد.', true); return; }
+    if (!q.length) { showToast('جمله‌ای برای تمرین پیدا نشد.', true); return; }
     setQueue(q); setScore(0); setDone(false); setIdx(0);
     setBank(buildBank(q[0].de, pickDistractors(q[0].de))); setAns([]); setRes(null);
     setChatMsgs([]); setChatDraft('');
@@ -188,9 +188,9 @@ export const SatzPuzzle: React.FC<DrillProps> = ({ words, onShowToast, onQuickAd
     setBusy(true);
     try {
       const pack = await loadTatoebaPack();
-      if (!pack) { onShowToast('بستهٔ جمله‌ها هنوز ساخته نشده: گیت‌هاب ← Actions ← «Build Tatoeba pack» ← Run workflow.', true); return; }
+      if (!pack) { showToast('بستهٔ جمله‌ها هنوز ساخته نشده: گیت‌هاب ← Actions ← «Build Tatoeba pack» ← Run workflow.', true); return; }
       const picked = pickTatoeba(pack, { level, n: count, minWords: 4, maxWords: 12, prefer: words });
-      if (picked.length < 3) { onShowToast('جملهٔ کافی برای این سطح پیدا نشد.', true); return; }
+      if (picked.length < 3) { showToast('جملهٔ کافی برای این سطح پیدا نشد.', true); return; }
       const items: Item[] = picked.map(s => ({ de: s.text, fa: '', src: 'tat' as const, tid: s.id }));
       setQueue(items); setScore(0); setDone(false); setIdx(0);
       setBank(buildBank(items[0].de, pickDistractors(items[0].de))); setAns([]); setRes(null);
@@ -203,7 +203,7 @@ export const SatzPuzzle: React.FC<DrillProps> = ({ words, onShowToast, onQuickAd
 
   /** ساخت جمله‌های هم‌سطح با هوش مصنوعی (سطح + تعداد از پیکربندی) — درخواست کاربر: سطح‌بندی پیچیدگی */
   const startAi = async () => {
-    if (!hasApiKey()) { onShowToast('معلم در تنظیمات برنامه فعال نیست — از صفحهٔ تنظیمات فعالش کن.', true); return; }
+    if (!hasApiKey()) { showToast('معلم در تنظیمات برنامه فعال نیست — از صفحهٔ تنظیمات فعالش کن.', true); return; }
     setBusy(true);
     try {
       // درخواست کاربر: در سطح بالاتر جمله‌ها پیچیده‌تر — حرف اضافه، فعل بازتابی، جملهٔ پیرو
@@ -247,9 +247,9 @@ Antworte NUR mit einem JSON-Array: [{"de":"...","fa":"...","distractors":["...",
       setBank(buildBank(items[0].de, pickDistractors(items[0].de, 3, firstDistractors))); setAns([]); setRes(null);
       setChatMsgs([]); setChatDraft('');
       setScreen('run');
-      onShowToast(`${items.length} جمله ساخته شد ✓ ☁️`);
+      showToast(`${items.length} جمله ساخته شد ✓ ☁️`);
     } catch (e) {
-      onShowToast(describeAiError ? describeAiError(e) : String(e), true);
+      showToast(describeAiError ? describeAiError(e) : String(e), true);
     } finally {
       setBusy(false);
     }
@@ -286,7 +286,7 @@ Antworte NUR mit einem JSON-Array: [{"de":"...","fa":"...","distractors":["...",
   const pick = (t: { id: number; text: string }) => { if (res === true) return; setBank(b => b.filter(x => x.id !== t.id)); setAns(a => [...a, t]); };
   const back = (t: { id: number; text: string }) => { if (res === true) return; setAns(a => a.filter(x => x.id !== t.id)); setBank(b => [...b, t]); };
   const check = () => { const ok = ans.map(t => t.text).join(' ') === split(cur.de).join(' '); setRes(ok); if (ok && res !== true) setScore(s => s + 1); };
-  const say = () => speak(cur.de, { onErr: m => onShowToast(m, true) });
+  const say = () => speak(cur.de, { onErr: m => showToast(m, true) });
 
   /* ───────── HTML5 drag-and-drop ─────────
    * هر کلمه draggable است؛ می‌توان آن را از بانک به جعبهٔ پاسخ کشید، یا بین دو کلمهٔ
@@ -359,7 +359,7 @@ Antworte NUR mit einem JSON-Array: [{"de":"...","fa":"...","distractors":["...",
     if (!cur || chatBusy) return;
     const q = (override || chatDraft).trim();
     if (!q) return;
-    if (!hasApiKey()) { onShowToast('هوش مصنوعی در تنظیمات برنامه فعال نیست.', true); return; }
+    if (!hasApiKey()) { showToast('هوش مصنوعی در تنظیمات برنامه فعال نیست.', true); return; }
     setChatMsgs(m => [...m, { role: 'user', text: q }]);
     setChatDraft('');
     setChatBusy(true);
@@ -461,7 +461,7 @@ Antworte NUR mit einem JSON-Array: [{"de":"...","fa":"...","distractors":["...",
         </div>
         <div className="text-xs font-bold text-primary">🧩 کلمه‌ها را به ترتیب درست آلمانی بچین</div>
         {cur.fa && cur.src !== 'tat' && <div className="text-base font-bold leading-8">{cur.fa}</div>}
-        {cur.src === 'tat' && <TatoebaMeta id={cur.tid} text={cur.de} fa={cur.fa} onTranslated={fa => setQueue(q => q.map((x, i) => (i === idx ? { ...x, fa } : x)))} onShowToast={onShowToast} />}
+        {cur.src === 'tat' && <TatoebaMeta id={cur.tid} text={cur.de} fa={cur.fa} onTranslated={fa => setQueue(q => q.map((x, i) => (i === idx ? { ...x, fa } : x)))} />}
         {/* جعبهٔ پاسخ با ابعاد ثابت — درخواست کاربر: با اضافه‌شدن کلمه‌ها بزرگ‌نمایی نمی‌شود
             N جای خالی نقطه‌چین نشان می‌دهد تا کاربر بداند چند کلمه باید بچیند */}
         <div
@@ -666,7 +666,7 @@ const diff = (orig: string, typed: string): { cells: Cell[]; extra: string[]; pc
   return { cells, extra, pct: A.length ? Math.round((cells.filter(c => c.ok).length / A.length) * 100) : 0 };
 };
 
-const DiktatCore: React.FC<DrillProps & { itemsOverride?: Item[] }> = ({ words, onShowToast, onQuickAddWord, onViewWord, itemsOverride }) => {
+const DiktatCore: React.FC<DrillProps & { itemsOverride?: Item[] }> = ({ words, onQuickAddWord, onViewWord, itemsOverride }) => {
   const pool = useMemo(() => (itemsOverride && itemsOverride.length ? itemsOverride : collect(words, 3, 12)), [words, itemsOverride]);
   const make = () => shuffle(pool).slice(0, 8);
   const [queue, setQueue] = useState<Item[]>(make);
@@ -682,7 +682,7 @@ const DiktatCore: React.FC<DrillProps & { itemsOverride?: Item[] }> = ({ words, 
     <div className={card + ' text-sm leading-7 text-center'}>برای این تمرین به جمله‌های مثال نیاز است. در واژگانت چند واژه با «مثال» (ex) داشته باش، یا واژه‌ها را با پرامپت کامل اضافه کن.</div>
   );
   const cur = queue[idx];
-  const play = (forceSlow?: boolean) => speak(cur.de, { rate: (forceSlow ?? slow) ? 0.7 : 1, onErr: m => onShowToast(m, true) });
+  const play = (forceSlow?: boolean) => speak(cur.de, { rate: (forceSlow ?? slow) ? 0.7 : 1, onErr: m => showToast(m, true) });
   const check = () => { const r = diff(cur.de, text); setRes(r); setTotal(t => t + r.pct); };
   const next = () => { if (idx + 1 >= queue.length) setDone(true); else { setIdx(idx + 1); setText(''); setRes(null); } };
   const restart = () => { setQueue(make()); setIdx(0); setText(''); setRes(null); setTotal(0); setDone(false); };
@@ -709,7 +709,7 @@ const DiktatCore: React.FC<DrillProps & { itemsOverride?: Item[] }> = ({ words, 
             </div>
             {res.extra.length > 0 && <div className="text-xs md:text-sm text-rose-600 dark:text-rose-400" dir="ltr">✗ {res.extra.join(' · ')}</div>}
             {cur.fa && cur.src !== 'tat' && <div className="text-sm md:text-base leading-7 md:leading-8 text-muted">{cur.fa}</div>}
-            {cur.src === 'tat' && <TatoebaMeta id={cur.tid} text={cur.de} fa={cur.fa} onTranslated={fa => setQueue(q => q.map((x, i) => (i === idx ? { ...x, fa } : x)))} onShowToast={onShowToast} />}
+            {cur.src === 'tat' && <TatoebaMeta id={cur.tid} text={cur.de} fa={cur.fa} onTranslated={fa => setQueue(q => q.map((x, i) => (i === idx ? { ...x, fa } : x)))} />}
             <button onClick={next} className="w-full h-11 rounded-xl bg-primary-solid text-white font-bold text-sm">{idx + 1 >= queue.length ? 'پایان' : 'بعدی ←'}</button>
           </div>
         )}

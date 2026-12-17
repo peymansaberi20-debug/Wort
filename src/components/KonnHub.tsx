@@ -14,10 +14,9 @@ interface Props {
   mode: string;
   settings?: AppSettings;
   onUpdateSettings?: (patch: Partial<AppSettings>) => void;
-  onShowToast: (m: string, e?: boolean) => void;
 }
 
-export const KonnHub: React.FC<Props> = ({ mode, settings, onUpdateSettings, onShowToast }) => {
+export const KonnHub: React.FC<Props> = ({ mode, settings, onUpdateSettings, }) => {
   const cfg = useMemo<HubConfig>(() => {
     const topic = KONN_BY_MODE[mode];
     return {
@@ -29,5 +28,5 @@ export const KonnHub: React.FC<Props> = ({ mode, settings, onUpdateSettings, onS
       docTag: 'Konnektoren',
     };
   }, [mode]);
-  return <GrammarTopicHub cfg={cfg} settings={settings} onUpdateSettings={onUpdateSettings} onShowToast={onShowToast} />;
+  return <GrammarTopicHub cfg={cfg} settings={settings} onUpdateSettings={onUpdateSettings} />;
 };

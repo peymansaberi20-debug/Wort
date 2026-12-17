@@ -4,9 +4,9 @@ import React, { useState } from 'react';
 import { B2GrammarHub } from './B2GrammarHub';
 import { GameTabButton, GameTabPanel } from './GameTab';
 import { LESSONS, QUIZ, KPMode } from '../data/konjPassivData';
+import { chip } from './ui';
 
 const box = 'bg-card border border-line rounded-2xl p-4 space-y-3';
-const chip = (on: boolean) => `py-2.5 rounded-xl text-xs font-bold ${on ? 'bg-primary-solid text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800 text-muted'}`;
 const bar = 'bg-card border border-line rounded-2xl p-1.5 grid grid-cols-2 gap-1.5';
 const hl = (s: string) => s.split(/\[(.*?)\]/).map((p, i) => i % 2 ? <b key={i} className="text-red-600 dark:text-red-400">{p}</b> : p);
 const mix = <T,>(a: T[]) => a.map(v => [Math.random(), v] as const).sort((x, y) => x[0] - y[0]).map(x => x[1]);
@@ -40,7 +40,7 @@ const Quiz: React.FC<{ mode: KPMode }> = ({ mode }) => {
   );
 };
 
-export const KonjPassivHub: React.FC<{ mode: KPMode; onShowToast: (m: string, e?: boolean) => void }> = ({ mode, onShowToast }) => {
+export const KonjPassivHub: React.FC<{ mode: KPMode; }> = ({ mode, }) => {
   const [tab, setTab] = useState<'learn' | 'practice' | 'games'>('learn');
   const [kind, setKind] = useState<'write' | 'quiz'>('write');
   const [running, setRunning] = useState(false);
@@ -72,7 +72,7 @@ export const KonjPassivHub: React.FC<{ mode: KPMode; onShowToast: (m: string, e?
           <button className={chip(kind === 'write')} onClick={() => setKind('write')}>نوشتاری</button>
           <button className={chip(kind === 'quiz')} onClick={() => setKind('quiz')}>انتخاب فرم</button>
         </div>}
-        <div className={kind === 'write' ? '' : 'hidden'}><B2GrammarHub mode={mode} onShowToast={onShowToast} onRunningChange={setRunning} /></div>
+        <div className={kind === 'write' ? '' : 'hidden'}><B2GrammarHub mode={mode} onRunningChange={setRunning} /></div>
         {kind === 'quiz' && <Quiz mode={mode} />}
       </div>
     </div>

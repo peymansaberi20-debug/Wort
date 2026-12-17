@@ -14,8 +14,7 @@ import { LevelChips, useLevel } from './LevelChips';
 import { SynAntList } from './SynAntList';
 
 import { EyeOn } from './EyeGlyph';
-const card = 'bg-card border border-line rounded-2xl p-4';
-const chip = (on: boolean) => `px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border transition ${on ? 'bg-primary-solid text-white border-primary' : 'bg-card dark:bg-sunken border-line text-slate-700 dark:text-slate-300'}`;
+import { card, chip } from './ui';
 const toFa = (n: number) => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[+d]);
 
 type Fmt = 'mix' | 'mc' | 'type';
@@ -27,7 +26,6 @@ interface Props {
   /** شناسهٔ واژه‌های تمرین اختصاصی (از کتابخانه)؛ اگر باشد فقط همان‌ها و بدون بانک */
   focusIds?: string[];
   onRecord?: (wordId: string, grade: number) => void;
-  onShowToast?: (m: string, e?: boolean) => void;
   onClose?: () => void;
 }
 
@@ -280,7 +278,7 @@ const SynAntPractice: React.FC<Props & { bankVer: number }> = ({ words, focusIds
 
 /** پوستهٔ تمرین: تب «لیست» و «تمرین» مثل تمرین‌های گرامر. تمرین اختصاصی (focusIds) تب ندارد. */
 export const SynAntTrainer: React.FC<Props> = (props) => {
-  const { words, focusIds, onShowToast } = props;
+  const { words, focusIds, } = props;
   const [tab, setTab] = useState<'list' | 'practice'>('practice');
   const [bankVer, setBankVer] = useState(0);
   useEffect(() => {
@@ -301,7 +299,7 @@ export const SynAntTrainer: React.FC<Props> = (props) => {
       )}
       {/* هر دو تب سوار می‌مانند تا جلسهٔ نیمه‌کارهٔ تمرین با رفتن به لیست از بین نرود */}
       <div className={t === 'practice' ? '' : 'hidden'}><SynAntPractice {...props} bankVer={bankVer} /></div>
-      {!hasFocus && <div className={t === 'list' ? '' : 'hidden'}><SynAntList words={words} onShowToast={onShowToast} /></div>}
+      {!hasFocus && <div className={t === 'list' ? '' : 'hidden'}><SynAntList words={words} /></div>}
     </div>
   );
 };

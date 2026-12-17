@@ -13,10 +13,11 @@ import { PrintPreview, toFa, useConfirm } from './trainerUI';
 import { addUserEntry, removeUserEntry, rowMatches, tableRows, USER_BANK_EVENT, type TableRow } from '../utils/synAnt';
 import { generateSynAntEntry } from '../utils/synAntAi';
 import { describeAiError, hasApiKey } from '../utils/aiProvider';
+import { showToast } from '../utils/feedback';
+import { card, chip } from './ui';
+import { SearchInput } from './SearchInput';
 
 type Kinds = 'both' | 'syn' | 'ant';
-const card = 'bg-card border border-line rounded-2xl p-4';
-const chip = (on: boolean) => `px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border transition ${on ? 'bg-primary-solid text-white border-primary' : 'bg-card dark:bg-sunken border-line text-slate-700 dark:text-slate-300'}`;
 const LEVEL_ORDER = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', ''];
 
 const cell: React.CSSProperties = { border: '1px solid #000', padding: '3px 6px', verticalAlign: 'top' };
@@ -43,7 +44,7 @@ const PrintTable: React.FC<{ rows: TableRow[]; kinds: Kinds }> = ({ rows, kinds 
   </table>
 );
 
-export const SynAntList: React.FC<{ words: Word[]; onShowToast?: (m: string, e?: boolean) => void }> = ({ words, onShowToast }) => {
+export const SynAntList: React.FC<{ words: Word[]; }> = ({ words, }) => {
   const [ver, setVer] = useState(0);
   useEffect(() => {
     const h = () => setVer(v => v + 1);
@@ -80,7 +81,7 @@ export const SynAntList: React.FC<{ words: Word[]; onShowToast?: (m: string, e?:
   });
 
   const openPrint = () => {
-    if (!rows.length) { onShowToast?.('سطری برای چاپ نیست؛ فیلترها را تغییر بده.', true); return; }
+    if (!rows.length) { showToast('سطری برای چاپ نیست؛ فیلترها را تغییر بده.', true); return; }
     setPrintOpen(true);
   };
 
@@ -94,7 +95,7 @@ export const SynAntList: React.FC<{ words: Word[]; onShowToast?: (m: string, e?:
       const saved = addUserEntry(e);
       setLevel(''); setKinds('both');
       setQ(saved.word.replace(/^(der|die|das)\s+/i, ''));
-      onShowToast?.(`«${saved.word}» به بانک مترادف و متضاد اضافه شد.`);
+      showToast(`«${saved.word}» به بانک مترادف و متضاد اضافه شد.`);
     } catch (err) {
       setAiErr(err instanceof Error && /[\u0600-\u06FF]/.test(err.message) ? err.message : describeAiError(err));
     } finally { setBusy(false); }
@@ -114,12 +115,7 @@ export const SynAntList: React.FC<{ words: Word[]; onShowToast?: (m: string, e?:
         <div className="space-y-1.5"><div className="text-2xs font-bold text-muted">نوع</div>
           <div className="flex gap-1.5 flex-wrap">{([['both', '🔀 هر دو'], ['syn', '🟰 مترادف'], ['ant', '↔️ متضاد']] as [Kinds, string][]).map(([k, l]) => <button key={k} onClick={() => setKinds(k)} className={chip(kinds === k)}>{l}</button>)}</div></div>
 
-        <div className="relative">
-          <Search size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted pointer-events-none" />
-          <input value={q} onChange={e => { setQ(e.target.value); setAiErr(''); }} placeholder="جستجو در واژه، مترادف، متضاد و ترجمه…" spellCheck={false} autoCapitalize="off"
-            className="w-full bg-slate-50 dark:bg-sunken border border-line rounded-xl pr-9 pl-9 py-2.5 text-sm outline-none focus:border-primary" />
-          {q && <button onClick={() => { setQ(''); setAiErr(''); }} aria-label="پاک کردن" className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted"><X size={16} /></button>}
-        </div>
+        <SearchInput value={q} onChange={v => { setQ(v); setAiErr(''); }} placeholder="جستجو در واژه، مترادف، متضاد و ترجمه…" />
 
         <div className="flex items-center justify-between gap-2">
           <span className="text-2xs font-bold text-muted">{toFa(rows.length)} سطر{rows.length !== all.length ? ` از ${toFa(all.length)}` : ''}</span>

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { chip } from './ui';
 
 export const LEVEL_LIST = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
@@ -8,16 +9,42 @@ export const useLevel = (key: string): [string, (v: string) => void] => {
   return [lvl, (v: string) => { set(v); try { localStorage.setItem(key, v); } catch { /* ignore */ } }];
 };
 
-export const LevelChips: React.FC<{ value: string; onChange: (v: string) => void }> = ({ value, onChange }) => (
-  <div className="space-y-1.5">
-    <div className="text-2xs font-bold text-muted">سطح</div>
-    <div className="flex gap-1.5 flex-wrap">
-      {['', ...LEVEL_LIST].map(l => (
-        <button key={l} onClick={() => onChange(l)} aria-pressed={value === l}
-          className={`px-3 py-1.5 rounded-full text-xs font-bold border ${value === l ? 'bg-primary-solid text-white border-primary' : 'bg-card dark:bg-sunken border-line text-ink'}`}>
-          {l || 'همه'}
-        </button>
-      ))}
+interface Props {
+  value: string;
+  onChange: (v: string) => void;
+  levels?: readonly string[];
+  /** گزینهٔ «همه» با مقدار '' */
+  all?: boolean;
+  /** عنوان بالای چیپ‌ها؛ false = بدون عنوان */
+  label?: string | false;
+  /** گزینه‌های اضافه مثل «بدون سطح» */
+  extra?: { value: string; label: string }[];
+  /** همه در یک خط با عرض برابر */
+  grid?: boolean;
+  disabled?: boolean;
+}
+
+/** تنها کامپوننت انتخاب سطح در کل پروژه. */
+export const LevelChips: React.FC<Props> = ({ value, onChange, levels = LEVEL_LIST, all = true, label = 'سطح', extra = [], grid, disabled }) => {
+  const options = [
+    ...(all ? [{ value: '', label: 'همه' }] : []),
+    ...levels.map(l => ({ value: l, label: l })),
+    ...extra,
+  ];
+  return (
+    <div className={`space-y-1.5 ${disabled ? 'opacity-45 pointer-events-none' : ''}`}>
+      {label && <div className="text-2xs font-bold text-muted">{label}</div>}
+      <div
+        className={grid ? 'grid gap-1.5' : 'flex gap-1.5 flex-wrap'}
+        style={grid ? { gridTemplateColumns: `repeat(${Math.min(options.length, 7)}, minmax(0, 1fr))` } : undefined}
+      >
+        {options.map(o => (
+          <button key={o.value} type="button" disabled={disabled} onClick={() => onChange(o.value)} aria-pressed={value === o.value}
+            className={`${chip(value === o.value)} ${grid ? '!px-1 !py-2 text-center' : ''}`}>
+            {o.label}
+          </button>
+        ))}
+      </div>
     </div>
-  </div>
-);
+  );
+};

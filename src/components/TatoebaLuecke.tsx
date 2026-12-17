@@ -15,19 +15,19 @@ import { speak } from '../utils/audio';
 import { LevelChips } from './trainerUI';
 import { TatoebaMeta } from './TatoebaMeta';
 import { LueckeItem, buildLueckeItems, loadTatoebaPack, pickTatoeba, sameAnswer } from '../utils/tatoebaPack';
+import { showToast } from '../utils/feedback';
+import { cardBase as card } from './ui';
 
 interface TatoebaLueckeProps {
   words: Word[];
-  onShowToast: (m: string, e?: boolean) => void;
   onViewWord?: (w: Word) => void;
   onBack: () => void;
 }
 
 const LEVELS = ['A1', 'A2', 'B1', 'B2'];
-const card = 'bg-card border border-line';
 const toFa = (n: number) => n.toLocaleString('fa-IR');
 
-export const TatoebaLuecke: React.FC<TatoebaLueckeProps> = ({ words, onShowToast, onViewWord, onBack }) => {
+export const TatoebaLuecke: React.FC<TatoebaLueckeProps> = ({ words, onViewWord, onBack }) => {
   const [screen, setScreen] = useState<'config' | 'run' | 'done'>('config');
   const [level, setLevel] = useState('A2');
   const [count, setCount] = useState(8);
@@ -79,7 +79,7 @@ export const TatoebaLuecke: React.FC<TatoebaLueckeProps> = ({ words, onShowToast
     if (idx + 1 >= items.length) { setScreen('done'); return; }
     setIdx(idx + 1); setTyped(''); setRes(null); setHint(0);
   };
-  const say = () => cur && speak(cur.text, { onErr: m => onShowToast(m, true) });
+  const say = () => cur && speak(cur.text, { onErr: m => showToast(m, true) });
 
   /* ───────── پیکربندی ───────── */
   if (screen === 'config') {
@@ -207,7 +207,7 @@ export const TatoebaLuecke: React.FC<TatoebaLueckeProps> = ({ words, onShowToast
               <button onClick={check} disabled={!typed.trim()} className="h-11 rounded-xl bg-emerald-600 text-white font-bold text-xs disabled:opacity-40">✅ دوباره</button>
               <button onClick={() => { setRes(true); }} className="h-11 rounded-xl border border-slate-300 dark:border-slate-600 text-xs font-bold">نمایش پاسخ</button>
             </div>
-            <button onClick={() => { setScore(s => s + 1); setRes(true); onShowToast('پاسخ تو برای همین جمله درست حساب شد ✓'); }}
+            <button onClick={() => { setScore(s => s + 1); setRes(true); showToast('پاسخ تو برای همین جمله درست حساب شد ✓'); }}
               className="w-full h-10 rounded-xl bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700 text-xs font-bold">
               ✓ پاسخ من هم درست است
             </button>
@@ -221,7 +221,6 @@ export const TatoebaLuecke: React.FC<TatoebaLueckeProps> = ({ words, onShowToast
               text={cur.text}
               fa={faMap[cur.id]}
               onTranslated={fa => setFaMap(m => ({ ...m, [cur.id]: fa }))}
-              onShowToast={onShowToast}
             />
             <div className="flex gap-2">
               <button onClick={say} className="px-4 h-11 rounded-xl bg-primary-solid text-white text-sm font-bold" aria-label="پخش جمله">🔊</button>

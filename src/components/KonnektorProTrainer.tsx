@@ -31,6 +31,9 @@ import { useVocabGate } from './VocabDecisionDialog';
 import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank, omitTop } from '../utils/aiBank';
 import { getExplain, saveExplain } from '../utils/aiCache';
 import { greetFirst } from '../utils/userName';
+import { showToast } from '../utils/feedback';
+import { SearchInput } from './SearchInput';
+import { matches } from '../utils/text';
 
 /* ───────────────────────── پل هوش مصنوعی برنامه ───────────────────────── */
 
@@ -102,7 +105,6 @@ const toBank = (e: KExercise): KExercise => omitTop(e as any, ['answers', 'corre
 
 interface KonnektorProTrainerProps {
   settings?: AppSettings;
-  onShowToast: (msg: string, isErr?: boolean) => void;
   onQuickAddWord?: (w: Partial<Word>) => boolean;
   /** کل کتابخانه — گیتِ تکراری/Partizip II/مترادف */
   words?: Word[];
@@ -116,7 +118,7 @@ const ALL_KONNS: KonnektorItem[] = [...KONNEKTOREN].sort((a, b) => {
   return li !== 0 ? li : a.w.localeCompare(b.w, 'de');
 });
 
-export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settings, onShowToast, onQuickAddWord, words, onViewWord, onClose }) => {
+export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settings, onQuickAddWord, words, onViewWord, onClose }) => {
   const [screen, setScreen] = useState<'config' | 'play' | 'review'>('config');
   const [level, setLevel] = useState<Lvl>('A1');
   const [count, setCount] = useState(8);
@@ -202,7 +204,7 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
 
   // ────────── ساخت تمرین با هوش مصنوعی ──────────
   const generate = async () => {
-    if (!hasAIKey()) { onShowToast('معلم در تنظیمات برنامه فعال نیست — از صفحهٔ تنظیمات فعالش کن.', true); return; }
+    if (!hasAIKey()) { showToast('معلم در تنظیمات برنامه فعال نیست — از صفحهٔ تنظیمات فعالش کن.', true); return; }
     setGenerating(true);
     try {
       // اگر کاربر حرف ربط انتخاب کرده باشد فقط با همان‌ها ساخته می‌شود؛ وگرنه حروف ربطِ سطح
@@ -237,9 +239,9 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
       setChatOpen(null);
       setModelOpen(null);
       setAdded(new Set());
-      onShowToast(`تمرین با ${clean.length} جمله ساخته شد ✓`);
+      showToast(`تمرین با ${clean.length} جمله ساخته شد ✓`);
     } catch (e) {
-      onShowToast(aiErrorText(e), true);
+      showToast(aiErrorText(e), true);
     } finally {
       setGenerating(false);
     }
@@ -251,7 +253,7 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
     const it = ex.items[curNo - 1];
     if (!it) return;
     const ans = (ex.answers[it.no] || '').trim();
-    if (!ans) { onShowToast('اول جمله را کامل کن، بعد بررسی کن.', true); return; }
+    if (!ans) { showToast('اول جمله را کامل کن، بعد بررسی کن.', true); return; }
     setCorrecting(true);
     try {
       const raw = await askGemini(buildCorrectionPrompt(ex.level, [it], { [it.no]: ans }), SYS_AI);
@@ -270,7 +272,7 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
         [it.no]: { ...hit, no: it.no, understanding: String(hit.understanding || '').trim(), good, errors, failed: false }
       };
       setEx({ ...ex, corrections: merged });
-      onShowToast(hit.ok ? '✓ قابل قبول بود' : 'بررسی شد — بازخورد زیر جمله است.');
+      showToast(hit.ok ? '✓ قابل قبول بود' : 'بررسی شد — بازخورد زیر جمله است.');
     } catch (e) {
       // معلم در دسترس نبود → باکس خودارزیابی با پاسخ نمونه (ادغام از «تکمیل جمله»)
       const fallback: Correction = {
@@ -279,7 +281,7 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
         meaning: '', thinking: '', understanding: '', good: [], errors: []
       };
       setEx(prev => prev ? { ...prev, corrections: { ...prev.corrections, [it.no]: fallback } } : prev);
-      onShowToast(aiErrorText(e), true);
+      showToast(aiErrorText(e), true);
     } finally {
       setCorrecting(false);
     }
@@ -299,7 +301,7 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
       meaning: '', thinking: '', understanding: '', good: [], errors: []
     };
     setEx({ ...ex, corrections: { ...ex.corrections, [it.no]: c } });
-    onShowToast(okVal ? 'خودت تأیید کردی ✓' : 'خودت رد کردی ✗');
+    showToast(okVal ? 'خودت تأیید کردی ✓' : 'خودت رد کردی ✗');
   };
 
   // جملهٔ بعدی — یا در آخرین جمله، نتیجهٔ جلسه
@@ -351,7 +353,7 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
         ? { ...prev, chats: { ...prev.chats, [no]: [...(prev.chats[no] || []), { role: 'ai', text: greetFirst(ans.trim(), hist0) }] } }
         : prev);
     } catch (e) {
-      onShowToast(aiErrorText(e), true);
+      showToast(aiErrorText(e), true);
       setEx(prev => prev ? { ...prev, chats: { ...prev.chats, [no]: (prev.chats[no] || []).filter(m => !(m.role === 'user' && m.text === q)) } } : prev);
       setChatInput(q);
     } finally {
@@ -404,8 +406,8 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
     const wc = wCard;
     if (!wc || !wc.info) return;
     const de = wc.info.lemma || wc.word;
-    if (!onQuickAddWord) { onShowToast('افزودن به واژگان در این بخش متصل نشده است.', true); return; }
-    if (added.has(de)) { onShowToast('این واژه همین حالا اضافه شده بود.'); return; }
+    if (!onQuickAddWord) { showToast('افزودن به واژگان در این بخش متصل نشده است.', true); return; }
+    if (added.has(de)) { showToast('این واژه همین حالا اضافه شده بود.'); return; }
     const w = { de, fa: wc.info.fa, pos: wc.info.pos, art: wc.info.art || undefined, lvl: ex?.level || level, ex: wc.info.ex || '', exFa: wc.info.exFa || '' } as unknown as Partial<Word>;
     // مسیر گیت: تکراری/P2/مترادف → دیالوگ تصمیم؛ تازه → افزودن مستقیم (toast در App)
     gate.attempt(w);
@@ -642,16 +644,11 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
               {konsOpen && (
                 <div className="mt-2 rounded-xl border border-line overflow-hidden">
                   <div className="p-2 border-b border-line bg-slate-50 dark:bg-sunken">
-                    <input
-                      value={konsSearch}
-                      onChange={e => setKonsSearch(e.target.value)}
-                      placeholder="جستجو بین همهٔ حروف ربط (آلمانی یا فارسی)…"
-                      className="w-full border border-line rounded-lg px-3 py-2 text-sm bg-card outline-none focus:border-primary"
-                    />
+                    <SearchInput value={konsSearch} onChange={setKonsSearch} placeholder="جستجو بین همهٔ حروف ربط (آلمانی یا فارسی)…" />
                   </div>
                   <div className="max-h-72 overflow-y-auto">
                     {ALL_KONNS
-                      .filter(k => !konsSearch.trim() || k.w.toLowerCase().includes(konsSearch.toLowerCase()) || (k.fa || '').includes(konsSearch.trim()))
+                      .filter(k => matches(konsSearch, k.w, k.fa))
                       .map(k => {
                         const on = selKons.some(x => x.w === k.w);
                         return (
@@ -667,7 +664,7 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
                           </button>
                         );
                       })}
-                    {ALL_KONNS.filter(k => !konsSearch.trim() || k.w.toLowerCase().includes(konsSearch.toLowerCase()) || (k.fa || '').includes(konsSearch.trim())).length === 0 && (
+                    {ALL_KONNS.filter(k => matches(konsSearch, k.w, k.fa)).length === 0 && (
                       <p className="text-xs text-muted p-3 text-center">حرف ربطی با این نام پیدا نشد.</p>
                     )}
                   </div>

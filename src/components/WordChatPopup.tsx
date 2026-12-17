@@ -4,6 +4,7 @@ import { MessageCircle, SendHorizontal, X } from 'lucide-react';
 import type { Word } from '../types';
 import { generateText, hasApiKey, unwrapChatText } from '../utils/aiProvider';
 import { greetFirst } from '../utils/userName';
+import { showToast } from '../utils/feedback';
 
 /**
  * پاپ‌آپ «چت با معلم» دربارهٔ یک واژه (پشت فلش‌کارت).
@@ -20,7 +21,7 @@ const wordContext = (w: Word): string => {
   return lines.join('\n');
 };
 
-export const WordChatPopup: React.FC<{ word: Word; onClose: () => void; onShowToast?: (m: string, err?: boolean) => void }> = ({ word, onClose, onShowToast }) => {
+export const WordChatPopup: React.FC<{ word: Word; onClose: () => void; }> = ({ word, onClose, }) => {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
@@ -30,7 +31,7 @@ export const WordChatPopup: React.FC<{ word: Word; onClose: () => void; onShowTo
   const send = async () => {
     const q = draft.trim();
     if (!q || busy) return;
-    if (!hasApiKey()) { onShowToast?.('هوش مصنوعی در تنظیمات فعال نیست.', true); return; }
+    if (!hasApiKey()) { showToast('هوش مصنوعی در تنظیمات فعال نیست.', true); return; }
     const history = [...msgs, { role: 'user' as const, text: q }];
     setMsgs(history);
     setDraft('');

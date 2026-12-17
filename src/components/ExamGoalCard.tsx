@@ -6,11 +6,11 @@ import React, { useMemo, useState } from 'react';
 import type { AppSettings, Word } from '../types';
 import { buildPlan, DEFAULT_WORD_TARGET, PHASE_FA, type PlanSkill } from '../utils/examPlan';
 import { EXAM_HISTORY, loadList } from '../utils/trainerKit';
+import { LevelChips } from './LevelChips';
+import { card, inp } from './ui';
 
 interface HistRec { id: string; results: Partial<Record<PlanSkill, { score: number; max: number }>> }
 const pct = (r?: { score: number; max: number }) => (r && r.max > 0 ? Math.round((r.score / r.max) * 100) : undefined);
-const card = 'bg-card border border-line rounded-2xl p-4';
-const inp = 'w-full bg-slate-50 dark:bg-sunken border border-line rounded-xl px-3 py-2 text-sm font-bold';
 
 export const ExamGoalCard: React.FC<{
   words: Word[];
@@ -51,8 +51,8 @@ export const ExamGoalCard: React.FC<{
       <div className="grid grid-cols-2 gap-2">
         <label className="space-y-1"><span className="text-2xs font-bold">نوع آزمون</span>
           <select value={org} onChange={e => setOrg(e.target.value as typeof org)} className={inp}><option value="Goethe">Goethe</option><option value="telc">telc</option><option value="ÖSD">ÖSD</option><option value="EPD">EPD</option></select></label>
-        <label className="space-y-1"><span className="text-2xs font-bold">سطح</span>
-          <select value={level} onChange={e => setLevel(e.target.value as 'B2' | 'C1')} className={inp}><option value="B2">B2</option><option value="C1">C1</option></select></label>
+        <div className="space-y-1"><span className="text-2xs font-bold">سطح</span>
+          <LevelChips value={level} onChange={v => setLevel(v as 'B2' | 'C1')} levels={['B2', 'C1']} all={false} label={false} /></div>
       </div>
       <label className="block space-y-1"><span className="text-2xs font-bold">تاریخ آزمون</span>
         <input type="date" value={date} onChange={e => setDate(e.target.value)} className={inp} dir="ltr" /></label>

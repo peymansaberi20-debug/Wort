@@ -26,6 +26,11 @@ import { isDuplicateEntry } from '../utils/duplicates';
 import { FamilyPrintOverlay } from './WordFamiliesPrint';
 import { QuickTranslatePopup } from './QuickTranslatePopup';
 import { FamilyPicker, AddToFamilyPicker, pinToFamily } from './FamilyPicker';
+import { showToast } from '../utils/feedback';
+import { LevelChips } from './LevelChips';
+import { SortSelect } from './SortSelect';
+import { SearchInput } from './SearchInput';
+import { matches } from '../utils/text';
 
 interface Props {
   words: Word[];
@@ -33,7 +38,6 @@ interface Props {
   onAddWord?: (de: string, art?: string, fa?: string, pos?: string) => void;
   openFamilyId?: string | null;
   onOpenFamilyChange?: (id: string | null) => void;
-  onShowToast?: (msg: string, isErr?: boolean) => void;
 }
 
 /* ───────────── فیلتر / مرتب‌سازی ───────────── */
@@ -70,7 +74,7 @@ const PrinterIcon: React.FC = () => (
   </svg>
 );
 
-export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWord, openFamilyId, onOpenFamilyChange, onShowToast }) => {
+export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWord, openFamilyId, onOpenFamilyChange, }) => {
   const [query, setQuery] = useState('');
   const [internalFamilyId, setInternalFamilyId] = useState<string | null>(null);
   const [levelFilter, setLevelFilter] = useState('');
@@ -141,12 +145,7 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
 
   const queryFiltered = useMemo(() => {
     if (!query.trim()) return families;
-    const q = query.trim().toLowerCase();
-    return families.filter(f =>
-      f.head.toLowerCase().includes(q) ||
-      f.members.some(m => m.word.de.toLowerCase().includes(q)) ||
-      (f.headFa || '').includes(query.trim())
-    );
+    return families.filter(f => matches(query, f.head, f.headFa, ...f.members.map(x => x.word.de)));
   }, [families, query]);
 
   const filtered = useMemo(() => {
@@ -179,29 +178,13 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
   return (
     <div className="space-y-4 text-right">
       {/* جست‌وجو */}
-      <input
-        type="text"
-        value={query}
-        onChange={e => setQuery(e.target.value)}
-        placeholder="جست‌وجو در خانواده‌ها (سر یا اعضا)…"
-        className="w-full px-3.5 py-2.5 rounded-xl border border-line bg-card dark:bg-sunken text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary"
-      />
+      <SearchInput value={query} onChange={setQuery} placeholder="جست‌وجو در خانواده‌ها (سر یا اعضا)…" />
 
       {/* فیلتر سطح/دسته + مرتب‌سازی + چاپ (فقط در نمای لیست) */}
       {!selectedFamily && (
         <div className="space-y-2">
           <div className="grid grid-cols-3 gap-2">
-            <select
-              value={levelFilter}
-              onChange={e => setLevelFilter(e.target.value)}
-              className={SELECT_CLS}
-              style={{ fontSize: 16 }}
-              aria-label="فیلتر سطح"
-            >
-              <option value="">همهٔ سطح‌ها</option>
-              {LEVEL_ORDER.map(l => <option key={l} value={l}>{l}</option>)}
-              <option value={NONE}>بدون سطح</option>
-            </select>
+            <LevelChips value={levelFilter} onChange={setLevelFilter} levels={LEVEL_ORDER} extra={[{ value: NONE, label: 'بدون سطح' }]} />
             <CategoryMultiSelect
               unit="خانواده"
               total={families.length}
@@ -209,19 +192,8 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
               selected={catSel}
               onChange={setCatSel}
             />
-            <select
-              value={sortKey}
-              onChange={e => setSortKey(e.target.value as SortKey)}
-              className={SELECT_CLS}
-              style={{ fontSize: 16 }}
-              aria-label="مرتب‌سازی"
-            >
-              <option value="count">تعداد اعضا</option>
-              <option value="lvl-asc">سطح: A1 ← C2</option>
-              <option value="lvl-desc">سطح: C2 ← A1</option>
-              <option value="alpha">الفبایی (A–Z)</option>
-              <option value="cat">بر اساس دسته</option>
-            </select>
+            <SortSelect value={sortKey} onChange={setSortKey} className="h-11"
+              options={['count', 'lvl-asc', 'lvl-desc', 'alpha', 'cat']} />
           </div>
 
           <div className="grid grid-cols-2 gap-2">
@@ -254,7 +226,6 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
           onClose={() => setSelectedFamilyId(null)}
           onSelectWord={onSelectWord}
           onAddWord={onAddWord}
-          onShowToast={onShowToast}
           selectedFamilyId={selectedFamilyId}
         />
       ) : (
@@ -312,8 +283,7 @@ const FamilyTreeFixedPanel: React.FC<{
   onSelectWord: (w: Word) => void;
   onAddWord?: (de: string, art?: string, fa?: string, pos?: string) => void;
   selectedFamilyId: string | null;
-  onShowToast?: (msg: string, isErr?: boolean) => void;
-}> = ({ family, allWords, onClose, onSelectWord, onAddWord, selectedFamilyId, onShowToast }) => {
+}> = ({ family, allWords, onClose, onSelectWord, onAddWord, selectedFamilyId, }) => {
   const [addQuery, setAddQuery] = useState<string | null>(null);
 
   /* ── حذف یک واژه از همین خانواده (خود واژه در واژه‌نامه می‌ماند) ── */
@@ -326,7 +296,7 @@ const FamilyTreeFixedPanel: React.FC<{
     window.dispatchEvent(new CustomEvent('wb-hide-family-member', {
       detail: { ids: ids.length ? ids : allWords.slice(0, 1).map(w => w.id), key: familyHideKey(family.id, removing) }
     }));
-    onShowToast?.(`«${removing.word.de}» از این خانواده حذف شد.`);
+    showToast(`«${removing.word.de}» از این خانواده حذف شد.`);
     setRemoving(null);
   };
 
@@ -650,7 +620,7 @@ const FamilyTreeFixedPanel: React.FC<{
           onClose={() => setMoving(null)}
           onPick={(root, label) => {
             pinToFamily(moving.id, root);
-            onShowToast?.(`«${moving.de}» به خانوادهٔ «${label}» منتقل شد.`);
+            showToast(`«${moving.de}» به خانوادهٔ «${label}» منتقل شد.`);
             setMoving(null);
           }}
         />
@@ -663,7 +633,7 @@ const FamilyTreeFixedPanel: React.FC<{
           onClose={() => setAdding(false)}
           onPick={w => {
             pinToFamily(w.id, family.id);
-            onShowToast?.(`«${w.de}» به این خانواده اضافه شد.`);
+            showToast(`«${w.de}» به این خانواده اضافه شد.`);
             setAdding(false);
           }}
         />
@@ -694,10 +664,9 @@ const FamilyTreeFixedPanel: React.FC<{
           onClose={() => setAddQuery(null)}
           onSaveWord={data => {
             window.dispatchEvent(new CustomEvent('wb-add-words', { detail: [{ ...data, added: Date.now() }] }));
-            onShowToast?.(`«${data.de}» به واژگان اضافه شد.`);
+            showToast(`«${data.de}» به واژگان اضافه شد.`);
           }}
           onSelectWord={onSelectWord}
-          onShowToast={(msg, isErr) => onShowToast?.(msg, isErr)}
         />
       )}
 

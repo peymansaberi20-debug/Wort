@@ -12,9 +12,8 @@ import { PhraseTrainer } from './PhraseTrainer';
 
 interface Props {
   vTab: 'learn' | 'practice';
-  onShowToast: (m: string, isErr?: boolean) => void;
 }
 
-export const IdiomTrainer: React.FC<Props> = ({ vTab, onShowToast }) => (
-  <PhraseTrainer onShowToast={onShowToast} initialKind="idiom" initialView={vTab === 'practice' ? 'practice' : 'learn'} />
+export const IdiomTrainer: React.FC<Props> = ({ vTab, }) => (
+  <PhraseTrainer initialKind="idiom" initialView={vTab === 'practice' ? 'practice' : 'learn'} />
 );

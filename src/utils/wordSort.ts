@@ -2,14 +2,25 @@ import { Word } from '../types';
 
 export type SortKey = 'cat' | 'alpha' | 'pos' | 'lvl' | 'newest' | 'oldest';
 
-export const SORT_LABELS: Record<SortKey, string> = {
+/** کلیدهای مرتب‌سازی مخصوص فهرست واژگان و خانواده‌ها */
+export type ExtraSortKey = 'hard' | 'due' | 'count' | 'lvl-asc' | 'lvl-desc';
+
+/** تنها منبع عنوان گزینه‌های مرتب‌سازی در کل برنامه */
+export const SORT_LABELS: Record<SortKey | ExtraSortKey, string> = {
   cat: 'دسته‌بندی',
   alpha: 'حروف الفبا (آلمانی)',
   pos: 'نوع کلمه',
   lvl: 'سطح (A1 تا C2)',
   newest: 'جدیدترین افزوده‌شده',
-  oldest: 'قدیمی‌ترین افزوده‌شده'
+  oldest: 'قدیمی‌ترین افزوده‌شده',
+  hard: 'سختی',
+  due: 'مرور بعدی',
+  count: 'تعداد اعضا',
+  'lvl-asc': 'سطح (A1 تا C2)',
+  'lvl-desc': 'سطح (C2 تا A1)'
 };
+
+export const WORD_SORT_KEYS: SortKey[] = ['cat', 'alpha', 'pos', 'lvl', 'newest', 'oldest'];
 
 /** A word has a reliable creation time only if "added" is a real positive timestamp. */
 export const hasTimestamp = (w: Word): boolean => typeof w.added === 'number' && Number.isFinite(w.added) && w.added > 0;

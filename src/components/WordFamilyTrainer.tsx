@@ -34,8 +34,8 @@ import { ArchivePanel, ArchiveRow, MiniChip, PrintPreview, ArcBtn, faDate, prFa,
 
 import { EyeOn } from './EyeGlyph';
 import { LevelChips, useLevel } from './LevelChips';
-const card = 'bg-card border border-line rounded-2xl p-4';
-const chip = (on: boolean) => `px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border transition ${on ? 'bg-primary-solid text-white border-primary' : 'bg-card dark:bg-sunken border-line text-slate-700 dark:text-slate-300'}`;
+import { showToast } from '../utils/feedback';
+import { card, chip } from './ui';
 const toFa = (n: number) => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[+d]);
 const NONE = '';
 /** حداکثر تعداد جای‌خالی برای هر نقشِ پرسیده‌شده */
@@ -211,7 +211,6 @@ const FamilyTree: React.FC<{ q: SQ }> = ({ q }) => {
 interface Props {
   words: Word[];
   onRecord?: (word: Word, grade: number) => void;
-  onShowToast?: (m: string, e?: boolean) => void;
   onClose?: () => void;
   onOpenHelp?: () => void;
   /** تنظیمات برنامه (برای ثانیه‌شمار هر تمرین، مثل بقیهٔ تمرین‌ها) */
@@ -219,7 +218,7 @@ interface Props {
   onUpdateSettings?: (patch: Partial<AppSettings>) => void;
 }
 
-export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToast, onClose, onOpenHelp, settings, onUpdateSettings }) => {
+export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onClose, onOpenHelp, settings, onUpdateSettings }) => {
   const [phase, setPhase] = useState<'setup' | 'quiz' | 'done' | 'review'>('setup');
   const [count, setCount] = useState(10);
   const [catSel, setCatSel] = useState<Set<string>>(() => new Set()); // خالی = همهٔ دسته‌ها
@@ -357,14 +356,14 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onShowToas
       const q = buildQuestion(f);
       if (q) picked.push(q);
     }
-    if (picked.length === 0) { onShowToast?.('با این تنظیمات هیچ سؤالی نیست.', true); return; }
+    if (picked.length === 0) { showToast('با این تنظیمات هیچ سؤالی نیست.', true); return; }
     beginSession(picked, false);
   };
 
   /** آزمون دوباره: همان سؤال‌ها، بدون پاسخ — به‌عنوان تلاش جدید ذخیره می‌شود */
   const retake = (a: Attempt) => {
     beginSession(a.qs.map(cleanQ), true);
-    onShowToast?.('آزمون دوباره — همان سؤال‌ها از اول');
+    showToast('آزمون دوباره — همان سؤال‌ها از اول');
   };
 
   /** بازگشایی از آرشیو: تمام‌شده → مرور پاسخ‌ها؛ ناتمام → ادامه از اولین سؤال بی‌پاسخ */

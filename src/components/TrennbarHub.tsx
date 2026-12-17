@@ -217,7 +217,7 @@ const TrennbarLearn: React.FC = () => (
   </div>
 );
 
-export const TrennbarHub: React.FC<{ onShowToast: (m: string, e?: boolean) => void }> = ({ onShowToast }) => {
+export const TrennbarHub: React.FC<{ }> = ({ }) => {
   const [tab, setTab] = useState<'learn' | 'practice' | 'games'>('learn');
   const [running, setRunning] = useState(false);
   const btn = (id: 'learn' | 'practice' | 'games', label: string) => (
@@ -235,7 +235,7 @@ export const TrennbarHub: React.FC<{ onShowToast: (m: string, e?: boolean) => vo
       <div className={tab === 'learn' && !running ? '' : 'hidden'}><TrennbarLearn /></div>
       {tab === 'games' && !running && <GameTabPanel />}
       <div className={tab === 'practice' || running ? '' : 'hidden'}>
-        <B2GrammarHub mode="trennbar" onShowToast={onShowToast} onRunningChange={setRunning} />
+        <B2GrammarHub mode="trennbar" onRunningChange={setRunning} />
       </div>
     </div>
   );

@@ -53,12 +53,11 @@ interface Props {
   words: Word[];
   onSaveWord: (data: Partial<Word>, isEdit: boolean) => void;
   onSelectWord: (w: Word) => void;
-  onShowToast: (msg: string, isErr?: boolean) => void;
   /** با باز/بسته‌شدن پاپ‌آپ صدا زده می‌شود (App ثانیه‌شمار تمرین را متوقف می‌کند) */
   onOpenChange?: (open: boolean) => void;
 }
 
-export const GlobalWordLookup: React.FC<Props> = ({ words, onSaveWord, onSelectWord, onShowToast, onOpenChange }) => {
+export const GlobalWordLookup: React.FC<Props> = ({ words, onSaveWord, onSelectWord, onOpenChange }) => {
   const [req, setReq] = useState<(LookupDetail & { n: number }) | null>(null);
   const closedCb = useRef<(() => void) | undefined>(undefined);
   const counter = useRef(0);
@@ -121,7 +120,6 @@ export const GlobalWordLookup: React.FC<Props> = ({ words, onSaveWord, onSelectW
       onClose={close}
       onSaveWord={onSaveWord}
       onSelectWord={onSelectWord}
-      onShowToast={onShowToast}
     />
   );
 };

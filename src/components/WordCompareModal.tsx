@@ -6,6 +6,7 @@ import { findDuplicateWord } from '../utils/duplicates';
 import { statusOf, STATUS_SHORT } from '../utils/wordStatus';
 import { IconBtn } from './IconBtn';
 import { X } from 'lucide-react';
+import { showToast } from '../utils/feedback';
 
 interface WordCompareModalProps {
   open: boolean;
@@ -13,7 +14,6 @@ interface WordCompareModalProps {
   words: Word[];
   onSaveWord: (wordData: Partial<Word>, isEdit: boolean) => void;
   onSelectWord: (word: Word) => void;
-  onShowToast: (msg: string, isErr?: boolean) => void;
   /** rendered inside a vocabulary sub-tab: no overlay, no own header (the tab provides it) */
   embedded?: boolean;
 }
@@ -33,7 +33,7 @@ interface CompareRow {
 const FENCE = '```';
 
 export const WordCompareModal: React.FC<WordCompareModalProps> = ({
-  open, onClose, words, onSaveWord, onSelectWord, onShowToast, embedded
+  open, onClose, words, onSaveWord, onSelectWord, embedded
 }) => {
   const [fields, setFields] = useState<string[]>(['', '', '', '']);
   const [rows, setRows] = useState<CompareRow[] | null>(null);
@@ -57,7 +57,7 @@ export const WordCompareModal: React.FC<WordCompareModalProps> = ({
 
   const fillFromCluster = () => {
     if (clusters.length === 0) {
-      onShowToast('هنوز خوشهٔ مترادف در کتابخانه داری؟ در پروفایل واژه‌ها «خوشهٔ مترادف» را ست کن تا اینجا یک‌کلیک مقایسه شوند.', true);
+      showToast('هنوز خوشهٔ مترادف در کتابخانه داری؟ در پروفایل واژه‌ها «خوشهٔ مترادف» را ست کن تا اینجا یک‌کلیک مقایسه شوند.', true);
       return;
     }
     const cl = clusters[clusterPick % clusters.length];

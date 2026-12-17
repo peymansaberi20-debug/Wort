@@ -7,6 +7,8 @@ import { getCategories, matchCat } from '../utils/storage';
 import { articleColorClass } from '../utils/articleColors';
 import { stripHeadAnnotation } from '../utils/conjugation';
 import { getExplain, saveExplain } from '../utils/aiCache';
+import { showToast } from '../utils/feedback';
+import { CategoryMultiSelect } from './CategoryMultiSelect';
 
 /**
  * ترجمهٔ سریع از داخل جستجوی واژگان.
@@ -124,12 +126,11 @@ interface Props {
   onClose: () => void;
   onSaveWord: (data: Partial<Word>, isEdit: boolean) => void;
   onSelectWord: (w: Word) => void;
-  onShowToast: (msg: string, isErr?: boolean) => void;
   /** دستهٔ پیشنهادی (فقط اگر در فهرست دسته‌ها باشد پیش‌انتخاب می‌شود) */
   defaultCat?: string;
 }
 
-export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, onSaveWord, onSelectWord, onShowToast, defaultCat }) => {
+export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, onSaveWord, onSelectWord, defaultCat }) => {
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [result, setResult] = useState<Lookup | null>(null);
   const [errMsg, setErrMsg] = useState('');
@@ -173,7 +174,7 @@ export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, on
   const add = async (depth: Depth) => {
     if (!result || busy) return;
     if (findExactWord(result.de, result.art, wordsRef.current)) {
-      onShowToast('این واژه از قبل در کتابخانه وجود دارد.', true);
+      showToast('این واژه از قبل در کتابخانه وجود دارد.', true);
       return;
     }
     setBusy(depth);
@@ -195,13 +196,13 @@ export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, on
       const w = ws[0];
       if (!w) throw new Error(errs[0] || 'ساخت واژه ناموفق بود.');
       if (findExactWord(w.de, w.art, wordsRef.current)) {
-        onShowToast('این واژه از قبل در کتابخانه وجود دارد.', true);
+        showToast('این واژه از قبل در کتابخانه وجود دارد.', true);
         return;
       }
       onSaveWord({ ...w, needsFull: depth !== 'full', fullAt: depth === 'full' ? Date.now() : undefined, midAt: depth === 'mid' ? Date.now() : undefined }, false);
       onClose();
     } catch (e: any) {
-      onShowToast(e?.message || 'افزودن واژه ناموفق بود.', true);
+      showToast(e?.message || 'افزودن واژه ناموفق بود.', true);
     } finally {
       setBusy(null);
     }
@@ -296,15 +297,8 @@ export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, on
           ) : (
             <div className="space-y-2.5">
               <div className="font-bold text-sm text-slate-800 dark:text-slate-100">➕ افزودن به واژگان</div>
-              <select
-                value={cat}
-                onChange={e => setCat(e.target.value)}
-                disabled={!!busy}
-                className="w-full bg-slate-50 dark:bg-sunken border border-line rounded-xl px-3 py-2.5 text-sm outline-none focus:border-primary"
-              >
-                <option value="">🤖 دسته: خودکار (انتخاب هوشمند)</option>
-                {categories.map(c => <option key={c} value={c}>{c}</option>)}
-              </select>
+              <CategoryMultiSelect options={categories.map(c => ({ value: c, label: c }))}
+  single={{ value: cat, onSelect: setCat, extra: [{ value: '', label: '🤖 دسته: خودکار (انتخاب هوشمند)' }] }} disabled={!!busy} />
               <div className="grid grid-cols-3 gap-2">
                 {DEPTHS.map(d => (
                   <button

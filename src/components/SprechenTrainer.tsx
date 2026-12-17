@@ -33,9 +33,10 @@ import { DialogTrainer } from './DialogTrainer';
 
 import { EyeOn } from './EyeGlyph';
 import { ExHero, faNum } from './ExUI';
+import { showToast } from '../utils/feedback';
+import { card, chip } from './ui';
 interface SprechenTrainerProps {
   onClose: () => void;
-  onShowToast: (msg: string, isErr?: boolean) => void;
   onQuickAddWord?: (w: Partial<Word>) => boolean;
   /** کل کتابخانه — گیتِ تکراری/Partizip II/مترادف */
   words?: Word[];
@@ -221,19 +222,19 @@ const reportCheck = S.obj({
 });
 
 /* درخواست کاربر ۵: کامپوننت نمایش DialogTrainer داخل SprechenTrainer */
-const DialogSetupScreen: React.FC<{ onBack: () => void; onShowToast: (m: string, isErr?: boolean) => void }> = ({ onBack, onShowToast }) => {
+const DialogSetupScreen: React.FC<{ onBack: () => void; }> = ({ onBack, }) => {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <h3 className="font-extrabold text-base">🎭 مکالمهٔ سناریویی (Dialog-Simulation)</h3>
         <button onClick={onBack} className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">↩ بازگشت</button>
       </div>
-      <DialogTrainer onShowToast={onShowToast} />
+      <DialogTrainer />
     </div>
   );
 };
 
-export const SprechenTrainer: React.FC<SprechenTrainerProps> = ({ onClose, onShowToast, onQuickAddWord, words, onViewWord, exam }) => {
+export const SprechenTrainer: React.FC<SprechenTrainerProps> = ({ onClose, onQuickAddWord, words, onViewWord, exam }) => {
   const [screen, setScreen] = useState<'hub' | 'free_setup' | 'free' | 'exam_setup' | 'exam' | 'report' | 'dialog_setup'>(exam ? 'exam' : 'hub');
   const [prefs, setPrefsState] = useState<Prefs>(loadPrefs);
   const [personaId, setPersonaId] = useState<string>(loadPersona);
@@ -360,7 +361,7 @@ export const SprechenTrainer: React.FC<SprechenTrainerProps> = ({ onClose, onSho
   const stopListening = () => { clearTimeout(silenceRef.current); try { recRef.current?.stop?.(); } catch { /* ignore */ } };
   function startListening() {
     unlockAudio();
-    if (!SR) { onShowToast('تشخیص گفتار در این مرورگر فعال نیست. می‌توانی تایپ کنی.', true); return; }
+    if (!SR) { showToast('تشخیص گفتار در این مرورگر فعال نیست. می‌توانی تایپ کنی.', true); return; }
     if (recRef.current) { stopListening(); return; }
     if (busyRef.current) return;
     stopTalking();
@@ -462,7 +463,7 @@ Return ONLY JSON: {"parts":[{"type":"dialog|monolog","title_de":"Teil 1: ...","t
       list = r.parts.slice(0, 3).map((p: any) => ({ ...p, type: p.type === 'monolog' ? 'monolog' : 'dialog' }));
     } catch {
       list = defaultParts(et, lv);
-      onShowToast('سناریوی استاندارد بارگذاری شد.', true);
+      showToast('سناریوی استاندارد بارگذاری شد.', true);
     }
     if (exam) {
       const sum = list.reduce((a, p) => a + p.minutes, 0) || 1;
@@ -492,7 +493,7 @@ Return ONLY JSON: {"parts":[{"type":"dialog|monolog","title_de":"Teil 1: ...","t
     const list = msgsRef.current;
     if (!list.some(m => m.who === 'user')) {
       if (exam) { exam.onFinish({ score: 0, max: 100, note: 'پاسخی ثبت نشد' }); return; }
-      onShowToast('هنوز پاسخی ثبت نشده است.', true); return;
+      showToast('هنوز پاسخی ثبت نشده است.', true); return;
     }
     unlockAudio(); stopListening(); stopTalking();
     setBusy(true); busyRef.current = true; setErr('');
@@ -527,8 +528,6 @@ Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"v
 
   const goHub = () => { stopListening(); stopTalking(); setScreen('hub'); setMsgs([]); setErr(''); setInput(''); };
 
-  const card = 'bg-card border border-line rounded-2xl p-4';
-  const chip = (on: boolean) => `px-3 py-1.5 rounded-full text-xs font-bold border transition ${on ? 'bg-primary-solid text-white border-primary' : 'bg-card dark:bg-card border-line dark:border-line'}`;
   const PrefsUI = (
     <div className={card + ' space-y-2.5'}>
       <div className="flex flex-wrap items-center gap-1.5">
@@ -617,7 +616,7 @@ Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"v
                       <div key={k} className="text-xs leading-6">
                         <span dir="ltr" className="font-sans"><s className="text-rose-600"><ClickableWords text={x.wrong} onWord={setLookup} /></s> → <b className="text-emerald-700"><ClickableWords text={x.correct} onWord={setLookup} /></b></span>
                         <div className="text-muted">{x.why_fa}</div>
-                        <button onClick={() => { addErrors([{ original: x.wrong, corrected: x.correct, type: 'گرامر مکالمه', why: x.why_fa, src: 'Sprechen' }]); onShowToast('خطا به دفترچه خطاها افزوده شد ✓'); }}
+                        <button onClick={() => { addErrors([{ original: x.wrong, corrected: x.correct, type: 'گرامر مکالمه', why: x.why_fa, src: 'Sprechen' }]); showToast('خطا به دفترچه خطاها افزوده شد ✓'); }}
                           className="mt-1 px-2.5 py-1 rounded-lg bg-primary-50 dark:bg-primary-950/60 text-primary-700 dark:text-primary-300 text-2xs font-bold flex items-center gap-1">
                           <PlusCircle size={12} /> افزودن این خطا به دفتر خطاها
                         </button>
@@ -670,7 +669,7 @@ Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"v
       )}
 
       {screen === 'dialog_setup' && (
-        <DialogSetupScreen onBack={goHub} onShowToast={onShowToast} />
+        <DialogSetupScreen onBack={goHub} />
       )}
 
       {screen === 'free_setup' && (
