@@ -14,7 +14,9 @@
  *
  * افزوده (دور ۸): انتخاب حالت تکمیل با هوش مصنوعی — «نیمه» (mid) یا «کامل» (full).
  */
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import { createPortal } from 'react-dom';
+import { IconBtn } from './IconBtn';
 import { Word } from '../types';
 import { buildWordFamilies, familyHideKey, WordFamily, FamilyMember } from '../utils/wordFamily';
 import { processBatchWordsWithGemini } from '../utils/ai';
@@ -383,6 +385,9 @@ const FamilyTreeFixedPanel: React.FC<{
 
   /* ── چاپ همین یک خانواده ── */
   const [printOpen, setPrintOpen] = useState(false);
+  // جای آیکون چاپ در سربرگ تب (کنار راهنما)
+  const [toolSlot, setToolSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => { setToolSlot(document.getElementById('wb-embed-tools')); }, []);
   const oneFamily = useMemo(() => [family], [family]);
   const closeFamilyPrint = useCallback(() => setPrintOpen(false), []);
 
@@ -394,6 +399,15 @@ const FamilyTreeFixedPanel: React.FC<{
   const [aiRunning, setAiRunning] = useState(false);
   const [aiProgress, setAiProgress] = useState('');
   const [aiResult, setAiResult] = useState<{ added: string[]; skipped: string[]; failed: string[]; errs: string[] } | null>(null);
+
+  // تعداد ستون‌های چارت (موبایل ۲، صفحهٔ بزرگ‌تر ۳)
+  const [cols, setCols] = useState(() => (window.matchMedia('(min-width: 640px)').matches ? 3 : 2));
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 640px)');
+    const on = () => setCols(mq.matches ? 3 : 2);
+    mq.addEventListener?.('change', on);
+    return () => mq.removeEventListener?.('change', on);
+  }, []);
 
   const head = family.members.find(m => m.role === 'head');
   const nouns = family.members.filter(m => m.role === 'noun');
@@ -518,7 +532,6 @@ const FamilyTreeFixedPanel: React.FC<{
   if (totalMembers === 0 || !head) {
     return (
       <div className="bg-card border border-line rounded-2xl p-6 text-center relative shadow-sm" dir="rtl">
-        <button onClick={onClose} className="text-red-500 text-sm font-bold px-3 py-1 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30 mb-4 inline-block">← بازگشت به لیست خانواده‌ها</button>
         <b className="text-lg block" dir="ltr">{family.head}</b>
         <p className="text-sm text-muted mt-2">این خانواده فقط شامل سر است.</p>
         <button type="button" onClick={() => setAdding(true)} className="mt-3 h-11 px-4 rounded-xl border-2 border-dashed border-primary text-primary text-sm font-bold">➕ افزودن واژه</button>
@@ -532,26 +545,10 @@ const FamilyTreeFixedPanel: React.FC<{
 
   return (
     <div className="bg-card border border-line rounded-2xl w-full shadow-sm overflow-hidden" dir="rtl">
-      {/* هدر پنل ثابت */}
-      <div dir="ltr" className="bg-slate-50 dark:bg-sunken px-4 py-3 border-b border-line flex items-center justify-between gap-2">
-        <button onClick={onClose} className="text-red-500 text-sm font-bold px-3 py-1.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30 transition">
-          ← بازگشت به لیست
-        </button>
-        <h3 className="flex-1 text-right font-bold text-base md:text-lg text-slate-900 dark:text-slate-100">
-          🌳 درخت خانوادهٔ واژگانی
-        </h3>
-        <button
-          type="button"
-          onClick={() => setPrintOpen(true)}
-          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border border-line bg-card dark:bg-sunken text-slate-700 dark:text-slate-200 text-sm font-bold active:scale-[.98] transition"
-          aria-label="چاپ این خانواده"
-          title="چاپ این خانواده"
-        >
-          <PrinterIcon />
-          <span>چاپ</span>
-        </button>
-      </div>
-
+      {toolSlot && createPortal(
+        <IconBtn onClick={() => setPrintOpen(true)} title="چاپ این خانواده"><PrinterIcon /></IconBtn>,
+        toolSlot
+      )}
       {/* دکمهٔ افزودن دسته‌ایِ اعضای نبوده با هوش مصنوعی — فقط وقتی عضو نارنجی (ghost) هست */}
       {ghosts.length > 0 && (
         <div className="px-4 md:px-6 pt-4">
@@ -580,41 +577,46 @@ const FamilyTreeFixedPanel: React.FC<{
           {mainFa(head) && <span className="text-sm text-muted">{mainFa(head)}</span>}
         </div>
 
-        <div className="flex justify-center mb-0">
-          <div className="w-px h-6 bg-primary/40" />
+        {/* چارت سازمانی: یک خط تنهٔ پیوسته از سر خانواده، و برای هر ردیف یک خط افقی با شاخهٔ هر کارت */}
+        <div className="flex justify-center">
+          <div className="w-0.5 h-6 bg-slate-400 dark:bg-slate-500" />
         </div>
 
-        <div className="space-y-4">
-          {branches.map((branch, bi) => (
-            <div key={`branch-${bi}`} className="flex flex-col items-center">
-              <div className={`text-xs font-bold px-2.5 py-1 rounded-full bg-gradient-to-r ${branch.color} text-white shadow-sm mb-2 z-10`}>
-                {branch.label} ({branch.members.length})
-              </div>
-
-              {branch.members.length > 1 && (
-                <div className="relative w-full h-4 mb-1">
-                  <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[80%] max-w-[600px] h-px bg-primary/30" />
-                  {branch.members.map((_, mi) => (
-                    <div
-                      key={`vline-${mi}`}
-                      className="absolute top-0 w-px h-3 bg-primary/30"
-                      style={{
-                        left: `${(mi + 0.5) * (100 / branch.members.length)}%`
-                      }}
-                    />
-                  ))}
+        <div>
+          {branches.map((branch, bi) => {
+            const rows: FamilyMember[][] = [];
+            for (let i = 0; i < branch.members.length; i += cols) rows.push(branch.members.slice(i, i + cols));
+            return (
+            <div key={`branch-${bi}`}>
+              {bi > 0 && (
+                <div className="flex justify-center">
+                  <div className="w-0.5 h-4 bg-slate-400 dark:bg-slate-500" />
                 </div>
               )}
-              {branch.members.length === 1 && (
-                <div className="w-px h-3 bg-primary/30 mb-1" />
-              )}
+              <div className="flex justify-center">
+                <div className={`relative z-10 text-xs font-bold px-2.5 py-1 rounded-full bg-gradient-to-r ${branch.color} text-white shadow-sm`}>
+                  {branch.label} ({branch.members.length})
+                </div>
+              </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 w-full">
-                {branch.members.map((member, mi) => {
+              {rows.map((row, ri) => {
+                const goesOn = ri < rows.length - 1 || bi < branches.length - 1;
+                // فاصلهٔ مرکز اولین و آخرین کارت ردیف از دو لبه
+                const edge = `${(100 - (row.length - 1) * (100 / cols)) / 2}%`;
+                return (
+                  <div key={`row-${ri}`} className="relative pt-4">
+                    <div className={`absolute top-0 left-1/2 -translate-x-1/2 w-0.5 bg-slate-400 dark:bg-slate-500 ${goesOn ? 'bottom-0' : 'h-2'}`} />
+                    {row.length > 1 && (
+                      <div className="absolute top-1.5 h-0.5 bg-slate-400 dark:bg-slate-500" style={{ left: edge, right: edge }} />
+                    )}
+                    <div className="flex justify-center">
+                {row.map((member, mi) => {
                   const fa = mainFa(member);
                   const fontSize = wordFontSize(member);
                   return (
-                    <div key={`${member.word.id}-${mi}`} className="relative flex min-w-0">
+                    <div key={`${member.word.id}-${mi}`} className="relative z-10 flex min-w-0 px-1" style={{ width: `${100 / cols}%` }}>
+                    <div className="absolute -top-2.5 left-1/2 -translate-x-1/2 w-0.5 h-2.5 bg-slate-400 dark:bg-slate-500" />
+                    <div className="relative flex w-full min-w-0">
                     <button
                       type="button"
                       data-no-ico
@@ -664,11 +666,16 @@ const FamilyTreeFixedPanel: React.FC<{
                       )}
                     </button>
                     </div>
+                    </div>
                   );
                 })}
-              </div>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-          ))}
+            );
+          })}
         </div>
 
         <button
