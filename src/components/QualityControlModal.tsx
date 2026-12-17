@@ -58,7 +58,7 @@ export const QualityControlModal: React.FC<QualityControlModalProps> = ({
     ? ''
     : 'fixed inset-0 z-[60] bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 md:p-6 overflow-y-auto';
   const cardCls = embedded
-    ? 'bg-card border border-line rounded-2xl w-full flex flex-col text-right'
+    ? 'bg-card border border-line rounded-2xl w-full shadow-sm overflow-hidden flex flex-col text-right'
     : 'bg-card border border-line rounded-2xl w-full max-w-2xl max-h-[92vh] overflow-hidden shadow-lg flex flex-col text-right';
 
   return (

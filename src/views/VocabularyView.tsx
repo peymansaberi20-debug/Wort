@@ -28,12 +28,6 @@ const VocabCoverage = React.lazy(() => import('../components/VocabCoverage').the
 import { QuickAddPopup, QuickAddTarget } from '../components/QuickAddPopup';
 import { DictSuggestions } from '../components/DictSuggestions';
 import { QuickTranslatePopup, findExactWord } from '../components/QuickTranslatePopup';
-import { showToast } from '../utils/feedback';
-import { CategoryMultiSelect } from '../components/CategoryMultiSelect';
-import { LevelChips } from '../components/LevelChips';
-import { SortSelect } from '../components/SortSelect';
-import { norm } from '../utils/text';
-import { SearchInput } from '../components/SearchInput';
 
 // Match a vocabulary entry after Unicode normalization, whitespace cleanup, and case folding.
 const duplicateKey = (value: string) =>
@@ -147,6 +141,7 @@ interface VocabularyViewProps {
   onOpenDuplicateDetector?: () => void;
   onOpenQualityModal?: () => void;
   onOpenHelp: (topic: string) => void;
+  onShowToast: (msg: string, isErr?: boolean) => void;
   /** حالت «پنجرهٔ افزودن واژه»: فقط فرم افزودن (بدون نوار تب‌ها و لیست) — از AddWordHost استفاده می‌شود */
   addOnly?: boolean;
   /** مقدار اولیهٔ فرم در حالت addOnly (واژه/آرتیکل/معنی/مثال/دسته/سطح) */
@@ -267,6 +262,7 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
   onOpenDuplicateDetector,
   onOpenQualityModal,
   onOpenHelp,
+  onShowToast,
   addOnly = false,
   initialDraft,
   onAddClose
@@ -495,9 +491,9 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       setFormImg(canvas.toDataURL('image/jpeg', 0.8));
-      showToast('تصویر اضافه شد؛ برای ثبت، واژه را ذخیره کنید.', false);
+      onShowToast('تصویر اضافه شد؛ برای ثبت، واژه را ذخیره کنید.', false);
     };
-    img.onerror = () => showToast('خواندن تصویر ممکن نشد.', true);
+    img.onerror = () => onShowToast('خواندن تصویر ممکن نشد.', true);
     img.src = dataUrl;
   };
 
@@ -624,9 +620,9 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
       .filter(w => {
         // جستجو فقط در واژهٔ آلمانی و معنی فارسی/انگلیسی (درخواست کاربر)
         // مترادف‌ها (مترادف آلمانی/فارسی + خوشهٔ مترادف) فقط وقتی تیک «در مترادف‌ها هم جستجو شود؟» فعال باشد
-        const qLower = norm(searchQuery);
-        const inBase = norm([w.de, w.fa, w.en].join(' ')).includes(qLower);
-        const inSyn = norm([w.syn, w.synFa, w.synCluster].join(' ')).includes(qLower);
+        const qLower = searchQuery.trim().toLowerCase();
+        const inBase = [w.de || '', w.fa || '', w.en || ''].join(' ').toLowerCase().includes(qLower);
+        const inSyn = [w.syn || '', w.synFa || '', w.synCluster || ''].join(' ').toLowerCase().includes(qLower);
         const matchesQuery = !qLower || inBase || (searchSyn && inSyn);
         const matchesArt = !filterArt || w.art === filterArt;
         const matchesLvl = !filterLvl || String(w.lvl || '').trim().toUpperCase() === filterLvl;
@@ -772,7 +768,7 @@ return words
   const commitRename = (oldName: string) => {
     const newName = renameVal.trim();
     if (!newName) {
-      showToast('نام جدید نمی‌تواند خالی باشد.', true);
+      onShowToast('نام جدید نمی‌تواند خالی باشد.', true);
       return;
     }
     if (newName !== oldName) {
@@ -785,7 +781,7 @@ return words
       renameExtraCat(oldName, newName);
       setCatsVer(x => x + 1);
       onRenameCategory(oldName, newName);
-      showToast(`نام دسته به «${newName}» تغییر کرد.`, false);
+      onShowToast(`نام دسته به «${newName}» تغییر کرد.`, false);
     }
     setRenamingCat(null);
   };
@@ -842,7 +838,7 @@ return words
       const pick = wordsRef.current.find(w => (w.art ? `${w.art} ${w.de}` : w.de) === choice.target);
       if (pick) {
         onSelectWord(pick);
-        showToast('پروفایل واژهٔ موجود باز شد.', false);
+        onShowToast('پروفایل واژهٔ موجود باز شد.', false);
       }
       return;
     }
@@ -995,11 +991,11 @@ return words
       }
     }
     if (!formDe.trim()) {
-      showToast('ابتدا کلمهٔ آلمانی را بنویسید.', true);
+      onShowToast('ابتدا کلمهٔ آلمانی را بنویسید.', true);
       return;
     }
     if (checkForDuplicate(choice?.target || formDe.trim(), dupArt)) {
-      showToast('این واژه از قبل در کتابخانه وجود دارد؛ هوش مصنوعی اجرا نشد.', true);
+      onShowToast('این واژه از قبل در کتابخانه وجود دارد؛ هوش مصنوعی اجرا نشد.', true);
       return;
     }
     aiOperationRef.current = true;
@@ -1014,7 +1010,7 @@ return words
       const resText = await generateWithGemini(prompt, { timeoutMs: 25000 });
       const duplicateAfterAi = checkForDuplicate(choice?.target || formDe.trim(), dupArt);
       if (duplicateAfterAi) {
-        showToast('این واژه در حین پردازش به کتابخانه اضافه شده است؛ اطلاعات تولیدشده اعمال نشد.', true);
+        onShowToast('این واژه در حین پردازش به کتابخانه اضافه شده است؛ اطلاعات تولیدشده اعمال نشد.', true);
         return;
       }
       const parsed = parseAI(resText);
@@ -1026,7 +1022,7 @@ return words
         const aiLower = ws[0].de.trim().toLocaleLowerCase('de');
         if (typedLower && typedLower !== aiLower && lev(typedLower, aiLower) <= 3) {
           setFormDe(ws[0].de);
-          showToast(`املای واژه اصلاح شد: ${formDe.trim()} → ${ws[0].de}`);
+          onShowToast(`املای واژه اصلاح شد: ${formDe.trim()} → ${ws[0].de}`);
         }
       }
             if (ws.length > 0) {
@@ -1040,10 +1036,10 @@ return words
             if (dTyped === dAi && typedBare !== item.de.trim()) {
               // case-only difference: adopt the AI's dictionary casing (e.g. Machen → machen)
               setFormDe(item.de.trim());
-              showToast(`شکل واژه اصلاح شد: ${typedBare} → ${item.de.trim()}`);
+              onShowToast(`شکل واژه اصلاح شد: ${typedBare} → ${item.de.trim()}`);
             } else if (dTyped !== dAi && lev(dTyped, dAi) <= 3) {
               setFormDe(item.de.trim());
-              showToast(`املای واژه اصلاح شد: ${typedBare} → ${item.de.trim()}`);
+              onShowToast(`املای واژه اصلاح شد: ${typedBare} → ${item.de.trim()}`);
             }
           }
         }
@@ -1102,16 +1098,16 @@ return words
             const bA = bareHead(aiRaw);
             if (bT && bA && (bT === bA || lev(bT, bA) <= 2)) {
               setFormDe(aiRaw);
-              showToast(`باکس واژه کامل شد: ${aiRaw}`);
+              onShowToast(`باکس واژه کامل شد: ${aiRaw}`);
             }
           }
         }
-        showToast(`واژه تکمیل شد (${aiDepthRef.current === 'full' ? 'کامل — ۲۸ فیلد' : aiDepthRef.current === 'mid' ? 'نیمه' : 'سبک'}).`);
+        onShowToast(`واژه تکمیل شد (${aiDepthRef.current === 'full' ? 'کامل — ۲۸ فیلد' : aiDepthRef.current === 'mid' ? 'نیمه' : 'سبک'}).`);
       } else if (errs.length > 0) {
-        showToast(errs[0], true);
+        onShowToast(errs[0], true);
       }
     } catch (err: any) {
-      showToast(err.message || 'خطا در تکمیل با هوش مصنوعی', true);
+      onShowToast(err.message || 'خطا در تکمیل با هوش مصنوعی', true);
     } finally {
       aiOperationRef.current = false;
       setAiLoading(false);
@@ -1125,7 +1121,7 @@ return words
       const fa = formFa.trim();
       const en = formEn.trim();
       if (!fa && !en) {
-        showToast('ابتدا واژهٔ آلمانی یا معنی فارسی/انگلیسی را بنویسید.', true);
+        onShowToast('ابتدا واژهٔ آلمانی یا معنی فارسی/انگلیسی را بنویسید.', true);
         return;
       }
       aiOperationRef.current = true;
@@ -1147,9 +1143,9 @@ fa: ${FA_RULE}`, { timeoutMs: 15000, retries: 0 }))[0];
         if (m && !formArt) setFormArt(m[1].toLowerCase());
         if (r.fa) setFormFa(String(r.fa).trim());
         if (r.en) setFormEn(String(r.en).trim());
-        showToast('واژهٔ آلمانی و ترجمه‌ها تکمیل شد.');
+        onShowToast('واژهٔ آلمانی و ترجمه‌ها تکمیل شد.');
       } catch (e: any) {
-        showToast(e?.message || 'ترجمه سریع ناموفق بود.', true);
+        onShowToast(e?.message || 'ترجمه سریع ناموفق بود.', true);
       } finally {
         aiOperationRef.current = false;
         setTranslateLoading(false);
@@ -1157,7 +1153,7 @@ fa: ${FA_RULE}`, { timeoutMs: 15000, retries: 0 }))[0];
       return;
     }
     if (checkForDuplicate()) {
-      showToast('این واژه از قبل در کتابخانه وجود دارد؛ ترجمهٔ هوش مصنوعی اجرا نشد.', true);
+      onShowToast('این واژه از قبل در کتابخانه وجود دارد؛ ترجمهٔ هوش مصنوعی اجرا نشد.', true);
       return;
     }
     aiOperationRef.current = true;
@@ -1166,7 +1162,7 @@ fa: ${FA_RULE}`, { timeoutMs: 15000, retries: 0 }))[0];
       const res = await quickTranslateWithGemini(formDe.trim());
       const duplicateAfterTranslate = checkForDuplicate();
       if (duplicateAfterTranslate) {
-        showToast('این واژه در حین ترجمه به کتابخانه اضافه شده است؛ ترجمه اعمال نشد.', true);
+        onShowToast('این واژه در حین ترجمه به کتابخانه اضافه شده است؛ ترجمه اعمال نشد.', true);
         return;
       }
       if (res && res.fa) {
@@ -1174,12 +1170,12 @@ fa: ${FA_RULE}`, { timeoutMs: 15000, retries: 0 }))[0];
         if (res.art && !formArt) setFormArt(res.art.toLowerCase());
         if (res.pos && !formPos) setFormPos(res.pos);
         if (res.lvl && !formLvl) setFormLvl(res.lvl);
-        showToast(`ترجمهٔ سریع انجام شد: ${res.fa}`);
+        onShowToast(`ترجمهٔ سریع انجام شد: ${res.fa}`);
       } else {
-        showToast('ترجمه‌ای دریافت نشد. لطفاً دوباره امتحان کنید.', true);
+        onShowToast('ترجمه‌ای دریافت نشد. لطفاً دوباره امتحان کنید.', true);
       }
     } catch (err: any) {
-      showToast(err.message || 'خطا در ترجمه سریع با هوش مصنوعی', true);
+      onShowToast(err.message || 'خطا در ترجمه سریع با هوش مصنوعی', true);
     } finally {
       aiOperationRef.current = false;
       setTranslateLoading(false);
@@ -1193,7 +1189,7 @@ fa: ${FA_RULE}`, { timeoutMs: 15000, retries: 0 }))[0];
       const keepCat = formCat && formCat !== '__new' ? formCat : undefined; // دستهٔ از قبل تعریف‌شده دست‌نخورده می‌ماند
       const { ws, errs } = aiToIMP(parsed, words, keepCat);
       if (errs.length > 0) {
-        showToast(errs[0], true);
+        onShowToast(errs[0], true);
         return;
       }
       if (ws.length > 0) {
@@ -1227,10 +1223,10 @@ fa: ${FA_RULE}`, { timeoutMs: 15000, retries: 0 }))[0];
         if (item.sep) setFormSep(item.sep);
         if (item.notes) setFormNotes(item.notes);
         setPasteAiJson('');
-        showToast('اطلاعات JSON وارد شد.');
+        onShowToast('اطلاعات JSON وارد شد.');
       }
     } catch (e: any) {
-      showToast('قالب JSON معتبر نیست.', true);
+      onShowToast('قالب JSON معتبر نیست.', true);
     }
   };
 
@@ -1266,9 +1262,9 @@ Answer ONLY a JSON array, no code fence, no commentary:
     try {
       const list = await lookupGermanEquivalents(fa, en);
       setFaCandidates(list);
-      if (list.length === 0) showToast('معادلی پیدا نشد؛ عبارت را دقیق‌تر بنویس.', true);
+      if (list.length === 0) onShowToast('معادلی پیدا نشد؛ عبارت را دقیق‌تر بنویس.', true);
     } catch (e: any) {
-      showToast(e?.message || 'یافتن معادل ممکن نشد.', true);
+      onShowToast(e?.message || 'یافتن معادل ممکن نشد.', true);
     } finally {
       setFaLoading(false);
     }
@@ -1280,21 +1276,21 @@ Answer ONLY a JSON array, no code fence, no commentary:
     setFormArt(c.art);
     setFormDe(c.de);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    showToast(`«${c.de}» انتخاب شد؛ حالا تکمیل خودکار یا دستی ادامه بده.`, false);
+    onShowToast(`«${c.de}» انتخاب شد؛ حالا تکمیل خودکار یا دستی ادامه بده.`, false);
   };
 
   // ساخت خودکار تصویر با Gemini حذف شد — سرویس کار نمی‌کرد؛ به‌جای آن پرامت «کارت عکس» کپی و در هوش مصنوعی بیرونی استفاده می‌شود.
 
   const handleCopyPrompt = async () => {
     if (!formDe.trim()) {
-      showToast('ابتدا کلمهٔ آلمانی را بنویسید.', true);
+      onShowToast('ابتدا کلمهٔ آلمانی را بنویسید.', true);
       return;
     }
     try {
       await navigator.clipboard.writeText(AIP(formDe.trim(), words, formCat && formCat !== '__new' ? formCat : undefined));
-      showToast('دستور با موفقیت کپی شد. می‌توانید در ChatGPT یا Claude بچسبانید.');
+      onShowToast('دستور با موفقیت کپی شد. می‌توانید در ChatGPT یا Claude بچسبانید.');
     } catch (e) {
-      showToast('کپی در کلیپ‌بورد ممکن نشد.', true);
+      onShowToast('کپی در کلیپ‌بورد ممکن نشد.', true);
     }
   };
 
@@ -1373,27 +1369,27 @@ FILE SIZE
     const de = formDe.trim();
     const ex2 = formEx2.trim() || formEx.trim(); // مثال دوم، وگرنه مثال اول
     if (!de) {
-      showToast('ابتدا کلمهٔ آلمانی را بنویسید.', true);
+      onShowToast('ابتدا کلمهٔ آلمانی را بنویسید.', true);
       return;
     }
     if (!ex2) {
-      showToast('این واژه مثال ندارد؛ با دکمهٔ 💎 تکمیل خودکار کن یا دست‌کم یک مثال وارد کن تا پرامت صحیح ساخته شود.', true);
+      onShowToast('این واژه مثال ندارد؛ با دکمهٔ 💎 تکمیل خودکار کن یا دست‌کم یک مثال وارد کن تا پرامت صحیح ساخته شود.', true);
       return;
     }
     const ok = await copyText(buildImageCardPrompt(de, (formArt || '').trim(), ex2, formFa.trim(), formEn.trim(), formExFa.trim()));
-    showToast(ok
+    onShowToast(ok
       ? 'پرامت کارت عکس کپی شد؛ در هوش مصنوعی بیرونی بچسبان، تصویر را بگیر و بعد با 📷 در پروفایل واژه اضافه کن.'
       : 'کپی در کلیپ‌بورد ممکن نشد.', !ok);
   };
 
   const handleSave = () => {
     if (!formDe.trim() || !formFa.trim()) {
-      showToast('کلمهٔ آلمانی و ترجمهٔ فارسی الزامی هستند.', true);
+      onShowToast('کلمهٔ آلمانی و ترجمهٔ فارسی الزامی هستند.', true);
       return;
     }
 
     if (checkForDuplicate()) {
-      showToast('این واژه قبلاً ثبت شده است. برای جلوگیری از ثبت تکراری، ذخیره انجام نشد.', true);
+      onShowToast('این واژه قبلاً ثبت شده است. برای جلوگیری از ثبت تکراری، ذخیره انجام نشد.', true);
       return;
     }
 
@@ -1444,34 +1440,32 @@ FILE SIZE
     resetForm();
   };
 
-  // قاب استاندارد و یکدست برای محتوای تب‌ها — همهٔ تب‌ها همین ظاهر را دارند (درخواست #۲)
-  // Uniform one-line header (same card as the grammar tab): icon + title | ⓘ help + red X
-  const renderEmbedTab = (icon: string, title: string, helpTopic: string, content: React.ReactNode) => (
-    <div className="space-y-3">
-      <div className="bg-card border border-line rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2 shadow-sm">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="text-lg flex-shrink-0">{icon}</span>
-          <h3 className="font-extrabold text-sm md:text-base text-slate-900 dark:text-slate-100 break-words">{title}</h3>
+  // محتوای زیرتب‌های واژگان — مثل داشبورد، تمرین‌ها و تنظیمات: بدون هدر و بدون ضربدر (عنوان را خود نوار تب نشان می‌دهد).
+  // فقط یک ردیف آیکن‌دارِ بدون کادر برای راهنما (و چاپ در خانواده‌ها) می‌ماند؛ و وقتی یک خانواده باز است،
+  // دکمهٔ بازگشت به فهرست خانواده‌ها (چون صفحهٔ خانواده دکمهٔ بازگشت خودش را ندارد).
+  const renderEmbedTab = (icon: string, title: string, helpTopic: string, content: React.ReactNode) => {
+    const familyOpen = helpTopic === 'families' && !!openFamilyId && buildWordFamilies(words).some(f => f.id === openFamilyId);
+    return (
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-2 min-h-[2rem]">
+          {familyOpen ? (
+            <button
+              type="button"
+              onClick={() => { listReturnRef.current = null; familyEditReturnRef.current = null; setOpenFamilyId(null); }}
+              className="text-xs font-bold text-primary px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-sunken"
+            >
+              ‹ بازگشت به فهرست خانواده‌ها
+            </button>
+          ) : <span />}
+          <div className="flex items-center gap-1" dir="ltr">
+            <IconBtn onClick={() => onOpenHelp(helpTopic)} title={`راهنمای ${title}`}><HelpCircle size={18} className="text-primary" /></IconBtn>
+            {helpTopic === 'families' && <span id="wb-embed-tools" className="contents" />}
+          </div>
         </div>
-        <div className="flex items-center gap-2" dir="ltr">
-          <IconBtn
-            onClick={() => {
-              // درخت باز است → ✕ به لیست خانواده‌ها برمی‌گردد
-              if (helpTopic === 'families' && openFamilyId && buildWordFamilies(words).some(f => f.id === openFamilyId)) {
-                listReturnRef.current = null;
-                familyEditReturnRef.current = null;
-                setOpenFamilyId(null);
-              } else setTab('list');
-            }}
-            title={helpTopic === 'families' && openFamilyId ? 'بازگشت به لیست خانواده‌ها' : 'بازگشت به لیست واژگان'}
-          ><X size={18} className="text-red-500" /></IconBtn>
-          <IconBtn onClick={() => onOpenHelp(helpTopic)} title={`راهنمای ${title}`}><HelpCircle size={18} className="text-primary" /></IconBtn>
-          {helpTopic === 'families' && <span id="wb-embed-tools" className="contents" />}
-        </div>
+        <div className="embed-host">{content}</div>
       </div>
-      <div className="embed-host">{content}</div>
-    </div>
-  );
+    );
+  };
 
   return (
     <div className="space-y-4 text-right">
@@ -1557,6 +1551,7 @@ words={words}
 onSaveWord={onSaveWord}
 onOpenForm={() => { const t = quickAdd; setQuickAdd(null); openFormFromSearch(t.de, t.art); }}
 onClose={() => setQuickAdd(null)}
+onShowToast={onShowToast}
 />
 )}
 {tab === 'list' && qtOpen && searchQuery.trim() && (
@@ -1566,6 +1561,7 @@ words={words}
 onClose={() => setQtOpen(false)}
 onSaveWord={onSaveWord}
 onSelectWord={onSelectWord}
+onShowToast={onShowToast}
 />
 )}
 {/* Add / Edit Word Form Accordion */}
@@ -1824,8 +1820,19 @@ onSelectWord={onSelectWord}
 
             <div>
               <label className="block font-bold mb-1">دستهٔ واژه:</label>
-              <CategoryMultiSelect options={categories.map(([c, n]) => ({ value: c, label: c, count: n }))}
-  single={{ value: formCat, onSelect: setFormCat, extra: [{ value: '', label: '— بدون دسته —' }, { value: '__new', label: '➕ دستهٔ جدید…' }] }} />
+              <select
+                value={formCat}
+                onChange={e => setFormCat(e.target.value)}
+                className="w-full bg-card dark:bg-sunken border border-line rounded-xl px-3 py-2 outline-none"
+              >
+                <option value="">— بدون دسته —</option>
+                {categories.map(([c, n]) => (
+                  <option key={c} value={c}>
+                    {c} ({n})
+                  </option>
+                ))}
+                <option value="__new">➕ دستهٔ جدید…</option>
+              </select>
               {formCat === '__new' && (
                 <input
                   type="text"
@@ -1893,7 +1900,18 @@ onSelectWord={onSelectWord}
 
             <div>
               <label className="block font-bold mb-1">سطح (CEFR):</label>
-              <LevelChips value={formLvl} onChange={setFormLvl} all={false} label={false} />
+              <select
+                value={formLvl}
+                onChange={e => setFormLvl(e.target.value)}
+                className="w-full bg-card dark:bg-sunken border border-line rounded-xl px-3 py-2 outline-none"
+              >
+                <option value="A1">A1</option>
+                <option value="A2">A2</option>
+                <option value="B1">B1</option>
+                <option value="B2">B2</option>
+                <option value="C1">C1</option>
+                <option value="C2">C2</option>
+              </select>
             </div>
           </div>
 
@@ -2075,12 +2093,29 @@ onSelectWord={onSelectWord}
         {/* Line 1: Search input by itself — تیک «در مترادف‌ها هم جستجو شود؟» کنار جستجو (درخواست کاربر) */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-2">
           <div className="flex items-center gap-2 w-full sm:flex-1">
-          <SearchInput
-            className="flex-1"
+          <div className="relative flex-1 min-w-0">
+          <input
+            type="text"
+            placeholder="🔍 جستجو: واژهٔ آلمانی، معنی فارسی/انگلیسی..."
             value={searchQuery}
-            onChange={v => { setSearchQuery(v); setCollapsedInSearch(new Set()); }}
-            placeholder="آلمانی، فارسی، انگلیسی…"
+            onChange={e => {
+              setSearchQuery(e.target.value);
+              setCollapsedInSearch(new Set());
+            }}
+            className="w-full bg-slate-50 dark:bg-sunken border border-line rounded-xl pl-3.5 pr-10 py-2.5 text-base outline-none focus:border-primary"
           />
+          {searchQuery && (
+            <button
+              type="button"
+              data-no-ico
+              onClick={() => { setSearchQuery(''); setCollapsedInSearch(new Set()); }}
+              aria-label="پاک کردن"
+              className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-muted"
+            >
+              <X size={16} />
+            </button>
+          )}
+          </div>
           <button
             type="button"
             onClick={() => setQtOpen(true)}
@@ -2146,8 +2181,17 @@ onSelectWord={onSelectWord}
           </select>
 
           {/* 3. Sort Order */}
-          <SortSelect value={sortBy} onChange={setSortBy} className="!px-1 !text-2xs sm:!text-xs"
-              options={[{ value: 'de', label: 'alpha' }, 'lvl', { value: 'added', label: 'newest' }, 'hard', 'due']} />
+          <select
+            value={sortBy}
+            onChange={e => setSortBy(e.target.value as any)}
+            className="w-full bg-slate-50 dark:bg-sunken border border-line rounded-xl px-1 sm:px-2.5 py-2 text-2xs sm:text-xs outline-none"
+          >
+            <option value="de">مرتب‌سازی: الفبا</option>
+            <option value="lvl">سطح (A1 تا C2)</option>
+            <option value="added">تاریخ افزودن</option>
+            <option value="hard">سختی</option>
+            <option value="due">مرور بعدی</option>
+          </select>
 
           {/* 4. Level Filter */}
           <select
@@ -2167,7 +2211,7 @@ onSelectWord={onSelectWord}
 
       {/* Category Management Modal: hidden until the pale-blue action button is pressed */}
       {tab === 'catmgr' && renderEmbedTab('🗂', `مدیریت دسته‌ها (${categories.length})`, 'cat_mgr', (
-          <div className="bg-card border border-line rounded-2xl p-4">
+          <div className="bg-card border border-line rounded-2xl p-4 shadow-sm">
 
         {/*
           Fulfills User Request #23:
@@ -2181,8 +2225,8 @@ onSelectWord={onSelectWord}
             className="flex-1 min-w-0 bg-slate-50 dark:bg-sunken border border-line rounded-xl px-3 py-2 text-sm outline-none focus:border-primary" />
           <button type="button" onClick={() => {
             const n = catMgrNew.trim(); if (!n) return;
-            if (categories.some(([c]) => c.toLowerCase() === n.toLowerCase())) { showToast('این دسته از قبل وجود دارد.', true); return; }
-            addExtraCat(n); setCatsVer(x => x + 1); setCatMgrNew(''); showToast(`دستهٔ «${n}» اضافه شد.`, false);
+            if (categories.some(([c]) => c.toLowerCase() === n.toLowerCase())) { onShowToast('این دسته از قبل وجود دارد.', true); return; }
+            addExtraCat(n); setCatsVer(x => x + 1); setCatMgrNew(''); onShowToast(`دستهٔ «${n}» اضافه شد.`, false);
           }} className="bg-primary-solid text-white px-3 py-2 rounded-xl text-xs font-bold">➕ افزودن دسته</button>
         </div>
         <div className="mt-3 divide-y divide-slate-100 dark:divide-slate-800 space-y-1">
@@ -2278,7 +2322,7 @@ onSelectWord={onSelectWord}
                     setCatDeleteTarget(null);
                     setRenamingCat(null);
                     removeExtraCat(target); setCatsVer(x => x + 1); onDeleteCategory(target);
-                    showToast(`دستهٔ «${target}» حذف شد؛ واژه‌ها بدون دسته شدند.`, false);
+                    onShowToast(`دستهٔ «${target}» حذف شد؛ واژه‌ها بدون دسته شدند.`, false);
                   }}
                   className="bg-red-600 hover:bg-red-700 text-white px-3 py-2.5 rounded-xl text-xs font-bold transition"
                 >
@@ -2315,7 +2359,7 @@ onSelectWord={onSelectWord}
                     const m = catMergePending;
                     setCatMergePending(null);
                     renameExtraCat(m.from, m.to); setCatsVer(x => x + 1); onRenameCategory(m.from, m.to);
-                    showToast(`دستهٔ «${m.from}» با «${m.to}» ادغام شد.`, false);
+                    onShowToast(`دستهٔ «${m.from}» با «${m.to}» ادغام شد.`, false);
                   }}
                   className="bg-primary-solid hover:bg-primary-strong text-white px-3 py-2.5 rounded-xl text-xs font-bold transition"
                 >
@@ -2526,6 +2570,7 @@ onSelectWord={onSelectWord}
           words={words}
           onSaveWord={onSaveWord}
           onSelectWord={onSelectWord}
+          onShowToast={onShowToast}
         />
       ))}
       {tab === 'manage' && renderManager && renderEmbedTab('🗂', 'مدیریت گروهی', 'manager', renderManager(() => setTab('list')))}
@@ -2543,6 +2588,7 @@ onSelectWord={onSelectWord}
           onSaveWord={onSaveWord}
           onCompleteWord={onCompleteWord}
           onViewWord={onSelectWord}
+          onShowToast={onShowToast}
         />
       ))}
       {/* درخواست کاربر ۳: تب خانواده واژگان */}
@@ -2552,6 +2598,7 @@ onSelectWord={onSelectWord}
           openFamilyId={openFamilyId}
           onOpenFamilyChange={handleOpenFamilyChange}
           onSelectWord={onSelectWord}
+          onShowToast={onShowToast}
           onAddWord={(de, art, fa, pos) => {
             // درخواست کاربر ۲: باز کردن فرم افزودن واژه با de و art از پیش پر شده
             // درخواست کاربر این دور: قبل از بستن کارت خانواده، آن را به‌عنوان مقصد بازگشت ذخیره کن

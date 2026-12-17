@@ -6,7 +6,6 @@ import { generateWithGemini } from '../utils/ai';
 import { WordDetailModal } from './WordDetailModal';
 
 import { EyeOn } from './EyeGlyph';
-import { showToast } from '../utils/feedback';
 export interface DuplicateGroup {
   id: string;
   type: 'exact' | 'likely' | 'similar';
@@ -28,6 +27,7 @@ interface DuplicateDetectorModalProps {
   onImageChange?: (word: Word, newImg: string) => void;
   /** true while the edit form of a word opened from this list is on screen */
   hidden?: boolean;
+  onShowToast: (msg: string, isErr?: boolean) => void;
 }
 
 
@@ -194,6 +194,7 @@ export const DuplicateDetectorModal: React.FC<DuplicateDetectorModalProps> = ({
   onEditWord,
   onImageChange,
   hidden,
+  onShowToast,
   embedded
 }) => {
   // Word shown in the full profile (opened with "مشاهده"); the list context below is kept untouched
@@ -265,7 +266,7 @@ export const DuplicateDetectorModal: React.FC<DuplicateDetectorModalProps> = ({
 
   const handleDismissGroup = (group: DuplicateGroup) => {
     setDismissedGroupIds(prev => new Set(prev).add(sigOf(group)));
-    showToast('موارد این گروه حفظ شدند و دیگر در این فهرست نمایش داده نمی‌شوند.');
+    onShowToast('موارد این گروه حفظ شدند و دیگر در این فهرست نمایش داده نمی‌شوند.');
   };
 
   // The app shows its own confirmation dialog, so no extra confirm here.
@@ -283,7 +284,7 @@ export const DuplicateDetectorModal: React.FC<DuplicateDetectorModalProps> = ({
   // AI-Assisted Merge
   const handleStartAiMerge = async (group: DuplicateGroup) => {
     setMergingGroupId(group.id);
-    showToast('در حال مقایسه و ادغام هوشمند لغات با هوش مصنوعی...');
+    onShowToast('در حال مقایسه و ادغام هوشمند لغات با هوش مصنوعی...');
 
     const promptText = `You are an expert German lexicographer. Merge the following duplicate/similar German vocabulary entries into ONE unified, complete dictionary entry.
 Reconcile and pick the best, most comprehensive values:
@@ -369,7 +370,7 @@ Reply with ONLY a valid JSON object matching these keys:
           notes: parsed.notes || canonical.notes || ''
         }
       });
-      showToast('پیش‌نویس ادغام آماده شد. لطفاً بررسی و تأیید نمایید.');
+      onShowToast('پیش‌نویس ادغام آماده شد. لطفاً بررسی و تأیید نمایید.');
     } catch (err: any) {
       console.warn('AI merge fallback to manual consolidation:', err);
       // Fallback merge without crashing
@@ -400,7 +401,7 @@ Reply with ONLY a valid JSON object matching these keys:
           notes: [canonical.notes, other?.notes].filter(Boolean).join('\n')
         }
       });
-      showToast('ادغام اولیه با مقادیر تکمیلی آماده شد. لطفاً ویرایش و ذخیره کنید.');
+      onShowToast('ادغام اولیه با مقادیر تکمیلی آماده شد. لطفاً ویرایش و ذخیره کنید.');
     } finally {
       setMergingGroupId(null);
     }
@@ -410,7 +411,7 @@ Reply with ONLY a valid JSON object matching these keys:
     if (!mergePreview) return;
     onMergeWords(mergePreview.canonicalId, mergePreview.draft, mergePreview.removedIds);
     setMergePreview(null);
-    showToast('ادغام با موفقیت ذخیره شد و سابقهٔ مرور منتقل گردید.');
+    onShowToast('ادغام با موفقیت ذخیره شد و سابقهٔ مرور منتقل گردید.');
   };
 
   return (
@@ -421,7 +422,7 @@ Reply with ONLY a valid JSON object matching these keys:
       }}
     >
       <div className={embedded
-        ? 'bg-card border border-line rounded-2xl w-full overflow-hidden flex flex-col text-right'
+        ? 'bg-card border border-line rounded-2xl w-full shadow-sm overflow-hidden flex flex-col text-right'
         : 'bg-card border border-line rounded-2xl w-full max-w-3xl max-h-[92vh] overflow-hidden shadow-lg flex flex-col text-right'}>
         {/* Header (standalone popup only — the vocabulary tab provides its own uniform header) */}
         {!embedded && <div className="px-5 py-3.5 border-b border-line flex items-center justify-between gap-2 bg-slate-50 dark:bg-sunken">
@@ -730,6 +731,7 @@ Reply with ONLY a valid JSON object matching these keys:
           }}
           onDelete={w => onDeleteWord(w)}
           onImageChange={(w, img) => onImageChange?.(w, img)}
+          onShowToast={onShowToast}
         />
       )}
     </div>

@@ -6,7 +6,6 @@ import { findDuplicateWord } from '../utils/duplicates';
 import { statusOf, STATUS_SHORT } from '../utils/wordStatus';
 import { IconBtn } from './IconBtn';
 import { X } from 'lucide-react';
-import { showToast } from '../utils/feedback';
 
 interface WordCompareModalProps {
   open: boolean;
@@ -14,6 +13,7 @@ interface WordCompareModalProps {
   words: Word[];
   onSaveWord: (wordData: Partial<Word>, isEdit: boolean) => void;
   onSelectWord: (word: Word) => void;
+  onShowToast: (msg: string, isErr?: boolean) => void;
   /** rendered inside a vocabulary sub-tab: no overlay, no own header (the tab provides it) */
   embedded?: boolean;
 }
@@ -33,7 +33,7 @@ interface CompareRow {
 const FENCE = '```';
 
 export const WordCompareModal: React.FC<WordCompareModalProps> = ({
-  open, onClose, words, onSaveWord, onSelectWord, embedded
+  open, onClose, words, onSaveWord, onSelectWord, onShowToast, embedded
 }) => {
   const [fields, setFields] = useState<string[]>(['', '', '', '']);
   const [rows, setRows] = useState<CompareRow[] | null>(null);
@@ -57,7 +57,7 @@ export const WordCompareModal: React.FC<WordCompareModalProps> = ({
 
   const fillFromCluster = () => {
     if (clusters.length === 0) {
-      showToast('هنوز خوشهٔ مترادف در کتابخانه داری؟ در پروفایل واژه‌ها «خوشهٔ مترادف» را ست کن تا اینجا یک‌کلیک مقایسه شوند.', true);
+      onShowToast('هنوز خوشهٔ مترادف در کتابخانه داری؟ در پروفایل واژه‌ها «خوشهٔ مترادف» را ست کن تا اینجا یک‌کلیک مقایسه شوند.', true);
       return;
     }
     const cl = clusters[clusterPick % clusters.length];
@@ -164,7 +164,7 @@ RULES
       className={shown}
       onClick={e => { if (open && !embedded && e.target === e.currentTarget) onClose(); }}
     >
-      <div className={embedded ? 'bg-card border border-line rounded-2xl w-full flex flex-col' : 'bg-card border border-line rounded-2xl w-full max-w-4xl max-h-[92vh] overflow-y-auto shadow-lg flex flex-col'} dir="rtl">
+      <div className={embedded ? 'bg-card border border-line rounded-2xl w-full shadow-sm overflow-hidden flex flex-col text-right' : 'bg-card border border-line rounded-2xl w-full max-w-4xl max-h-[92vh] overflow-y-auto shadow-lg flex flex-col'} dir="rtl">
         {/* Header — standardized icon strip, close leftmost (embedded: the sub-tab provides its own) */}
         {!embedded && (
         <div dir="ltr" className="sticky top-0 z-10 bg-card/95 backdrop-blur-md px-4 py-3 border-b border-line flex items-center gap-2">
