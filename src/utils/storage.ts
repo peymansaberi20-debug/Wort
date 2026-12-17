@@ -134,7 +134,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   goal: 20,
   bkDays: 7,
   freeDir: 'de',
-  freeRnd: true
+  freeRnd: true,
+  dashLayout: 'tabs'
 };
 
 export function loadState(): AppState {

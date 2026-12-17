@@ -22,11 +22,29 @@ interface CloudAccountModalProps {
   /** نام ذخیره‌شدهٔ کاربر (از تنظیمات — روی همهٔ دستگاه‌های این حساب یکسان) */
   userName?: string;
   onSaveName?: (name: string) => void;
+  /** نمایش درون‌صفحه‌ای (تب «فضای ابری» در تنظیمات) به‌جای پنجرهٔ تمام‌صفحه */
+  embedded?: boolean;
 }
 
+const CloudShell: React.FC<{ embedded?: boolean; onClose: () => void; helpBtn: React.ReactNode; children: React.ReactNode }> = ({ embedded, onClose, helpBtn, children }) => embedded ? (
+  <div className="space-y-4 text-right" dir="rtl">
+    <div className="flex items-center gap-2">
+      <span className="text-lg leading-none" aria-hidden="true">☁️</span>
+      <h2 className="text-sm font-extrabold flex-1 min-w-0 truncate text-ink">حساب ابری</h2>
+      <div dir="ltr" className="flex items-center gap-1.5 flex-shrink-0">{helpBtn}</div>
+    </div>
+    {children}
+  </div>
+) : (
+  <SheetWindow title="حساب ابری" icon="☁️" onClose={onClose} actions={helpBtn}>
+    {children}
+  </SheetWindow>
+);
+
 export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
-  open, onClose, user, state, onApplyState, onShowToast, onSyncEnabled, userName, onSaveName
+  open: openProp, onClose, user, state, onApplyState, onShowToast, onSyncEnabled, userName, onSaveName, embedded
 }) => {
+  const open = embedded ? true : openProp;
   const [nameDraft, setNameDraft] = useState('');
   const [email, setEmail] = useState('');
   const [pw, setPw] = useState('');
@@ -141,13 +159,10 @@ export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
   const nameSaved = (userName || '').trim();
   const nameDirty = nameDraft.trim() !== nameSaved;
 
+  const helpBtn = <button type="button" data-ico="help" onClick={() => setHelpOpen(v => !v)} aria-label="help"><HelpCircle /></button>;
+
   return (
-    <SheetWindow
-      title="حساب ابری"
-      icon="☁️"
-      onClose={onClose}
-      actions={<button type="button" data-ico="help" onClick={() => setHelpOpen(v => !v)} aria-label="help"><HelpCircle /></button>}
-    >
+    <CloudShell embedded={embedded} onClose={onClose} helpBtn={helpBtn}>
        {helpOpen && (
           <div>
             <div className="rounded-2xl border border-sky-200 dark:border-sky-900 bg-sky-50 dark:bg-sky-950/30 p-3.5 text-xs md:text-sm leading-7 text-slate-700 dark:text-slate-200 space-y-2">
@@ -353,7 +368,7 @@ export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
             </>
           )}
         </div>
-    </SheetWindow>
+    </CloudShell>
   );
 };
 

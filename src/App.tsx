@@ -139,7 +139,7 @@ export default function App() {
   const [extData, setExtData] = useState(() => getExtData());
   const [currentTab, setCurrentTab] = useState<NavTab>('dash');
   // تنظیمات دیگر پوشش تمام‌صفحه نیست — یک تب واقعی است تا منوی تب‌های پایین موقع تنظیمات هم دیده شود
-  const [settingsSection, setSettingsSection] = useState<string>('menu');
+  const [settingsSection, setSettingsSection] = useState<string>('cloud');
   const [overlay, setOverlay] = useState<null | { kind: 'backup' | 'restore' | 'io' }>(null);
   const [historyStack, setHistoryStack] = useState<NavTab[]>([]);
   const [cloudUser, setCloudUser] = useState<any>(null);
@@ -565,7 +565,7 @@ const handleSwipeTab = (dir: SwipeDir) => {
   const i = MAIN_TAB_ORDER.indexOf(currentTab);
   const next = MAIN_TAB_ORDER[i + dir];
   if (i < 0 || !next) return;
-  if (next === 'set') setSettingsSection('menu');
+  if (next === 'set') setSettingsSection('cloud');
   navigateToTab(next);
 };
 
@@ -1173,7 +1173,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
         onNavigate={(t: string) => {
           if (t === 'backup' || t === 'restore' || t === 'io') setOverlay({ kind: t });
           else if (t.startsWith('set')) {
-            setSettingsSection(t.split(':')[1] || 'menu');
+            setSettingsSection(t.split(':')[1] || 'cloud');
             navigateToTab('set');
           }
         }}
@@ -1231,7 +1231,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
           currentTab={currentTab}
           onSelectTab={tab => {
             // باز شدن تب تنظیمات همیشه با منوی اصلی تنظیمات شروع می‌شود
-            if (tab === 'set') setSettingsSection('menu');
+            if (tab === 'set') setSettingsSection('cloud');
             navigateToTab(tab);
           }}
         />
@@ -1491,6 +1491,32 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
                   onSaveAndExit={handleSaveAndExit}
                   cloudEmail={cloudUser?.email || null}
                   backupDue={backupDue}
+                  renderCloud={() => (
+                    <CloudAccountModal
+                      embedded
+                      open
+                      onClose={() => {}}
+                      user={cloudUser}
+                      state={state}
+                      onApplyState={s => setStateRaw(s)}
+                      onShowToast={showToast}
+                      userName={state.set.userName}
+                      onSaveName={name => setState(prev => ({ ...prev, set: { ...prev.set, userName: name.trim().slice(0, 30) } }))}
+                    />
+                  )}
+                  renderBackup={() => <BackupPanel state={state} words={state.words} onShowToast={showToast} />}
+                  renderRestore={() => <RestorePanel state={state} onRestore={s => handleRestoreBackup(s)} onShowToast={showToast} />}
+                  renderImport={() => (
+                    <ImportExportView
+                      state={state}
+                      words={state.words}
+                      onImportWords={handleImportWords}
+                      onRestoreBackup={handleRestoreBackup}
+                      onOpenImageExtract={() => setIsImageExtractOpen(true)}
+                      onOpenHelp={setActiveHelpTopic}
+                      onShowToast={showToast}
+                    />
+                  )}
                 />
               )}
             </>

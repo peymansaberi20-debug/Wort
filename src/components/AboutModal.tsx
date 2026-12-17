@@ -4,6 +4,8 @@ import { CURRENT_SCHEMA_VERSION } from '../utils/migrations';
 
 interface AboutModalProps {
   onClose: () => void;
+  /** نمایش درون‌صفحه‌ای (داخل تب تنظیمات) به‌جای پنجرهٔ تمام‌صفحه */
+  embedded?: boolean;
 }
 
 /** چهار ستون قابلیت‌های کلیدی — مثل صفحهٔ About نرم‌افزارهای حرفه‌ای */
@@ -14,10 +16,9 @@ const PILLARS: { icon: string; title: string; desc: string }[] = [
   { icon: '🔒', title: 'حریم خصوصی', desc: 'همهٔ داده‌ها روی مرورگر شما — هیچ سروری به آن‌ها دسترسی ندارد' },
 ];
 
-export const AboutModal: React.FC<AboutModalProps> = ({ onClose }) => {
-  return (
-    <SheetWindow title="درباره برنامه" icon="ℹ️" onClose={onClose}>
-      <div className="-m-3 md:-m-4 flex flex-col text-right">
+export const AboutModal: React.FC<AboutModalProps> = ({ onClose, embedded }) => {
+  const body = (
+      <div className={`${embedded ? 'rounded-2xl overflow-hidden border border-line bg-card shadow-sm' : '-m-3 md:-m-4'} flex flex-col text-right`}>
 
         {/* ─────────── Hero: لوگو + نام + نسخه ─────────── */}
         <div className="relative px-6 pt-8 pb-6 bg-primary-solid text-white text-center">
@@ -82,6 +83,11 @@ export const AboutModal: React.FC<AboutModalProps> = ({ onClose }) => {
           <span className="text-2xs text-muted">© ۲۰۲۵ Peyman Saberi</span>
         </div>
       </div>
+  );
+  if (embedded) return body;
+  return (
+    <SheetWindow title="درباره برنامه" icon="ℹ️" onClose={onClose}>
+      {body}
     </SheetWindow>
   );
 };

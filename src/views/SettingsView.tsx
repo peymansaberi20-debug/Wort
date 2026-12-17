@@ -9,41 +9,68 @@ import { loadNotificationSettings, enableNotifications, disableNotifications, up
 // نسخهٔ schema برای نمایش در فوتر تنظیمات
 import { CURRENT_SCHEMA_VERSION } from '../utils/migrations';
 import { ThemeSettingsSection } from '../components/ThemeSettingsSection';
-import { SheetWindow } from '../components/SheetWindow';
+import { MainTabBar } from '../components/MainTabBar';
+import { AboutModal } from '../components/AboutModal';
 import { CategoryMultiSelect } from '../components/CategoryMultiSelect';
 
-/** عنوان و آیکن هر بخش تنظیمات برای هدر پنجرهٔ یکسان */
-const SECTION_META: Record<string, { icon: string; title: string }> = {
-  appearance: { icon: '🎨', title: 'پوسته و تم‌ها' },
-  learning: { icon: '🎓', title: 'یادگیری و مرور' },
-  audio: { icon: '🔊', title: 'صدا و تلفظ' },
-  goal: { icon: '🎯', title: 'هدف روزانه و یادآوری' },
-  ai: { icon: '🤖', title: 'اتصال به هوش مصنوعی' },
-  data: { icon: '⚠️', title: 'مدیریت داده‌ها' }
-};
+/** تب‌های تنظیمات — به ترتیب: فضای ابری، پوسته و تم‌ها، سپس بقیه (یادگیری ← هدف ← صدا ← هوش مصنوعی ← داده‌ها ← درباره) */
+const SETTINGS_TABS = [
+  { id: 'cloud', icon: '☁️', label: 'فضای ابری' },
+  { id: 'appearance', icon: '🎨', label: 'پوسته و تم‌ها' },
+  { id: 'learning', icon: '🎓', label: 'یادگیری و مرور' },
+  { id: 'goal', icon: '🎯', label: 'هدف روزانه و یادآوری' },
+  { id: 'audio', icon: '🔊', label: 'صدا و تلفظ' },
+  { id: 'ai', icon: '🤖', label: 'هوش مصنوعی' },
+  { id: 'backup', icon: '💾', label: 'ذخیره و پشتیبان‌گیری' },
+  { id: 'restore', icon: '♻️', label: 'بازیابی پشتیبان' },
+  { id: 'io', icon: '📥', label: 'ورود واژگان' },
+  { id: 'data', icon: '⚠️', label: 'مدیریت داده‌ها' },
+  { id: 'about', icon: 'ℹ️', label: 'درباره برنامه' }
+] as const;
+type SettingsTabId = typeof SETTINGS_TABS[number]['id'];
 
-/** کارت منوی تنظیمات — هم برای بخش‌های اصلی و هم آیتم‌های منتقل‌شده از منوی سه‌نقطهٔ هدر */
-const MenuCard: React.FC<{ icon: string; title: string; desc?: string; badge?: string; danger?: boolean; onClick: () => void }> = ({ icon, title, desc, badge, danger, onClick }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    className={`w-full flex items-center gap-3 rounded-2xl border p-4 text-right shadow-sm transition active:scale-[0.99] ${
-      danger
-        ? 'border-red-200 dark:border-red-900/60 bg-card hover:border-red-300 hover:bg-red-50/60 dark:hover:bg-red-950/30'
-        : 'border-slate-200 dark:border-slate-800 bg-card hover:border-primary-300 hover:bg-primary-50/60 dark:hover:bg-sunken'
-    }`}
-  >
-    <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-2xl ${danger ? 'bg-red-50 dark:bg-red-950/50' : 'bg-primary-50 dark:bg-primary-950/50'}`}>{icon}</span>
-    <span className="min-w-0 flex-1">
-      <span className={`block text-sm font-extrabold ${danger ? 'text-red-700 dark:text-red-300' : 'text-slate-900 dark:text-slate-100'}`}>{title}</span>
-      {desc && <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">{desc}</span>}
-    </span>
-    {badge && (
-      <span className="text-2xs font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200 flex-shrink-0 shadow-sm">{badge}</span>
-    )}
-    {!badge && <span className="text-slate-400" aria-hidden="true">‹</span>}
-  </button>
-);
+/** کارت انتخاب نحوهٔ نمایش داشبورد */
+const DashLayoutCard: React.FC<{ value: 'tabs' | 'classic'; onChange: (v: 'tabs' | 'classic') => void }> = ({ value, onChange }) => {
+  const opts: { id: 'tabs' | 'classic'; icon: string; title: string; desc: string }[] = [
+    { id: 'tabs', icon: '🗂', title: 'تب‌های بالا (پیش‌فرض)', desc: 'هر بخش داشبورد یک تب در نوار بالا دارد، مثل تمرین‌ها و واژگان' },
+    { id: 'classic', icon: '📜', title: 'کلاسیک (اکاردئونی)', desc: 'همهٔ بخش‌ها زیر هم؛ با لمس عنوان هر بخش، باز و بسته می‌شود' }
+  ];
+  return (
+    <div className="bg-card border border-slate-200/90 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-4">
+      <div className="flex items-center gap-3.5 border-b border-slate-100 dark:border-slate-800 pb-4">
+        <div className="w-10 h-10 rounded-2xl bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 flex items-center justify-center text-xl shadow-inner">🏠</div>
+        <div>
+          <h3 className="font-extrabold text-base md:text-lg text-slate-900 dark:text-slate-100">نحوهٔ نمایش داشبورد</h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">چیدمان بخش‌های صفحهٔ داشبورد را انتخاب کن</p>
+        </div>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label="نحوهٔ نمایش داشبورد">
+        {opts.map(o => {
+          const on = value === o.id;
+          return (
+            <button
+              key={o.id}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => onChange(o.id)}
+              className={`flex items-start gap-3 rounded-2xl border p-4 text-right transition active:scale-[0.99] ${on ? 'border-primary-500 bg-primary-50 dark:bg-primary-950/40 ring-2 ring-primary-500/30' : 'border-slate-200 dark:border-slate-700 bg-card hover:bg-slate-50 dark:hover:bg-sunken'}`}
+            >
+              <span className="text-2xl leading-none mt-0.5">{o.icon}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-extrabold text-slate-900 dark:text-slate-100">{o.title}</span>
+                <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400 leading-6">{o.desc}</span>
+              </span>
+              <span aria-hidden="true" className={`mt-1 h-5 w-5 flex-shrink-0 rounded-full border-2 flex items-center justify-center ${on ? 'border-primary-500' : 'border-slate-300 dark:border-slate-600'}`}>
+                {on && <span className="h-2.5 w-2.5 rounded-full bg-primary-500" />}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
 
 interface SettingsViewProps {
   section?: string;
@@ -61,6 +88,11 @@ interface SettingsViewProps {
   onSaveAndExit?: () => void;
   cloudEmail?: string | null;
   backupDue?: boolean;
+  /** محتوای تب‌های «فضای ابری / پشتیبان / بازیابی / ورود واژگان» — از App، به‌صورت درون‌صفحه‌ای */
+  renderCloud?: () => React.ReactNode;
+  renderBackup?: () => React.ReactNode;
+  renderRestore?: () => React.ReactNode;
+  renderImport?: () => React.ReactNode;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
@@ -77,7 +109,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onAbout,
   onSaveAndExit,
   cloudEmail,
-  backupDue
+  backupDue,
+  renderCloud,
+  renderBackup,
+  renderRestore,
+  renderImport
 }) => {
   // Server-side Gemini AI status check
   const [testStatus, setTestStatus] = useState('');
@@ -189,57 +225,28 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     }
   };
 
-  const show = (k: string) => !section || section === k;
+  // تب فعال؛ مقدار ناشناخته (مثلاً «menu» قدیمی) به اولین تب می‌رود
+  const active: SettingsTabId = (SETTINGS_TABS.some(t => t.id === section) ? section : 'cloud') as SettingsTabId;
+  const show = (k: string) => active === k;
+  const tabs = SETTINGS_TABS.map(t => t.id === 'backup' && backupDue ? { ...t, icon: '🔔' } : t);
 
   return (
-    <div className="space-y-6 text-right max-w-3xl mx-auto pb-12" dir="rtl">
-      {section === 'menu' && (
-        <div className="space-y-4" dir="rtl">
-          <div className="px-1 pt-1 pb-2">
-            <h2 className="text-xl font-extrabold text-slate-900 dark:text-slate-100">تنظیمات برنامه</h2>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">بخش موردنظرت را انتخاب کن.</p>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {[
-              { id: 'appearance', icon: '🎨', title: 'پوسته و تم‌ها', desc: 'حالت روشن/تیره و تم رنگی برنامه' },
-              { id: 'learning', icon: '🎓', title: 'یادگیری و مرور', desc: 'سهمیه روزانه، ترتیب و فیلترها' },
-              { id: 'audio', icon: '🔊', title: 'صدا و تلفظ', desc: 'صدا، سرعت و لهجه' },
-              { id: 'goal', icon: '🎯', title: 'هدف روزانه و یادآوری', desc: 'هدف‌ها و اعلان‌ها' },
-              { id: 'ai', icon: '🤖', title: 'اتصال به هوش مصنوعی', desc: 'ارائه‌دهنده و کلید API' },
-              { id: 'data', icon: '⚠️', title: 'مدیریت داده‌ها', desc: 'تاریخچه و واژگان' }
-            ].map(item => (
-              <MenuCard key={item.id} icon={item.icon} title={item.title} desc={item.desc} onClick={() => onNavigateSection(item.id)} />
-            ))}
-          </div>
-
-          {/* درخواست کاربر: بخش‌های باقی‌ماندهٔ منوی سه‌نقطهٔ هدر — حالا همه در تب تنظیمات */}
-          <div className="px-1 pt-2">
-            <h3 className="text-2xs font-extrabold text-slate-400 dark:text-slate-500 tracking-wider">حساب و داده‌ها</h3>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <MenuCard icon="☁️" title="فضای ابری" desc={cloudEmail || 'ورود و همگام‌سازی'} onClick={() => onOpenCloud?.()} />
-            <MenuCard icon="💾" title="ذخیره و پشتیبان‌گیری" desc="پشتیبان کامل، CSV، Anki" badge={backupDue ? 'یادآوری' : undefined} onClick={() => onOpenOverlay?.('backup')} />
-            <MenuCard icon="♻️" title="بازیابی پشتیبان" desc="برگرداندن از فایل JSON" onClick={() => onOpenOverlay?.('restore')} />
-            <MenuCard icon="📥" title="ورود واژگان" desc="Excel، CSV یا JSON" onClick={() => onOpenOverlay?.('io')} />
-          </div>
-
-          <div className="px-1 pt-2">
-            <h3 className="text-2xs font-extrabold text-slate-400 dark:text-slate-500 tracking-wider">برنامه</h3>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <MenuCard icon="ℹ️" title="درباره برنامه" desc="نسخه و سازنده" onClick={() => onAbout?.()} />
-            <MenuCard icon="🚪" title="ذخیره و خروج" desc="خروج امن از اپلیکیشن" danger onClick={() => onSaveAndExit?.()} />
-          </div>
-        </div>
+    <div className="space-y-4 text-right" dir="rtl">
+      {/* نوار تب‌های تنظیمات — همان MainTabBar و همان چسبیدن به بالا که در «تمرین‌ها» و «واژگان» است */}
+      <div className="sticky top-16 md:top-[4.5rem] z-20 -mx-2 px-2 py-2 bg-page">
+        <MainTabBar tabs={tabs} active={active} onSelect={id => onNavigateSection(id)} />
+      </div>
+      <div className="space-y-6 max-w-3xl mx-auto pb-12">
+      {show('cloud') && (renderCloud ? renderCloud() : null)}
+      {show('appearance') && (
+        <>
+          <ThemeSettingsSection settings={settings} onUpdateSettings={onUpdateSettings} />
+          <DashLayoutCard
+            value={settings.dashLayout ?? 'tabs'}
+            onChange={v => onUpdateSettings({ dashLayout: v })}
+          />
+        </>
       )}
-      {section && section !== 'menu' ? (
-        <SheetWindow
-          title={SECTION_META[section]?.title || 'تنظیمات'}
-          icon={SECTION_META[section]?.icon}
-          size="lg"
-          onClose={() => onNavigateSection('menu')}
-        >
-      {show('appearance') && <ThemeSettingsSection settings={settings} onUpdateSettings={onUpdateSettings} />}
       {show('learning') && (
         <>
           <div className="bg-card border border-slate-200/90 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-5 transition-all">
@@ -727,6 +734,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
       {show('ai') && <GeminiKeyCard />}
 
+      {show('backup') && (renderBackup ? renderBackup() : null)}
+      {show('restore') && (renderRestore ? renderRestore() : null)}
+      {show('io') && (renderImport ? renderImport() : null)}
+
       {show('data') && (
         <div className="bg-card border border-red-200/90 dark:border-red-900/50 rounded-2xl p-6 shadow-sm space-y-5 transition-all">
           <div className="flex items-center gap-3.5 border-b border-red-100 dark:border-red-950 pb-4">
@@ -792,7 +803,24 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
       )}
 
-      {/* فوتر اطلاعات نسخه و راهنمای سریع */}
+      {show('about') && (
+        <>
+          <AboutModal embedded onClose={() => onNavigateSection('cloud')} />
+          <button
+            type="button"
+            onClick={() => onSaveAndExit?.()}
+            className="w-full flex items-center gap-3 rounded-2xl border border-red-200 dark:border-red-900/60 bg-card p-4 text-right shadow-sm transition hover:bg-red-50/60 dark:hover:bg-red-950/30 active:scale-[0.99]"
+          >
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-2xl bg-red-50 dark:bg-red-950/50">🚪</span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-extrabold text-red-700 dark:text-red-300">ذخیره و خروج</span>
+              <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">خروج امن از اپلیکیشن</span>
+            </span>
+          </button>
+        </>
+      )}
+
+      {/* فوتر اطلاعات نسخه */}
       <div className="bg-card border border-slate-200/90 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-2 text-center">
         <div className="text-xs text-slate-500 dark:text-slate-400">
           <b className="text-slate-700 dark:text-slate-200">WörterBuch</b> — پلتفرم هوشمند یادگیری آلمانی · نسخهٔ {CURRENT_SCHEMA_VERSION}.۰
@@ -800,12 +828,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <div className="text-2xs text-slate-400 dark:text-slate-500 leading-5">
           تمام داده‌ها روی مرورگر شما ذخیره می‌شود · کلیدهای هوش مصنوعی فقط روی دستگاه · طراحی: پیمان صابری
         </div>
-        <div className="text-2xs text-slate-400 dark:text-slate-500 pt-1">
-          برای دسترسی سریع به بخش‌های تنظیمات، از منوی ⚙️ در هدر استفاده کن: ظاهر · یادگیری · صدا · هدف · هوش مصنوعی · داده‌ها
-        </div>
       </div>
-        </SheetWindow>
-      ) : null}
+      </div>
     </div>
   );
 };

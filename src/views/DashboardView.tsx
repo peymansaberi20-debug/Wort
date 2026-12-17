@@ -14,6 +14,7 @@ import {
 } from '../utils/dates';
 import { isLeech, isWeak, streakCount, auditWord, fullWord, doneToday } from '../utils/storage';
 import { PageOverlay } from '../components/PageOverlay';
+import { MainTabBar } from '../components/MainTabBar';
 import { WeaknessHeatmap } from '../components/WeaknessHeatmap';
 import { AchievementsPanel } from '../components/AchievementsPanel';
 // درخواست‌های کاربر ۲/۷/۸/۹/۱۲/۱۳ — کارت‌ها و پنل‌های جدید
@@ -137,6 +138,9 @@ const TimeScene: React.FC<{
 /* ─────────────── بخش جمع‌شوندهٔ داشبورد (درخواست کاربر ۳) ───────────────
  * همهٔ بخش‌ها به‌جز دو تای اول (خوش‌آمدگویی و فعالیت ۷ روزه) زیر عنوانشان جمع می‌شوند.
  * همیشه یا هیچ بخشی باز نیست یا فقط یکی. روی عنوان دیگری کلیک کنی قبلی بسته می‌شود. */
+/** حالت نمایش داشبورد: true = هر بخش یک تب بالای صفحه (پیش‌فرض)، false = اکاردئون زیر هم (حالت کلاسیک) */
+const DashTabsCtx = React.createContext<boolean>(true);
+
 const AccordionSection: React.FC<{
   id: string;
   icon: string;
@@ -146,7 +150,10 @@ const AccordionSection: React.FC<{
   setOpenId: (id: string | null) => void;
   children: React.ReactNode;
 }> = ({ id, icon, title, badge, openId, setOpenId, children }) => {
+  const tabsMode = React.useContext(DashTabsCtx);
   const open = openId === id;
+  // حالت تب: سربرگ اکاردئون لازم نیست؛ فقط بدنهٔ تبِ فعال نمایش داده می‌شود
+  if (tabsMode) return open ? <div>{children}</div> : null;
   return (
     <div className="space-y-2">
       <button
@@ -169,6 +176,25 @@ const AccordionSection: React.FC<{
   );
 };
 
+/** تب‌های داشبورد در حالت «تب‌های بالا» — به همان ترتیب بخش‌های کلاسیک */
+const DASH_TABS = [
+  { id: 'home', icon: '🏠', label: 'امروز' },
+  { id: 'exam-goal', icon: '🎯', label: 'هدف آزمون' },
+  { id: 'activity', icon: '🔥', label: 'فعالیت ۷ روز اخیر' },
+  { id: 'late-practices', icon: '⏰', label: 'تمرین‌های انجام‌نشده' },
+  { id: 'weakness', icon: '🧩', label: 'نقاط ضعف و مسیر' },
+  { id: 'achievements', icon: '🏅', label: 'استمرار و نشان‌ها' },
+  { id: 'journey', icon: '🗺️', label: 'مسیر سفر A1 تا C2' },
+  { id: 'forgetting', icon: '📉', label: 'منحنی فراموشی' },
+  { id: 'weekly-report', icon: '📊', label: 'گزارش هفتگی' },
+  { id: 'analysis', icon: '🧠', label: 'تحلیل هوشمند' },
+  { id: 'stats', icon: '📈', label: 'آمار کلی تمرین‌ها' },
+  { id: 'coach', icon: '💡', label: 'نکات مربی‌گری' },
+  { id: 'review-list', icon: '📋', label: 'آمادهٔ مرور' },
+  { id: 'hard-words', icon: '🩸', label: 'واژه‌های سخت' }
+] as const;
+type DashTabId = typeof DASH_TABS[number]['id'];
+
 export const DashboardView: React.FC<DashboardViewProps> = ({
   state,
   ignoredQualityIds,
@@ -188,6 +214,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   /* درخواست کاربر ۳: بخش‌های داشبورد به‌جز دو تای اول زیر عنوانشان جمع می‌شوند.
    * همیشه یا هیچ بخشی باز نیست یا فقط یکی. */
   const [openSection, setOpenSection] = React.useState<string | null>(null);
+  /* نحوهٔ نمایش: پیش‌فرض «تب‌های بالا»؛ «کلاسیک» = همان اکاردئون‌های قبلی */
+  const tabsMode = (state.set.dashLayout ?? 'tabs') === 'tabs';
+  const [dashTab, setDashTab] = React.useState<DashTabId>(() => {
+    try {
+      const v = sessionStorage.getItem('wb_dash_tab') as DashTabId | null;
+      if (v && DASH_TABS.some(t => t.id === v)) return v;
+    } catch { /* ignore */ }
+    return 'home';
+  });
+  const selectDashTab = (id: DashTabId) => {
+    setDashTab(id);
+    try { sessionStorage.setItem('wb_dash_tab', id); } catch { /* ignore */ }
+  };
+  const curId: string | null = tabsMode ? dashTab : openSection;
+  const setCurId = (id: string | null) => { if (tabsMode) { if (id) selectDashTab(id as DashTabId); } else setOpenSection(id); };
   /* معنی واژه‌ها در فهرست مراحل تسلط — پیش‌فرض مخفی، با آیکن چشم نمایش داده می‌شود */
   const [revealedFa, setRevealedFa] = React.useState<Set<string>>(new Set());
   const toggleFa = (id: string) => {
@@ -397,9 +438,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     : activeStage?.list;
 
   return (
+    <DashTabsCtx.Provider value={tabsMode}>
     <div className="space-y-4 text-right">
+      {/* نوار تب‌های داشبورد — دقیقاً همان MainTabBar و همان چسبیدن به بالا که در «تمرین‌ها» و «واژگان» است */}
+      {tabsMode && (
+        <div className="sticky top-16 md:top-[4.5rem] z-20 -mx-2 px-2 py-2 bg-page">
+          <MainTabBar tabs={DASH_TABS} active={dashTab} onSelect={selectDashTab} />
+        </div>
+      )}
       {/* ─────────── ۱) سربرگ خوش‌آمد فشرده (درخواست کاربر ۲ + اصلاح ۱ این دور) ───────────
           اطلاعات (تاریخ + استمرار + تعداد واژه + سلام) همگی روی عکس overlay می‌شوند. */}
+      {(!tabsMode || dashTab === 'home') && (
       <div className="bg-primary-50 dark:bg-primary-950/30 border border-primary-200 dark:border-primary-900 rounded-2xl p-3 md:p-4 text-primary-900 dark:text-primary-100 shadow-sm">
         {/* عکس پس‌زمینه با overlay همهٔ اطلاعات (تاریخ، استمرار، واژه، سلام) */}
         <TimeScene
@@ -522,9 +571,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </button>
         </div>
       </div>
+      )}
 
       {/* ─────────── هدف آزمون — اکاردئونی مثل بقیهٔ بخش‌ها؛ تعداد روز باقیمانده روی هدر دیده می‌شود ─────────── */}
-      <AccordionSection id="exam-goal" icon="🎯" title="هدف آزمون" badge={examBadge} openId={openSection} setOpenId={setOpenSection}>
+      <AccordionSection id="exam-goal" icon="🎯" title="هدف آزمون" badge={examBadge} openId={curId} setOpenId={setCurId}>
         <ExamGoalCard
           compact
           words={state.words}
@@ -538,7 +588,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         />
       </AccordionSection>
 
-      {/* ─────────── ۲) فعالیت ۷ روز اخیر (همیشه باز) ─────────── */}
+      {/* ─────────── ۲) فعالیت ۷ روز اخیر (در حالت کلاسیک همیشه باز؛ در حالت تب، تب جدا) ─────────── */}
+      {(!tabsMode || dashTab === 'activity') && (
       <div className="bg-card border border-line rounded-2xl p-4 md:p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div className="flex items-center gap-2">
@@ -591,20 +642,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           })}
         </div>
       </div>
+      )}
 
       {/* ─────────── اکاردئون‌های آبشاری (درخواست کاربر ۳) ───────────
           همهٔ بخش‌ها به‌جز خوش‌آمدگویی و فعالیت ۷ روزه، زیر عنوانشان جمع می‌شوند.
           همیشه یا هیچ بخشی باز نیست یا فقط یکی. */}
 
       {/* درخواست کاربر ۳: تمرین‌های ۴ روز اخیر انجام‌نشده — به‌صورت اکاردئونی */}
-      <AccordionSection id="late-practices" icon="⏰" title="تمرین‌های ۴ روز اخیر انجام‌نشده" openId={openSection} setOpenId={setOpenSection}>
+      <AccordionSection id="late-practices" icon="⏰" title="تمرین‌های ۴ روز اخیر انجام‌نشده" openId={curId} setOpenId={setCurId}>
         <LatePracticesAccordion
           state={state}
           onStartExercise={(nav) => onQuickAction?.(nav)}
         />
       </AccordionSection>
 
-      <AccordionSection id="weakness" icon="🎯" title="تحلیل نقاط ضعف و مسیر یادگیری" openId={openSection} setOpenId={setOpenSection}>
+      <AccordionSection id="weakness" icon="🎯" title="تحلیل نقاط ضعف و مسیر یادگیری" openId={curId} setOpenId={setCurId}>
         {/* درخواست کاربر ۱۰: دکمهٔ شروع تمرین پیشنهادی فعال شود */}
         <WeaknessHeatmap
           state={state}
@@ -613,19 +665,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         />
       </AccordionSection>
 
-      <AccordionSection id="achievements" icon="🏅" title="استمرار و نشان‌ها" openId={openSection} setOpenId={setOpenSection}>
+      <AccordionSection id="achievements" icon="🏅" title="استمرار و نشان‌ها" openId={curId} setOpenId={setCurId}>
         <AchievementsPanel state={state} />
       </AccordionSection>
 
-      <AccordionSection id="journey" icon="🗺️" title="مسیر سفر از A1 تا C2" openId={openSection} setOpenId={setOpenSection}>
+      <AccordionSection id="journey" icon="🗺️" title="مسیر سفر از A1 تا C2" openId={curId} setOpenId={setCurId}>
         <JourneyMapPanel state={state} />
       </AccordionSection>
 
-      <AccordionSection id="forgetting" icon="📉" title="منحنی فراموشی" openId={openSection} setOpenId={setOpenSection}>
+      <AccordionSection id="forgetting" icon="📉" title="منحنی فراموشی" openId={curId} setOpenId={setCurId}>
         <ForgettingCurvePanel state={state} onSelectWord={onSelectWord} />
       </AccordionSection>
 
-      <AccordionSection id="weekly-report" icon="📊" title="گزارش هفتگی با معلم" openId={openSection} setOpenId={setOpenSection}>
+      <AccordionSection id="weekly-report" icon="📊" title="گزارش هفتگی با معلم" openId={curId} setOpenId={setCurId}>
         {onOpenWeeklyReport && (
           <button
             onClick={onOpenWeeklyReport}
@@ -640,7 +692,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <span className="text-2xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
           نرخ ماندگاری: {s.retentionRate}٪
         </span>
-      ) : undefined} openId={openSection} setOpenId={setOpenSection}>
+      ) : undefined} openId={curId} setOpenId={setCurId}>
         <div className="bg-card border border-line rounded-2xl p-5 shadow-sm space-y-4">
         <p className="text-xs text-muted">
           ارزیابی مرحله به مرحلهٔ تسلط، راندمان تثبیت و برنامهٔ مرور لایتنر
@@ -709,7 +761,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </AccordionSection>
 
-      <AccordionSection id="stats" icon="📊" title="آمار کلی تمرین‌ها" openId={openSection} setOpenId={setOpenSection}>
+      <AccordionSection id="stats" icon="📊" title="آمار کلی تمرین‌ها" openId={curId} setOpenId={setCurId}>
         <div className="bg-card border border-line rounded-2xl p-5 shadow-sm space-y-3">
         <div className="grid grid-cols-5 gap-1 sm:gap-2 pt-1">
           {[
@@ -728,7 +780,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </AccordionSection>
 
-      <AccordionSection id="coach" icon="💡" title="نکات مربی‌گری" openId={openSection} setOpenId={setOpenSection}>
+      <AccordionSection id="coach" icon="💡" title="نکات مربی‌گری" openId={curId} setOpenId={setCurId}>
         <div className="bg-card border border-line rounded-2xl shadow-sm p-3.5 text-xs text-slate-700 dark:text-slate-300 space-y-1.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span>
@@ -748,7 +800,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </AccordionSection>
 
-      <AccordionSection id="review-list" icon="📋" title="فهرست واژه‌های آماده برای مرور" badge={<span className="text-2xs font-bold px-2 py-0.5 rounded-full bg-primary-100 text-primary-700 dark:bg-primary-950/60 dark:text-primary-300">{s.dueQuotaWords.length} واژه</span>} openId={openSection} setOpenId={setOpenSection}>
+      <AccordionSection id="review-list" icon="📋" title="فهرست واژه‌های آماده برای مرور" badge={<span className="text-2xs font-bold px-2 py-0.5 rounded-full bg-primary-100 text-primary-700 dark:bg-primary-950/60 dark:text-primary-300">{s.dueQuotaWords.length} واژه</span>} openId={curId} setOpenId={setCurId}>
         <div className="bg-card border border-line rounded-2xl p-5 shadow-sm space-y-3">
         {dueBase.length > 0 && (
           <button
@@ -874,7 +926,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <span className="text-2xs font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700 dark:bg-red-950/80 dark:text-red-300">
           {s.hardMistakenWords.length} واژه دشوار
         </span>
-      ) : undefined} openId={openSection} setOpenId={setOpenSection}>
+      ) : undefined} openId={curId} setOpenId={setCurId}>
         <div className="bg-card border border-red-200 dark:border-red-950/60 rounded-2xl p-5 shadow-sm space-y-4">
         <p className="text-xs text-muted">
           واژگانی با بیش از ۳ بار خطا، مرتب‌شده بر اساس بیشترین تکرار اشتباه
@@ -990,5 +1042,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         );
       })()}
     </div>
+    </DashTabsCtx.Provider>
   );
 };
