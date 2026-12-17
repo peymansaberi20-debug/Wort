@@ -3,7 +3,7 @@
  * (فیلدهای syn/ant واژه‌های کاربر + بانک داخلی)، ساخت گزینه‌های هوشمند و داوری پاسخ تایپی.
  * گزینه‌ها: ۱ پاسخ درست + (در صورت وجود) ۱ «تله» از نوع مخالف (متضادِ واژه در سؤال مترادف و برعکس) + بقیه هم‌نوع و بی‌ربط.
  */
-import { SYN_BANK, ANT_BANK } from '../data/synAntBank';
+import { SYN_BANK, ANT_BANK, BANK_LEVELS } from '../data/synAntBank';
 import { normAns, similarity } from './phrases';
 
 export type Kind = 'syn' | 'ant';
@@ -35,14 +35,10 @@ const posOfWord = (w: LibWord): Pos => {
   return 'x';
 };
 
-/* سطح تقریبی بانک داخلی (برآورد، نه فهرست رسمی): هر چه در این دو فهرست نیست B2 است */
-const BANK_B1 = new Set(('anfangen bekommen glauben erklären helfen kaufen verbessern erlauben verbieten verwenden reparieren sammeln ändern ankommen abfahren vorschlagen verstecken Auto Geschäft Arbeit Problem Meinung Fehler Aufgabe Möglichkeit Gefahr Streit Hilfe Gespräch Anfang Ende Angst Unterschied Ergebnis Vorteil wichtig schön klug schnell schwierig einfach ungefähr sofort manchmal oft genau wirklich gefährlich sauber traurig glücklich müde wütend arm reich freundlich teuer preiswert normal trotzdem deshalb aber außerdem plötzlich endlich stark schwach ehrlich sicher kurz groß dick früh hell voll froh interessant nützlich gewinnen wachsen fragen einschlafen anziehen verbinden Wahrheit Frage Leben Lob').split(' '));
-const BANK_C1 = new Set(('besorgen bemängeln untersagen unterbinden vergeuden preisgeben mutmaßlich zuweilen gleichwohl nichtsdestotrotz Beistand').split(' '));
-const bankLevel = (i: Item): string => {
-  if (i.src !== 'bank') return '';
-  const words = [i.prompt, ...(i.kind === 'syn' ? i.answers : [])].map(stripArt);
-  return BANK_C1.has(words[0]) ? 'C1' : words.some(w => BANK_B1.has(w)) ? 'B1' : 'B2';
-};
+/* سطح سؤالِ بانک = سطح خودِ واژهٔ سؤال */
+const LEVEL_OF = new Map<string, string>();
+(['A1', 'A2', 'B1', 'C1'] as const).forEach(l => BANK_LEVELS[l].split(';').forEach(w => { if (!LEVEL_OF.has(w)) LEVEL_OF.set(w, l); }));
+const bankLevel = (i: Item): string => (i.src !== 'bank' ? '' : LEVEL_OF.get(stripArt(i.prompt)) || 'B2');
 
 /** بانک داخلی → آیتم‌ها (هر عضوِ گروه مترادف یک بار سؤال می‌شود؛ هر جفت متضاد در دو جهت) */
 export function bankItems(): Item[] {
