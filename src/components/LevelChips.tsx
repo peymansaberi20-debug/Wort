@@ -36,7 +36,7 @@ export const LevelChips: React.FC<Props> = ({ value, onChange, levels = LEVEL_LI
       {label && <div className="text-2xs font-bold text-muted">{label}</div>}
       <div
         className={grid ? 'grid gap-1.5' : 'flex gap-1.5 flex-wrap'}
-        style={grid ? { gridTemplateColumns: `repeat(${Math.min(options.length, 7)}, minmax(0, 1fr))` } : undefined}
+        style={grid ? { gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` } : undefined}
       >
         {options.map(o => (
           <button key={o.value} type="button" disabled={disabled} onClick={() => onChange(o.value)} aria-pressed={value === o.value}

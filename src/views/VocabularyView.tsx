@@ -1,3 +1,4 @@
+import { LevelChips } from '../components/LevelChips';
 import { isPluralWord } from '../utils/pluralWord';
 import { VipStar } from '../components/VipStar';
 import { MainTabBar } from '../components/MainTabBar';
@@ -2141,7 +2142,7 @@ onShowToast={onShowToast}
         </div>
 
         {/* Line 2: 5 search filters — همیشه در یک خط زیر جستجو (درخواست کاربر)؛ در موبایل فشرده می‌شوند */}
-        <div className="grid grid-cols-5 gap-1.5">
+        <div className="grid grid-cols-4 gap-1.5">
           {/* 1. Article Filter */}
           <select
             value={filterArt}
@@ -2192,19 +2193,10 @@ onShowToast={onShowToast}
             <option value="hard">سختی</option>
             <option value="due">مرور بعدی</option>
           </select>
-
-          {/* 4. Level Filter */}
-          <select
-            value={filterLvl}
-            onChange={e => setFilterLvl(e.target.value)}
-            className="w-full bg-slate-50 dark:bg-sunken border border-line rounded-xl px-1 sm:px-2.5 py-2 text-2xs sm:text-xs outline-none"
-          >
-            <option value="">سطح: همه</option>
-            {LVL_ORDER.map(l => (
-              <option key={l} value={l}>{l}</option>
-            ))}
-          </select>
         </div>
+
+        {/* سطح: ۶ گزینهٔ کوچک + «همه» همیشه در یک خط */}
+        <LevelChips value={filterLvl} onChange={setFilterLvl} grid label={false} />
       </div>
 
       )}

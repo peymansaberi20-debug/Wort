@@ -53,9 +53,13 @@ export const CategoryMultiSelect: React.FC<Props> = ({ total = 0, options, selec
       const below = vh - r.bottom - 12;
       const above = r.top - 12;
       const up = below < 260 && above > below;
+      // روی گوشی دکمه باریک است؛ پنجره عریض‌تر می‌شود و از لبهٔ صفحه بیرون نمی‌زند
+      const vw = window.visualViewport?.width ?? window.innerWidth;
+      const width = Math.min(Math.max(r.width, 300), vw - 16);
+      const left = Math.max(8, Math.min(r.right - width, vw - width - 8));
       setPos({
-        left: r.left,
-        width: r.width,
+        left,
+        width,
         maxHeight: Math.min(420, up ? above : below),
         ...(up ? { bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }),
       });
