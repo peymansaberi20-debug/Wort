@@ -1483,7 +1483,7 @@ FILE SIZE
 <div className="font-bold text-slate-800 dark:text-slate-100 mb-1">
 با این جستجو واژه‌ای یافت نشد.
 </div>
-<div className="text-muted mb-2">
+<div className="hidden md:block text-muted mb-2">
 «{searchQuery.trim()}» در واژگان شما نیست — می‌توانی همین حالا اضافه‌اش کنی (دسته و نوع تکمیل را انتخاب کن).
 </div>
 {suggestions.length > 0 && suggestionChips}
@@ -1492,7 +1492,7 @@ type="button"
 onClick={addFromSearch}
 className="bg-primary-solid text-white px-4 py-2 rounded-xl text-xs md:text-sm font-bold"
 >
-➕ افزودن «{searchQuery.trim()}»
+{/[\u0600-\u06FF]/.test(searchQuery) ? '🔎 پیدا کردن معادل‌های آلمانی' : '➕ افزودن'} «{searchQuery.trim()}»
 </button>
 </div>
 )}
