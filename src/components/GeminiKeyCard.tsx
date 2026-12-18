@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { EyeOffG, EyeOn } from './EyeGlyph';
 import {
   PROVIDERS,
@@ -20,6 +20,66 @@ interface Draft {
   model: string;
   persist: boolean;
 }
+
+/** انتخاب مدل: نام مدل پیش‌فرض در کادر نوشته است و با کلیک روی کادر یا فلش، فهرست شناور همهٔ مدل‌ها باز می‌شود */
+const ModelPicker: React.FC<{ value: string; options: string[]; onChange: (v: string) => void }> = ({ value, options, onChange }) => {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: Event) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [open]);
+  const list = value && !options.includes(value) ? [value, ...options] : options;
+  return (
+    <div ref={box} className="relative">
+      <input
+        value={value}
+        onChange={e => onChange(e.target.value)}
+        onFocus={() => setOpen(true)}
+        onClick={() => setOpen(true)}
+        onKeyDown={e => { if (e.key === 'Escape') setOpen(false); }}
+        dir="ltr"
+        spellCheck={false}
+        autoComplete="off"
+        role="combobox"
+        aria-expanded={open}
+        aria-label="مدل هوش مصنوعی"
+        className="w-full pl-3 pr-9 py-2 rounded-xl border border-line bg-card dark:bg-page text-sm font-mono"
+      />
+      <button
+        type="button"
+        data-no-ico
+        aria-label="نمایش فهرست مدل‌ها"
+        onClick={() => setOpen(o => !o)}
+        className="absolute right-0 top-0 h-full w-9 flex items-center justify-center text-muted"
+      >
+        <span aria-hidden="true" className={`text-xs transition-transform ${open ? 'rotate-180' : ''}`}>▾</span>
+      </button>
+      {open && list.length > 0 && (
+        <ul
+          role="listbox"
+          dir="ltr"
+          className="absolute z-50 left-0 right-0 mt-1 max-h-60 overflow-auto rounded-xl border border-line bg-card dark:bg-page shadow-lg py-1"
+        >
+          {list.map(m => (
+            <li key={m} role="option" aria-selected={m === value}>
+              <button
+                type="button"
+                data-no-ico
+                onClick={() => { onChange(m); setOpen(false); }}
+                className={`w-full text-left px-3 py-2 text-sm font-mono hover:bg-slate-100 dark:hover:bg-slate-800 ${m === value ? 'font-bold text-primary' : ''}`}
+              >
+                {m}{m === value ? ' ✓' : ''}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+};
 
 const loadDraft = (p: ProviderId): Draft => ({
   key: getApiKey(p),
@@ -158,26 +218,18 @@ export function GeminiKeyCard({ bare = false }: { bare?: boolean } = {}) {
         </div>
       </label>
 
-      <label className="block space-y-1">
+      <div className="block space-y-1">
         <span className="text-sm font-semibold">مدل</span>
-        <input
-          list={`models-${selected}`}
+        <ModelPicker
           value={d.model}
-          onChange={e => patch({ model: e.target.value })}
-          dir="ltr"
-          spellCheck={false}
-          className="w-full px-3 py-2 rounded-xl border border-line bg-card dark:bg-page text-sm font-mono"
+          options={info.modelExamples}
+          onChange={m => patch({ model: m })}
         />
-        <datalist id={`models-${selected}`}>
-          {info.modelExamples.map(m => (
-            <option key={m} value={m} />
-          ))}
-        </datalist>
         <span className="block text-2xs text-muted leading-5">
           نام مدل‌های پیشنهادی فقط نمونه است و ممکن است دیگر در دسترس یا رایگان نباشد؛ نام مدل را از مستندات «{info.label}»
-          بررسی کنید.
+          بررسی کنید. اگر مدل دیگری می‌خواهید، نامش را همین‌جا تایپ کنید.
         </span>
-      </label>
+      </div>
 
       <label className="flex items-start gap-2 text-sm leading-6">
         <input

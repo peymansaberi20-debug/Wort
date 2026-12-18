@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Word } from '../types';
-import { DictHit, dictSuggest } from '../utils/dictSuggest';
+import { DictHit, dictCandidates, dictTranslate } from '../utils/dictSuggest';
 
 interface Props {
   query: string;
@@ -9,26 +9,62 @@ interface Props {
 }
 
 /** زیر نتایج جستجو: واژه‌هایی که هنوز در واژگان ذخیره نشده‌اند (آلمانی + یک معادل فارسی) */
+const PAGE = 8;
+
 export const DictSuggestions: React.FC<Props> = ({ query, words, onPick }) => {
   const [hits, setHits] = useState<DictHit[]>([]);
   const [loading, setLoading] = useState(false);
+  const [moreLoading, setMoreLoading] = useState(false);
+  const [cands, setCands] = useState<string[]>([]);
+  const [next, setNext] = useState(0); // چند کاندید تا الان ترجمه/بررسی شده‌اند
+  const run = useRef(0);
+
+  /** از کاندیدهای بعدی ترجمه می‌گیرد تا PAGE نتیجهٔ تازه جمع شود (یا کاندید تمام شود) */
+  const fill = async (list: string[], from: number, base: DictHit[], token: number): Promise<{ hits: DictHit[]; next: number }> => {
+    let acc = base, i = from;
+    const target = base.length + PAGE;
+    for (let round = 0; round < 4 && acc.length < target && i < list.length; round++) {
+      const chunk = list.slice(i, i + PAGE);
+      i += chunk.length;
+      const got = await dictTranslate(chunk);
+      if (token !== run.current) return { hits: acc, next: i };
+      acc = [...acc, ...got.filter(g => !acc.some(a => a.de === g.de))];
+    }
+    return { hits: acc, next: i };
+  };
 
   useEffect(() => {
     const q = query.trim();
-    if (q.length < 2 || /[\u0600-\u06FF]/.test(q)) { setHits([]); setLoading(false); return; }
+    const token = ++run.current;
+    if (q.length < 2 || /[\u0600-\u06FF]/.test(q)) { setHits([]); setCands([]); setNext(0); setLoading(false); return; }
     const ctl = new AbortController();
     setLoading(true);
     const t = setTimeout(async () => {
       try {
-        const r = await dictSuggest(q, words, ctl.signal);
-        if (!ctl.signal.aborted) setHits(r);
-      } catch { if (!ctl.signal.aborted) setHits([]); }
+        const list = await dictCandidates(q, words, ctl.signal);
+        if (ctl.signal.aborted) return;
+        setCands(list);
+        const r = await fill(list, 0, [], token);
+        if (!ctl.signal.aborted && token === run.current) { setHits(r.hits); setNext(r.next); }
+      } catch { if (!ctl.signal.aborted) { setHits([]); setCands([]); setNext(0); } }
       if (!ctl.signal.aborted) setLoading(false);
     }, 450);
     return () => { clearTimeout(t); ctl.abort(); };
     // words عمداً در وابستگی‌ها نیست: با هر تغییر کتابخانه دوباره جستجو نشود
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query]);
+
+  const showMore = async () => {
+    if (moreLoading) return;
+    const token = run.current;
+    setMoreLoading(true);
+    try {
+      const r = await fill(cands, next, hits, token);
+      if (token === run.current) { setHits(r.hits); setNext(r.next); }
+    } catch { /* بی‌صدا؛ دوباره قابل‌تلاش است */ }
+    setMoreLoading(false);
+  };
+  const hasMore = next < cands.length;
 
   if (!loading && !hits.length) return null;
   return (
@@ -52,6 +88,16 @@ export const DictSuggestions: React.FC<Props> = ({ query, words, onPick }) => {
             </span>
           </button>
         ))}
+        {hasMore && !loading && (
+          <button
+            type="button"
+            onClick={showMore}
+            disabled={moreLoading}
+            className="w-full px-3 py-2.5 text-xs font-bold text-primary hover:bg-slate-50 dark:hover:bg-slate-800/50 disabled:opacity-50"
+          >
+            {moreLoading ? <><span className="inline-block animate-spin">⏳</span> در حال یافتن…</> : 'بیشتر ▾'}
+          </button>
+        )}
       </div>
     </div>
   );

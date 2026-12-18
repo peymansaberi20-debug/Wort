@@ -14,27 +14,40 @@ export interface DictHit { de: string; art: string; fa: string; pos: string }
 const KIND = 'dict1';
 const stripArt = (s: string) => s.toLowerCase().replace(/^(der|die|das)\s+/i, '').trim();
 
-/** سرواژه‌ها با پیشوند q (هم با حروف تایپ‌شده، هم با حرف اول بزرگ برای اسم‌ها) */
+const WIKT = 'https://de.wiktionary.org/w/api.php';
+const okTitle = (t: string) => !!t && !/[:/()\d]/.test(t) && t.length <= 30;
+
+/** سرواژه‌هایی که q «هرجای» آن‌ها باشد؛ اول آن‌هایی که با q شروع می‌شوند، بعد بقیه (کوتاه‌تر جلوتر) */
 async function fetchHeadwords(q: string, signal: AbortSignal): Promise<string[]> {
+  const ql = q.toLowerCase();
   const cap = q.charAt(0).toUpperCase() + q.slice(1);
   const variants = Array.from(new Set([q, cap]));
-  const lists = await Promise.all(variants.map(async v => {
-    try {
-      const url = `https://de.wiktionary.org/w/api.php?action=opensearch&search=${encodeURIComponent(v)}&limit=10&namespace=0&format=json&origin=*`;
-      const r = await fetch(url, { signal });
-      const j = await r.json();
-      return Array.isArray(j?.[1]) ? (j[1] as string[]) : [];
-    } catch { return []; }
-  }));
+  const get = async (url: string): Promise<any> => {
+    try { return await (await fetch(url, { signal })).json(); } catch { return null; }
+  };
+  const jobs: Promise<string[]>[] = [];
+  // ۱) پیشوندی (opensearch) — سریع و دقیق برای واژه‌هایی که با q شروع می‌شوند
+  for (const v of variants) {
+    jobs.push(get(`${WIKT}?action=opensearch&search=${encodeURIComponent(v)}&limit=20&namespace=0&format=json&origin=*`)
+      .then(j => (Array.isArray(j?.[1]) ? (j[1] as string[]) : [])));
+  }
+  // ۲) «شامل» بودن در عنوان: جستجوی ویکی‌واژه با ستاره (مثلاً *arbeit* → Zusammenarbeit، Arbeitsplatz …)
+  for (const srsearch of [`intitle:*${ql}*`, `*${ql}*`]) {
+    jobs.push(get(`${WIKT}?action=query&list=search&srsearch=${encodeURIComponent(srsearch)}&srnamespace=0&srwhat=title&srlimit=50&format=json&origin=*`)
+      .then(j => (Array.isArray(j?.query?.search) ? (j.query.search as { title: string }[]).map(x => x.title) : [])));
+  }
+  const lists = await Promise.all(jobs);
   const seen = new Set<string>();
   const out: string[] = [];
   for (const t of lists.flat()) {
     const k = t.toLowerCase();
-    if (!t || /[:/()\d]/.test(t) || t.length > 30 || seen.has(k)) continue;
+    // فقط عنوان‌هایی که واقعاً q را در خود دارند
+    if (!okTitle(t) || !k.includes(ql) || seen.has(k)) continue;
     seen.add(k);
     out.push(t);
   }
-  return out;
+  const rank = (t: string) => (t.toLowerCase().startsWith(ql) ? 0 : 1);
+  return out.sort((a, b) => rank(a) - rank(b) || a.length - b.length || a.localeCompare(b, 'de'));
 }
 
 /** ترجمهٔ دسته‌ای؛ واژه‌های کش‌شده از هوش مصنوعی عبور می‌کنند */
@@ -65,14 +78,20 @@ Rules: "a" only for nouns, else "". If an entry is only an inflected form, a nam
   return list.map(w => res.get(w)).filter((h): h is DictHit => !!h && !!h.fa);
 }
 
-/** پیشنهادها برای عبارت q؛ واژه‌های موجود در کتابخانه حذف می‌شوند */
-export async function dictSuggest(q: string, words: Word[], signal: AbortSignal): Promise<DictHit[]> {
+/** همهٔ سرواژه‌های کاندید برای عبارت q (واژه‌های موجود در کتابخانه حذف می‌شوند)؛ ترجمه جداگانه و صفحه‌به‌صفحه انجام می‌شود */
+export async function dictCandidates(q: string, words: Word[], signal: AbortSignal): Promise<string[]> {
   const query = q.trim();
   if (query.length < 2 || /[\u0600-\u06FF]/.test(query)) return [];
   const own = new Set(words.map(w => stripArt(w.de)));
-  const heads = (await fetchHeadwords(stripArt(query), signal))
-    .filter(t => !own.has(stripArt(t)))
-    .slice(0, 8);
+  return (await fetchHeadwords(stripArt(query), signal)).filter(t => !own.has(stripArt(t)));
+}
+
+/** ترجمهٔ یک صفحه از کاندیدها (واژه‌های بدون معنی/غیرواژه حذف می‌شوند) */
+export const dictTranslate = (titles: string[]): Promise<DictHit[]> => translateBatch(titles);
+
+/** سازگاری با کد قبلی: هشت پیشنهاد اول */
+export async function dictSuggest(q: string, words: Word[], signal: AbortSignal): Promise<DictHit[]> {
+  const heads = (await dictCandidates(q, words, signal)).slice(0, 8);
   if (!heads.length || signal.aborted) return [];
   return translateBatch(heads);
 }

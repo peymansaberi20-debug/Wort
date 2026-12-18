@@ -30,7 +30,7 @@ import { IrrLearnGuide } from '../components/IrrLearnGuide';
 import { EyeOn } from '../components/EyeGlyph';
 import { showToast } from '../utils/feedback';
 import { SearchInput } from '../components/SearchInput';
-import { norm } from '../utils/text';
+import { searchIrrVerbs } from '../utils/irrSearch';
 /* ───────────────────────── قطعهٔ قرمزشده ───────────────────────── */
 
 const CHANGED_CLS = 'text-red-600 dark:text-red-400 font-black underline decoration-red-500/60 decoration-2 underline-offset-4';
@@ -235,14 +235,22 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ se
     }),
     [bankVerbs, libForLevel]
   );
-  /** فهرست نهایی بازی/جدول/چاپ: فعل‌های سطح انتخابی که با جستجو می‌خوانند */
-  const levelVerbs = useMemo(() => {
-    const t = norm(q);
-    if (!t) return allLevelVerbs;
-    return allLevelVerbs.filter(v => [v.inf, v.prt, v.pp, v.fa].some(f => norm(f).includes(t)));
-  }, [allLevelVerbs, q]);
+  /** جدول مرور: جستجو بین همهٔ سطح‌ها، با هر شکل فعل یا معنی فارسی، و پیشنهاد نزدیک‌ترین‌ها */
+  const poolAll = useMemo(
+    () => [...IRR_VERBS, ...(useLib ? libVerbs : [])].sort((a, b) => {
+      const ka = rkey(a.inf), kb = rkey(b.inf);
+      return ka < kb ? -1 : ka > kb ? 1 : a.inf < b.inf ? -1 : a.inf > b.inf ? 1 : 0;
+    }),
+    [libVerbs, useLib]
+  );
+  const tableSearch = useMemo(
+    () => (q.trim() ? searchIrrVerbs(poolAll, q) : { list: allLevelVerbs, fuzzy: false }),
+    [poolAll, allLevelVerbs, q]
+  );
+  /** فهرست نهایی بازی/جدول/چاپ: بازی همیشه کل سطح؛ جدول طبق جستجو */
+  const levelVerbs = phase === 'table' ? tableSearch.list : allLevelVerbs;
   const SearchBox = (
-    <SearchInput value={q} onChange={setQ} placeholder="جستجوی فعل…" />
+    <SearchInput value={q} onChange={setQ} placeholder="جستجوی فعل (هر شکل یا معنی فارسی)…" />
   );
   const current = queue[qi] as IrrVerb | undefined;
   const [count, setCount] = useState<number>(settings?.irrCount ?? 0);
@@ -471,12 +479,11 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ se
             <Section n="۱" label="سطح">
               <LevelChips value={lvlSel} onChange={l => setLvlSel(l as IrrLvl | typeof ALL_LVL)} levels={[ALL_LVL, ...(IRR_LVL_ORDER as unknown as string[])]} />
               <p className="text-2xs text-muted dark:text-subtle mt-1.5 leading-5">{isAll ? 'همهٔ فعل‌های بی‌قاعده از A1 تا C2' : IRR_LVL_INFO[lvl].label}</p>
-              <div className="mt-2">{SearchBox}</div>
             </Section>
 
             <div className="flex items-center justify-between gap-2 bg-slate-50 dark:bg-sunken rounded-xl px-3.5 py-2.5 border border-line">
               <span className="text-xs font-bold text-ink">
-                🎯 {toFa(levelVerbs.length)} فعل بی‌قاعده{q.trim() ? ' (طبق جستجو)' : ''} — {lvlText}
+                🎯 {toFa(levelVerbs.length)} فعل بی‌قاعده — {lvlText}
                 {useLib && libForLevel.length > 0 && (
                   <span className="block text-2xs font-medium text-muted mt-0.5">
                     بانک: {toFa(bankVerbs.length)} + واژگان تو: {toFa(libForLevel.length)}
@@ -554,7 +561,7 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ se
         <div className="space-y-3 text-right max-w-2xl mx-auto">
         {irrSwitch}
         <div className="flex items-center justify-between gap-2">
-          <b className="text-xs text-muted">🗂 فعل‌های بی‌قاعده — {lvlText} — {toFa(levelVerbs.length)} فعل</b>
+          <b className="text-xs text-muted">🗂 فعل‌های بی‌قاعده — {q.trim() ? 'نتیجهٔ جستجو (همهٔ سطوح)' : lvlText} — {toFa(levelVerbs.length)} فعل</b>
           <button onClick={() => setPrintOpen(true)} title={`برگهٔ A4 فعل‌های بی‌قاعده — ${lvlText}`} aria-label="برگهٔ A4" className="w-9 h-9 rounded-xl border border-line bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-slate-500"><Printer size={17} /></button>
         </div>
         <p className="text-2xs text-muted dark:text-subtle leading-5">
@@ -564,6 +571,7 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ se
           <span className="text-primary font-bold">📖</span> = از کتاب واژگان تو.
         </p>
         {SearchBox}
+        {q.trim() && tableSearch.fuzzy && levelVerbs.length > 0 && <p className="text-xs text-amber-700 dark:text-amber-400 font-bold">نتیجهٔ دقیقی پیدا نشد؛ نزدیک‌ترین فعل‌ها:</p>}
         {levelVerbs.length === 0 && <p className="text-xs text-muted text-center py-3">فعلی پیدا نشد.</p>}
         <div className="overflow-auto max-h-[65vh] bg-card border border-line rounded-2xl">
           <table className="w-full text-sm" dir="ltr">

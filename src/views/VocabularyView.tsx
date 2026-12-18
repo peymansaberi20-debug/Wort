@@ -28,6 +28,7 @@ import { WordFamiliesView } from '../components/WordFamiliesView';
 const VocabCoverage = React.lazy(() => import('../components/VocabCoverage').then(m => ({ default: m.VocabCoverage })));
 import { QuickAddPopup, QuickAddTarget } from '../components/QuickAddPopup';
 import { DictSuggestions } from '../components/DictSuggestions';
+import { GermanKeysField } from '../components/GermanKeysField';
 import { QuickTranslatePopup, findExactWord } from '../components/QuickTranslatePopup';
 
 import { ModalBackdrop } from '../components/ModalBackdrop';
@@ -1625,14 +1626,23 @@ onShowToast={onShowToast}
                 {translateLoading ? '⏳...' : '⚡ ترجمه سریع'}
               </button>
             </div>
-              <input
-                type="text"
-                dir="ltr"
-                placeholder="z.B. Entscheidung یا gehen یا schön"
-                value={formDe}
-                onChange={e => { setFormDe(e.target.value); setDuplicateWord(null); }}
-                className="w-full bg-card dark:bg-sunken border-2 border-primary rounded-xl px-3.5 py-2.5 font-bold text-base md:text-lg outline-none font-sans"
-              />
+              <GermanKeysField value={formDe} onChange={v => { setFormDe(v); setDuplicateWord(null); }}>
+                {ref => (
+                  <input
+                    ref={ref}
+                    type="text"
+                    dir="ltr"
+                    autoComplete="off"
+                    autoCorrect="off"
+                    autoCapitalize="off"
+                    spellCheck={false}
+                    placeholder="z.B. Entscheidung یا gehen یا schön"
+                    value={formDe}
+                    onChange={e => { setFormDe(e.target.value); setDuplicateWord(null); }}
+                    className="w-full bg-card dark:bg-sunken border-2 border-primary rounded-xl px-3.5 py-2.5 font-bold text-base md:text-lg outline-none font-sans"
+                  />
+                )}
+              </GermanKeysField>
           </div>
           {duplicateWord && (
             <div role="alert" className="rounded-2xl border-2 border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30 p-4 space-y-3">
@@ -2109,9 +2119,17 @@ onShowToast={onShowToast}
         {/* Line 1: Search input by itself — تیک «در مترادف‌ها هم جستجو شود؟» کنار جستجو (درخواست کاربر) */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-2">
           <div className="flex items-center gap-2 w-full sm:flex-1">
-          <div className="relative flex-1 min-w-0">
+          <GermanKeysField value={searchQuery} onChange={v => { setSearchQuery(v); setCollapsedInSearch(new Set()); }} className="flex-1">
+          {ref => (
+          <div className="relative min-w-0">
           <input
+            ref={ref}
             type="text"
+            dir="auto"
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="off"
+            spellCheck={false}
             placeholder="🔍 جستجو: واژهٔ آلمانی، معنی فارسی/انگلیسی..."
             value={searchQuery}
             onChange={e => {
@@ -2132,6 +2150,8 @@ onShowToast={onShowToast}
             </button>
           )}
           </div>
+          )}
+          </GermanKeysField>
           <button
             type="button"
             onClick={() => setQtOpen(true)}

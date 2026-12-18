@@ -184,7 +184,7 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
       {/* فیلتر سطح/دسته + مرتب‌سازی + چاپ (فقط در نمای لیست) */}
       {!selectedFamily && (
         <div className="space-y-2">
-          <LevelChips value={levelFilter} onChange={setLevelFilter} levels={LEVEL_ORDER} extra={[{ value: NONE, label: 'بدون' }]} grid />
+          <LevelChips value={levelFilter} onChange={setLevelFilter} levels={LEVEL_ORDER} grid />
           <div className="grid grid-cols-2 gap-2">
             <CategoryMultiSelect
               unit="خانواده"

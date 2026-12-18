@@ -1,5 +1,6 @@
 import { isPluralWord } from '../utils/pluralWord';
 import { setVip } from './VipStar';
+import { GermanKeysField } from './GermanKeysField';
 import React, { useState, useMemo, useEffect, useCallback, useDeferredValue, useRef, useLayoutEffect } from 'react';
 import { CompletionIcon, COMPLETION_BTN } from './CompletionIcon';
 import { isMidFilled } from '../utils/completion';
@@ -299,13 +300,23 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
               <label className="block text-xs font-bold text-muted mb-1">
                 جستجوی واژه:
               </label>
-              <input
-                type="text"
-                placeholder="جستجو به آلمانی یا فارسی..."
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                className="w-full bg-card border border-line rounded-xl px-3 py-2 text-xs md:text-sm outline-none"
-              />
+              <GermanKeysField value={searchQuery} onChange={setSearchQuery}>
+                {ref => (
+                  <input
+                    ref={ref}
+                    type="text"
+                    dir="auto"
+                    autoComplete="off"
+                    autoCorrect="off"
+                    autoCapitalize="off"
+                    spellCheck={false}
+                    placeholder="جستجو به آلمانی یا فارسی..."
+                    value={searchQuery}
+                    onChange={e => setSearchQuery(e.target.value)}
+                    className="w-full bg-card border border-line rounded-xl px-3 py-2 text-xs md:text-sm outline-none"
+                  />
+                )}
+              </GermanKeysField>
             </div>
           </div>
 
