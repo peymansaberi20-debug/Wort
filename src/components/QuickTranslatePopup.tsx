@@ -10,6 +10,7 @@ import { getExplain, saveExplain } from '../utils/aiCache';
 import { showToast } from '../utils/feedback';
 import { CategoryMultiSelect } from './CategoryMultiSelect';
 
+import { ModalBackdrop } from './ModalBackdrop';
 /**
  * ترجمهٔ سریع از داخل جستجوی واژگان.
  *  • یک پرسش بسیار کوچک (فقط واژه/آرتیکل/معنی/سطح/نوع) و بدون فکر کردن مدل (lean)
@@ -157,12 +158,6 @@ export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, on
     return () => { alive = false; };
   }, [query, attempt]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !busy) onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [busy, onClose]);
-
   const categories = useMemo(() => {
     const set = new Set<string>(getDynamicCategories(words));
     getCategories(words).forEach(([c]) => set.add(c));
@@ -218,12 +213,12 @@ export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, on
   const corrected = result && lemmaKey(result.de) !== typedKey && /[A-Za-zÄÖÜäöüß]/.test(query);
 
   return (
-    <div
-      className="fixed inset-0 z-[1100] flex items-end sm:items-center justify-center bg-black/60 p-3"
+    <ModalBackdrop
+      className="flex items-end sm:items-center justify-center bg-black/60 p-3"
       role="dialog"
       aria-modal="true"
       aria-label="ترجمه سریع"
-      onClick={() => { if (!busy) onClose(); }}
+      onClose={() => { if (!busy) onClose(); }}
     >
       <div
         dir="rtl"
@@ -318,6 +313,6 @@ export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, on
           )
         )}
       </div>
-    </div>
+    </ModalBackdrop>
   );
 };

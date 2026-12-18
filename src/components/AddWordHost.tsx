@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import type { Word } from '../types';
 import { VocabularyView } from '../views/VocabularyView';
 
+import { ModalBackdrop } from './ModalBackdrop';
 /**
  * پنجرهٔ سراسری «افزودن واژه»
  *
@@ -57,7 +58,7 @@ export const AddWordHost: React.FC<Props> = ({
   const close = () => setDraft(null);
 
   return (
-    <div className="fixed inset-0 z-[60] overflow-y-auto bg-black/60" role="dialog" aria-modal="true" aria-label="افزودن واژه">
+    <ModalBackdrop onClose={close} closeOnBackdrop={false} className="overflow-y-auto bg-black/60" aria-label="افزودن واژه">
       <div className="max-w-2xl mx-auto px-3 md:px-6 pt-4 pb-24">
         <VocabularyView
           key={session}
@@ -79,6 +80,6 @@ export const AddWordHost: React.FC<Props> = ({
           onOpenHelp={onOpenHelp}
         />
       </div>
-    </div>
+    </ModalBackdrop>
   );
 };

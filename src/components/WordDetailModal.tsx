@@ -4,7 +4,6 @@ import { VipStar } from './VipStar';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CompletionIcon, COMPLETION_BTN } from './CompletionIcon';
 import { isMidFilled } from '../utils/completion';
-import { createPortal } from 'react-dom';
 import { Word, WordStatus } from '../types';
 import { dueText } from '../utils/dates';
 import { speak } from '../utils/audio';
@@ -25,6 +24,7 @@ import {
   WORD_STATUSES, REGISTER_OPTIONS, REGISTER_LABELS,
 } from '../utils/wordStatus';
 
+import { ModalBackdrop } from './ModalBackdrop';
 interface WordDetailModalProps {
   word: Word | null;
   /** همهٔ واژگان کتابخانه — برای یافتن اعضای خوشهٔ مترادف */
@@ -385,12 +385,9 @@ const seg = pluralSegments2();
     );
   };
 
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[1000] bg-black/60 flex items-center justify-center p-3 md:p-6 overflow-y-auto"
-      onClick={e => {
-        if (e.target === e.currentTarget) handleClose();
-      }}
+  return (<ModalBackdrop
+      className="bg-black/60 flex items-center justify-center p-3 md:p-6 overflow-y-auto"
+      onClose={() => handleClose()}
     >
       {shadowOpen && <ShadowingModal word={word} onClose={() => setShadowOpen(false)} />}
       {chatOpen && <WordChatPopup word={word} onClose={() => setChatOpen(false)} />}
@@ -399,9 +396,9 @@ const seg = pluralSegments2();
       )}
       {/* پاپ‌اپ تنظیمات واژه — لایهٔ روی پروفایل؛ بستنش پروفایل واژه را زیر خودش باز نگه می‌دارد */}
       {settingsOpen && (
-        <div
-          className="fixed inset-0 z-[1100] bg-black/50 flex items-center justify-center p-3 md:p-6 overflow-y-auto"
-          onClick={e => { if (e.target === e.currentTarget) setSettingsOpen(false); }}
+        <ModalBackdrop
+          className="bg-black/50 flex items-center justify-center p-3 md:p-6 overflow-y-auto"
+          onClose={() => setSettingsOpen(false)}
         >
           <div className="bg-card border border-line rounded-2xl w-full max-w-xl max-h-[85vh] overflow-y-auto shadow-lg">
             <div dir="ltr" className="sticky top-0 z-10 bg-card/95 backdrop-blur-md px-4 py-3 border-b border-line flex items-center justify-between gap-2">
@@ -542,7 +539,7 @@ const seg = pluralSegments2();
               </div>
             </div>
           </div>
-        </div>
+        </ModalBackdrop>
       )}
       <div ref={scrollRef} className="bg-card border border-line rounded-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto shadow-lg flex flex-col">
         {/*
@@ -848,7 +845,5 @@ const seg = pluralSegments2();
           )}
         </div>
       </div>
-    </div>,
-    document.body
-  );
+    </ModalBackdrop>);
 };

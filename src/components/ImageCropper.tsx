@@ -24,6 +24,7 @@ import React, { useRef, useState, useCallback, useEffect } from 'react';
 import { X } from 'lucide-react';
 import { IconBtn } from './IconBtn';
 
+import { ModalBackdrop } from './ModalBackdrop';
 type Aspect = 'free' | '1:1' | '4:3';
 interface Rect { x: number; y: number; w: number; h: number; } // مختصات نسبی 0..1
 type DragMode = null | { kind: 'move' | 'resize' | 'new'; corner?: 'nw' | 'ne' | 'sw' | 'se'; sx: number; sy: number; start: Rect };
@@ -152,7 +153,7 @@ export const ImageCropper: React.FC<ImageCropperProps> = ({ src, onCancel, onCon
   useEffect(() => () => { drag.current = null; }, []);
 
   return (
-    <div className="fixed inset-0 z-[95] bg-black/70 backdrop-blur-sm flex items-end sm:items-center sm:justify-center" dir="rtl">
+    <ModalBackdrop onClose={onCancel} closeOnBackdrop={false} className="bg-black/70 backdrop-blur-sm flex items-end sm:items-center sm:justify-center">
       <div className="w-full sm:max-w-lg bg-card rounded-t-2xl sm:rounded-2xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-lg space-y-3">
         <div className="flex items-center justify-between">
           <div className="text-sm font-bold">✂️ {title}</div>
@@ -212,6 +213,6 @@ export const ImageCropper: React.FC<ImageCropperProps> = ({ src, onCancel, onCon
           داخل کادر را بکش تا جابه‌جا شود؛ از گوشه‌ها بکش تا اندازه عوض شود؛ بیرون کادر بکش تا انتخاب تازه بزنی.
         </p>
       </div>
-    </div>
+    </ModalBackdrop>
   );
 };

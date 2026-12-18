@@ -35,6 +35,7 @@ import { showToast } from '../utils/feedback';
 import { SearchInput } from './SearchInput';
 import { matches } from '../utils/text';
 
+import { ModalBackdrop } from './ModalBackdrop';
 /* ───────────────────────── پل هوش مصنوعی برنامه ───────────────────────── */
 
 const askGemini = async (prompt: string, system?: string): Promise<string> =>
@@ -1171,9 +1172,9 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
 
       {/* ═════════ کارت واژه (ترجمهٔ کلیکی) — وسط صفحه باز می‌شود ═════════ */}
       {wCard && (
-        <div
-          className="fixed inset-0 z-[86] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
-          onClick={e => { if (e.target === e.currentTarget) setWCard(null); }}
+        <ModalBackdrop
+          className="bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
+          onClose={() => setWCard(null)}
         >
           <div
             role="dialog"
@@ -1218,7 +1219,7 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
               </>
             )}
           </div>
-        </div>
+        </ModalBackdrop>
       )}
 
       {/* برگهٔ چاپ */}

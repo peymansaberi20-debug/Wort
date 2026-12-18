@@ -18,6 +18,7 @@
  */
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { lockScroll, unlockScroll } from './ModalBackdrop';
 import { WordFamily, FamilyMember } from '../utils/wordFamily';
 import { parseFamily } from '../utils/storage';
 import { PrintBar } from './PrintBar';
@@ -308,12 +309,13 @@ export const FamilyPrintOverlay: React.FC<Props> = ({ families, subtitle, onClos
   }, [items, scale]);
 
   useEffect(() => {
-    document.body.style.overflow = 'hidden';
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
+    lockScroll();
+    // capture + stopPropagation: Escape فقط پیش‌نمایش چاپ را می‌بندد، نه پنجرهٔ زیرین
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
+    window.addEventListener('keydown', onKey, true);
     return () => {
-      document.body.style.overflow = '';
-      window.removeEventListener('keydown', onKey);
+      unlockScroll();
+      window.removeEventListener('keydown', onKey, true);
     };
   }, [onClose]);
 

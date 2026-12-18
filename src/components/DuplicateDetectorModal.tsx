@@ -6,6 +6,7 @@ import { generateWithGemini } from '../utils/ai';
 import { WordDetailModal } from './WordDetailModal';
 
 import { EyeOn } from './EyeGlyph';
+import { ModalBackdrop } from './ModalBackdrop';
 export interface DuplicateGroup {
   id: string;
   type: 'exact' | 'likely' | 'similar';
@@ -415,11 +416,11 @@ Reply with ONLY a valid JSON object matching these keys:
   };
 
   return (
-    <div
-      className={embedded ? '' : `fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 md:p-6 overflow-y-auto ${hidden ? 'hidden' : ''}`}
-      onClick={e => {
-        if (!embedded && e.target === e.currentTarget) onClose();
-      }}
+    <ModalBackdrop
+      embedded={embedded}
+      active={!hidden}
+      onClose={onClose}
+      className="bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 md:p-6 overflow-y-auto"
     >
       <div className={embedded
         ? 'bg-card border border-line rounded-2xl w-full shadow-sm overflow-hidden flex flex-col text-right'
@@ -734,6 +735,6 @@ Reply with ONLY a valid JSON object matching these keys:
           onShowToast={onShowToast}
         />
       )}
-    </div>
+    </ModalBackdrop>
   );
 };

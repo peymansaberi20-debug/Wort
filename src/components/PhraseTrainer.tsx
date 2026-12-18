@@ -33,6 +33,7 @@ import { card, chip, inp } from './ui';
 import { SearchInput } from './SearchInput';
 import { matches } from '../utils/text';
 
+import { ModalBackdrop } from './ModalBackdrop';
 const USE_FA: Record<string, string> = { S: '✍️ نوشتاری', M: '🗣️ گفتاری', SM: '✍️🗣️ نوشتاری و گفتاری' };
 const smallBtn = 'w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 text-sm flex items-center justify-center';
 /** لیست کشویی (آبشاری) موضوع‌ها — جای ردیف خطی چیپ‌ها؛ با تعداد عبارت‌ها و گروه‌بندی اختیاری (optgroup) */
@@ -617,7 +618,7 @@ export const PhraseTrainer: React.FC<PhraseTrainerProps> = ({ initialKind, initi
 
       {/* چت با معلم */}
       {chatPhrase && (
-        <div className="fixed inset-0 z-[1000] bg-black/50 flex items-center justify-center p-3" onClick={e => { if (e.target === e.currentTarget) setChatId(null); }}>
+        <ModalBackdrop className="bg-black/50 flex items-center justify-center p-3" onClose={() => setChatId(null)}>
           <div className="bg-card rounded-2xl border border-line w-full max-w-md max-h-[80vh] flex flex-col">
             <div className="flex items-center justify-between p-3 border-b border-line">
               <b className="text-sm" dir="ltr">💬 {plain(chatPhrase.de)}</b>
@@ -633,7 +634,7 @@ export const PhraseTrainer: React.FC<PhraseTrainerProps> = ({ initialKind, initi
               <button onClick={() => void sendChat()} disabled={chatBusy || !chatDraft.trim()} className="px-4 rounded-xl bg-primary-solid text-white text-sm font-bold disabled:opacity-40">ارسال</button>
             </div>
           </div>
-        </div>
+        </ModalBackdrop>
       )}
 
       {/* پرینت — همان سیستم چاپ یکدست برنامه */}

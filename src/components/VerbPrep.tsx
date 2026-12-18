@@ -1,5 +1,4 @@
 import React, { useMemo, useState, useEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
 import { Word } from '../types';
 import { LEVELS, PREPS, VERB_PREPS, VP, blankEx, daForm, answerForm, questionForm, deleteVerbPrep, levelOf, loadVPrepDeleted, loadVPrepEdits, makeId, parseVP, removeVPrepEdit, restoreVerbPrep, splitEx, upsertVPrepEdit, woForm } from '../data/verbPrep';
 import { exFaStatic } from '../data/verbPrepExFa';
@@ -20,6 +19,7 @@ import { LevelChips as LevelPick } from './LevelChips';
 import { cardStack as card, inp } from './ui';
 import { SearchInput } from './SearchInput';
 import { matches } from '../utils/text';
+import { ModalBackdrop } from './ModalBackdrop';
 const STATS_KEY = 'wb_vprep_stats';
 const CUSTOM_KEY = 'wb_vprep_custom';
 const DAY = 86400000;
@@ -979,8 +979,7 @@ export const VerbPrep: React.FC<{ onQuickAddWord?: (w: Partial<Word>) => boolean
         </PageOverlay>
       )}
 
-      {chatId !== null && createPortal(
-        <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-black/40" onClick={() => setChatId(null)}>
+      {chatId !== null && (<ModalBackdrop className="flex items-end sm:items-center justify-center bg-black/40" onClose={() => setChatId(null)}>
           <div dir="rtl" className="w-full sm:max-w-md bg-card rounded-t-2xl sm:rounded-2xl shadow-lg border border-line max-h-[78vh] flex flex-col" onClick={e => e.stopPropagation()}>
             {(() => {
               const v = byId.get(chatId);
@@ -1026,9 +1025,7 @@ export const VerbPrep: React.FC<{ onQuickAddWord?: (w: Partial<Word>) => boolean
               );
             })()}
           </div>
-        </div>,
-        document.body
-      )}
+        </ModalBackdrop>)}
 
       {/* ── پیش‌نمایش فهرست فعل + حرف اضافه — پیش‌نمایش مشترک trainerUI ──
           برگهٔ A4: گروه‌بندی بر اساس حرف اضافه؛ هر فعل با معنی فارسی و جملهٔ مثال

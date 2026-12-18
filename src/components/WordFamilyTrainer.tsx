@@ -36,6 +36,7 @@ import { EyeOn } from './EyeGlyph';
 import { LevelChips, useLevel } from './LevelChips';
 import { showToast } from '../utils/feedback';
 import { card, chip } from './ui';
+import { ModalBackdrop } from './ModalBackdrop';
 const toFa = (n: number) => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[+d]);
 const NONE = '';
 /** حداکثر تعداد جای‌خالی برای هر نقشِ پرسیده‌شده */
@@ -528,7 +529,7 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onClose, o
         }
       />
       {timerPopupOpen && (
-        <div className="fixed inset-0 z-[70] bg-black/60 flex items-center justify-center p-4" onClick={() => setTimerPopupOpen(false)}>
+        <ModalBackdrop className="bg-black/60 flex items-center justify-center p-4" onClose={() => setTimerPopupOpen(false)}>
           <div className="w-full max-w-sm bg-card rounded-2xl border border-line p-5 space-y-4 text-right shadow-lg" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <h3 className="font-extrabold text-base">⏱ تایمر «خانوادهٔ واژگان»</h3>
@@ -564,7 +565,7 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onClose, o
               وقتی زمان تمام شود، پاسخ‌هایی که نوشته‌اید بررسی می‌شود (جای خالی، اشتباه حساب می‌شود). این تنظیم فقط برای همین تمرین است و ذخیره می‌ماند.
             </p>
           </div>
-        </div>
+        </ModalBackdrop>
       )}
     </>
   );

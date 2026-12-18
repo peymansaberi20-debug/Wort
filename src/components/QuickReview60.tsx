@@ -21,6 +21,7 @@ import { X, Volume2, Check, X as XIcon, ChevronRight } from 'lucide-react';
 
 import { EyeOn } from './EyeGlyph';
 import { showToast } from '../utils/feedback';
+import { ModalBackdrop } from './ModalBackdrop';
 interface Props {
   open: boolean;
   words: Word[];
@@ -102,7 +103,7 @@ export const QuickReview60: React.FC<Props> = ({ open, words, onClose, onRecordR
 
   if (!started && !done) {
     return (
-      <div className="fixed inset-0 z-[95] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+      <ModalBackdrop className="bg-black/60 backdrop-blur-xs flex items-center justify-center p-4" onClose={() => onClose()}>
         <div className="bg-card border border-line rounded-2xl p-6 max-w-md w-full text-center shadow-lg" dir="rtl">
           <button onClick={onClose} className="absolute top-3 left-3"><IconBtn onClick={onClose} title="بستن"><X size={18} className="text-red-500" /></IconBtn></button>
           <div className="text-5xl mb-3">⚡</div>
@@ -116,7 +117,7 @@ export const QuickReview60: React.FC<Props> = ({ open, words, onClose, onRecordR
             🚀 شروع مرور
           </button>
         </div>
-      </div>
+      </ModalBackdrop>
     );
   }
 
@@ -125,7 +126,7 @@ export const QuickReview60: React.FC<Props> = ({ open, words, onClose, onRecordR
     const unknown = results.filter(r => r.ok === false).length;
     const noAnswer = results.length - known - unknown;
     return (
-      <div className="fixed inset-0 z-[95] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+      <ModalBackdrop className="bg-black/60 backdrop-blur-xs flex items-center justify-center p-4" onClose={() => onClose()}>
         <div className="bg-card border border-line rounded-2xl p-6 max-w-md w-full text-center shadow-lg" dir="rtl">
           <div className="absolute top-3 left-3"><IconBtn onClick={onClose} title="بستن"><X size={18} className="text-red-500" /></IconBtn></div>
           <div className="text-5xl mb-3">{known >= 3 ? '🎉' : '💪'}</div>
@@ -150,7 +151,7 @@ export const QuickReview60: React.FC<Props> = ({ open, words, onClose, onRecordR
             <button onClick={onClose} className="flex-1 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 text-sm font-bold">بستن</button>
           </div>
         </div>
-      </div>
+      </ModalBackdrop>
     );
   }
 
@@ -159,7 +160,7 @@ export const QuickReview60: React.FC<Props> = ({ open, words, onClose, onRecordR
   const isUrgent = secondsLeft <= 10;
 
   return (
-    <div className="fixed inset-0 z-[95] bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4" dir="rtl">
+    <ModalBackdrop onClose={onClose} closeOnBackdrop={false} className="bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4">
       <div className="bg-card rounded-2xl p-5 max-w-md w-full shadow-lg">
         <div className="flex items-center justify-between mb-2">
           <button onClick={onClose} className="text-red-500 text-xs font-bold">✕ خروج</button>
@@ -209,7 +210,7 @@ export const QuickReview60: React.FC<Props> = ({ open, words, onClose, onRecordR
           </div>
         )}
       </div>
-    </div>
+    </ModalBackdrop>
   );
 };
 

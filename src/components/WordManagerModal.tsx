@@ -10,6 +10,7 @@ import { IconBtn } from './IconBtn';
 import { X, Eye, EyeOff } from 'lucide-react';
 import { CategoryMultiSelect } from './CategoryMultiSelect';
 
+import { ModalBackdrop } from './ModalBackdrop';
 /** ردیف واژه؛ memo تا با هر تیک فقط همان ردیف دوباره رندر شود (نه هزاران ردیف) */
 const WordRow = React.memo<{
   w: Word;
@@ -243,11 +244,10 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
   };
   
   return (
-    <div
-      className={embedded ? '' : 'fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 md:p-6 overflow-y-auto'}
-      onClick={e => {
-        if (!embedded && e.target === e.currentTarget) onClose();
-      }}
+    <ModalBackdrop
+      embedded={embedded}
+      onClose={onClose}
+      className="bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 md:p-6 overflow-y-auto"
     >
       <div className={embedded
         ? 'bg-card border border-line rounded-2xl w-full shadow-sm overflow-hidden flex flex-col text-right'
@@ -453,6 +453,6 @@ export const WordManagerModal: React.FC<WordManagerModalProps> = ({
           </div>
         </div>
       </div>
-    </div>
+    </ModalBackdrop>
   );
 };

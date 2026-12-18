@@ -4,10 +4,10 @@
  * انتخاب می‌کند و چاپ از لایهٔ سراسری (PrintPreview + runPrint) انجام می‌شود.
  */
 import React, { useLayoutEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { Printer, X } from 'lucide-react';
 import { PrintPreview } from './trainerUI';
 
+import { ModalBackdrop } from './ModalBackdrop';
 type Item = { title: string; html: string };
 
 const readItem = (d: HTMLDetailsElement): Item => {
@@ -52,8 +52,7 @@ export const LessonPrint: React.FC<{ title: string }> = ({ title }) => {
       <button type="button" onClick={openPicker} title="چاپ آموزش" aria-label="print" className="w-9 h-9 rounded-xl border border-line bg-slate-50 dark:bg-slate-800 flex items-center justify-center">
         <Printer size={17} />
       </button>
-      {items && !preview && createPortal(
-        <div className="fixed inset-0 z-[900] bg-black/50 flex items-center justify-center p-3" dir="rtl" onClick={close}>
+      {items && !preview && (<ModalBackdrop className="bg-black/50 flex items-center justify-center p-3" dir="rtl" onClose={close}>
           <div className="bg-card border border-line rounded-2xl p-4 w-full max-w-md max-h-[85vh] flex flex-col gap-2" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <b className="text-sm">کدام بخش‌ها چاپ شوند؟</b>
@@ -74,9 +73,7 @@ export const LessonPrint: React.FC<{ title: string }> = ({ title }) => {
               🖨 پیش‌نمایش چاپ ({sel.length.toLocaleString('fa-IR')})
             </button>
           </div>
-        </div>,
-        document.body
-      )}
+        </ModalBackdrop>)}
       {items && (
         <PrintPreview
           open={preview}

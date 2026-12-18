@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { MessageCircle, SendHorizontal, X } from 'lucide-react';
 import type { Word } from '../types';
 import { generateText, hasApiKey, unwrapChatText } from '../utils/aiProvider';
 import { greetFirst } from '../utils/userName';
 import { showToast } from '../utils/feedback';
 
+import { ModalBackdrop } from './ModalBackdrop';
 /**
  * پاپ‌آپ «چت با معلم» دربارهٔ یک واژه (پشت فلش‌کارت).
  *  - ورودی باکس چندخطی است (Enter = خط جدید؛ ارسال با دکمه یا Ctrl/⌘+Enter)
@@ -47,9 +47,8 @@ export const WordChatPopup: React.FC<{ word: Word; onClose: () => void; }> = ({ 
     } finally { setBusy(false); }
   };
 
-  return createPortal(
-    <div className="fixed inset-0 z-[1100] bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-3" role="presentation"
-      onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+  return (<ModalBackdrop className="bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-3" role="presentation"
+      onClose={() => onClose()}>
       <div dir="rtl" role="dialog" aria-modal="true" className="bg-card w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl border border-line shadow-lg max-h-[85dvh] flex flex-col"
         onClick={e => e.stopPropagation()}>
         <div className="flex items-center gap-2 px-3 py-2 border-b border-line">
@@ -75,7 +74,5 @@ export const WordChatPopup: React.FC<{ word: Word; onClose: () => void; }> = ({ 
           <button type="button" data-ico="generic" onClick={() => void send()} disabled={busy || !draft.trim()} aria-label="send"><SendHorizontal /></button>
         </div>
       </div>
-    </div>,
-    document.body
-  );
+    </ModalBackdrop>);
 };

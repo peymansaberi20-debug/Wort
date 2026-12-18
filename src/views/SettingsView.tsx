@@ -12,6 +12,7 @@ import { MainTabBar } from '../components/MainTabBar';
 import { AboutModal } from '../components/AboutModal';
 import { CategoryMultiSelect } from '../components/CategoryMultiSelect';
 
+import { ModalBackdrop } from '../components/ModalBackdrop';
 /** تب‌های تنظیمات — به ترتیب: فضای ابری، پوسته و تم‌ها، سپس بقیه (یادگیری ← هدف ← صدا ← هوش مصنوعی ← داده‌ها ← درباره) */
 const SETTINGS_TABS = [
   { id: 'cloud', icon: '☁️', label: 'فضای ابری' },
@@ -165,13 +166,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       }
     };
   }, []);
-
-  useEffect(() => {
-    if (!isVoiceGuideOpen) return;
-    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') setIsVoiceGuideOpen(false); };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isVoiceGuideOpen]);
 
   const categories = useMemo(() => getCategories(words), [words]);
 
@@ -691,9 +685,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       )}
 
       {isVoiceGuideOpen && (
-        <div
-          className="fixed inset-0 z-[1200] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
-          onMouseDown={event => { if (event.target === event.currentTarget) setIsVoiceGuideOpen(false); }}
+        <ModalBackdrop
+          className="bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+          onClose={() => setIsVoiceGuideOpen(false)}
         >
           <section role="dialog" aria-modal="true" aria-labelledby="voice-guide-title" dir="rtl" className="w-full max-w-2xl max-h-[85dvh] overflow-y-auto bg-card text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-2xl p-6 shadow-lg">
             <div className="flex items-start justify-between gap-3 border-b border-slate-200 dark:border-slate-700 pb-3 mb-4">
@@ -714,7 +708,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               برای صدای طبیعی‌تر، سرعت را حدود <b dir="ltr">0.8–0.9</b> تنظیم کنید، از دکمهٔ «تست صدا» استفاده کنید و پس از نصب صدای جدید، صفحهٔ برنامه را تازه‌سازی کنید. نام یا کیفیت مشخصی از صدا در همهٔ دستگاه‌ها تضمین‌شده نیست.
             </div>
           </section>
-        </div>
+        </ModalBackdrop>
       )}
 
       {/* درخواست کاربر ۱۸: یادآور روزانه با PWA Notifications */}

@@ -1,16 +1,15 @@
 import React, { useState } from 'react';
-import { createPortal } from 'react-dom';
 import { Header } from './WordwallHub';
 import { GRAM_CATEGORIES, leafTopic, type GramLeaf } from '../data/grammarCategories';
 
+import { ModalBackdrop } from './ModalBackdrop';
 /** فهرست آبشاری همهٔ تمرین‌های گرامر: دسته ← گروه ← تب؛ برای انتخاب مقصد انتقال بازی‌ها */
 export default function GrammarMovePicker({ count, fromTopic, onPick, onClose }: { count: number; fromTopic: string; onPick: (leaf: GramLeaf) => void; onClose: () => void }) {
   const [cat, setCat] = useState('');
   const [group, setGroup] = useState('');
   const row = 'w-full rounded-xl border border-line px-3 py-3 text-right text-sm font-bold flex items-center justify-between gap-2';
   const de = (t: string) => <span dir="ltr" className="block font-sans text-2xs font-semibold text-muted">{t}</span>;
-  return createPortal(
-    <div dir="rtl" className="fixed inset-0 z-[9999] overflow-y-auto bg-card text-slate-900 dark:text-slate-100 text-right" style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
+  return (<ModalBackdrop layer="top" onClose={onClose} closeOnBackdrop={false} className="overflow-y-auto bg-card text-slate-900 dark:text-slate-100 text-right" style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
       <div className="max-w-2xl mx-auto p-3 space-y-2">
         <Header icon="✂️" title={`انتقال ${count} بازی به…`} onClose={onClose} />
         {GRAM_CATEGORIES.map(c => (
@@ -41,7 +40,5 @@ export default function GrammarMovePicker({ count, fromTopic, onPick, onClose }:
           </div>
         ))}
       </div>
-    </div>,
-    document.body,
-  );
+    </ModalBackdrop>);
 }

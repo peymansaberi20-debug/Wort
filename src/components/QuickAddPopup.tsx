@@ -7,6 +7,7 @@ import { CompletionIcon, COMPLETION_BTN } from './CompletionIcon';
 import { showToast } from '../utils/feedback';
 import { CategoryMultiSelect } from './CategoryMultiSelect';
 
+import { ModalBackdrop } from './ModalBackdrop';
 export interface QuickAddTarget { de: string; art: string; meaning?: string }
 
 interface Props {
@@ -70,7 +71,7 @@ export const QuickAddPopup: React.FC<Props> = ({ target, words, onSaveWord, onOp
   };
 
   return (
-    <div className="fixed inset-0 z-[80] bg-black/50 flex items-center justify-center p-4" onClick={onClose}>
+    <ModalBackdrop className="bg-black/50 flex items-center justify-center p-4" onClose={onClose}>
       <div dir="rtl" className="w-full max-w-md max-h-[80vh] overflow-y-auto rounded-2xl bg-card dark:bg-slate-900 border border-line shadow-2xl p-4 space-y-3" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between gap-2">
           <div className="text-sm font-bold text-slate-800 dark:text-slate-100">افزودن «<bdi dir="ltr">{full}</bdi>»</div>
@@ -95,6 +96,6 @@ export const QuickAddPopup: React.FC<Props> = ({ target, words, onSaveWord, onOp
         {error && <p className="text-xs text-red-600 dark:text-red-300 text-center">{error}</p>}
         <button type="button" disabled={!!busy} onClick={onOpenForm} className="w-full text-xs text-muted underline disabled:opacity-40">افزودن دستی در فرم</button>
       </div>
-    </div>
+    </ModalBackdrop>
   );
 };

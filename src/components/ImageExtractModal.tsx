@@ -15,6 +15,7 @@ import { BATCH_SIZES, BatchSession, BatchSize, buildExternalPrompt, gotoBatch, l
 import { showToast } from '../utils/feedback';
 import { CategoryMultiSelect } from './CategoryMultiSelect';
 
+import { ModalBackdrop } from './ModalBackdrop';
 interface ExtractedCandidate {
   de: string;
   have: boolean;
@@ -511,11 +512,11 @@ Rules:
 
   return (
     <>
-    <div
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 md:p-6 overflow-y-auto"
-      onClick={e => {
-        if (!enriching && e.target === e.currentTarget) onClose();
-      }}
+    <ModalBackdrop
+      className="bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 md:p-6 overflow-y-auto"
+      onClose={onClose}
+      closeOnEscape={!enriching}
+      closeOnBackdrop={!enriching}
     >
       <div className="bg-card border border-line rounded-2xl w-full max-w-2xl max-h-[92vh] overflow-hidden shadow-lg flex flex-col text-right">
         {/* Header */}
@@ -949,7 +950,7 @@ Rules:
         </>
         )}
       </div>
-    </div>
+    </ModalBackdrop>
     {conflictState && (
       <ImportConflictDialog
         conflicts={conflictState.conflicts}

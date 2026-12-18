@@ -1,5 +1,6 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 
+import { ModalBackdrop } from './ModalBackdrop';
 interface ImportHelpModalProps {
   onClose: () => void;
   onDownloadTemplate?: () => void;
@@ -9,21 +10,10 @@ export const ImportHelpModal: React.FC<ImportHelpModalProps> = ({
   onClose,
   onDownloadTemplate
 }) => {
-  // Close on Escape key press
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
-
   return (
-    <div
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 md:p-6 overflow-y-auto"
-      onClick={e => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+    <ModalBackdrop
+      className="bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 md:p-6 overflow-y-auto"
+      onClose={() => onClose()}
     >
       <div className="bg-card border border-line rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden shadow-lg flex flex-col text-right">
         {/* Header */}
@@ -255,6 +245,6 @@ export const ImportHelpModal: React.FC<ImportHelpModalProps> = ({
           </button>
         </div>
       </div>
-    </div>
+    </ModalBackdrop>
   );
 };

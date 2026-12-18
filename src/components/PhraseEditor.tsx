@@ -6,12 +6,12 @@
  * Redewendungen: ترجمهٔ تحت‌اللفظی + سطح؛ Redemittel: کاربرد (نوشتاری/گفتاری).
  */
 import React, { useState } from 'react';
-import { createPortal } from 'react-dom';
 import { CATS, KIND_LABEL, type Phrase, type PhraseKind } from '../data/phrasebank';
 import { CategoryMultiSelect } from './CategoryMultiSelect';
 import { LevelChips } from './LevelChips';
 import { inp } from './ui';
 
+import { ModalBackdrop } from './ModalBackdrop';
 export type PhraseDraft = Omit<Phrase, 'id' | 'kind'>;
 
 interface PhraseEditorProps {
@@ -52,8 +52,7 @@ export const PhraseEditor: React.FC<PhraseEditorProps> = ({ kind, initial, defau
     onSave(d);
   };
 
-  return createPortal(
-    <div className="fixed inset-0 z-[1002] bg-black/60 flex items-center justify-center p-3" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+  return (<ModalBackdrop className="bg-black/60 flex items-center justify-center p-3" onClose={() => onClose()}>
       <div className="w-full max-w-md max-h-[92vh] overflow-y-auto rounded-2xl bg-card border border-line p-4 space-y-3 text-right shadow-lg" dir="rtl">
         <div className="flex items-center justify-between">
           <h3 className="font-extrabold text-sm text-slate-900 dark:text-slate-100">
@@ -127,7 +126,5 @@ export const PhraseEditor: React.FC<PhraseEditorProps> = ({ kind, initial, defau
           <button onClick={submit} className="h-11 rounded-xl bg-primary-solid text-white text-sm font-bold shadow-sm">{initial ? '💾 ذخیره' : '✚ افزودن'}</button>
         </div>
       </div>
-    </div>,
-    document.body
-  );
+    </ModalBackdrop>);
 };

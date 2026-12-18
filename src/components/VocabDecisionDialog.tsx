@@ -9,11 +9,11 @@
  */
 
 import React, { createContext, useContext, useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { BookOpen, PlusCircle, X } from 'lucide-react';
 import { Word } from '../types';
 import { classifyAdd, AddDecision } from '../utils/vocabAdd';
 
+import { ModalBackdrop } from './ModalBackdrop';
 export interface VocabGateCtx {
   /** کل کتابخانهٔ واژگان (برای چک تکراری/P2/مترادف) */
   words: Word[];
@@ -119,8 +119,7 @@ export const VocabDecisionDialog: React.FC<{ pending: Pending | null; ctx: Vocab
     );
   }
 
-  return createPortal(
-    <div className="fixed inset-0 z-[1000] bg-black/50 flex items-center justify-center p-4" onClick={onClose}>
+  return (<ModalBackdrop className="bg-black/50 flex items-center justify-center p-4" onClose={onClose}>
       <div className="w-full max-w-md bg-card border border-line rounded-2xl p-5 space-y-3 shadow-lg text-right" dir="rtl" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between">
           <span className="text-sm font-extrabold">{title}</span>
@@ -129,9 +128,7 @@ export const VocabDecisionDialog: React.FC<{ pending: Pending | null; ctx: Vocab
         {body}
         <div className="flex gap-2 flex-wrap">{actions}</div>
       </div>
-    </div>,
-    document.body
-  );
+    </ModalBackdrop>);
 };
 
 /**

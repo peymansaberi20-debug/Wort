@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Conflict, ImportDecision, diffWords, mergeWordUpdate } from '../utils/vocabMerge';
 
+import { ModalBackdrop } from './ModalBackdrop';
 interface ImportConflictDialogProps {
   conflicts: Conflict[];
   /** 'single': one word, three buttons. 'multi': per-entry choice with batch shortcuts. */
@@ -29,7 +30,7 @@ export const ImportConflictDialog: React.FC<ImportConflictDialogProps> = ({ conf
     conflicts.map(c => ({ existingId: c.existing.id, incoming: c.incoming, action: action(c.existing.id) }));
 
   return (
-    <div className="fixed inset-0 z-[120] bg-black/55 flex items-center justify-center p-3" dir="rtl" role="dialog" aria-modal="true">
+    <ModalBackdrop onClose={onCancel} closeOnBackdrop={false} className="bg-black/55 flex items-center justify-center p-3">
       <div className="bg-card rounded-2xl shadow-lg w-full max-w-lg max-h-[88vh] flex flex-col">
         <div className="p-4 border-b border-slate-200 dark:border-slate-700">
           <h3 className="font-extrabold text-base">
@@ -132,6 +133,6 @@ export const ImportConflictDialog: React.FC<ImportConflictDialogProps> = ({ conf
           </button>
         </div>
       </div>
-    </div>
+    </ModalBackdrop>
   );
 };

@@ -7,6 +7,7 @@ import { statusOf, STATUS_SHORT } from '../utils/wordStatus';
 import { IconBtn } from './IconBtn';
 import { X } from 'lucide-react';
 
+import { ModalBackdrop } from './ModalBackdrop';
 interface WordCompareModalProps {
   open: boolean;
   onClose: () => void;
@@ -66,11 +67,6 @@ export const WordCompareModal: React.FC<WordCompareModalProps> = ({
   };
 
   // kept mounted (hidden) so results survive closing/reopening and profile visits
-  const shown = embedded
-    ? ''
-    : open
-    ? 'fixed inset-0 z-40 bg-black/60 backdrop-blur-xs flex items-start sm:items-center justify-center p-3 md:p-6 overflow-y-auto'
-    : 'hidden';
 
   const setField = (i: number, v: string) => setFields(prev => prev.map((x, j) => (j === i ? v : x)));
   const targets = fields.map(f => f.trim()).filter(Boolean);
@@ -160,9 +156,11 @@ RULES
   );
 
   return (
-    <div
-      className={shown}
-      onClick={e => { if (open && !embedded && e.target === e.currentTarget) onClose(); }}
+    <ModalBackdrop
+      embedded={embedded}
+      active={open}
+      onClose={onClose}
+      className="bg-black/60 backdrop-blur-xs flex items-start sm:items-center justify-center p-3 md:p-6 overflow-y-auto"
     >
       <div className={embedded ? 'bg-card border border-line rounded-2xl w-full shadow-sm overflow-hidden flex flex-col text-right' : 'bg-card border border-line rounded-2xl w-full max-w-4xl max-h-[92vh] overflow-y-auto shadow-lg flex flex-col'} dir="rtl">
         {/* Header — standardized icon strip, close leftmost (embedded: the sub-tab provides its own) */}
@@ -285,7 +283,7 @@ RULES
           )}
         </div>
       </div>
-    </div>
+    </ModalBackdrop>
   );
 };
 

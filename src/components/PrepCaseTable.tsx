@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { Eye, EyeOff, Printer } from 'lucide-react';
 import {
   PREP_CASES, PREP_MNEMONICS, PrepEntry, PrepKase, kaseName,
@@ -23,6 +22,7 @@ import { LevelChips } from './LevelChips';
 import { cardStack as card, inp } from './ui';
 import { SearchInput } from './SearchInput';
 import { norm } from '../utils/text';
+import { ModalBackdrop } from './ModalBackdrop';
 /**
  * تب آموزشی «جدول حروف اضافه و حالت‌ها» زیر دستهٔ حروف اضافه (کنار «یادگیری فعل‌ها»).
  * همان جدول داخلی (data/prepCases.ts) که علامت +A/+D/+G را در واژگان کنار حروف اضافه می‌گذارد
@@ -529,8 +529,7 @@ export const PrepCaseTable: React.FC<{ }> = ({ }) => {
       )}
 
       {/* ---------------- چت با معلم ---------------- */}
-      {chatId !== null && createPortal(
-        <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-black/40" onClick={() => setChatId(null)}>
+      {chatId !== null && (<ModalBackdrop className="flex items-end sm:items-center justify-center bg-black/40" onClose={() => setChatId(null)}>
           <div dir="rtl" className="w-full sm:max-w-md bg-card rounded-t-2xl sm:rounded-2xl shadow-lg border border-line max-h-[78vh] flex flex-col" onClick={e => e.stopPropagation()}>
             {(() => {
               const e = byPrep.get(chatId);
@@ -574,9 +573,7 @@ export const PrepCaseTable: React.FC<{ }> = ({ }) => {
               );
             })()}
           </div>
-        </div>,
-        document.body
-      )}
+        </ModalBackdrop>)}
 
       {/* ── پیش‌نمایش چاپ — همان PrintPreview و استایل برگهٔ «یادگیری فعل‌ها» ── */}
       {printOpen && (

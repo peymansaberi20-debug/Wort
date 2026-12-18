@@ -124,6 +124,7 @@ import { wordFamilyOf } from './utils/wordFamily';
 import { FamilyPicker, pinToFamily } from './components/FamilyPicker';
 
 
+import { ModalBackdrop } from './components/ModalBackdrop';
 const isDuplicateVocabularyEntry = isDuplicateEntry;
 
 export default function App() {
@@ -1790,10 +1791,12 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
       )}
 
       {pendingDeletion && (
-        <div
-          className="fixed inset-0 z-[1105] bg-black/65 backdrop-blur-xs flex items-center justify-center p-4"
+        <ModalBackdrop
+          className="bg-black/65 backdrop-blur-xs flex items-center justify-center p-4"
           role="presentation"
-          onClick={e => { if (e.target === e.currentTarget && !isDeletionInProgress) setPendingDeletion(null); }}
+          onClose={() => setPendingDeletion(null)}
+          closeOnEscape={!isDeletionInProgress}
+          closeOnBackdrop={!isDeletionInProgress}
         >
           <section
             role="alertdialog"
@@ -1816,7 +1819,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
               <button type="button" disabled={isDeletionInProgress} onClick={confirmPendingDeletion} className="rounded-xl px-4 py-2 text-sm font-bold bg-red-600 hover:bg-red-700 text-white disabled:opacity-50">بله، حذف شود</button>
             </div>
           </section>
-        </div>
+        </ModalBackdrop>
       )}
 
 

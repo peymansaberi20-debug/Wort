@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { Word } from '../types';
 import { generateWithGemini, parseAI } from '../utils/ai';
 import { IconBtn } from './IconBtn';
@@ -8,6 +7,7 @@ import { ErrorBoundary } from './ErrorBoundary';
 import { X, Mic } from 'lucide-react';
 
 import { EyeOffG, EyeOn } from './EyeGlyph';
+import { ModalBackdrop } from './ModalBackdrop';
 interface SentenceBuilderModalProps {
   word: Word | null;
   onClose: () => void;
@@ -134,10 +134,9 @@ JSON REQUIREMENTS
   // Portal به body — اگر داخل درخت صفحه mount شود در stacking context والد (relative z-0)
   // گیر می‌کند و زیر هدر چسبان برنامه (z-20) نقاشی می‌شود (باگ «مودال زیر هدر»).
   // همان الگوی ShadowingModal و WordDetailModal.
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[95] bg-black/60 backdrop-blur-xs flex items-start sm:items-center justify-center p-3 md:p-6 overflow-y-auto"
-      onClick={e => { if (e.target === e.currentTarget) onClose(); }}
+  return (<ModalBackdrop
+      className="bg-black/60 backdrop-blur-xs flex items-start sm:items-center justify-center p-3 md:p-6 overflow-y-auto"
+      onClose={() => onClose()}
     >
       <div className="bg-card border border-line rounded-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto shadow-lg flex flex-col" dir="rtl">
         {/* Header — standardized icon strip, close leftmost */}
@@ -293,7 +292,5 @@ JSON REQUIREMENTS
           <ShadowingModal freeText={report.corrected_de} word={word} onClose={() => setShadowOpen(false)} />
         </ErrorBoundary>
       )}
-    </div>,
-    document.body
-  );
+    </ModalBackdrop>);
 };

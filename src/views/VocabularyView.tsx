@@ -30,6 +30,7 @@ import { QuickAddPopup, QuickAddTarget } from '../components/QuickAddPopup';
 import { DictSuggestions } from '../components/DictSuggestions';
 import { QuickTranslatePopup, findExactWord } from '../components/QuickTranslatePopup';
 
+import { ModalBackdrop } from '../components/ModalBackdrop';
 // Match a vocabulary entry after Unicode normalization, whitespace cleanup, and case folding.
 const duplicateKey = (value: string) =>
   (value || '').normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('de');
@@ -1524,7 +1525,7 @@ className="bg-primary-solid text-white px-4 py-2 rounded-xl text-xs md:text-sm f
 </div>
 )}
 {tab === 'list' && searchPick && (
-<div className="fixed inset-0 z-[80] bg-black/50 flex items-center justify-center p-4" onClick={closeSearchPick}>
+<ModalBackdrop className="bg-black/50 flex items-center justify-center p-4" onClose={closeSearchPick}>
   <div dir="rtl" className="w-full max-w-md max-h-[80vh] overflow-y-auto rounded-2xl bg-card dark:bg-slate-900 border border-line shadow-2xl p-4" onClick={e => e.stopPropagation()}>
     <div className="flex items-center justify-between gap-2 mb-3">
       <div className="text-sm font-bold text-slate-800 dark:text-slate-100">معادل آلمانی «{searchPick.q}» — کدام را می‌خواهی؟</div>
@@ -1552,7 +1553,7 @@ className="bg-primary-solid text-white px-4 py-2 rounded-xl text-xs md:text-sm f
       </div>
     )}
   </div>
-</div>
+</ModalBackdrop>
 )}
 {tab === 'list' && quickAdd && (
 <QuickAddPopup
@@ -2247,7 +2248,7 @@ onShowToast={onShowToast}
                       onChange={e => setRenameVal(e.target.value)}
                       onKeyDown={e => {
                         if (e.key === 'Enter') commitRename(catName);
-                        if (e.key === 'Escape') setRenamingCat(null);
+                        if (e.key === 'Escape') { e.stopPropagation(); setRenamingCat(null); }
                       }}
                       autoFocus
                       dir="rtl"
@@ -2305,9 +2306,9 @@ onShowToast={onShowToast}
 
         {/* مودال تأیید حذف دسته — جایگزین confirm() مرورگر که در حالت webapp کار نمی‌کند */}
         {catDeleteTarget && (
-          <div
-            className="fixed inset-0 z-[80] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
-            onClick={e => { if (e.target === e.currentTarget) setCatDeleteTarget(null); }}
+          <ModalBackdrop
+            className="bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
+            onClose={() => setCatDeleteTarget(null)}
           >
             <div role="alertdialog" aria-modal="true" className="w-full max-w-xs bg-card border border-line rounded-2xl p-5 shadow-lg space-y-3 text-center">
               <div className="text-3xl" aria-hidden="true">🗑</div>
@@ -2338,14 +2339,14 @@ onShowToast={onShowToast}
                 </button>
               </div>
             </div>
-          </div>
+          </ModalBackdrop>
         )}
 
         {/* مودال تأیید ادغام دسته‌ها — وقتی نام جدید با دستهٔ موجود یکی است */}
         {catMergePending && (
-          <div
-            className="fixed inset-0 z-[80] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
-            onClick={e => { if (e.target === e.currentTarget) setCatMergePending(null); }}
+          <ModalBackdrop
+            className="bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
+            onClose={() => setCatMergePending(null)}
           >
             <div role="alertdialog" aria-modal="true" className="w-full max-w-xs bg-card border border-line rounded-2xl p-5 shadow-lg space-y-3 text-center">
               <div className="text-3xl" aria-hidden="true">🔀</div>
@@ -2375,7 +2376,7 @@ onShowToast={onShowToast}
                 </button>
               </div>
             </div>
-          </div>
+          </ModalBackdrop>
         )}
           </div>
         ))}
@@ -2624,7 +2625,7 @@ onShowToast={onShowToast}
         />
       ))}
       {aiChoicePrompt && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="ai-choice-title">
+        <ModalBackdrop className="flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="ai-choice-title">
           <div className="w-full max-w-lg rounded-2xl border border-slate-200 dark:border-slate-700 bg-card p-5 shadow-lg space-y-4">
             <h3 id="ai-choice-title" className="text-base font-extrabold text-slate-900 dark:text-white">{aiChoicePrompt.title}</h3>
             <p className="text-sm leading-7 text-slate-700 dark:text-slate-200">{aiChoicePrompt.message}</p>
@@ -2637,7 +2638,7 @@ onShowToast={onShowToast}
             </div>
             <button type="button" onClick={() => setAiChoicePrompt(null)} className="w-full rounded-xl border border-slate-300 dark:border-slate-600 px-4 py-2 text-sm font-semibold">انصراف</button>
           </div>
-        </div>
+        </ModalBackdrop>
       )}
 
       {/* چاپ دستهٔ واژگان: پنجرهٔ انتخاب محتوا (مثال / مترادف / متضاد) ← پیش‌نمایش A4 با چیدمان خودکار و shrink-to-fit؛ بدون پاسخنامه */}
@@ -2659,10 +2660,10 @@ onShowToast={onShowToast}
           setPrintAsk(null);
         };
         return (
-          <div
-            className="fixed inset-0 z-[1001] bg-black/60 flex items-center justify-center p-4"
+          <ModalBackdrop
+            className="bg-black/60 flex items-center justify-center p-4"
             role="presentation"
-            onClick={e => { if (e.target === e.currentTarget) setPrintAsk(null); }}
+            onClose={() => setPrintAsk(null)}
           >
             <section role="dialog" aria-modal="true" dir="rtl" className="w-full max-w-sm rounded-2xl border border-slate-200 dark:border-slate-700 bg-card p-5 shadow-lg text-right">
               <h2 className="text-base font-extrabold mb-1">چاپ دستهٔ «{printAsk.cat}»</h2>
@@ -2682,7 +2683,7 @@ onShowToast={onShowToast}
                 <button type="button" onClick={() => setPrintAsk(null)} className="rounded-xl px-4 py-2.5 text-sm font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700">انصراف</button>
               </div>
             </section>
-          </div>
+          </ModalBackdrop>
         );
       })()}
 

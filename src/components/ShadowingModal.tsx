@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { Word } from '../types';
 import { fullWord } from '../utils/storage';
 // ⚠️ دسترسی امن به ماژول صدا: اگر exportای در audio.ts موجود نباشد یا خطا بدهد،
@@ -16,6 +15,7 @@ import { isSpeechRecognitionSupported, recognizeOnce, scorePronunciation, Pronun
 import { IconBtn } from './IconBtn';
 import { X, Mic, Square, Play, Trash2, Volume2, Wand2, Gauge } from 'lucide-react';
 
+import { ModalBackdrop } from './ModalBackdrop';
 interface ShadowingModalProps {
   /** Optional when freeText is given (e.g. from Schreiben correction). */
   word?: Word;
@@ -293,10 +293,9 @@ export const ShadowingModal: React.FC<ShadowingModalProps> = ({ word, onClose, f
     ratio < 0.65 ? '🐇 ضبط تو تندتر از نمونه است.' :
     '⏱ ریتم تو نزدیک به نمونه است.';
 
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[120] bg-black/60 backdrop-blur-xs flex items-start sm:items-center justify-center p-3 md:p-6 overflow-y-auto"
-      onClick={e => { if (e.target === e.currentTarget) onClose(); }}
+  return (<ModalBackdrop
+      className="bg-black/60 backdrop-blur-xs flex items-start sm:items-center justify-center p-3 md:p-6 overflow-y-auto"
+      onClose={() => onClose()}
     >
       <div className="bg-card border border-line rounded-2xl w-full max-w-xl max-h-[92vh] overflow-y-auto shadow-lg flex flex-col" dir="rtl">
         <div dir="ltr" className="sticky top-0 z-10 bg-card/95 backdrop-blur-md px-4 py-3 border-b border-line flex items-center gap-2">
@@ -447,9 +446,7 @@ export const ShadowingModal: React.FC<ShadowingModalProps> = ({ word, onClose, f
           )}
         </div>
       </div>
-    </div>,
-    document.body
-  );
+    </ModalBackdrop>);
 };
 
 export default ShadowingModal;

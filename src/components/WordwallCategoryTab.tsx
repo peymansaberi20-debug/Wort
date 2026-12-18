@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useScrollReleaseAfter } from '../utils/scrollRelease';
-import { createPortal } from 'react-dom';
 import { Header } from './WordwallHub';
 import { WW_ALL, WW_LEVELS, WW_TOPICS, wwLoad, wwSubscribe, type WwData } from '../utils/wordwallStore';
 import { isMappedWwTopic } from '../data/grammarCategories';
 
+import { ModalBackdrop } from './ModalBackdrop';
 const rank = (l: string) => (l === WW_ALL ? WW_LEVELS.length : WW_LEVELS.indexOf(l));
 const levelName = (l: string) => (l === WW_ALL ? 'کلیهٔ سطوح' : l);
 
@@ -42,8 +42,7 @@ export default function WordwallCategoryTab({ topics, label, onClose, rest = fal
   const soft = 'rounded-xl px-3 py-2 text-xs font-bold bg-slate-100 dark:bg-slate-800';
   const safe = { paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' };
 
-  return createPortal(
-    <div dir="rtl" className="fixed inset-0 z-[9998] overflow-y-auto bg-card text-slate-900 dark:text-slate-100 text-right" style={safe}>
+  return (<ModalBackdrop layer="top" onClose={onClose} closeOnBackdrop={false} className="overflow-y-auto bg-card text-slate-900 dark:text-slate-100 text-right" style={safe}>
       <div className="max-w-2xl mx-auto p-3 space-y-3">
         <Header icon="🎮" title={`بازی و گرامر — ${label}`} onClose={onClose} />
         {err && <p className="text-xs text-red-600">{err}</p>}
@@ -63,14 +62,12 @@ export default function WordwallCategoryTab({ topics, label, onClose, rest = fal
         ))}
       </div>
 
-      {playing && createPortal(
-        <div className="fixed inset-0 z-[10000] flex flex-col bg-black" style={safe}>
+      {playing && (
+        <ModalBackdrop layer="top" onClose={() => setPlaying(null)} closeOnBackdrop={false} className="flex flex-col bg-black" style={safe}>
           <button className="self-start m-2 rounded-xl bg-white text-black px-4 py-2 text-sm font-bold" onClick={() => setPlaying(null)}>✕ بستن</button>
           <iframe src={playing} title="Wordwall" className="flex-1 w-full border-0" allow="fullscreen; autoplay" allowFullScreen />
-        </div>,
-        document.body,
+        </ModalBackdrop>
       )}
-    </div>,
-    document.body,
+    </ModalBackdrop>
   );
 }

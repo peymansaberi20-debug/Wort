@@ -32,6 +32,7 @@ import type { Word } from '../types';
 import { greetFirst } from '../utils/userName';
 import { showToast } from '../utils/feedback';
 
+import { ModalBackdrop } from './ModalBackdrop';
 interface KonnektorTrainerProps {
   /** optional — the hub may be shown without a close button (e.g. embedded tab) */
   onClose?: () => void;
@@ -639,7 +640,7 @@ export const KonnektorTrainer: React.FC<KonnektorTrainerProps> = ({ words, onQui
           با «✕» بسته می‌شود و برمی‌گردی به همین صفحهٔ تمرین‌های ذخیره‌شده؛ پاسخ‌ها می‌مانند.
           Portal نیست و داخل لایهٔ keep-alive می‌ماند تا با جابجایی تب‌ها هم پنهان شود. */}
       {exOpen && (
-        <div className="fixed inset-0 z-[1000] overflow-y-auto bg-page text-ink font-sans" dir="rtl">
+        <ModalBackdrop portal={false} modal={false} className="overflow-y-auto bg-page text-ink font-sans">
           <div className="sticky top-0 z-10 bg-primary-solid text-white shadow-lg flex items-center gap-3 px-3 h-14">
             <span className="text-2xl">📝</span>
             <div className="flex-1 min-w-0">
@@ -801,7 +802,7 @@ export const KonnektorTrainer: React.FC<KonnektorTrainerProps> = ({ words, onQui
               onClose={() => setLookup(null)}
             />
           )}
-        </div>
+        </ModalBackdrop>
       )}
     </div>
   );

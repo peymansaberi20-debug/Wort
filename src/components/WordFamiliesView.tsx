@@ -32,6 +32,7 @@ import { SortSelect } from './SortSelect';
 import { SearchInput } from './SearchInput';
 import { matches } from '../utils/text';
 
+import { ModalBackdrop } from './ModalBackdrop';
 interface Props {
   words: Word[];
   onSelectWord: (w: Word) => void;
@@ -641,7 +642,7 @@ const FamilyTreeFixedPanel: React.FC<{
 
       {/* تأیید حذف از خانواده */}
       {removing && (
-        <div className="fixed inset-0 z-[120] bg-black/60 flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget) setRemoving(null); }}>
+        <ModalBackdrop className="bg-black/60 flex items-center justify-center p-4" onClose={() => setRemoving(null)}>
           <div role="alertdialog" aria-modal="true" className="bg-card rounded-2xl p-5 max-w-sm w-full shadow-lg space-y-4" dir="rtl">
             <p className="text-sm text-slate-800 dark:text-slate-100 leading-7 text-center">
               «<b dir="ltr">{formatWord(removing)}</b>» از خانوادهٔ «<b dir="ltr">{family.head}</b>» حذف شود؟
@@ -652,7 +653,7 @@ const FamilyTreeFixedPanel: React.FC<{
               <button type="button" onClick={confirmRemove} className="h-11 rounded-xl bg-red-600 text-white text-sm font-bold">حذف</button>
             </div>
           </div>
-        </div>
+        </ModalBackdrop>
       )}
 
       {/* افزودن واژهٔ نبوده: انتخاب دسته + سریع / نیمه / کامل؛ کارت خانواده باز می‌ماند */}
@@ -672,7 +673,7 @@ const FamilyTreeFixedPanel: React.FC<{
 
       {/* پنجرهٔ افزودن دسته‌ایِ اعضای نبوده با هوش مصنوعی */}
       {aiOpen && (
-        <div className="fixed inset-0 z-[120] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget) closeAiModal(); }}>
+        <ModalBackdrop className="bg-black/60 backdrop-blur-xs flex items-center justify-center p-4" onClose={() => closeAiModal()}>
           <div className="bg-card rounded-2xl p-5 max-w-md w-full max-h-[88vh] overflow-y-auto shadow-lg space-y-4" dir="rtl">
             <div className="flex items-center justify-between">
               <h3 className="font-extrabold text-base text-slate-900 dark:text-slate-100">🤖 افزودن با هوش مصنوعی</h3>
@@ -814,7 +815,7 @@ const FamilyTreeFixedPanel: React.FC<{
               </>
             )}
           </div>
-        </div>
+        </ModalBackdrop>
       )}
 
       {/* پیش‌نمایش چاپ همین یک خانواده */}

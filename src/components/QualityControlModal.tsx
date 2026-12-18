@@ -5,6 +5,7 @@ import { IconBtn } from './IconBtn';
 import { X } from 'lucide-react';
 
 import { EyeOffG } from './EyeGlyph';
+import { ModalBackdrop } from './ModalBackdrop';
 interface QualityControlModalProps {
   words: Word[];
   ignoredIds: Record<string, number>;
@@ -54,19 +55,15 @@ export const QualityControlModal: React.FC<QualityControlModalProps> = ({
     setOpenCats(prev => (prev[cat] ? {} : { [cat]: true }));
   };
 
-  const shellCls = embedded
-    ? ''
-    : 'fixed inset-0 z-[60] bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 md:p-6 overflow-y-auto';
   const cardCls = embedded
     ? 'bg-card border border-line rounded-2xl w-full shadow-sm overflow-hidden flex flex-col text-right'
     : 'bg-card border border-line rounded-2xl w-full max-w-2xl max-h-[92vh] overflow-hidden shadow-lg flex flex-col text-right';
 
   return (
-    <div
-      className={shellCls}
-      onClick={e => {
-        if (!embedded && e.target === e.currentTarget) onClose();
-      }}
+    <ModalBackdrop
+      embedded={embedded}
+      onClose={onClose}
+      className="bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 md:p-6 overflow-y-auto"
     >
       <div className={cardCls}>
         {embedded ? (
@@ -182,6 +179,6 @@ export const QualityControlModal: React.FC<QualityControlModalProps> = ({
           )}
         </div>
       </div>
-    </div>
+    </ModalBackdrop>
   );
 };

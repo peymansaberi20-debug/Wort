@@ -7,6 +7,7 @@ import { PRAEP_TOPICS } from '../data/praepData';
 import { KONN_TOPICS } from '../data/konnData';
 import { SATZ_TOPICS } from '../data/satzData';
 
+import { ModalBackdrop } from './ModalBackdrop';
 export const HELP_CONTENT: Record<string, { title: string; points: string[] }> = {
   flash: {
     title: '🃏 فلش‌کارت (تکرار فاصله‌دار)',
@@ -461,11 +462,9 @@ export const HelpModal: React.FC<HelpModalProps> = ({ topicKey, onClose }) => {
   });
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 md:p-6 overflow-y-auto"
-      onClick={e => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+    <ModalBackdrop
+      className="bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 md:p-6 overflow-y-auto"
+      onClose={() => onClose()}
     >
       <div className="bg-card border border-line rounded-2xl w-full max-w-lg overflow-hidden shadow-lg flex flex-col text-right">
         <div dir="ltr" className="px-5 py-4 border-b border-line flex items-center justify-between gap-2 bg-slate-50 dark:bg-sunken">
@@ -493,6 +492,6 @@ export const HelpModal: React.FC<HelpModalProps> = ({ topicKey, onClose }) => {
           </button>
         </div>
       </div>
-    </div>
+    </ModalBackdrop>
   );
 };

@@ -46,6 +46,7 @@ import { PrintBar } from './PrintBar';
 import { askConfirm } from '../utils/feedback';
 import { LevelChips as SharedLevelChips } from './LevelChips';
 
+import { ModalBackdrop } from './ModalBackdrop';
 /** رجیستری اورلی‌های چاپ باز — فقط آخرین اورلی اجازهٔ چاپ دارد (بقیه suppressed) */
 const wprStack: HTMLElement[] = [];
 const wprRepick = (): void => {
@@ -139,11 +140,10 @@ export const ConfirmDialog: React.FC<{
   onCancel: () => void;
   onConfirm: () => void;
   tone?: 'danger' | 'primary';
-}> = ({ title, message, confirmLabel, onCancel, onConfirm, tone = 'danger' }) => createPortal(
-  <div
-    className="fixed inset-0 z-[2450] bg-black/60 flex items-center justify-center p-4"
+}> = ({ title, message, confirmLabel, onCancel, onConfirm, tone = 'danger' }) => (<ModalBackdrop
+    className="bg-black/60 flex items-center justify-center p-4"
     role="presentation"
-    onClick={e => { if (e.target === e.currentTarget) onCancel(); }}
+    onClose={() => onCancel()}
   >
     <section
       role="alertdialog"
@@ -158,9 +158,7 @@ export const ConfirmDialog: React.FC<{
         <button onClick={onConfirm} className={`flex-1 rounded-xl px-4 py-2.5 text-sm font-bold text-white ${tone === 'danger' ? 'bg-red-600 hover:bg-red-700' : 'bg-primary-solid hover:bg-primary-strong'}`}>{confirmLabel || (tone === 'danger' ? 'بله، حذف شود' : 'بله')}</button>
       </div>
     </section>
-  </div>,
-  document.body
-);
+  </ModalBackdrop>);
 
 /** هوک تأییدیه: const { ask, dialog } = useConfirm();  if (await ask('…','…')) … ; رندر {dialog} */
 export function useConfirm(): {

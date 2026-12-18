@@ -7,11 +7,11 @@
  */
 import { useScrollReleaseAfter } from '../utils/scrollRelease';
 import React, { useEffect, useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { Search, X } from 'lucide-react';
 import { wwLoad, wwSubscribe, type WwData } from '../utils/wordwallStore';
 import { ALL_LEAVES, isEmptyLeaf, searchGrammar, wwTitleMatches, type GramHit } from '../data/grammarCategories';
 
+import { ModalBackdrop } from './ModalBackdrop';
 interface GameHit { src: string; title: string; topic: string; lvl: string; hit: GramHit }
 
 interface Props {
@@ -127,13 +127,10 @@ export default function GrammarSearchBox({ onOpen, onSearching }: Props) {
         </div>
       )}
 
-      {playing && createPortal(
-        <div className="fixed inset-0 z-[10000] flex flex-col bg-black" style={safe}>
+      {playing && (<ModalBackdrop layer="top" onClose={() => setPlaying(null)} closeOnBackdrop={false} className="flex flex-col bg-black" style={safe}>
           <button className="self-start m-2 rounded-xl bg-white text-black px-4 py-2 text-sm font-bold" onClick={() => setPlaying(null)}>✕ بستن</button>
           <iframe src={playing} title="Wordwall" className="flex-1 w-full border-0" allow="fullscreen; autoplay" allowFullScreen />
-        </div>,
-        document.body,
-      )}
+        </ModalBackdrop>)}
     </div>
   );
 }

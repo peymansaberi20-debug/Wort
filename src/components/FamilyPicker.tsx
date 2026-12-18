@@ -2,12 +2,12 @@
  * FamilyPicker.tsx — انتخاب دستی خانوادهٔ یک واژه (انتقال/افزودن)
  */
 import React, { useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { Word } from '../types';
 import { buildWordFamilies } from '../utils/wordFamily';
 import { SearchInput } from './SearchInput';
 import { matches } from '../utils/text';
 
+import { ModalBackdrop } from './ModalBackdrop';
 export const pinToFamily = (id: string, root: string) =>
   window.dispatchEvent(new CustomEvent('wb-pin-family', { detail: { id, root } }));
 
@@ -19,8 +19,7 @@ const Sheet: React.FC<{
   onClose: () => void;
   children: React.ReactNode;
 }> = ({ title, query, onQuery, placeholder, onClose, children }) =>
-  createPortal(
-    <div className="fixed inset-0 z-[1200] bg-black/60 flex items-start justify-center p-4 pt-12" onClick={e => { e.stopPropagation(); if (e.target === e.currentTarget) onClose(); }}>
+  (<ModalBackdrop isolate onClose={onClose} className="bg-black/60 flex items-start justify-center p-4 pt-12">
       <div role="dialog" aria-modal="true" dir="rtl" className="bg-card rounded-2xl p-4 w-full max-w-sm max-h-[75vh] flex flex-col gap-3 shadow-lg text-right">
         <div className="flex items-start justify-between gap-2">
           <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 leading-7">{title}</h3>
@@ -29,9 +28,7 @@ const Sheet: React.FC<{
         <SearchInput value={query} onChange={onQuery} placeholder={placeholder} />
         <div className="overflow-y-auto min-h-0 divide-y divide-slate-100 dark:divide-slate-800">{children}</div>
       </div>
-    </div>,
-    document.body
-  );
+    </ModalBackdrop>);
 
 const ROW = 'w-full px-2 py-2.5 flex items-center justify-between gap-2 text-right hover:bg-primary-50 dark:hover:bg-primary-950/30';
 

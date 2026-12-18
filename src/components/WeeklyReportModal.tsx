@@ -10,13 +10,13 @@
  *   - هر گزارش شامل: چکیده، نقاط قوت، نقاط بهبود، توصیه
  */
 import React, { useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
 import { AppState } from '../types';
 import { generateWeeklyReport, loadWeeklyReports, hasThisWeekReport, WeeklyReport, getReportWeekday, setReportWeekday, isReportDay, WEEKDAY_LABELS, Weekday } from '../utils/weeklyReport';
 import { IconBtn } from './IconBtn';
 import { X, BarChart3 } from 'lucide-react';
 import { showToast } from '../utils/feedback';
 
+import { ModalBackdrop } from './ModalBackdrop';
 interface Props {
   open: boolean;
   state: AppState;
@@ -71,10 +71,9 @@ export const WeeklyReportModal: React.FC<Props> = ({ open, state, onClose, }) =>
   const alreadyThisWeek = hasThisWeekReport();
   const todayIsReportDay = isReportDay();
 
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[95] bg-black/60 backdrop-blur-xs flex items-start sm:items-center justify-center p-3 md:p-6 overflow-y-auto"
-      onClick={e => { if (e.target === e.currentTarget) onClose(); }}
+  return (<ModalBackdrop
+      className="bg-black/60 backdrop-blur-xs flex items-start sm:items-center justify-center p-3 md:p-6 overflow-y-auto"
+      onClose={() => onClose()}
     >
       <div className="bg-card border border-line rounded-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto shadow-lg flex flex-col" dir="rtl">
         <div dir="ltr" className="sticky top-0 z-10 bg-card/95 backdrop-blur-md px-4 py-3 border-b border-line flex items-center justify-start gap-2">
@@ -229,9 +228,7 @@ export const WeeklyReportModal: React.FC<Props> = ({ open, state, onClose, }) =>
           )}
         </div>
       </div>
-    </div>,
-    document.body
-  );
+    </ModalBackdrop>);
 };
 
 const Stat: React.FC<{ label: string; value: React.ReactNode; cls: string }> = ({ label, value, cls }) => (

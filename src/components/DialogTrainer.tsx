@@ -29,6 +29,7 @@ import { greetFirst } from '../utils/userName';
 import { showToast } from '../utils/feedback';
 import { cardStack as card } from './ui';
 
+import { ModalBackdrop } from './ModalBackdrop';
 interface DialogTurn {
   role: 'A' | 'B';
   /** متن پیش‌فرض این نوبت (برای A: جملهٔ طرف مقابل؛ برای B: پاسخ نمونه) */
@@ -487,7 +488,7 @@ Antworte NUR mit JSON: {"score":0,"feedbackFa":"…","correctedDe":"…"}`;
 
       {/* چت با معلم */}
       {chatOpen && (
-        <div className="fixed inset-0 z-[1000] bg-black/50 flex items-center justify-center p-3" onClick={e => { if (e.target === e.currentTarget) setChatOpen(false); }}>
+        <ModalBackdrop className="bg-black/50 flex items-center justify-center p-3" onClose={() => setChatOpen(false)}>
           <div className="bg-card rounded-2xl border border-line w-full max-w-md max-h-[80vh] flex flex-col">
             <div className="flex items-center justify-between p-3 border-b border-line">
               <b className="text-sm">💬 گفتگو با معلم</b>
@@ -503,7 +504,7 @@ Antworte NUR mit JSON: {"score":0,"feedbackFa":"…","correctedDe":"…"}`;
               <button onClick={() => void sendChat()} disabled={chatBusy || !chatDraft.trim()} className="px-4 rounded-xl bg-primary-solid text-white text-sm font-bold disabled:opacity-40">ارسال</button>
             </div>
           </div>
-        </div>
+        </ModalBackdrop>
       )}
     </div>
   );

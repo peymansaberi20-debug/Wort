@@ -12,6 +12,7 @@ import { X, Camera, FileText, Keyboard, ChevronLeft, Sparkles, Clock } from 'luc
 import { showToast } from '../utils/feedback';
 import { CategoryMultiSelect } from '../components/CategoryMultiSelect';
 
+import { ModalBackdrop } from '../components/ModalBackdrop';
 interface GroupImportViewProps {
   words: Word[];
   onAddEnrichedWords: (ws: Word[]) => void;
@@ -502,7 +503,14 @@ Return ONLY a JSON array, no Markdown:
   };
 
   return (
-    <div className={embedded ? 'text-ink flex flex-col font-sans' : 'fixed inset-0 z-[60] overflow-y-auto bg-page text-ink flex flex-col font-sans'}>
+    <ModalBackdrop
+      embedded={!!embedded}
+      embeddedClassName="text-ink flex flex-col font-sans"
+      onClose={onClose}
+      closeOnBackdrop={false}
+      role="presentation"
+      className="overflow-y-auto bg-page text-ink flex flex-col font-sans"
+    >
       {!embedded && (
       <header className="sticky top-0 z-20 bg-primary-solid text-white px-3 md:px-5 h-14 md:h-16 flex items-center gap-2 shadow-lg">
         <h1 className="flex-1 text-right font-bold text-base md:text-lg">📦 افزودن واژگان گروهی</h1>
@@ -674,7 +682,7 @@ Return ONLY a JSON array, no Markdown:
 
         {errMsg && <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-sm text-red-700 dark:text-red-300 whitespace-pre-line break-words">{errMsg}</div>}
       </main>
-    </div>
+    </ModalBackdrop>
   );
 };
 

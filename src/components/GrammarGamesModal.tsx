@@ -14,7 +14,6 @@
  */
 import { useScrollReleaseAfter } from '../utils/scrollRelease';
 import React, { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { ChevronDown } from 'lucide-react';
 import { GoogleResults, Header, cx, resolve, searchText, searchUrl } from './WordwallHub';
 import { WW_ALL, WW_LEVELS, wwAdd, wwIsMine, wwLoad, wwMove, wwRemove, wwSubscribe, type WwData } from '../utils/wordwallStore';
@@ -23,9 +22,10 @@ import { leafTitle, leafTopic, type GramLeaf } from '../data/grammarCategories';
 import { askConfirm } from '../utils/feedback';
 import { btnPrimary as btn, chip, inp as field } from './ui';
 
+import { ModalBackdrop } from './ModalBackdrop';
 const rank = (l: string) => (l === WW_ALL ? WW_LEVELS.length : WW_LEVELS.indexOf(l));
 const soft = 'rounded-xl px-3 py-2 text-xs font-bold bg-slate-100 dark:bg-slate-800';
-const shell = 'fixed inset-0 overflow-y-auto bg-card text-slate-900 dark:text-slate-100 text-right';
+const shell = 'overflow-y-auto bg-card text-slate-900 dark:text-slate-100 text-right';
 const safe = { paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' };
 
 export default function GrammarGamesModal({ leaf, onClose, inline = false }: { leaf: GramLeaf; onClose: () => void; /** نمایش داخل صفحه (تب «بازی» هر تمرین) به‌جای پنجرهٔ تمام‌صفحه */ inline?: boolean }) {
@@ -83,7 +83,7 @@ export default function GrammarGamesModal({ leaf, onClose, inline = false }: { l
 
   const wrap = (kids: React.ReactNode) => inline
     ? <div dir="rtl" className="text-right">{kids}</div>
-    : createPortal(<div dir="rtl" className={`${shell} z-[9998]`} style={safe}>{kids}</div>, document.body);
+    : <ModalBackdrop layer="top" onClose={onClose} closeOnBackdrop={false} className={shell} style={safe}>{kids}</ModalBackdrop>;
 
   return wrap(
     <>
@@ -135,8 +135,8 @@ export default function GrammarGamesModal({ leaf, onClose, inline = false }: { l
           }} />
       )}
 
-      {searching && createPortal(
-        <div dir="rtl" className={`${shell} z-[9999]`} style={safe}>
+      {searching && (
+        <ModalBackdrop layer="top" onClose={() => setSearching(false)} closeOnBackdrop={false} className={shell} style={safe}>
           <div className="max-w-2xl mx-auto p-3 space-y-3">
             <Header icon="🔎" title="جستجوی جدید" onClose={() => setSearching(false)} />
             <p className="text-2xs text-muted" dir="ltr">{level || 'All levels'} · {topic}</p>
@@ -163,16 +163,14 @@ export default function GrammarGamesModal({ leaf, onClose, inline = false }: { l
               )}
             </div>
           </div>
-        </div>,
-        document.body,
+        </ModalBackdrop>
       )}
 
-      {playing && createPortal(
-        <div className="fixed inset-0 z-[10000] flex flex-col bg-black" style={safe}>
+      {playing && (
+        <ModalBackdrop layer="top" onClose={() => setPlaying(null)} closeOnBackdrop={false} className="flex flex-col bg-black" style={safe}>
           <button className="self-start m-2 rounded-xl bg-white text-black px-4 py-2 text-sm font-bold" onClick={() => setPlaying(null)}>✕ بستن</button>
           <iframe src={playing} title="Wordwall" className="flex-1 w-full border-0" allow="fullscreen; autoplay" allowFullScreen />
-        </div>,
-        document.body,
+        </ModalBackdrop>
       )}
     </>,
   );

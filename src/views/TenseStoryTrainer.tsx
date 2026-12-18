@@ -19,7 +19,6 @@
  */
 
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
-import { createPortal } from 'react-dom';
 import { AppSettings, Word } from '../types';
 import { speak } from '../utils/audio';
 import { Band, Tense, TENSE_INFO, BAND_INFO, VERBS } from './tenseStoryData';
@@ -36,6 +35,7 @@ import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank } f
 import { greetFirst } from '../utils/userName';
 import { showToast } from '../utils/feedback';
 
+import { ModalBackdrop } from '../components/ModalBackdrop';
 /* ─────────────────────────── پل هوش مصنوعی برنامه ───────────────────────────
  * کلید و مدل از تنظیمات برنامه (aiProvider — Gemini/Groq/OpenRouter) می‌آید.
  * هیچ کارت کلیدی داخل تمرین نیست؛ اگر کلید تنظیم نشده باشد فقط پیام راهنما می‌بینی
@@ -679,8 +679,7 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
       {gate.node}
 
       {/* کارت واژه (لمس کلمه) */}
-      {dictCard && createPortal(
-        <div className="fixed inset-0 z-[75] flex items-center justify-center bg-black/40 px-4" onClick={() => setDictCard(null)}>
+      {dictCard && (<ModalBackdrop className="flex items-center justify-center bg-black/40 px-4" onClose={() => setDictCard(null)}>
           <div dir="rtl" className="w-full max-w-sm rounded-2xl bg-card dark:bg-sunken shadow-lg border border-line p-4" onClick={e => e.stopPropagation()}>
           {(() => {
             const LK = dictCard.ai || dictCard.lk || { fa: 'ترجمه‌ای برای این واژه پیدا نشد.', pos: 'other' } as Lookup;
@@ -725,13 +724,10 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
               );
             })()}
           </div>
-        </div>,
-        document.body
-      )}
+        </ModalBackdrop>)}
 
       {/* چت با معلم */}
-      {chatGap !== null && createPortal(
-        <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-black/40" onClick={() => setChatGap(null)}>
+      {chatGap !== null && (<ModalBackdrop className="flex items-end sm:items-center justify-center bg-black/40" onClose={() => setChatGap(null)}>
           <div dir="rtl" className="w-full sm:max-w-md bg-card dark:bg-sunken rounded-t-2xl sm:rounded-2xl shadow-lg border border-line max-h-[78vh] flex flex-col" onClick={e => e.stopPropagation()}>
             {(() => {
               const g = gaps.find(x => x.no === chatGap);
@@ -779,9 +775,7 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
               );
             })()}
           </div>
-        </div>,
-        document.body
-      )}
+        </ModalBackdrop>)}
     </>
   ) : null;
 
@@ -999,7 +993,7 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
                       dir="ltr"
                       value={gapDraft}
                       onChange={e => setGapDraft(e.target.value)}
-                      onKeyDown={e => { if (e.key === 'Enter') { submitGap(g.no, gapDraft); } if (e.key === 'Escape') { setOpenGap(null); setGapDraft(''); } }}
+                      onKeyDown={e => { if (e.key === 'Enter') { submitGap(g.no, gapDraft); } if (e.key === 'Escape') { e.stopPropagation(); setOpenGap(null); setGapDraft(''); } }}
                       onBlur={() => { if (gapDraft.trim()) submitGap(g.no, gapDraft); else { setOpenGap(null); setGapDraft(''); } }}
                       placeholder="…"
                       className="w-32 border-2 border-primary rounded-lg px-1.5 py-1 text-base bg-card dark:bg-page text-left outline-none mx-1"

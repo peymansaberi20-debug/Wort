@@ -32,6 +32,7 @@ import { greetFirst } from '../utils/userName';
 import { showToast } from '../utils/feedback';
 import { cardStack as card } from './ui';
 
+import { ModalBackdrop } from './ModalBackdrop';
 export interface HubTopic {
   id: string; mode: string; label: string; icon: string; desc: string;
   /** توضیح آلمانی موضوع برای پرامت معلم (AI) */
@@ -521,7 +522,7 @@ Antworte NUR mit einem JSON-Array: [{"prompt":"...","answer":"...","opts":["..",
       {printNode}
 
       {timerOpen && (
-        <div className="fixed inset-0 z-[1000] bg-black/60 flex items-center justify-center p-4" onClick={() => setTimerOpen(false)}>
+        <ModalBackdrop className="bg-black/60 flex items-center justify-center p-4" onClose={() => setTimerOpen(false)}>
           <div className="w-full max-w-sm bg-card rounded-2xl border border-line p-5 space-y-4 text-right shadow-lg" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <h3 className="font-extrabold text-base">⏱ تایمر «{topic.label}»</h3>
@@ -544,11 +545,11 @@ Antworte NUR mit einem JSON-Array: [{"prompt":"...","answer":"...","opts":["..",
             </div>
             <p className="text-sm leading-6 text-muted">وقتی زمان تمام شود، جواب فعلی بررسی می‌شود (خالی = غلط). این تنظیم فقط برای همین تب است.</p>
           </div>
-        </div>
+        </ModalBackdrop>
       )}
 
       {chatOpen && q && (
-        <div className="fixed inset-0 z-[1000] bg-black/50 flex items-center justify-center p-3" onClick={e => { if (e.target === e.currentTarget) setChatOpen(false); }}>
+        <ModalBackdrop className="bg-black/50 flex items-center justify-center p-3" onClose={() => setChatOpen(false)}>
           <div className="bg-card rounded-2xl border border-line w-full max-w-md max-h-[80vh] flex flex-col">
             <div className="flex items-center justify-between p-3 border-b border-line">
               <b className="text-sm">💬 گفتگو با معلم — {topic.label}</b>
@@ -564,7 +565,7 @@ Antworte NUR mit einem JSON-Array: [{"prompt":"...","answer":"...","opts":["..",
               <button onClick={() => void sendChat()} disabled={chatBusy || !chatDraft.trim()} className="px-4 rounded-xl bg-primary-solid text-white text-sm font-bold disabled:opacity-40">ارسال</button>
             </div>
           </div>
-        </div>
+        </ModalBackdrop>
       )}
     </div>
   );

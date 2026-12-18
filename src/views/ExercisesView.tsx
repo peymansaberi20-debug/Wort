@@ -104,6 +104,7 @@ import { ClickableWords, WordLookupModal } from '../components/WordLookup';
 
 import { EyeOn } from '../components/EyeGlyph';
 import { showToast } from '../utils/feedback';
+import { ModalBackdrop } from '../components/ModalBackdrop';
 export type ExerciseMode =
   | 'nvv'
   | 'flash'
@@ -2779,7 +2780,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
               {chatWord && <WordChatPopup word={chatWord} onClose={() => setChatWord(null)} />}
               {/* نمایش بزرگ تصویر واژه: ضربدر گوشهٔ تصویر یا لمس بیرون آن، می‌بندد */}
               {flashImgZoom && isCardRevealed && w.img && (
-                <div className="fixed inset-0 z-[1200] bg-black/80 flex items-center justify-center p-4" onClick={() => setFlashImgZoom(false)}>
+                <ModalBackdrop className="bg-black/80 flex items-center justify-center p-4" onClose={() => setFlashImgZoom(false)}>
                   <div className="relative inline-block max-w-full" onClick={e => e.stopPropagation()}>
                     <img src={w.img} alt={w.de} className="block max-w-full max-h-[80vh] rounded-2xl shadow-lg bg-white object-contain" />
                     <button
@@ -2789,7 +2790,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                       className="absolute -top-3 -left-3 w-9 h-9 rounded-full bg-card text-red-600 dark:text-red-400 border border-slate-200 dark:border-slate-600 shadow-lg flex items-center justify-center text-lg font-bold active:scale-90"
                     >✕</button>
                   </div>
-                </div>
+                </ModalBackdrop>
               )}
               {/* درخواست کاربر: دکمهٔ «چرخاندن کارت» حذف شد — راهنمای روی خود کارت («برای دیدن پشت کارت بزن ↻») کافی است */}
               {isCardRevealed && (
@@ -3349,9 +3350,9 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
       )}
 
       {timerPopupOpen && qMode && activeMode !== 'hard' && (
-        <div
-          className="fixed inset-0 z-[70] bg-black/60 flex items-center justify-center p-4"
-          onClick={() => setTimerPopupOpen(false)}
+        <ModalBackdrop
+          className="bg-black/60 flex items-center justify-center p-4"
+          onClose={() => setTimerPopupOpen(false)}
         >
           <div
             className="w-full max-w-sm bg-card rounded-2xl border border-line p-5 space-y-4 text-right shadow-lg"
@@ -3397,7 +3398,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
               وقتی زمان تمام شود: در فلش‌کارت پاسخ نشان داده می‌شود و در تمرین‌های نوشتاری یا انتخابی، پاسخ فعلی شما بررسی می‌شود (اگر خالی باشد، اشتباه حساب می‌شود). این تنظیم فقط برای همین تمرین است و ذخیره می‌ماند.
             </p>
           </div>
-        </div>
+        </ModalBackdrop>
       )}
 
       {profileModalWord && (() => {
