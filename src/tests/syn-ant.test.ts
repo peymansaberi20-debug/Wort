@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bankPrintGroups, bankItems, buildPool, pickSession, makeChoices, judgeTyped, libItems, stripArt, splitList, Item, LibWord } from '../utils/synAnt';
+import { tableRows, tableColumns, buildClusters, mergeLibAnswers, bankPrintGroups, bankItems, buildPool, pickSession, makeChoices, judgeTyped, libItems, stripArt, splitList, Item, LibWord } from '../utils/synAnt';
 
 let s = 1; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
 
@@ -89,4 +89,50 @@ test('bankPrintGroups: one group per selected level, all levels when empty', () 
   assert.deepEqual(bankPrintGroups('B1', 'both').map(g => g.level), ['B1']);
   assert.equal(bankPrintGroups('C2', 'both').length, 0);
   assert.ok(bankPrintGroups('A1', 'syn')[0].rows.every(r => r.ant.length === 0));
+});
+
+test('tableRows: every word appears once — never as Wort and as Synonym, never in two rows', () => {
+  const rows = tableRows([]);
+  const wort = new Set(rows.map(r => r.key));
+  const seen = new Set<string>();
+  rows.forEach(r => r.syn.forEach(x => { assert.ok(!seen.has(x.toLowerCase()), x); seen.add(x.toLowerCase()); }));
+  assert.ok(rows.every(r => !r.syn.some(x => rows.some(o => o !== r && o.word.toLowerCase() === x.toLowerCase()))));
+  assert.ok(wort.size === rows.length);
+});
+
+test('tableRows: Wort is the lowest level; synonyms sit in their level column', () => {
+  const r = tableRows([]).find(x => x.word === 'wichtig')!;
+  assert.equal(r.lvl, 'A1');
+  assert.ok(r.synBy.B2.includes('bedeutend') && r.synBy.C1.includes('bedeutsam'));
+  assert.deepEqual(r.ant, ['unwichtig']);
+  // verwenden / benutzen / nutzen / einsetzen are one row; noun «der Nutzen» is a different word
+  const v = tableRows([]).find(x => x.syn.includes('benutzen') || x.word === 'benutzen')!;
+  assert.ok([v.word, ...v.syn].includes('nutzen') && [v.word, ...v.syn].includes('einsetzen'));
+});
+
+test('tableColumns: empty level columns are dropped; single antonym column unless a row has several', () => {
+  const one = tableRows([]).filter(r => r.word === 'wichtig' || r.word === 'unwichtig');
+  const c1 = tableColumns(one, 'both');
+  assert.deepEqual(c1.syn, ['B2', 'C1']);
+  assert.equal(c1.ant, null);
+  const multi = tableRows([]).filter(r => r.word === 'alt');
+  assert.ok(tableColumns(multi, 'both').ant !== null);
+  assert.deepEqual(tableColumns(one, 'ant').syn, []);
+});
+
+test('practice: every member of a merged row is asked, not only Wort', () => {
+  const items = bankItems();
+  const prompts = items.filter(i => i.kind === 'syn').map(i => i.prompt);
+  assert.ok(prompts.includes('wichtig') && prompts.includes('bedeutend') && prompts.includes('bedeutsam'));
+  const bd = items.find(i => i.kind === 'syn' && i.prompt === 'bedeutend')!;
+  assert.ok(bd.answers.includes('wichtig') && bd.answers.includes('bedeutsam'));
+  const an = items.find(i => i.kind === 'ant' && i.prompt === 'bedeutend')!;
+  assert.deepEqual(an.answers, ['unwichtig']);
+});
+
+test('lib answers are extended with the merged row', () => {
+  const ws: LibWord[] = [{ id: '1', de: 'wichtig', fa: 'مهم', syn: 'relevant', pos: 'صفت' }];
+  const it = mergeLibAnswers(libItems(ws), ws)[0];
+  assert.ok(it.answers.includes('relevant') && it.answers.includes('bedeutend'));
+  assert.equal(buildClusters({ bank: false, user: false, words: ws }).length, 1);
 });

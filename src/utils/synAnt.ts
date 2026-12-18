@@ -36,10 +36,11 @@ const posOfWord = (w: LibWord): Pos => {
   return 'x';
 };
 
-/* سطح سؤالِ بانک = سطح خودِ واژهٔ سؤال */
+/* سطح هر واژهٔ بانک (کلید = نرمال‌شدهٔ بدون آرتیکل). هر واژه‌ای که در فهرست‌ها نیست B2 است. */
 const LEVEL_OF = new Map<string, string>();
-(['A1', 'A2', 'B1', 'C1'] as const).forEach(l => BANK_LEVELS[l].split(';').forEach(w => { if (!LEVEL_OF.has(w)) LEVEL_OF.set(w, l); }));
-const bankLevel = (i: Item): string => (i.src !== 'bank' ? '' : LEVEL_OF.get(stripArt(i.prompt)) || 'B2');
+(['A1', 'A2', 'B1', 'C1'] as const).forEach(l => BANK_LEVELS[l].split(';').forEach(w => { const k = nk(w); if (k && !LEVEL_OF.has(k)) LEVEL_OF.set(k, l); }));
+const levelOfWord = (w: string): string => LEVEL_OF.get(nk(w)) || 'B2';
+const bankLevel = (i: Item): string => (i.src !== 'bank' ? '' : levelOfWord(i.prompt));
 
 /* ───────── بانک کاربر (واژه‌های ساخته‌شده با هوش مصنوعی از تب «لیست») ─────────
  * در همین دستگاه ذخیره می‌شود و مثل بانک داخلی هم در جدول لیست و هم در سؤال‌های تمرین می‌آید. */
@@ -74,24 +75,119 @@ export function addUserEntry(e: Omit<UserEntry, 'id' | 't'>): UserEntry {
 }
 export function removeUserEntry(id: string): void { saveUserBank(loadUserBank().filter(e => e.id !== id)); }
 
-/** بانک داخلی (+ بانک کاربر) → آیتم‌ها (هر عضوِ گروه مترادف یک بار سؤال می‌شود؛ هر جفت متضاد در دو جهت) */
-export function bankItems(includeUser = true): Item[] {
-  const out: Item[] = [];
-  if (includeUser) {
-    loadUserBank().forEach(e => {
-      if (e.syn.length) out.push({ id: `us${e.id}`, kind: 'syn', prompt: e.word, promptFa: e.fa, answers: e.syn, answersFa: '', pos: e.pos || 'x', src: 'bank', lvl: e.lvl || undefined });
-      if (e.ant.length) out.push({ id: `ua${e.id}`, kind: 'ant', prompt: e.word, promptFa: e.fa, answers: e.ant, answersFa: '', pos: e.pos || 'x', src: 'bank', lvl: e.lvl || undefined });
+/* ───────── گراف واژه‌ها: ادغام همهٔ مترادف‌ها در یک «خوشه» (یک سطر) ─────────
+ * هر واژه فقط در یک خوشه است؛ اگر واژه‌ای در چند گروه مترادف آمده باشد (یا از منابع مختلف: بانک داخلی،
+ * بانک کاربر، واژه‌های من)، همهٔ گروه‌ها یکی می‌شوند. اسم و فعل هم‌شکل (der Nutzen / nutzen) با هم قاطی نمی‌شوند.
+ * «Wort» = پایین‌ترین سطح خوشه؛ بقیه به ترتیب سطح در ستون‌های A2 / B1 / B2 / C1 می‌روند.
+ * متضادها رابطهٔ دوطرفه‌اند و برای کل خوشه جمع می‌شوند. */
+export type ColLvl = 'A2' | 'B1' | 'B2' | 'C1';
+export const COL_LEVELS: ColLvl[] = ['A2', 'B1', 'B2', 'C1'];
+const LEVEL_RANK: Record<string, number> = { A1: 1, A2: 2, B1: 3, B2: 4, C1: 5, C2: 6 };
+export const levelRank = (l: string): number => LEVEL_RANK[l] ?? 4;
+/** ستونِ مربوط به سطح: A1 هم در ستون A2 می‌آید (ستون A1 نداریم، چون Wort پایین‌ترین سطح است)؛ C2 در C1 */
+export const colOf = (l: string): ColLvl => { const r = levelRank(l); return r <= 2 ? 'A2' : r === 3 ? 'B1' : r === 4 ? 'B2' : 'C1'; };
+
+export interface GNode { key: string; word: string; pos: Pos; fas: string[]; gfas: string[]; lvl: string; explicit: boolean; order: number; userId?: string }
+export interface Cluster { key: string; nodes: GNode[]; ants: GNode[]; fa: string; lvl: string; userIds: string[] }
+interface GraphSrc { bank?: boolean; user?: boolean; words?: LibWord[] }
+
+const hasArt = (s: string): boolean => /^(der|die|das)\s/i.test(s);
+const isNounW = (pos: Pos, word: string): boolean => pos === 'n' || hasArt(word);
+export const nodeKey = (word: string, pos: Pos): string => (isNounW(pos, word) ? 'N:' : '') + nk(word);
+const uniqStr = (a: string[]): string[] => { const seen = new Set<string>(); return a.filter(x => { const k = x.trim(); if (!k || seen.has(k)) return false; seen.add(k); return true; }); };
+
+export function buildClusters(src: GraphSrc): Cluster[] {
+  const nodes = new Map<string, GNode>();
+  const parent = new Map<string, string>();
+  const ant = new Map<string, Set<string>>();
+  let order = 0;
+  const find = (k: string): string => { let r = k; while (parent.get(r) !== r) r = parent.get(r)!; let c = k; while (parent.get(c) !== r) { const n = parent.get(c)!; parent.set(c, r); c = n; } return r; };
+  const add = (word: string, pos: Pos, fa = '', lvl = '', gfa = ''): GNode | null => {
+    const w = String(word || '').trim();
+    if (!w) return null;
+    const key = nodeKey(w, pos);
+    let n = nodes.get(key);
+    if (!n) { n = { key, word: w, pos, fas: [], gfas: [], lvl: '', explicit: false, order: order++ }; nodes.set(key, n); parent.set(key, key); }
+    else if (!hasArt(n.word) && hasArt(w)) n.word = w;
+    if (fa && !n.fas.includes(fa)) n.fas.push(fa);
+    if (gfa && !n.gfas.includes(gfa)) n.gfas.push(gfa);
+    if (lvl && !n.explicit) { n.lvl = lvl; n.explicit = true; }
+    return n;
+  };
+  const syn = (list: (GNode | null)[]) => {
+    const ns = list.filter((x): x is GNode => !!x);
+    ns.slice(1).forEach(x => { const a = find(ns[0].key), b = find(x.key); if (a !== b) parent.set(b, a); });
+  };
+  const opp = (a: GNode | null, b: GNode | null) => {
+    if (!a || !b || a.key === b.key) return;
+    (ant.get(a.key) || ant.set(a.key, new Set()).get(a.key)!).add(b.key);
+    (ant.get(b.key) || ant.set(b.key, new Set()).get(b.key)!).add(a.key);
+  };
+
+  if (src.bank !== false) {
+    SYN_BANK.forEach(line => {
+      const [pos, members, fa] = line.split('|');
+      syn(members.split('=').map(m => add(m, pos as Pos, '', '', (fa || '').trim())));
+    });
+    ANT_BANK.forEach(line => {
+      const [pos, a, b, fa, fb] = line.split('|');
+      opp(add(a, pos as Pos, (fa || '').trim()), add(b, pos as Pos, (fb || '').trim()));
     });
   }
-  SYN_BANK.forEach((line, gi) => {
-    const [pos, members, fa] = line.split('|');
-    const ms = members.split('=').map(x => x.trim());
-    ms.forEach((m, mi) => out.push({ id: `bs${gi}.${mi}`, kind: 'syn', prompt: m, promptFa: fa, answers: ms.filter((_, j) => j !== mi), answersFa: fa, pos: pos as Pos, src: 'bank' }));
+  if (src.user !== false) {
+    loadUserBank().forEach(e => {
+      const head = add(e.word, e.pos || 'x', e.fa, e.lvl);
+      if (!head) return;
+      head.userId = e.id;
+      syn([head, ...e.syn.map(x => add(x, e.pos || 'x'))]);
+      e.ant.forEach(x => opp(head, add(x, e.pos || 'x')));
+    });
+  }
+  (src.words || []).forEach(w => {
+    const sl = splitList(w.syn), al = splitList(w.ant);
+    if (!sl.length && !al.length) return;
+    const pos = posOfWord(w);
+    const head = add((w.art ? w.art + ' ' : '') + w.de, pos, w.fa || '', w.lvl || '');
+    if (!head) return;
+    syn([head, ...sl.map(x => add(x, pos))]);
+    al.forEach(x => opp(head, add(x, pos)));
   });
-  ANT_BANK.forEach((line, gi) => {
-    const [pos, a, b, fa, fb] = line.split('|');
-    out.push({ id: `ba${gi}.0`, kind: 'ant', prompt: a, promptFa: fa, answers: [b], answersFa: fb, pos: pos as Pos, src: 'bank' });
-    out.push({ id: `ba${gi}.1`, kind: 'ant', prompt: b, promptFa: fb, answers: [a], answersFa: fa, pos: pos as Pos, src: 'bank' });
+
+  nodes.forEach(n => { if (!n.explicit) n.lvl = levelOfWord(n.word); });
+  const by = (a: GNode, b: GNode) => levelRank(a.lvl) - levelRank(b.lvl) || a.order - b.order;
+  const groups = new Map<string, GNode[]>();
+  nodes.forEach(n => { const r = find(n.key); (groups.get(r) || groups.set(r, []).get(r)!).push(n); });
+  const out: Cluster[] = [];
+  groups.forEach(list => {
+    const ns = [...list].sort(by);
+    const inside = new Set(ns.map(n => n.key));
+    const antKeys = new Set<string>();
+    ns.forEach(n => ant.get(n.key)?.forEach(k => { if (!inside.has(k)) antKeys.add(k); }));
+    const ants = [...antKeys].map(k => nodes.get(k)!).sort(by);
+    if (ns.length < 2 && !ants.length) return;
+    const w = ns[0];
+    const fa = uniqStr([...w.fas, ...w.gfas, ...ns.slice(1).flatMap(n => [...n.gfas, ...n.fas])]).slice(0, 3).join(' / ');
+    out.push({ key: w.key, nodes: ns, ants, fa, lvl: w.lvl, userIds: ns.map(n => n.userId).filter((x): x is string => !!x) });
+  });
+  return out;
+}
+
+const faOfNode = (n: GNode, c: Cluster): string => n.fas[0] || n.gfas[0] || c.fa;
+
+/** بانک داخلی (+ بانک کاربر) → آیتم‌ها: از هر خوشه، «هر عضو» (Wort و همهٔ مترادف‌ها) یک بار به‌عنوان سؤال می‌آید؛
+ *  مترادف‌ها = بقیهٔ خوشه، متضادها = متضادهای کل خوشه. پس سؤال فقط از ستون Wort نیست. */
+export function bankItems(includeUser = true): Item[] {
+  const out: Item[] = [];
+  buildClusters({ bank: true, user: includeUser }).forEach(c => {
+    const antFa = uniqStr(c.ants.map(a => a.fas[0] || a.gfas[0] || '')).join(' / ');
+    if (c.nodes.length > 1) c.nodes.forEach(m => out.push({
+      id: `bs:${m.key}`, kind: 'syn', prompt: m.word, promptFa: faOfNode(m, c),
+      answers: c.nodes.filter(x => x !== m).map(x => x.word), answersFa: c.fa, pos: m.pos, src: 'bank', lvl: m.lvl,
+    }));
+    if (c.ants.length) c.nodes.forEach(m => out.push({
+      id: `ba:${m.key}`, kind: 'ant', prompt: m.word, promptFa: faOfNode(m, c),
+      answers: c.ants.map(x => x.word), answersFa: antFa, pos: m.pos, src: 'bank', lvl: m.lvl,
+    }));
   });
   return out;
 }
@@ -109,12 +205,27 @@ export function libItems(words: LibWord[]): Item[] {
   return out;
 }
 
+/** پاسخ‌های قابل‌قبول سؤال‌های «واژه‌های من» = فیلد خودِ واژه + همهٔ هم‌خوشه‌ها (از بانک و بقیهٔ واژه‌ها)، تا مترادفِ ادغام‌شده هم درست حساب شود */
+export function mergeLibAnswers(items: Item[], words: LibWord[]): Item[] {
+  if (!items.length) return items;
+  const byKey = new Map<string, Cluster>();
+  buildClusters({ bank: true, user: true, words }).forEach(c => { c.nodes.forEach(n => byKey.set(n.key, c)); });
+  return items.map(i => {
+    const c = byKey.get(nodeKey(i.prompt, i.pos));
+    if (!c) return i;
+    const self = nodeKey(i.prompt, i.pos);
+    const extra = i.kind === 'syn' ? c.nodes.filter(n => n.key !== self).map(n => n.word) : c.ants.map(n => n.word);
+    const seen = new Set(i.answers.map(nk));
+    return { ...i, answers: [...i.answers, ...extra.filter(w => { const k = nk(w); if (!k || seen.has(k) || k === nk(i.prompt)) return false; seen.add(k); return true; })] };
+  });
+}
+
 export interface BuildOpts { lib: boolean; bank: boolean; kinds: 'syn' | 'ant' | 'both'; cats?: Set<string> | null; ids?: Set<string> | null; level?: string }
 export function buildPool(words: LibWord[], o: BuildOpts): Item[] {
   let items: Item[] = [];
   if (o.lib) {
     const ws = words.filter(w => (!o.ids || o.ids.has(w.id)) && (!o.cats || o.cats.has(w.cat || '')));
-    items = items.concat(libItems(ws));
+    items = items.concat(mergeLibAnswers(libItems(ws), words));
   }
   if (o.bank && !o.ids) items = items.concat(bankItems());
   if (o.level) items = items.filter(i => (i.lvl || bankLevel(i)) === o.level);
@@ -136,22 +247,33 @@ export function bankPrintGroups(level: string, kinds: 'syn' | 'ant' | 'both'): {
   }).filter(g => g.rows.length > 0);
 }
 
-/* ───────── جدول لیست: بانک داخلی + واژه‌های من + بانک کاربر، یک سطر برای هر واژه ───────── */
-export interface TableRow { key: string; word: string; fa: string; syn: string[]; ant: string[]; lvl: string; userId?: string }
+/* ───────── جدول لیست: یک سطر برای هر خوشه (واژه + همهٔ مترادف‌هایش)؛ مترادف و متضاد به‌تفکیک سطح ───────── */
+export interface TableRow {
+  key: string; word: string; fa: string;
+  syn: string[]; ant: string[];                       // همهٔ مترادف‌ها/متضادها به ترتیب سطح (برای جستجو و ...)
+  synBy: Record<ColLvl, string[]>; antBy: Record<ColLvl, string[]>;
+  lvl: string; userId?: string; userIds: string[];
+}
+const emptyBy = (): Record<ColLvl, string[]> => ({ A2: [], B1: [], B2: [], C1: [] });
 export function tableRows(words: LibWord[]): TableRow[] {
-  const map = new Map<string, TableRow>();
-  const get = (word: string, fa: string, lvl: string): TableRow => {
-    const key = nk(word);
-    let r = map.get(key);
-    if (!r) { r = { key, word, fa: fa || '', syn: [], ant: [], lvl: lvl || '' }; map.set(key, r); }
-    else { if (!r.fa && fa) r.fa = fa; if (!r.lvl && lvl) r.lvl = lvl; if (!/^(der|die|das)\s/i.test(r.word) && /^(der|die|das)\s/i.test(word)) r.word = word; }
-    return r;
-  };
-  const put = (r: TableRow, kind: Kind, list: string[]) => list.forEach(a => { const k = nk(a); if (k && k !== r.key && !r[kind].some(x => nk(x) === k)) r[kind].push(a); });
-  loadUserBank().forEach(e => { const r = get(e.word, e.fa, e.lvl); r.userId = e.id; put(r, 'syn', e.syn); put(r, 'ant', e.ant); });
-  libItems(words).forEach(i => { const r = get(i.prompt, i.promptFa, i.lvl || ''); put(r, i.kind, i.answers); });
-  bankItems(false).forEach(i => { const r = get(i.prompt, i.promptFa, bankLevel(i)); put(r, i.kind, i.answers); });
-  return [...map.values()].sort((a, b) => stripArt(a.word).localeCompare(stripArt(b.word), 'de'));
+  return buildClusters({ bank: true, user: true, words }).map(c => {
+    const synN = c.nodes.slice(1);
+    const synBy = emptyBy(), antBy = emptyBy();
+    synN.forEach(n => synBy[colOf(n.lvl)].push(n.word));
+    c.ants.forEach(n => antBy[colOf(n.lvl)].push(n.word));
+    return { key: c.key, word: c.nodes[0].word, fa: c.fa, syn: synN.map(n => n.word), ant: c.ants.map(n => n.word), synBy, antBy, lvl: c.lvl, userId: c.userIds[0], userIds: c.userIds };
+  }).sort((a, b) => stripArt(a.word).localeCompare(stripArt(b.word), 'de'));
+}
+
+export interface TableCols { syn: ColLvl[]; ant: ColLvl[] | null; hasSyn: boolean; hasAnt: boolean }
+/** ستون‌هایی که باید در یک خروجی (صفحه یا چاپ) بیایند: ستونِ سطحِ کاملاً خالی اصلاً نمی‌آید.
+ *  متضاد: اگر در همین خروجی سطری دو متضاد یا بیشتر دارد → ستون‌های سطح (A2…C1)؛ وگرنه یک ستونِ ساده (ant = null). */
+export function tableColumns(rows: TableRow[], kinds: 'both' | 'syn' | 'ant'): TableCols {
+  const syn = kinds === 'ant' ? [] : COL_LEVELS.filter(l => rows.some(r => r.synBy[l].length));
+  const antOn = kinds !== 'syn' && rows.some(r => r.ant.length);
+  const multi = rows.some(r => r.ant.length >= 2);
+  const ant = antOn && multi ? COL_LEVELS.filter(l => rows.some(r => r.antBy[l].length)) : null;
+  return { syn, ant, hasSyn: syn.length > 0, hasAnt: antOn };
 }
 
 /** تطبیق جستجو: بدون حساسیت به حروف بزرگ/کوچک، umlaut، ß و آرتیکل؛ فارسی با یکسان‌سازی ی/ک و نیم‌فاصله */

@@ -1,5 +1,5 @@
 /**
- * SynAntList.tsx — تب «لیست» تمرین مترادف و متضاد: جدول چهارستونه (واژه | مترادف | متضاد | ترجمه)
+ * SynAntList.tsx — تب «لیست» تمرین مترادف و متضاد: جدول (Wort | Synonyme به‌تفکیک سطح A2…C1 | Antonyme | ترجمه)
  * از بانک داخلی + واژه‌های من + واژه‌های افزوده‌شده با هوش مصنوعی.
  *  - هدر جدول هنگام اسکرول ثابت می‌ماند
  *  - جستجو در همهٔ ستون‌ها؛ اگر چیزی پیدا نشد، پیشنهاد ساخت با هوش مصنوعی و افزودن به بانک
@@ -10,7 +10,7 @@ import { Printer, Search, Trash2, Sparkles, X } from 'lucide-react';
 import type { Word } from '../types';
 import { LevelChips, useLevel } from './LevelChips';
 import { PrintPreview, toFa, useConfirm } from './trainerUI';
-import { addUserEntry, removeUserEntry, rowMatches, tableRows, USER_BANK_EVENT, type TableRow } from '../utils/synAnt';
+import { addUserEntry, removeUserEntry, rowMatches, tableColumns, tableRows, USER_BANK_EVENT, type ColLvl, type TableRow } from '../utils/synAnt';
 import { generateSynAntEntry } from '../utils/synAntAi';
 import { describeAiError, hasApiKey } from '../utils/aiProvider';
 import { showToast } from '../utils/feedback';
@@ -21,28 +21,47 @@ type Kinds = 'both' | 'syn' | 'ant';
 const LEVEL_ORDER = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', ''];
 
 const cell: React.CSSProperties = { border: '1px solid #000', padding: '3px 6px', verticalAlign: 'top' };
-const PrintTable: React.FC<{ rows: TableRow[]; kinds: Kinds }> = ({ rows, kinds }) => (
-  <table dir="ltr" style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', fontSize: 11.5, textAlign: 'left' }}>
-    <thead>
-      <tr>
-        <th style={cell}>Wort</th>
-        {kinds !== 'ant' && <th style={cell}>Synonyme</th>}
-        {kinds !== 'syn' && <th style={cell}>Antonyme</th>}
-        <th style={cell} dir="rtl">معنی</th>
-      </tr>
-    </thead>
-    <tbody>
-      {rows.map(r => (
-        <tr key={r.key} style={{ breakInside: 'avoid' }}>
-          <td style={{ ...cell, fontWeight: 700 }}>{r.word}</td>
-          {kinds !== 'ant' && <td style={cell}>{r.syn.join(', ')}</td>}
-          {kinds !== 'syn' && <td style={cell}>{r.ant.join(', ')}</td>}
-          <td style={cell} dir="rtl">{r.fa}</td>
+/** خط کم‌رنگ بین ستون‌های سطح (A2 | B1 | B2 | C1) */
+const faint = (first: boolean): React.CSSProperties => (first ? {} : { borderLeft: '1px solid #bdbdbd' });
+const subHead: React.CSSProperties = { ...cell, fontWeight: 600, fontSize: 10, color: '#555', background: '#f2f2f2', textAlign: 'center' };
+
+/** ستونِ سطحِ کاملاً خالی در هر جدول اصلاً چاپ نمی‌شود (tableColumns). متضاد: فقط اگر سطری چند متضاد دارد ستون‌های سطح، وگرنه یک ستون. */
+const PrintTable: React.FC<{ rows: TableRow[]; kinds: Kinds }> = ({ rows, kinds }) => {
+  const cols = tableColumns(rows, kinds);
+  const antSub = cols.ant;
+  const twoRows = cols.hasSyn || (cols.hasAnt && !!antSub);
+  const rs = twoRows ? 2 : 1;
+  return (
+    <table dir="ltr" style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'auto', fontSize: 11.5, textAlign: 'left' }}>
+      <thead>
+        <tr>
+          <th style={cell} rowSpan={rs}>Wort</th>
+          {cols.hasSyn && <th style={cell} colSpan={cols.syn.length}>Synonyme</th>}
+          {cols.hasAnt && (antSub ? <th style={cell} colSpan={antSub.length}>Antonyme</th> : <th style={cell} rowSpan={rs}>Antonyme</th>)}
+          <th style={cell} dir="rtl" rowSpan={rs}>معنی</th>
         </tr>
-      ))}
-    </tbody>
-  </table>
-);
+        {twoRows && (
+          <tr>
+            {cols.syn.map((l, i) => <th key={'s' + l} style={{ ...subHead, ...faint(i === 0) }}>{l}</th>)}
+            {antSub && antSub.map((l, i) => <th key={'a' + l} style={{ ...subHead, ...faint(i === 0) }}>{l}</th>)}
+          </tr>
+        )}
+      </thead>
+      <tbody>
+        {rows.map(r => (
+          <tr key={r.key} style={{ breakInside: 'avoid' }}>
+            <td style={{ ...cell, fontWeight: 700 }}>{r.word}</td>
+            {cols.syn.map((l, i) => <td key={'s' + l} style={{ ...cell, ...faint(i === 0) }}>{r.synBy[l].join(', ')}</td>)}
+            {cols.hasAnt && (antSub
+              ? antSub.map((l: ColLvl, i: number) => <td key={'a' + l} style={{ ...cell, ...faint(i === 0) }}>{r.antBy[l].join(', ')}</td>)
+              : <td style={cell}>{r.ant.join(', ')}</td>)}
+            <td style={cell} dir="rtl">{r.fa}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+};
 
 export const SynAntList: React.FC<{ words: Word[]; }> = ({ words, }) => {
   const [ver, setVer] = useState(0);
@@ -106,7 +125,11 @@ export const SynAntList: React.FC<{ words: Word[]; }> = ({ words, }) => {
     if (await ask('حذف از بانک', `«${r.word}» از واژه‌هایی که با هوش مصنوعی اضافه کرده‌ای حذف شود؟`)) { removeUserEntry(r.userId); setVer(v => v + 1); }
   };
 
-  const th = 'sticky top-0 z-10 bg-slate-100 dark:bg-slate-800 border-b border-line px-2.5 py-2 text-xs font-extrabold';
+  const cols = useMemo(() => tableColumns(rows, kinds), [rows, kinds]);
+  const twoRows = cols.hasSyn || (cols.hasAnt && !!cols.ant);
+  const faintL: React.CSSProperties = { borderLeft: '1px solid rgba(148,163,184,.30)' };
+  const th = 'sticky z-10 bg-slate-100 dark:bg-slate-800 border-b border-line px-2.5 text-xs font-extrabold';
+  const th2 = 'sticky z-10 bg-slate-50 dark:bg-slate-800 border-b border-line px-2 text-center text-[10px] font-bold text-muted';
   const td = 'border-b border-line px-2.5 py-2 align-top text-sm';
   return (
     <div className="space-y-3 text-right max-w-2xl mx-auto pb-10" dir="rtl">
@@ -136,14 +159,20 @@ export const SynAntList: React.FC<{ words: Word[]; }> = ({ words, }) => {
 
       {rows.length > 0 && (
         <div className="bg-card border border-line rounded-2xl overflow-auto max-h-[68vh]">
-          <table dir="ltr" className="w-full text-left border-collapse" style={{ minWidth: 520 }}>
+          <table dir="ltr" className="w-full text-left border-collapse" style={{ minWidth: 420 + 90 * (cols.syn.length + (cols.ant ? cols.ant.length : cols.hasAnt ? 1 : 0)) }}>
             <thead>
               <tr>
-                <th className={th} style={{ width: '24%' }}>Wort</th>
-                {kinds !== 'ant' && <th className={th}>Synonyme</th>}
-                {kinds !== 'syn' && <th className={th}>Antonyme</th>}
-                <th className={th + ' text-right'} dir="rtl" style={{ width: '24%' }}>ترجمه</th>
+                <th className={th} style={{ top: 0, height: 30 }} rowSpan={twoRows ? 2 : 1}>Wort</th>
+                {cols.hasSyn && <th className={th + ' text-center'} style={{ top: 0, height: 30 }} colSpan={cols.syn.length}>Synonyme</th>}
+                {cols.hasAnt && (cols.ant ? <th className={th + ' text-center'} style={{ top: 0, height: 30, ...faintL }} colSpan={cols.ant.length}>Antonyme</th> : <th className={th} style={{ top: 0, height: 30, ...faintL }} rowSpan={twoRows ? 2 : 1}>Antonyme</th>)}
+                <th className={th + ' text-right'} dir="rtl" style={{ top: 0, height: 30 }} rowSpan={twoRows ? 2 : 1}>ترجمه</th>
               </tr>
+              {twoRows && (
+                <tr>
+                  {cols.syn.map((l, i) => <th key={'s' + l} className={th2} style={{ top: 30, ...(i === 0 ? {} : faintL) }}>{l}</th>)}
+                  {cols.ant && cols.ant.map((l, i) => <th key={'a' + l} className={th2} style={{ top: 30, ...(i === 0 ? faintL : faintL) }}>{l}</th>)}
+                </tr>
+              )}
             </thead>
             <tbody>
               {rows.map(r => (
@@ -153,8 +182,10 @@ export const SynAntList: React.FC<{ words: Word[]; }> = ({ words, }) => {
                     {r.lvl && <span className="ml-1.5 align-middle px-1.5 py-0.5 rounded-full text-[10px] font-bold border border-line text-muted">{r.lvl}</span>}
                     {r.userId && <button onClick={() => del(r)} aria-label="حذف از بانک" title="حذف (اضافه‌شده با هوش مصنوعی)" className="ml-1.5 align-middle text-muted hover:text-red-500"><Trash2 size={13} /></button>}
                   </td>
-                  {kinds !== 'ant' && <td className={td}>{r.syn.join(', ')}</td>}
-                  {kinds !== 'syn' && <td className={td}>{r.ant.join(', ')}</td>}
+                  {cols.syn.map((l, i) => <td key={'s' + l} className={td} style={i === 0 ? undefined : faintL}>{r.synBy[l].join(', ')}</td>)}
+                  {cols.hasAnt && (cols.ant
+                    ? cols.ant.map(l => <td key={'a' + l} className={td} style={faintL}>{r.antBy[l].join(', ')}</td>)
+                    : <td className={td} style={faintL}>{r.ant.join(', ')}</td>)}
                   <td className={td + ' text-right'} dir="rtl">{r.fa}</td>
                 </tr>
               ))}
