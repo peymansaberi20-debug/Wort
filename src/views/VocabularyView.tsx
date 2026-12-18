@@ -1458,17 +1458,22 @@ FILE SIZE
     const familyOpen = helpTopic === 'families' && !!openFamilyId && buildWordFamilies(words).some(f => f.id === openFamilyId);
     return (
       <div className="space-y-3">
+        {/* هدر یکدست مثل تنظیمات: آیکن در قاب رنگی + عنوان — هم‌ارتفاع ردیف قبلی (۲rem) تا صفحه پایین نرود */}
         <div className="flex items-center justify-between gap-2 min-h-[2rem]">
-          {familyOpen ? (
-            <button
-              type="button"
-              onClick={() => { listReturnRef.current = null; familyEditReturnRef.current = null; setOpenFamilyId(null); }}
-              className="text-xs font-bold text-primary px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-sunken"
-            >
-              ‹ بازگشت به فهرست خانواده‌ها
-            </button>
-          ) : <span />}
-          <div className="flex items-center gap-1" dir="ltr">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+            <div className="w-8 h-8 rounded-xl bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 flex items-center justify-center text-base shadow-inner flex-shrink-0" aria-hidden="true">{icon}</div>
+            <h3 className="font-extrabold text-sm md:text-base text-slate-900 dark:text-slate-100 truncate">{title}</h3>
+            {familyOpen && (
+              <button
+                type="button"
+                onClick={() => { listReturnRef.current = null; familyEditReturnRef.current = null; setOpenFamilyId(null); }}
+                className="text-xs font-bold text-primary px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-sunken flex-shrink-0"
+              >
+                ‹ بازگشت
+              </button>
+            )}
+          </div>
+          <div className="flex items-center gap-1 flex-shrink-0" dir="ltr">
             <IconBtn onClick={() => onOpenHelp(helpTopic)} title={`راهنمای ${title}`}><HelpCircle size={18} className="text-primary" /></IconBtn>
             {helpTopic === 'families' && <span id="wb-embed-tools" className="contents" />}
           </div>

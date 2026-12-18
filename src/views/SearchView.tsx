@@ -198,7 +198,12 @@ export const SearchView: React.FC<SearchViewProps> = ({ words, onSelectWord, onO
 
   return (
     <div className="space-y-4 text-right" dir="rtl">
-      <div className="sticky top-16 md:top-[4.5rem] z-20 -mx-2 px-2 py-2 bg-page">
+      <div className="sticky top-16 md:top-[4.5rem] z-20 -mx-2 px-2 py-2 bg-page space-y-2">
+        {/* هدر یکدست مثل بقیهٔ تب‌ها: آیکن در قاب رنگی + عنوان */}
+        <div className="flex items-center gap-2.5 px-1">
+          <div className="w-8 h-8 rounded-xl bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 flex items-center justify-center text-base shadow-inner flex-shrink-0" aria-hidden="true">🔎</div>
+          <h3 className="font-extrabold text-sm md:text-base text-slate-900 dark:text-slate-100">جستجوی سراسری</h3>
+        </div>
         <SearchInput
           value={query}
           onChange={setQuery}
