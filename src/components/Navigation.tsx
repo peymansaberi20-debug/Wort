@@ -1,7 +1,7 @@
 import React from 'react';
-import { Home, Dumbbell, BookOpen, Settings } from 'lucide-react';
+import { Home, Dumbbell, BookOpen, Settings, Search } from 'lucide-react';
 
-export type NavTab = 'dash' | 'prac' | 'lib' | 'io' | 'set';
+export type NavTab = 'dash' | 'prac' | 'lib' | 'search' | 'io' | 'set';
 
 interface NavigationProps {
   currentTab: NavTab;
@@ -12,6 +12,7 @@ const TABS: { id: NavTab; label: string; icon: string }[] = [
   { id: 'dash', label: 'داشبورد', icon: '🏠' },
   { id: 'prac', label: 'تمرین‌ها', icon: '🎯' },
   { id: 'lib', label: 'واژگان', icon: '📚' },
+  { id: 'search', label: 'جستجو', icon: '🔍' },
   { id: 'set', label: 'تنظیمات', icon: '⚙️' }
 ];
 
@@ -19,6 +20,7 @@ const MOBILE_TABS = [
   { id: 'dash' as const, label: 'داشبورد', Icon: Home },
   { id: 'prac' as const, label: 'تمرین‌ها', Icon: Dumbbell },
   { id: 'lib' as const, label: 'واژگان', Icon: BookOpen },
+  { id: 'search' as const, label: 'جستجو', Icon: Search },
   { id: 'set' as const, label: 'تنظیمات', Icon: Settings }
 ];
 

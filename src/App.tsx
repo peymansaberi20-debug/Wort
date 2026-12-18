@@ -112,6 +112,8 @@ import { AddWordHost } from './components/AddWordHost';
 import { GlobalWordLookup } from './components/GlobalWordLookup';
 import { ImportExportView } from './views/ImportExportView';
 import { SettingsView } from './views/SettingsView';
+import { SearchView, mainTabForMode } from './views/SearchView';
+import { findLeafByMode } from './data/grammarCategories';
 import { today } from './utils/dates';
 import { applyGermanQuality } from './utils/german';
 import { SynAntTrainer } from './components/SynAntTrainer';
@@ -551,7 +553,7 @@ const [toastIsError, setToastIsError] = useState(false);
     }
   };
 // سوایپ بین تب‌های اصلی — ترتیب را مطابق Navigation.tsx تنظیم کن
-const MAIN_TAB_ORDER: NavTab[] = ['dash', 'prac', 'lib', 'set'];
+const MAIN_TAB_ORDER: NavTab[] = ['dash', 'prac', 'lib', 'search', 'set'];
 
 const swipeBlockedByModal =
   !!overlay || !!selectedWord || isQualityModalOpen || isWordManagerOpen ||
@@ -1458,6 +1460,30 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
                   onOpenDuplicateDetector={() => setDupSignal(n => n + 1)}                  
                   onOpenHelp={setActiveHelpTopic}
                   onShowToast={showToast}
+                />
+              )}
+
+              {/* تب «جستجو»: یک کادر برای واژه‌ها، تمرین‌ها، گرامر و همهٔ بخش‌های برنامه */}
+              {currentTab === 'search' && (
+                <SearchView
+                  words={state.words}
+                  onSelectWord={setSelectedWord}
+                  onOpenDash={() => navigateToTab('dash')}
+                  onOpenSettings={id => { setSettingsSection(id as typeof settingsSection); navigateToTab('set'); }}
+                  onOpenLib={tab => {
+                    try { sessionStorage.setItem('wb_lib_open_tab', tab); } catch { /* ignore */ }
+                    navigateToTab('lib');
+                  }}
+                  onOpenExMain={tab => {
+                    try { sessionStorage.setItem('wb_main_tab', tab); } catch { /* ignore */ }
+                    navigateToTab('prac');
+                  }}
+                  onOpenExercise={(mode, vTab) => {
+                    if (vTab) setVprepTab(vTab as typeof vprepTab);
+                    try { sessionStorage.setItem('wb_main_tab', mainTabForMode(mode, !!findLeafByMode(mode, vTab))); } catch { /* ignore */ }
+                    navigateToTab('prac');
+                    handleSelectExercise(mode);
+                  }}
                 />
               )}
 

@@ -365,7 +365,16 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
   const editingWord = isEditing ? words.find(w => w.id === editingWordId) : null;
   // Tabs: list / add (also edit) / group import / compare / manage / quality / families — all shown inline, no popups
   // درخواست کاربر ۳: تب جدید «خانواده واژگان»
-  const [tab, setTab] = useState<'list' | 'add' | 'group' | 'compare' | 'manage' | 'catmgr' | 'quality' | 'dups' | 'families' | 'cover' | 'conj'>(isEditing || addOnly ? 'add' : 'list');
+  const [tab, setTab] = useState<'list' | 'add' | 'group' | 'compare' | 'manage' | 'catmgr' | 'quality' | 'dups' | 'families' | 'cover' | 'conj'>(() => {
+    if (isEditing || addOnly) return 'add';
+    // باز کردن مستقیم یک زیرتب از تب «جستجو» (کلید پس از مونت پاک می‌شود)
+    try {
+      const r = sessionStorage.getItem('wb_lib_open_tab');
+      if (r && ['list', 'add', 'group', 'compare', 'manage', 'catmgr', 'quality', 'dups', 'families', 'cover', 'conj'].includes(r)) return r as 'list';
+    } catch { /* ignore */ }
+    return 'list';
+  });
+  React.useEffect(() => { try { sessionStorage.removeItem('wb_lib_open_tab'); } catch { /* ignore */ } }, []);
   const isFormOpen = tab === 'add';
   const setIsFormOpen = (v: boolean) => {
     // در حالت پنجرهٔ افزودن، «بستن فرم» یعنی بستن کل پنجره (بعد از ذخیره یا انصراف)

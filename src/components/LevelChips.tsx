@@ -31,16 +31,29 @@ export const LevelChips: React.FC<Props> = ({ value, onChange, levels = LEVEL_LI
     ...levels.map(l => ({ value: l, label: l })),
     ...extra,
   ];
+  // حالت grid = «خطی»: برچسب و همهٔ چیپ‌ها در یک ردیف، بدون شکستن خط و با عرض برابر
+  if (grid) {
+    return (
+      <div className={`flex items-center gap-2 ${disabled ? 'opacity-45 pointer-events-none' : ''}`}>
+        {label && <div className="shrink-0 text-2xs font-bold text-muted">{label}</div>}
+        <div className="flex flex-1 min-w-0 flex-nowrap gap-1">
+          {options.map(o => (
+            <button key={o.value} type="button" disabled={disabled} onClick={() => onChange(o.value)} aria-pressed={value === o.value}
+              className={`${chip(value === o.value)} !shrink flex-1 min-w-0 !px-0.5 !py-2 text-center text-[11px] sm:text-xs overflow-hidden text-ellipsis`}>
+              {o.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  }
   return (
     <div className={`space-y-1.5 ${disabled ? 'opacity-45 pointer-events-none' : ''}`}>
       {label && <div className="text-2xs font-bold text-muted">{label}</div>}
-      <div
-        className={grid ? 'grid gap-1.5' : 'flex gap-1.5 flex-wrap'}
-        style={grid ? { gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` } : undefined}
-      >
+      <div className="flex gap-1.5 flex-wrap">
         {options.map(o => (
           <button key={o.value} type="button" disabled={disabled} onClick={() => onChange(o.value)} aria-pressed={value === o.value}
-            className={`${chip(value === o.value)} ${grid ? '!px-1 !py-2 text-center' : ''}`}>
+            className={chip(value === o.value)}>
             {o.label}
           </button>
         ))}
