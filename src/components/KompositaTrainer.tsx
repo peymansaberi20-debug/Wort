@@ -48,7 +48,10 @@ const BANK_SKILL = 'komp';
 /** نسخهٔ تمیز برای بانک مشترک — بدون پاسخ‌ها، نمره و گفتگوها */
 const toBank = (s: Sheet): Sheet => ({ ...s, checked: false, score: undefined, local: undefined, rows: s.rows.map(r => cleanRow(r)) });
 const MAX_HIST = 30;
-const loadHist = (): Sheet[] => loadList<Sheet>(KOMP_HIST_KEY).filter(s => s && s.id && Array.isArray(s.rows));
+/** امضای برگه = مجموعهٔ ردیف‌هایش؛ برگهٔ هم‌امضا فقط یک بار (جدیدترین) در «ذخیره‌شده‌ها» می‌ماند */
+const sheetSig = (s: Sheet): string => s.rows.map(r => r.itemId).sort().join('|');
+const dedupe = (list: Sheet[]): Sheet[] => { const seen = new Set<string>(); return list.filter(s => { const k = sheetSig(s); if (seen.has(k)) return false; seen.add(k); return true; }); };
+const loadHist = (): Sheet[] => dedupe(loadList<Sheet>(KOMP_HIST_KEY).filter(s => s && s.id && Array.isArray(s.rows)));
 const saveHist = (h: Sheet[]) => saveList(KOMP_HIST_KEY, h.slice(0, MAX_HIST));
 
 const shuffle = <T,>(a: T[]): T[] => {
@@ -138,8 +141,8 @@ export const KompositaTrainer: React.FC<Props> = ({ onClose, onOpenHelp, words }
         if (!alive) return;
         aiBankMarkSeen(BANK_SKILL, cloud.map(c => c.id));
         setHist(prev => {
-          const merged = mergeAiBank(prev, cloud, seen);
-          if (merged !== prev && merged.length > prev.length) { saveHist(merged); return merged.slice(0, MAX_HIST); }
+          const merged = dedupe(mergeAiBank(prev, cloud, seen));
+          if (merged.length > prev.length) { saveHist(merged); return merged.slice(0, MAX_HIST); }
           return prev;
         });
         const have = new Set(cloud.map(c => c.id));
@@ -152,7 +155,7 @@ export const KompositaTrainer: React.FC<Props> = ({ onClose, onOpenHelp, words }
 
   /* هر تغییر برگه → ذخیرهٔ خودکار در آرشیو */
   const upsert = (s: Sheet) => {
-    setHist(h => { const n = [s, ...h.filter(x => x.id !== s.id)]; saveHist(n); return n.slice(0, MAX_HIST); });
+    setHist(h => { const n = dedupe([s, ...h.filter(x => x.id !== s.id)]); saveHist(n); return n.slice(0, MAX_HIST); });
   };
   const update = (fn: (s: Sheet) => Sheet) => {
     setSheet(cur => { if (!cur) return cur; const n = fn(cur); upsert(n); return n; });
@@ -331,7 +334,8 @@ export const KompositaTrainer: React.FC<Props> = ({ onClose, onOpenHelp, words }
   };
 
   const retake = (s: Sheet) => {
-    const n: Sheet = { ...s, id: uid(), ts: Date.now(), checked: false, score: undefined, local: true, rows: s.rows.map(cleanRow) };
+    // همان برگه در همان جا از نو شروع می‌شود (برگهٔ تازه‌ای ذخیره نمی‌شود)؛ فقط آخرین پاسخ‌ها نگه داشته می‌شود
+    const n: Sheet = { ...s, ts: Date.now(), checked: false, score: undefined, rows: s.rows.map(cleanRow) };
     upsert(n); setSheet(n); setChatIdx(null); window.scrollTo?.({ top: 0 });
   };
   const del = async (s: Sheet) => {
