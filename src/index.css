@@ -138,6 +138,38 @@ body.green-tint::before {
 .fc-back { transform: rotateY(180deg); }
 @media (prefers-reduced-motion: reduce) { .fc-card { transition: none; } }
 
+/* Flashcard skin: روی و پشت کارت یکسان، نه سفید خالص، با برجستگی (relief) و براق‌شدن سبک.
+   فقط transform/opacity انیمیت می‌شود → روی GPU، بدون کندی. رنگ‌ها از متغیرهای تم می‌آیند. */
+.fc-skin {
+  border: 1px solid color-mix(in srgb, var(--c-line) 80%, transparent);
+  background:
+    radial-gradient(120% 80% at 12% 0%, color-mix(in srgb, #fff 55%, transparent), transparent 55%),
+    linear-gradient(150deg,
+      color-mix(in srgb, var(--c-card) 72%, var(--c-primary-soft)),
+      color-mix(in srgb, var(--c-card) 30%, var(--c-primary-soft)));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #fff 70%, transparent),
+    inset 0 -3px 8px color-mix(in srgb, var(--c-primary) 10%, transparent),
+    0 12px 24px -10px color-mix(in srgb, #000 28%, transparent),
+    0 2px 4px color-mix(in srgb, #000 10%, transparent);
+  overflow: hidden;
+}
+.fc-skin::after {
+  content: "";
+  position: absolute;
+  top: 0; bottom: 0; left: -60%;
+  width: 40%;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(100deg, transparent, color-mix(in srgb, #fff 45%, transparent), transparent);
+  transform: translateX(0) skewX(-18deg);
+}
+.fc-card.flipped .fc-skin::after { animation: fcShineA 0.8s ease-out 0.15s 1 both; }
+.fc-card:not(.flipped) .fc-skin::after { animation: fcShineB 0.8s ease-out 0.15s 1 both; }
+@keyframes fcShineA { 0% { transform: translateX(0) skewX(-18deg); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateX(450%) skewX(-18deg); opacity: 0; } }
+@keyframes fcShineB { 0% { transform: translateX(0) skewX(-18deg); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateX(450%) skewX(-18deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .fc-skin::after { animation: none !important; } }
+
 /* Vocabulary tabs: show former popups inline */
 .embed-host > .fixed { position: static !important; inset: auto !important; z-index: auto !important; background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; display: block !important; height: auto !important; max-height: none !important; overflow: visible !important; }
 .embed-host > .fixed > div { max-width: 100% !important; max-height: none !important; width: 100% !important; margin: 0 !important; }

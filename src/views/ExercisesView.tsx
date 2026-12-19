@@ -2747,7 +2747,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
               <div className="flex justify-end"><VipStar word={w} /></div>
               <div key={currentKey} className="fc-scene transition-all duration-300" style={{ height: 'min(42dvh, 380px)', minHeight: 260 }}>
                 <div className={'fc-card h-full transition-transform duration-500 ' + (isCardRevealed ? 'flipped' : '')}>
-                  <div data-no-lookup className="fc-face rounded-2xl border border-line shadow-md bg-card flex flex-col items-center justify-center gap-3 p-6 text-center cursor-pointer select-none" onClick={() => { if (!isCardRevealed) handleRevealCard(); }}>
+                  <div data-no-lookup className="fc-face fc-skin rounded-2xl flex flex-col items-center justify-center gap-3 p-6 text-center cursor-pointer select-none" onClick={() => { if (!isCardRevealed) handleRevealCard(); }}>
                     {!isFaDir ? (
                       <>
                         {/* درخواست کاربر: واژهٔ آلمانی با autoshrink در یک خط جا می‌شود؛ بلندگو و میکروفون زیر واژه */}
@@ -2784,7 +2784,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                     <span className="absolute bottom-4 text-xs sm:text-sm font-semibold text-primary">برای دیدن پشت کارت بزن ↻</span>
                   </div>
 
-                  <div className="fc-face fc-back rounded-2xl border border-line shadow-md bg-primary-soft p-5 flex flex-col justify-center items-center text-center select-none" onClick={() => { if (isCardRevealed) setRevealedCardId(null); }}>
+                  <div className="fc-face fc-back fc-skin rounded-2xl p-5 flex flex-col justify-center items-center text-center select-none" onClick={() => { if (isCardRevealed) setRevealedCardId(null); }}>
                     {!isFaDir ? (
                       <div className="font-fa-display text-3xl md:text-4xl text-slate-900 dark:text-slate-100 mb-3" dir="rtl">{w.fa}</div>
                     ) : (
