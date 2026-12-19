@@ -1,4 +1,5 @@
 import { isPluralWord } from '../utils/pluralWord';
+import { MoreExamplesBtn } from '../components/MoreExamples';
 import { VipStar, vipFirst } from '../components/VipStar';
 /**
  * @license
@@ -594,7 +595,7 @@ Return ONLY valid JSON: [{"correct": true|false, "corrected": "corrected sentenc
             ))}
           </ul>
           <div className="p-3 rounded-xl bg-primary-50 dark:bg-primary-950/30 border border-primary-200 dark:border-primary-900 space-y-1.5 text-sm">
-            <div className="font-bold">📚 جمله‌های نمونه برای مقایسه</div>
+            <div className="flex items-center justify-between gap-2"><div className="font-bold">📚 جمله‌های نمونه برای مقایسه</div><MoreExamplesBtn wordId={w.id} /></div>
             {w.ex || w.ex2 ? (
               <>
                 {w.ex && (<div><div dir="ltr" className="font-sans font-semibold text-left">{onWord ? <ClickableWords text={w.ex} onWord={onWord} /> : w.ex}</div><div className="text-muted">{w.exFa}</div></div>)}
@@ -1896,7 +1897,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
         {/* مثال‌های کاربردی */}
         {(w.ex || w.ex2) && (
           <div className="space-y-2.5">
-            <div className="text-sm font-extrabold text-slate-700 dark:text-slate-300 px-1">📝 مثال‌های کاربردی (Praxisbeispiele)</div>
+            <div className="flex items-center justify-between gap-2 px-1"><div className="text-sm font-extrabold text-slate-700 dark:text-slate-300">📝 مثال‌های کاربردی (Praxisbeispiele)</div><MoreExamplesBtn wordId={w.id} /></div>
             {w.ex && (
               <div className="bg-slate-50 dark:bg-card p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1.5">
                 <div className="flex items-center justify-between gap-2" dir="ltr">
@@ -2821,11 +2822,14 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                       </button>
                     )}
                     {/* روی پشت کارت فقط مثال دوم با ترجمه می‌آید؛ تعریف و مثال اول در «توضیحات بیشتر» هستند (درخواست #۳) */}
+                    {!w.ex2 && (
+                      <div className="w-full max-w-md flex justify-end" data-no-lookup onClick={e => e.stopPropagation()}><MoreExamplesBtn wordId={w.id} /></div>
+                    )}
                     {w.ex2 && (
                       <div className="w-full max-w-md bg-card p-3 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1">
                         <div className="flex items-center justify-between gap-2" dir="ltr">
                           <p className="text-sm font-semibold text-slate-800 dark:text-slate-200 text-left"><ClickableWords text={w.ex2} onWord={t => openWordLookup(t, w.lvl, w.cat)} /></p>
-                          <button onClick={(e) => { e.stopPropagation(); speak(w.ex2, { rate: settings?.rate, vreg: settings?.vreg, voiceName: settings?.voice }); }} className="text-sm">🔊</button>
+                          <span className="flex items-center gap-1 flex-shrink-0"><MoreExamplesBtn wordId={w.id} /><button onClick={(e) => { e.stopPropagation(); speak(w.ex2, { rate: settings?.rate, vreg: settings?.vreg, voiceName: settings?.voice }); }} className="text-sm">🔊</button></span>
                         </div>
                         {w.ex2Fa && <p className="text-sm text-slate-600 dark:text-slate-300 text-right font-medium">{w.ex2Fa}</p>}
                       </div>

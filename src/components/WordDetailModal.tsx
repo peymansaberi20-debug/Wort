@@ -18,6 +18,7 @@ import { splitList } from '../utils/synAnt';
 import { X, Pencil, Trash2, Mic, MessageCircle, Sparkles, Volume2, Eye, EyeOff, Camera, Network, ExternalLink } from 'lucide-react';
 import { VerbTable } from './VerbTable';
 import { EyeOn } from './EyeGlyph';
+import { MoreExamplesBtn } from './MoreExamples';
 import {
   statusOf, clusterOf, clusterGuide, promotionReady, activationReady, PROMO_STREAK, AKT_STREAK,
   STATUS_LABELS, STATUS_SHORT, STATUS_BADGE, STATUS_BADGE_HERO, STATUS_HINTS,
@@ -769,9 +770,15 @@ const seg = pluralSegments2();
               <p className="font-sans text-sm md:text-base font-semibold text-slate-900 dark:text-slate-100 leading-relaxed text-left" dir="ltr">{word.def}</p>
             </div>
           )}
+          {!(word.ex || word.ex2) && (
+            <div className="flex justify-end"><MoreExamplesBtn wordId={word.id} /></div>
+          )}
           {(word.ex || word.ex2) && (
             <div className="bg-slate-50 dark:bg-sunken border border-line rounded-2xl p-4 text-right">
-              <h4 className="font-bold text-sm text-muted mb-3">📖 Bedeutung & Praxisbeispiel — تعریف آلمانی، بعد مثال کاربردی:</h4>
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <h4 className="font-bold text-sm text-muted">📖 Bedeutung & Praxisbeispiel — تعریف آلمانی، بعد مثال کاربردی:</h4>
+                <MoreExamplesBtn wordId={word.id} />
+              </div>
               <div className="space-y-4">
                                 {word.ex && (
                   <div className="border-b border-dashed border-line pb-3 last:border-0 last:pb-0">

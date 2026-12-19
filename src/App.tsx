@@ -111,6 +111,7 @@ import { IconBtn } from './components/IconBtn';
 import { FreeSentencePractice } from './components/FreeSentencePractice';
 import { AddWordHost } from './components/AddWordHost';
 import { GlobalWordLookup } from './components/GlobalWordLookup';
+import { MoreExamplesHost } from './components/MoreExamples';
 import { ImportExportView } from './views/ImportExportView';
 import { SettingsView } from './views/SettingsView';
 import { SearchView, mainTabForMode } from './views/SearchView';
@@ -1859,6 +1860,9 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
         onShowToast={showToast}
         onOpenChange={setLookupOpen}
       />
+
+      {/* لایهٔ سراسری «مثال‌های بیشتر» — کنار مثال ۱ و ۲ در همهٔ صفحه‌ها */}
+      <MoreExamplesHost words={state.words} onPatchWord={handlePatchWord} />
 
       {/* Floating Notification Toast */}
       <Toast message={toastMsg} isError={toastIsError} />
