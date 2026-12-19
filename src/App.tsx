@@ -120,6 +120,7 @@ import { applyGermanQuality } from './utils/german';
 import { SynAntTrainer } from './components/SynAntTrainer';
 import { isDuplicateEntry } from './utils/duplicates';
 import { ImportDecision, applyImportPlan, mergeWordUpdate, mergeCompletion } from './utils/vocabMerge';
+import { keepAuxFromWikt } from './utils/wiktionary';
 import { getTtsWorkerBase } from './utils/audio';
 import { wordFamilyOf } from './utils/wordFamily';
 import { FamilyPicker, pinToFamily } from './components/FamilyPicker';
@@ -743,7 +744,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
         showToast(`در حال ${label} (${Math.min(i + chunkSize, total)} از ${total} واژه)…`);
         const { ws, errs } = await processBatchWordsWithGemini(
           chunk.map(w => stripHeadAnnotation(w.de).trim()),
-          state.words, undefined, () => {}, depth
+          state.words, undefined, () => {}, depth, true // true = ویکی‌واژه
         );
         if (!firstErr && errs.length) firstErr = errs[0];
 
@@ -767,7 +768,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
               const got = updates.get(w.id);
               if (!got) return w;
               const m = mergeCompletion(w, got, depth);
-              return { ...m, id: w.id, de: w.de, cat: w.cat }; // دسته و هویت واژه هرگز عوض نمی‌شود
+              return { ...keepAuxFromWikt(m, got), id: w.id, de: w.de, cat: w.cat }; // دسته و هویت واژه هرگز عوض نمی‌شود
             })
           }));
         }

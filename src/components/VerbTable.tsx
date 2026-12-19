@@ -1,13 +1,32 @@
 /** جدول صرف فعل (مشترک بین پروفایل واژه و جستجوی تمرین «صرف فعل») */
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import type { Word } from '../types';
 import { P6 } from '../data/seed';
 import { splitConj } from '../utils/conjugation';
 import { ConjugatedForm, ConjugationLegend } from './ConjugatedForm';
 import { PratText } from './PratText';
 import { PerfektText } from './PerfektText';
+import { wiktEntry, ensurePerfAux, perfHasAux } from '../utils/wiktionary';
 
 export const VerbTable: React.FC<{ word: Word }> = ({ word }) => {
+  // Perfekt بدون Hilfsverb (واژه‌های قدیمی/خروجی ناقص مدل): Hilfsverb از de.wiktionary گرفته و فقط نمایش داده می‌شود
+  const [wiktPerf, setWiktPerf] = useState('');
+  useEffect(() => {
+    setWiktPerf('');
+    if (!word.perf || perfHasAux(word.perf)) return;
+    let alive = true;
+    const reflexive = /^sich\s/i.test((word.de || '').trim());
+    wiktEntry(word.de, { kind: 'verb' })
+      .then(e => {
+        if (!alive || !e) return;
+        const fixed = ensurePerfAux(word.perf, e, reflexive);
+        if (fixed && fixed !== word.perf) setWiktPerf(fixed);
+      })
+      .catch(() => null);
+    return () => { alive = false; };
+  }, [word.de, word.perf]);
+  const perfShown = wiktPerf || word.perf;
+
   if (!word.conj && !word.prat && !word.perf && !word.imperativDu && !word.imperativIhr && !word.imperativSie) return null;
   // Shared splitter: accepts "a|b|c|d|e|f" and also comma-separated data
   const presForms = word.conj ? splitConj(word.conj) : [];
@@ -55,7 +74,7 @@ export const VerbTable: React.FC<{ word: Word }> = ({ word }) => {
             </div>
           )}
 
-          {word.perf && (
+          {perfShown && (
             <div className="bg-card border border-line rounded-xl p-3">
               <div className="font-bold text-xs text-emerald-600 dark:text-emerald-400 border-b pb-1 mb-2 flex justify-between">
                 <span>Perfekt</span>
@@ -63,7 +82,7 @@ export const VerbTable: React.FC<{ word: Word }> = ({ word }) => {
               </div>
               <div className="text-xs space-y-1" dir="ltr">
                 <div className="text-slate-500 text-2xs">Hilfsverb + Partizip II:</div>
-                <div className="font-bold text-sm text-slate-800 dark:text-slate-200"><PerfektText inf={word.de} perf={word.perf} sep={word.sep} /></div>
+                <div className="font-bold text-sm text-slate-800 dark:text-slate-200"><PerfektText inf={word.de} perf={perfShown} sep={word.sep} /></div>
               </div>
             </div>
           )}

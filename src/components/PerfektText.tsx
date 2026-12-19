@@ -38,6 +38,19 @@ export const PerfektText: React.FC<{ inf: string; perf: string; sep?: string }> 
       {toks.map((t, i) => {
         const cls = i === 0 ? auxCls(t) : null;
         if (cls) return <span key={i} className={cls}>{t}</span>;
+        // دو Hilfsverb (ویکی‌واژه): «hat/ist gestanden» — هر کدام با رنگ خودش
+        if (i === 0 && toks.length > 1 && t.includes('/')) {
+          const parts = t.split('/');
+          if (parts.every(x => auxCls(x))) {
+            return (
+              <span key={i}>
+                {parts.map((x, k) => (
+                  <React.Fragment key={k}>{k > 0 && <span>/</span>}<span className={auxCls(x) as string}>{x}</span></React.Fragment>
+                ))}
+              </span>
+            );
+          }
+        }
         if (i !== toks.length - 1 || i === 0) return <span key={i}>{t}</span>;
         let segs: { text: string; changed: boolean }[];
         try {

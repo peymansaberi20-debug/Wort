@@ -9,6 +9,8 @@
  * داده‌های ویکی‌واژه تحت مجوز CC BY-SA است (ذکر منبع در «دربارهٔ برنامه»).
  */
 
+import { stripHeadAnnotation } from './conjugation';
+
 export type WiktKind = 'noun' | 'verb' | 'adj' | 'other';
 
 export interface WiktEntry {
@@ -18,6 +20,10 @@ export interface WiktEntry {
   pl?: string;
   prat?: string;
   perf?: string;
+  /** Hilfsverb(e) طبق ویکی‌واژه: ['haben'] / ['sein'] / هر دو */
+  aux?: ('haben' | 'sein')[];
+  /** Partizip II (بدون Hilfsverb) */
+  pp?: string;
   komparativ?: string;
   superlativ?: string;
   /** تعریف‌های آلمانی (پاک‌شده از نشانه‌گذاری ویکی) */
@@ -27,9 +33,10 @@ export interface WiktEntry {
 }
 
 const API = 'https://de.wiktionary.org/w/api.php';
-const LS_KEY = 'wb_wikt_v1';
+const LS_KEY = 'wb_wikt_v2'; // v2: مدخل‌ها حالا Hilfsverb دارند (کش قدیمی v1 نادیده گرفته می‌شود)
 const LS_MAX = 250;
 const MEM = new Map<string, WiktEntry[]>();
+const FETCH_TIMEOUT_MS = 8000;
 
 const loadLs = (): Record<string, WiktEntry[]> => {
   try { return JSON.parse(localStorage.getItem(LS_KEY) || '{}') || {}; } catch { return {}; }
@@ -69,6 +76,41 @@ const field = (block: string, name: string): string => {
   return v && !/^[—–-]+$/.test(v) && !/fehlt/i.test(v) ? v : '';
 };
 
+/** Hilfsverb از قالب: |Hilfsverb=haben / sein / «haben, sein» و نوع دوم |Hilfsverb*= */
+const parseAux = (b: string): ('haben' | 'sein')[] => {
+  const raw = `${field(b, 'Hilfsverb')} ${field(b, 'Hilfsverb\\*')}`.toLowerCase();
+  const out: ('haben' | 'sein')[] = [];
+  const re = /\b(haben|sein)\b/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(raw))) if (!out.includes(m[1] as 'haben' | 'sein')) out.push(m[1] as 'haben' | 'sein');
+  return out;
+};
+
+/** «hat» / «ist» / «hat/ist» از فهرست Hilfsverb */
+export const auxWord = (aux: readonly string[] | undefined): string =>
+  Array.from(new Set((aux || []).map(a => (a === 'sein' ? 'ist' : 'hat')))).join('/');
+
+const AUX_TOKEN = /^(hat|ist|habe|hast|haben|habt|hatte|bin|bist|sind|seid|war)(\/(hat|ist))*$/i;
+
+/** آیا perf با Hilfsverb شروع می‌شود؟ («hat gemacht»، «ist gegangen»، «hat/ist gestanden») */
+export const perfHasAux = (perf: string | undefined): boolean => {
+  const toks = String(perf || '').trim().split(/\s+/).filter(Boolean);
+  return toks.length > 1 && AUX_TOKEN.test(toks[0]);
+};
+
+/**
+ * اگر Perfekt بدون Hilfsverb است (مثلاً «gemacht» یا «sich gefreut»)، Hilfsverb ویکی‌واژه را جلویش می‌گذارد.
+ * اگر Hilfsverb ویکی‌واژه معلوم نیست یا perf خالی/دارای Hilfsverb است، بدون تغییر برمی‌گردد.
+ */
+export function ensurePerfAux(perf: string | undefined, e: Pick<WiktEntry, 'aux'> | null | undefined, reflexive = false): string {
+  const p = String(perf || '').trim();
+  if (!p || perfHasAux(p)) return p;
+  const a = auxWord(e?.aux);
+  if (!a) return p;
+  const withSich = reflexive && !/^sich\s/i.test(p) ? `sich ${p}` : p;
+  return `${a} ${withSich}`;
+}
+
 /** خطوط «:[n] …» بعد از یک سرتیتر مثل {{Bedeutungen}} تا سرتیتر بعدی */
 const listAfter = (sec: string, head: string): string[] => {
   const i = sec.indexOf(`{{${head}}}`);
@@ -107,9 +149,12 @@ const parseSection = (title: string, sec: string): WiktEntry[] => {
     } else if (e.kind === 'verb') {
       const prat = field(b, 'Präteritum_ich');
       const pp = field(b, 'Partizip II');
-      const aux = field(b, 'Hilfsverb');
+      const aux = parseAux(b);
       if (prat) e.prat = prat;
-      if (pp) e.perf = `${aux === 'sein' ? 'ist' : 'hat'} ${pp}`;
+      if (pp) e.pp = pp;
+      if (aux.length) e.aux = aux;
+      // بدون Hilfsverb معتبر حدس نمی‌زنیم (hat/ist اشتباه بدتر از خالی است)
+      if (pp && aux.length) e.perf = `${auxWord(aux)} ${pp}`;
     } else if (e.kind === 'adj') {
       const k = field(b, 'Komparativ');
       const sRaw = field(b, 'Superlativ');
@@ -139,7 +184,7 @@ export function wiktPrefetch(word: string): void {
 
 /** واژه را برای جستجو آماده می‌کند: بدون آرتیکل، sich و توضیح حالت (+A) */
 export const wiktTitle = (w: string): string =>
-  String(w || '').split('\n')[0]
+  stripHeadAnnotation(String(w || '').split('\n')[0]) // «warten auf +A» → «warten»
     .replace(/\s*\+\s*(?:a|d|g|akk|dat|gen)\b.*$/i, '')
     .replace(/^(der|die|das)\s+/i, '')
     .replace(/^sich\s+/i, '')
@@ -157,10 +202,13 @@ export async function wiktEntries(word: string): Promise<WiktEntry[] | null> {
 
   const alt = t.charAt(0) === t.charAt(0).toUpperCase() ? t.charAt(0).toLowerCase() + t.slice(1) : t.charAt(0).toUpperCase() + t.slice(1);
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 2500);
+  const timer = setTimeout(() => ctl.abort(), FETCH_TIMEOUT_MS);
   try {
     const url = `${API}?action=query&titles=${encodeURIComponent(`${t}|${alt}`)}&redirects=1&prop=revisions&rvprop=content&rvslots=main&format=json&origin=*`;
-    const j: any = await (await fetch(url, { signal: ctl.signal })).json();
+    const resp = await fetch(url, { signal: ctl.signal });
+    if (!resp.ok) return null;
+    const j: any = await resp.json();
+    if (j?.error) return null; // خطای API (rate limit …) = «نتیجه‌ای نیست» نیست؛ کش نشود
     const pages: any[] = j?.query?.pages ? Object.values(j.query.pages) : [];
     const out: WiktEntry[] = [];
     for (const pg of pages) {
@@ -171,7 +219,7 @@ export async function wiktEntries(word: string): Promise<WiktEntry[] | null> {
     // مدخل با عنوان دقیقاً مثل ورودی اول
     out.sort((a, b) => Number(b.title === t) - Number(a.title === t));
     MEM.set(key, out);
-    saveLs(key, out);
+    if (out.length) saveLs(key, out); // جواب خالی فقط در همین نشست کش می‌شود، نه برای همیشه
     return out;
   } catch { return null; }
   finally { clearTimeout(timer); }
@@ -216,12 +264,37 @@ export function applyWiktFacts(raw: any, e: WiktEntry | null, target: string): a
   if (e.kind === 'noun') {
     if (e.art) raw.art = e.art;
     if (e.pl) raw.pl = e.pl;
-  } else if (e.kind === 'verb' && !reflexive) {
-    if (e.prat) raw.prat = e.prat;
-    if (e.perf) raw.perf = e.perf;
+  } else if (e.kind === 'verb') {
+    if (!reflexive) {
+      if (e.prat) raw.prat = e.prat;
+      if (e.perf) raw.perf = e.perf;
+    }
+    // در هر حال (حتی فعل بازتابی): Perfekt بدون Hilfsverb نماند
+    if (raw.perf) raw.perf = ensurePerfAux(String(raw.perf), e, reflexive);
   } else if (e.kind === 'adj') {
     if (e.komparativ) raw.komparativ = e.komparativ;
     if (e.superlativ) raw.superlativ = e.superlativ;
   }
   return raw;
 }
+
+/** برچسب نوع واژه (فارسی/آلمانی) → نوع مدخل ویکی‌واژه */
+export function wiktKindOf(pos?: string): WiktKind | undefined {
+  const p = String(pos || '').toLowerCase();
+  if (/فعل|verb/.test(p)) return 'verb';
+  if (/اسم|nomen|substantiv|noun/.test(p)) return 'noun';
+  if (/صفت|adjektiv|adj/.test(p)) return 'adj';
+  return undefined;
+}
+
+/**
+ * بعد از «تکمیل درجا»: mergeCompletion بار اول فقط جاهای خالی را پر می‌کند، پس perf قدیمیِ بدون Hilfsverb می‌ماند.
+ * اگر خروجی تازه (که از ویکی‌واژه Hilfsverb گرفته) آن را دارد، فقط perf را کامل می‌کنیم.
+ */
+export function keepAuxFromWikt<T extends { perf?: string }>(merged: T, got: { perf?: string }): T {
+  if (!perfHasAux(merged.perf) && perfHasAux(got.perf)) return { ...merged, perf: got.perf };
+  return merged;
+}
+
+/** فقط برای تست */
+export const wiktParsePage = parsePage;

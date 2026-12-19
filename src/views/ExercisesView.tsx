@@ -55,6 +55,7 @@ import { X, MessageCircle, BookOpen, PencilLine, HelpCircle, Timer as TimerIcon,
 import { ConjugatedForm } from '../components/ConjugatedForm';
 import { AIP, aiToIMP, buildSinglePromptDepth, generateWithGemini, parseAI } from '../utils/ai';
 import { mergeCompletion } from '../utils/vocabMerge';
+import { wiktEntry, wiktFactsPrompt, applyWiktFacts, wiktKindOf, keepAuxFromWikt } from '../utils/wiktionary';
 /**
  * lazy با پیش‌بارگذاری: ماژول در زمان بیکاری از قبل لود می‌شود و وقتی لود شد، کامپوننت
  * بدون Suspense/fallback و بدون مکث نمایش داده می‌شود (تب‌های Sprechen / Lesen / Prüfung قبلاً با کلیک مکث داشتند).
@@ -917,16 +918,20 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     try {
       const target = stripHeadAnnotation(w.de).trim();
       const cat = w.cat || undefined;
-      const prompt = depth === 'full'
+      // de.wiktionary: واقعیت‌های دستوری تأییدشده (و برای «کامل» تعریف/مثال خام) مثل فرم افزودن واژه
+      const wikiE = await wiktEntry(target, { art: w.art || undefined, kind: wiktKindOf(w.pos) }).catch(() => null);
+      const prompt = (depth === 'full'
         ? AIP(target, allWords, cat)
-        : buildSinglePromptDepth(target, allWords, 'mid', cat);
+        : buildSinglePromptDepth(target, allWords, 'mid', cat)) + wiktFactsPrompt(wikiE, depth);
       const text = await generateWithGemini(prompt, { timeoutMs: depth === 'full' ? 45000 : 25000, retries: 1 });
-      const { ws, errs } = aiToIMP(parseAI(text), allWords, cat);
+      const parsedAi = parseAI(text);
+      if (parsedAi[0]) applyWiktFacts(parsedAi[0], wikiE, target);
+      const { ws, errs } = aiToIMP(parsedAi, allWords, cat);
       const got = ws[0];
       if (!got) throw new Error(errs[0] || 'پاسخ هوش مصنوعی قابل استفاده نبود؛ دوباره امتحان کنید.');
       const bare = (x: string) => stripHeadAnnotation(x).replace(/^sich\s+/i, '').trim().toLocaleLowerCase('de');
       if (lev(bare(got.de), bare(w.de)) > 3) throw new Error('هوش مصنوعی واژهٔ دیگری برگرداند؛ چیزی تغییر نکرد.');
-      onCompleteWord(mergeCompletion(w, got, depth));
+      onCompleteWord(keepAuxFromWikt(mergeCompletion(w, got, depth), got));
       showToast(depth === 'full' ? '✅ واژه به‌صورت کامل تکمیل شد.' : '✅ واژه به‌صورت نیمه تکمیل شد.');
     } catch (e: any) {
       showToast(e?.message || 'تکمیل واژه ناموفق بود.', true);

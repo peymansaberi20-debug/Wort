@@ -1,5 +1,5 @@
 import { fixLexList, fixPlural, healReflexiveConj, isNounEntry, lcFirst, normalizeConj, validateConjTable } from './german';
-import { wiktEntry } from './wiktionary';
+import { wiktEntry, applyWiktFacts, wiktKindOf } from './wiktionary';
 import { Word } from '../types';
 import { norm, matchCat } from './storage';
 import { AiError, describeAiError, generateText, getActiveProvider, getModel, hasApiKey } from './aiProvider';
@@ -862,7 +862,9 @@ export async function processBatchWordsWithGemini(
   words: Word[],
   catOverride?: string,
   onProgress?: (doneCount: number, totalCount: number, currentMsg: string) => void,
-  depth: 'light' | 'mid' | 'full' = 'full'
+  depth: 'light' | 'mid' | 'full' = 'full',
+  /** تکمیل درجا: واقعیت‌های دستوری (آرتیکل، جمع، Präteritum، Perfekt + Hilfsverb، …) از de.wiktionary روی خروجی مدل نوشته می‌شود */
+  useWikt = false
 ): Promise<{ ws: Word[]; errs: string[]; failed?: string[] }> {
   // Full profiles are ~28 fields each: 4 per request keeps each answer clear of truncation/timeout limits.
   const BATCH_SIZE = depth === 'full' ? 4 : 10;
@@ -896,6 +898,15 @@ export async function processBatchWordsWithGemini(
       // truncated answer: results follow input order, so re-ask only for the missing tail
       if (parsed.length < chunk.length) {
         try { parsed = parsed.concat(await ask(chunk.slice(parsed.length))); } catch { /* reported below */ }
+      }
+      if (useWikt) {
+        await Promise.all(parsed.map(async (r: any, k: number) => {
+          try {
+            const target = chunk[k] || String(r?.de || '');
+            const e = await wiktEntry(target, { art: String(r?.art || '') || undefined, kind: wiktKindOf(String(r?.pos || '')) });
+            if (e) applyWiktFacts(r, e, target);
+          } catch { /* ویکی‌واژه در دسترس نبود: خروجی مدل می‌ماند */ }
+        }));
       }
       const { ws, errs } = aiToIMP(parsed, words, catOverride);
       if (parsed.length < chunk.length) {
