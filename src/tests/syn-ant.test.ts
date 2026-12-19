@@ -136,3 +136,19 @@ test('lib answers are extended with the merged row', () => {
   assert.ok(it.answers.includes('relevant') && it.answers.includes('bedeutend'));
   assert.equal(buildClusters({ bank: false, user: false, words: ws }).length, 1);
 });
+
+test('tableRows: source selection (bank / my words) and a single main translation', () => {
+  const w: LibWord[] = [{ id: 'x1', de: 'Zorn', fa: 'خشم، غضب', syn: 'Wut', ant: 'Ruhe' }];
+  const onlyBank = tableRows(w, { bank: true, words: false });
+  const onlyWords = tableRows(w, { bank: false, words: true });
+  const both = tableRows(w, { bank: true, words: true });
+  assert.ok(!onlyBank.some(r => r.word === 'Zorn' || r.syn.includes('Wut')));
+  assert.ok(onlyWords.length >= 1 && onlyWords.every(r => r.word === 'Zorn' || r.syn.includes('Zorn') || r.syn.includes('Wut') || r.ant.length > 0));
+  assert.ok(both.length >= onlyBank.length);
+  assert.equal(tableRows(w, { bank: false, words: false }).length, 0);
+  [...onlyBank, ...both].forEach(r => assert.ok(!/[\/،؛]/.test(r.fa.replace(/\([^)]*\)/g, '')), 'single translation: ' + r.fa));
+  const zr = onlyWords.find(r => r.word === 'Zorn' || r.syn.includes('Zorn'))!;
+  assert.ok(zr, 'row for Zorn exists');
+  assert.ok(!/[\/،؛]/.test(zr.fa), 'single main translation: ' + zr.fa);
+  assert.ok(zr.faAll.includes('خشم'));
+});

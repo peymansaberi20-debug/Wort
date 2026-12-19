@@ -88,12 +88,24 @@ export const levelRank = (l: string): number => LEVEL_RANK[l] ?? 4;
 export const colOf = (l: string): ColLvl => { const r = levelRank(l); return r <= 2 ? 'A2' : r === 3 ? 'B1' : r === 4 ? 'B2' : 'C1'; };
 
 export interface GNode { key: string; word: string; pos: Pos; fas: string[]; gfas: string[]; lvl: string; explicit: boolean; order: number; userId?: string }
-export interface Cluster { key: string; nodes: GNode[]; ants: GNode[]; fa: string; lvl: string; userIds: string[] }
+export interface Cluster { key: string; nodes: GNode[]; ants: GNode[]; fa: string; faMain: string; faAll: string; lvl: string; userIds: string[] }
 interface GraphSrc { bank?: boolean; user?: boolean; words?: LibWord[] }
 
 const hasArt = (s: string): boolean => /^(der|die|das)\s/i.test(s);
 const isNounW = (pos: Pos, word: string): boolean => pos === 'n' || hasArt(word);
 export const nodeKey = (word: string, pos: Pos): string => (isNounW(pos, word) ? 'N:' : '') + nk(word);
+/** اصلی‌ترین و رایج‌ترین ترجمه: اولین معنی پیش از «/» «،» «؛» «,» «;» (جداکننده‌های داخل پرانتز نادیده گرفته می‌شوند) */
+export const mainFa = (s: string): string => {
+  const t = String(s || '').trim();
+  let depth = 0;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (c === '(' || c === '（') depth++;
+    else if (c === ')' || c === '）') depth = Math.max(0, depth - 1);
+    else if (depth === 0 && /[\/،؛,;|]/.test(c)) return t.slice(0, i).trim();
+  }
+  return t;
+};
 const uniqStr = (a: string[]): string[] => { const seen = new Set<string>(); return a.filter(x => { const k = x.trim(); if (!k || seen.has(k)) return false; seen.add(k); return true; }); };
 
 export function buildClusters(src: GraphSrc): Cluster[] {
@@ -166,8 +178,10 @@ export function buildClusters(src: GraphSrc): Cluster[] {
     const ants = [...antKeys].map(k => nodes.get(k)!).sort(by);
     if (ns.length < 2 && !ants.length) return;
     const w = ns[0];
-    const fa = uniqStr([...w.fas, ...w.gfas, ...ns.slice(1).flatMap(n => [...n.gfas, ...n.fas])]).slice(0, 3).join(' / ');
-    out.push({ key: w.key, nodes: ns, ants, fa, lvl: w.lvl, userIds: ns.map(n => n.userId).filter((x): x is string => !!x) });
+    const allFa = uniqStr([...w.fas, ...w.gfas, ...ns.slice(1).flatMap(n => [...n.gfas, ...n.fas])]);
+    const fa = allFa.slice(0, 3).join(' / ');
+    const faMain = mainFa(allFa[0] || '');
+    out.push({ key: w.key, nodes: ns, ants, fa, faMain, faAll: allFa.join(' / '), lvl: w.lvl, userIds: ns.map(n => n.userId).filter((x): x is string => !!x) });
   });
   return out;
 }
@@ -249,19 +263,21 @@ export function bankPrintGroups(level: string, kinds: 'syn' | 'ant' | 'both'): {
 
 /* ───────── جدول لیست: یک سطر برای هر خوشه (واژه + همهٔ مترادف‌هایش)؛ مترادف و متضاد به‌تفکیک سطح ───────── */
 export interface TableRow {
-  key: string; word: string; fa: string;
+  key: string; word: string; fa: string; faAll: string;
   syn: string[]; ant: string[];                       // همهٔ مترادف‌ها/متضادها به ترتیب سطح (برای جستجو و ...)
   synBy: Record<ColLvl, string[]>; antBy: Record<ColLvl, string[]>;
   lvl: string; userId?: string; userIds: string[];
 }
 const emptyBy = (): Record<ColLvl, string[]> => ({ A2: [], B1: [], B2: [], C1: [] });
-export function tableRows(words: LibWord[]): TableRow[] {
-  return buildClusters({ bank: true, user: true, words }).map(c => {
+/** منبع‌های جدول لیست: bank = بانک داخلی (همراه واژه‌هایی که با هوش مصنوعی به بانک افزوده‌ای)، words = واژه‌های من */
+export interface TableSrc { bank: boolean; words: boolean }
+export function tableRows(words: LibWord[], src: TableSrc = { bank: true, words: true }): TableRow[] {
+  return buildClusters({ bank: src.bank, user: src.bank, words: src.words ? words : [] }).map(c => {
     const synN = c.nodes.slice(1);
     const synBy = emptyBy(), antBy = emptyBy();
     synN.forEach(n => synBy[colOf(n.lvl)].push(n.word));
     c.ants.forEach(n => antBy[colOf(n.lvl)].push(n.word));
-    return { key: c.key, word: c.nodes[0].word, fa: c.fa, syn: synN.map(n => n.word), ant: c.ants.map(n => n.word), synBy, antBy, lvl: c.lvl, userId: c.userIds[0], userIds: c.userIds };
+    return { key: c.key, word: c.nodes[0].word, fa: c.faMain, faAll: c.faAll, syn: synN.map(n => n.word), ant: c.ants.map(n => n.word), synBy, antBy, lvl: c.lvl, userId: c.userIds[0], userIds: c.userIds };
   }).sort((a, b) => stripArt(a.word).localeCompare(stripArt(b.word), 'de'));
 }
 
@@ -281,7 +297,7 @@ export const foldText = norm;
 export function rowMatches(r: TableRow, q: string): boolean {
   const f = foldText(q);
   if (!f) return true;
-  return [r.word, r.fa, ...r.syn, ...r.ant].some(c => foldText(c).includes(f));
+  return [r.word, r.fa, r.faAll, ...r.syn, ...r.ant].some(c => foldText(c).includes(f));
 }
 
 const shuffle = <T,>(a: T[], rnd: () => number): T[] => {

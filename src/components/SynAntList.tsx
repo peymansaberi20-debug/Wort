@@ -10,7 +10,7 @@ import { Printer, Search, Trash2, Sparkles, X } from 'lucide-react';
 import type { Word } from '../types';
 import { LevelChips, useLevel } from './LevelChips';
 import { PrintPreview, toFa, useConfirm } from './trainerUI';
-import { addUserEntry, removeUserEntry, rowMatches, tableColumns, tableRows, USER_BANK_EVENT, type ColLvl, type TableRow } from '../utils/synAnt';
+import { addUserEntry, removeUserEntry, rowMatches, tableColumns, tableRows, USER_BANK_EVENT, type ColLvl, type TableRow, type TableSrc } from '../utils/synAnt';
 import { generateSynAntEntry } from '../utils/synAntAi';
 import { describeAiError, hasApiKey } from '../utils/aiProvider';
 import { showToast } from '../utils/feedback';
@@ -63,6 +63,12 @@ const PrintTable: React.FC<{ rows: TableRow[]; kinds: Kinds }> = ({ rows, kinds 
   );
 };
 
+const SRC_KEY = 'wb_synant_list_src';
+const loadSrc = (): TableSrc => {
+  try { const o = JSON.parse(localStorage.getItem(SRC_KEY) || ''); if (o && typeof o.bank === 'boolean' && typeof o.words === 'boolean') return o; } catch { /* ignore */ }
+  return { bank: true, words: true };
+};
+
 export const SynAntList: React.FC<{ words: Word[]; }> = ({ words, }) => {
   const [ver, setVer] = useState(0);
   useEffect(() => {
@@ -78,7 +84,13 @@ export const SynAntList: React.FC<{ words: Word[]; }> = ({ words, }) => {
   const [printOpen, setPrintOpen] = useState(false);
   const { ask, dialog } = useConfirm();
 
-  const all = useMemo(() => tableRows(words), [words, ver]);
+  const [src, setSrcState] = useState<TableSrc>(loadSrc);
+  const setSrc = (n: TableSrc) => { setSrcState(n); try { localStorage.setItem(SRC_KEY, JSON.stringify(n)); } catch { /* ignore */ } };
+  const noSrc = !src.bank && !src.words;
+
+  // جدول فقط از منبع‌های تیک‌خورده ساخته می‌شود (بانک داخلی / واژه‌های من / هر دو)
+  const all = useMemo(() => (noSrc ? [] : tableRows(words, src)), [words, ver, src, noSrc]);
+  const fullAll = useMemo(() => (q.trim() && !noSrc && (!src.bank || !src.words) ? tableRows(words) : []), [words, ver, q, src, noSrc]);
   const rows = useMemo(() => all.filter(r =>
     (!level || r.lvl === level) &&
     (kinds === 'both' || (kinds === 'syn' ? r.syn.length > 0 : r.ant.length > 0)) &&
@@ -87,7 +99,8 @@ export const SynAntList: React.FC<{ words: Word[]; }> = ({ words, }) => {
 
   // برای پیدا نشدن، ملاک «کل جدول» است نه فیلتر سطح/نوع: اگر واژه جای دیگری از جدول هست، پیشنهاد ساخت نمی‌دهیم
   const existsAnywhere = useMemo(() => !!q.trim() && all.some(r => rowMatches(r, q)), [all, q]);
-  const notFound = !!q.trim() && !existsAnywhere;
+  const inOtherSrc = !!q.trim() && !existsAnywhere && fullAll.some(r => rowMatches(r, q));
+  const notFound = !!q.trim() && !noSrc && !existsAnywhere && !inOtherSrc;
 
   const groups = useMemo(() => {
     if (!printOpen) return [];
@@ -112,7 +125,7 @@ export const SynAntList: React.FC<{ words: Word[]; }> = ({ words, }) => {
     try {
       const e = await generateSynAntEntry(term);
       const saved = addUserEntry(e);
-      setLevel(''); setKinds('both');
+      setLevel(''); setKinds('both'); if (!src.bank) setSrc({ ...src, bank: true });
       setQ(saved.word.replace(/^(der|die|das)\s+/i, ''));
       showToast(`«${saved.word}» به بانک مترادف و متضاد اضافه شد.`);
     } catch (err) {
@@ -134,6 +147,11 @@ export const SynAntList: React.FC<{ words: Word[]; }> = ({ words, }) => {
   return (
     <div className="space-y-3 text-right max-w-2xl mx-auto pb-10" dir="rtl">
       <div className={card + ' space-y-3'}>
+        <div className="space-y-1.5"><div className="text-2xs font-bold text-muted">منبع</div>
+          <div className="flex gap-3 flex-wrap">
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={src.bank} onChange={e => setSrc({ ...src, bank: e.target.checked })} /> <span>🏦 بانک داخلی</span></label>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={src.words} onChange={e => setSrc({ ...src, words: e.target.checked })} /> <span>📚 واژه‌های من</span></label>
+          </div></div>
         <LevelChips value={level} onChange={setLevel} />
         <div className="space-y-1.5"><div className="text-2xs font-bold text-muted">نوع</div>
           <div className="flex gap-1.5 flex-wrap">{([['both', '🔀 هر دو'], ['syn', '🟰 مترادف'], ['ant', '↔️ متضاد']] as [Kinds, string][]).map(([k, l]) => <button key={k} onClick={() => setKinds(k)} className={chip(kinds === k)}>{l}</button>)}</div></div>
@@ -145,6 +163,8 @@ export const SynAntList: React.FC<{ words: Word[]; }> = ({ words, }) => {
           <button onClick={openPrint} className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold"><Printer size={15} /> چاپ این جدول</button>
         </div>
       </div>
+
+      {inOtherSrc && <div className={card + ' text-center text-xs text-muted'}>«{q.trim()}» در منبع‌هایی که تیک نزده‌ای هست؛ تیک آن را هم بزن.</div>}
 
       {notFound && (
         <div className="rounded-2xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30 p-4 space-y-2.5">
@@ -193,7 +213,8 @@ export const SynAntList: React.FC<{ words: Word[]; }> = ({ words, }) => {
           </table>
         </div>
       )}
-      {rows.length === 0 && !notFound && <div className={card + ' text-center text-sm text-muted'}>با این فیلترها سطری نیست.</div>}
+      {noSrc && <div className={card + ' text-center text-sm text-muted'}>حداقل یکی از منبع‌ها (بانک داخلی یا واژه‌های من) را تیک بزن.</div>}
+      {rows.length === 0 && !notFound && !noSrc && !inOtherSrc && <div className={card + ' text-center text-sm text-muted'}>با این فیلترها سطری نیست.</div>}
 
       {printOpen && groups.length > 0 && (
         <PrintPreview
