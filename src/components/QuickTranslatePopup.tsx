@@ -7,6 +7,7 @@ import { getCategories, matchCat } from '../utils/storage';
 import { articleColorClass } from '../utils/articleColors';
 import { stripHeadAnnotation } from '../utils/conjugation';
 import { getExplain, saveExplain } from '../utils/aiCache';
+import { wiktEntry, wiktFactsPrompt, applyWiktFacts, type WiktKind } from '../utils/wiktionary';
 import { showToast } from '../utils/feedback';
 import { CategoryMultiSelect } from './CategoryMultiSelect';
 
@@ -28,7 +29,11 @@ interface Lookup {
   en: string;
   lvl: string;
   pos: string; // برچسب فارسی (اسم / فعل / ...)
+  def?: string; // تعریف آلمانی از de.wiktionary
 }
+
+const KIND_OF: Record<string, WiktKind> = { 'اسم': 'noun', 'فعل': 'verb', 'صفت': 'adj' };
+const POS_OF_KIND: Record<string, string> = { noun: 'اسم', verb: 'فعل', adj: 'صفت' };
 
 const POS_FA: Record<string, string> = {
   nomen: 'اسم',
@@ -101,6 +106,13 @@ Verbs: infinitive. Only nouns are capitalized. Use "" if unsure; never invent.`;
     lvl: /^(A1|A2|B1|B2|C1|C2)$/.test(lvl) ? lvl : '',
     pos: POS_FA[posRaw] || ''
   };
+  // de.wiktionary (رایگان): آرتیکل و نوع واژه را تأیید/اصلاح می‌کند و تعریف آلمانی می‌آورد
+  const wk = await wiktEntry(de, { art, kind: KIND_OF[res.pos] }).catch(() => null);
+  if (wk) {
+    if (wk.kind === 'noun' && wk.art) res.art = wk.art;
+    if (POS_OF_KIND[wk.kind]) res.pos = POS_OF_KIND[wk.kind];
+    if (wk.defs[0]) res.def = wk.defs[0].length > 170 ? wk.defs[0].slice(0, 167) + '…' : wk.defs[0];
+  }
   if (CACHE.size >= CACHE_MAX) CACHE.delete(CACHE.keys().next().value as string);
   CACHE.set(key, res);
   saveExplain('word2', [q], res);
@@ -175,16 +187,19 @@ export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, on
     setBusy(depth);
     try {
       let raw: any;
+      const wikiE = await wiktEntry(result.de, { art: result.art, kind: KIND_OF[result.pos] }).catch(() => null);
       if (depth === 'light') {
         raw = { de: result.de, art: result.art, fa: result.fa, en: result.en, lvl: result.lvl, pos: result.pos };
+        applyWiktFacts(raw, wikiE, result.de); // جمع/Präteritum/Perfekt/Komparativ رایگان از ویکی‌واژه
         raw.cat = cat || (await pickCategory(result, wordsRef.current));
       } else {
         const prompt = depth === 'full'
           ? AIP(result.de, wordsRef.current, cat || undefined)
           : buildSinglePromptDepth(result.de, wordsRef.current, 'mid', cat || undefined);
-        const text = await generateWithGemini(prompt, { timeoutMs: 45000, retries: 1 });
+        const text = await generateWithGemini(prompt + wiktFactsPrompt(wikiE, depth), { timeoutMs: 45000, retries: 1 });
         raw = parseAI(text)[0];
         if (!raw || !str(raw.de)) throw new Error('پاسخ هوش مصنوعی خالی بود؛ دوباره امتحان کنید.');
+        applyWiktFacts(raw, wikiE, result.de);
         if (!str(raw.fa)) raw.fa = result.fa;
       }
       const { ws, errs } = aiToIMP([raw], wordsRef.current, cat || undefined);
@@ -267,6 +282,7 @@ export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, on
                 {result.lvl && <span className="px-2 py-0.5 rounded-full bg-orange-200 dark:bg-orange-500/20 text-orange-900 dark:text-orange-200">{result.lvl}</span>}
                 {result.en && <span dir="ltr" className="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-sunken text-slate-700 dark:text-slate-200 font-sans">{result.en}</span>}
               </div>
+              {result.def && <div dir="ltr" className="mt-2 text-xs text-muted font-sans leading-5 px-2">{result.def}</div>}
               {corrected && (
                 <div className="mt-2 text-2xs text-amber-700 dark:text-amber-300">
                   نتیجه برای «{result.art ? result.art + ' ' : ''}{result.de}» (با اصلاح املا یا برگردان از فارسی/انگلیسی)

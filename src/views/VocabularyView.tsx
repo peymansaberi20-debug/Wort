@@ -14,6 +14,7 @@ import { addExtraCat, removeExtraCat, renameExtraCat, getCategories, resolveCat,
 import { statusOf, STATUS_SHORT, STATUS_BADGE, WORD_STATUSES } from '../utils/wordStatus';
 import { AIP, FA_RULE, generateWithGemini, parseAI, aiToIMP, quickTranslateWithGemini, buildSinglePromptDepth } from "../utils/ai";
 import { withStructureLine } from '../utils/vocabMerge';
+import { wiktEntry, wiktFactsPrompt, applyWiktFacts } from '../utils/wiktionary';
 import { VerbPhrase, headVPFor } from '../components/VerbPhrase';
 import { bareHead, bareHeadNoPrep, hasHeadAnnotation } from '../data/verbPrep';
 import { copyText } from '../utils/clipboard';
@@ -1015,10 +1016,12 @@ return words
     try {
       const targetWord = choice?.target || formDe.trim();
       const catOverride = formCat && formCat !== '__new' ? formCat : undefined;
+      // de.wiktionary: آرتیکل/جمع/صرف‌ها رایگان و تأییدشده؛ تعریف و مثال‌ها مادهٔ خام پرامپت (ex تعریف‌مانند، ex2 کاربردی)
+      const wikiE = await wiktEntry(targetWord, kindHint === 'VERB' ? { kind: 'verb' } : kindHint === 'NOUN' ? { kind: 'noun' } : (dupArt ? { art: dupArt } : undefined)).catch(() => null);
       const basePrompt = aiDepthRef.current === 'full'
         ? AIP(targetWord, wordsRef.current, catOverride)
         : buildSinglePromptDepth(targetWord, wordsRef.current, aiDepthRef.current, catOverride);
-      const prompt = basePrompt + (choice?.instruction ? `\n\nIMPORTANT USER-SELECTED MEANING/FORM:\n${choice.instruction.replace(/^KIND-(?:NOUN|VERB):/, '')}\nUse the selected target exactly and do not revert to another meaning.` : '');
+      const prompt = basePrompt + wiktFactsPrompt(wikiE, aiDepthRef.current) + (choice?.instruction ? `\n\nIMPORTANT USER-SELECTED MEANING/FORM:\n${choice.instruction.replace(/^KIND-(?:NOUN|VERB):/, '')}\nUse the selected target exactly and do not revert to another meaning.` : '');
       const resText = await generateWithGemini(prompt, { timeoutMs: 25000 });
       const duplicateAfterAi = checkForDuplicate(choice?.target || formDe.trim(), dupArt);
       if (duplicateAfterAi) {
@@ -1026,6 +1029,7 @@ return words
         return;
       }
       const parsed = parseAI(resText);
+      if (parsed[0]) applyWiktFacts(parsed[0], wikiE, targetWord);
       const { ws, errs } = aiToIMP(parsed, wordsRef.current, formCat && formCat !== '__new' ? formCat : undefined);
             if (choice?.instruction.includes('فیلد ورودی را نیز با مصدر خروجی جایگزین کن') && ws[0]?.de) setFormDe(ws[0].de);
       // user typed a misspelling and let AI continue: keep the AI's correct dictionary form

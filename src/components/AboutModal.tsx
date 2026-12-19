@@ -80,6 +80,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ onClose, embedded }) => 
         {/* ─────────── فوتر ─────────── */}
         <div className="px-5 py-3 border-t border-line flex items-center justify-between gap-2">
           <span className="text-2xs text-muted">© ۲۰۲۵ Peyman Saberi</span>
+          <a href="https://de.wiktionary.org" target="_blank" rel="noopener noreferrer" dir="ltr" className="text-2xs text-muted hover:underline">Wiktionary data: CC BY-SA</a>
         </div>
       </div>
   );
