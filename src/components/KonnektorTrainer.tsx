@@ -23,7 +23,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { describeAiError, generateText, hasApiKey } from '../utils/aiProvider';
 import { Lvl, LVL_ORDER } from '../data/konnektorenData';
 import { ArchivePanel, ArchiveRow, CountChips, LevelChips, MiniChip, PrimaryBtn, PrintPreview, Section, ArcBtn, TopicInput, faDate, prFa, prG, toFa, useConfirm } from './trainerUI';
-import { Printer } from 'lucide-react';
+import { ArrowRight, Printer } from 'lucide-react';
 import { ClickableWords, WordLookupModal } from './WordLookup';
 import { useVocabGate } from './VocabDecisionDialog';
 import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank, omitTop } from '../utils/aiBank';
@@ -647,7 +647,8 @@ export const KonnektorTrainer: React.FC<KonnektorTrainerProps> = ({ words, onQui
               <h1 className="font-extrabold text-base truncate"><ClickableWords text={currentEx.title} onWord={setLookup} /></h1>
               <p className="text-2xs text-white/75 truncate">سطح {currentEx.level || 'B1'} · {toFa(currentEx.blanks.length)} جای خالی{currentEx.topic ? ` · ${currentEx.topic}` : ''}</p>
             </div>
-            <button onClick={() => setExOpen(false)} aria-label="بازگشت" title="بازگشت به تمرین‌های ذخیره‌شده" className="w-10 h-10 rounded-xl bg-white/15 hover:bg-card/25 text-xl flex items-center justify-center flex-shrink-0">✕</button>
+            <button type="button" onClick={() => { setPrintEx(null); setPrintOpen(true); }} aria-label="چاپ" title="برگهٔ A4 — سؤال‌ها + پاسخنامه" className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center flex-shrink-0"><Printer size={18} /></button>
+            <button type="button" data-back-exit onClick={() => setExOpen(false)} aria-label="بازگشت" title="بازگشت به تنظیمات تمرین" className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center flex-shrink-0"><ArrowRight size={18} /></button>
           </div>
 
           <div className="max-w-3xl mx-auto p-3 md:p-5 pb-24 space-y-3">
@@ -775,19 +776,6 @@ export const KonnektorTrainer: React.FC<KonnektorTrainerProps> = ({ words, onQui
               )}
             </div>
 
-            {/* برگهٔ A4 — فقط در پایان تمرین (بعد از تصحیح)؛ پیش‌نمایش: صفحهٔ ۱ سؤال، صفحهٔ ۲ پاسخنامه */}
-            {checked && (
-              <div className="konn-interactive">
-                <button
-                  onClick={() => { setPrintEx(null); setPrintOpen(true); }}
-                  className="w-12 h-11 mx-auto bg-slate-700 hover:bg-slate-800 dark:bg-slate-700 dark:hover:bg-slate-600 text-white rounded-xl shadow-md flex items-center justify-center"
-                  title="برگهٔ A4 — سؤال‌ها + پاسخنامه"
-                  aria-label="برگهٔ A4"
-                >
-                  <Printer size={18} />
-                </button>
-              </div>
-            )}
           </div>
 
           {/* پاپ‌آپ واژهٔ لمس‌شده — داخل پنجرهٔ تمام‌صفحهٔ تمرین (ز-index بالای اورلی) */}

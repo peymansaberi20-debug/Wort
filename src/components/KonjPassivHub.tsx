@@ -2,7 +2,8 @@
 import { LessonPrint } from './LessonPrint';
 import React, { useState } from 'react';
 import { B2GrammarHub } from './B2GrammarHub';
-import { GameTabButton, GameTabPanel } from './GameTab';
+import { GameTabButton, GameTabPanel, useGramHeader } from './GameTab';
+import { PrintPreview, prFa, prG, toFa } from './trainerUI';
 import { LESSONS, QUIZ, KPMode } from '../data/konjPassivData';
 import { chip } from './ui';
 
@@ -17,10 +18,42 @@ const Quiz: React.FC<{ mode: KPMode }> = ({ mode }) => {
   const [i, setI] = useState(0);
   const [pick, setPick] = useState('');
   const [score, setScore] = useState(0);
+  const [printOpen, setPrintOpen] = useState(false);
+  // سربرگ تمرین: پرینتر کنار راهنما (برگهٔ همین مجموعه سؤال + پاسخنامه)
+  useGramHeader({ print: () => setPrintOpen(true) });
+  const printNode = printOpen && (
+    <PrintPreview
+      open onClose={() => setPrintOpen(false)}
+      title={<span>{mode === 'passiv' ? 'Passiv' : 'Konjunktiv'} — انتخاب فرم درست</span>}
+      docTitle={`${mode === 'passiv' ? 'Passiv' : 'Konjunktiv'} — Quiz`}
+      meta={<>{toFa(set.length)} سؤال • نام و تاریخ: ...........................</>}
+      questions={
+        <ol dir="ltr" style={{ margin: 0, paddingInlineStart: 24, listStyle: 'decimal', textAlign: 'left' }}>
+          {set.map(({ q, opts }, n) => (
+            <li key={n} style={{ fontSize: 12.5, marginBottom: 12, lineHeight: 1.8, breakInside: 'avoid' }}>
+              <div style={prG({ fontWeight: 700 })}>{q[0]}</div>
+              {opts.map((o, k) => <div key={o} style={prG({ paddingInlineStart: 8 })}>{String.fromCharCode(97 + k)}) {o}</div>)}
+            </li>
+          ))}
+        </ol>
+      }
+      solutions={
+        <ol dir="ltr" style={{ margin: 0, paddingInlineStart: 24, listStyle: 'decimal', textAlign: 'left' }}>
+          {set.map(({ q, opts }, n) => (
+            <li key={n} style={{ fontSize: 12, marginBottom: 8, lineHeight: 1.8, breakInside: 'avoid' }}>
+              <span style={prG({ fontWeight: 700 })}>{String.fromCharCode(97 + opts.indexOf(q[1]))}) {q[1]}</span>
+              {q[4] && <div style={prFa({ fontSize: 10, color: '#444' })}>{q[4]}</div>}
+            </li>
+          ))}
+        </ol>
+      }
+    />
+  );
   if (i >= set.length) return (
     <div className={`${box} text-center`}>
       <p className="font-extrabold">{score} / {set.length}</p>
       <button className={`${chip(true)} w-full`} onClick={() => { setSet(make()); setI(0); setPick(''); setScore(0); }}>دوباره</button>
+      {printNode}
     </div>
   );
   const { q, opts } = set[i];
@@ -36,6 +69,7 @@ const Quiz: React.FC<{ mode: KPMode }> = ({ mode }) => {
         <p className="text-xs text-muted">{q[4]}</p>
         <button className={`${chip(true)} w-full`} onClick={() => { setI(i + 1); setPick(''); }}>بعدی</button>
       </>}
+      {printNode}
     </div>
   );
 };

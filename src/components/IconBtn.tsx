@@ -12,10 +12,13 @@ export const IconBtn: React.FC<{
   active?: boolean;   // highlighted state (e.g. timer enabled)
   danger?: boolean;   // destructive action (delete)
   disabled?: boolean;
+  /** دکمهٔ خروج/بازگشت: همیشه چپ‌ترین ایکون ردیف (مثل ✕) */
+  exit?: boolean;
   children: React.ReactNode;
-}> = ({ onClick, title, ariaLabel, active, danger, disabled, children }) => (
+}> = ({ onClick, title, ariaLabel, active, danger, disabled, exit, children }) => (
   <button
     type="button"
+    data-back-exit={exit ? '' : undefined}
     onClick={onClick}
     disabled={disabled}
     title={title}

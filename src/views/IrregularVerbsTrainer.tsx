@@ -14,7 +14,7 @@
  *   - امتیاز، زنجیرهٔ برد (streak)، برگهٔ مرور کل سطح و تکرار فقط اشتباه‌ها
  */
 
-import { GameTabButton, GameTabPanel } from '../components/GameTab';
+import { GameTabButton, useGramHeader, GameTabPanel } from '../components/GameTab';
 import React, { useCallback, useMemo, useState } from 'react';
 import { AppSettings, Word } from '../types';
 import { speak } from '../utils/audio';
@@ -24,7 +24,7 @@ import { libIrregularVerbs } from '../utils/irrLibrary';
 import { LevelChips, MiniChip, PrintPreview, Section, toFa } from '../components/trainerUI';
 import { ClickableWords, WordLookupModal } from '../components/WordLookup';
 import { useVocabGate } from '../components/VocabDecisionDialog';
-import { Printer, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { IrrLearnGuide } from '../components/IrrLearnGuide';
 
 import { EyeOn } from '../components/EyeGlyph';
@@ -452,6 +452,12 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ se
     </div>
   );
 
+  // سربرگ تمرین: پرینتر کنار راهنما (جای دکمه‌های چاپِ داخل صفحه)؛ فلش برگشت از تمرین/نتیجه → صفحهٔ انتخاب سطح
+  useGramHeader({
+    back: phase === 'play' || phase === 'result' ? () => setPhase('setup') : null,
+    print: phase === 'learn' || phase === 'games' ? null : () => setPrintOpen(true),
+  });
+
   /* ── تب «بازی» ── */
   if (phase === 'games') return <div className="space-y-3 text-right max-w-2xl mx-auto">{irrSwitch}<GameTabPanel /></div>;
 
@@ -463,14 +469,6 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ se
         <div className="space-y-3 text-right max-w-2xl mx-auto">
           {irrSwitch}
           <div className="bg-card border border-line rounded-2xl p-4 space-y-3">
-            <div className="flex items-center justify-end gap-2">
-              <button
-                onClick={() => setPrintOpen(true)}
-                title={`برگهٔ A4 فعل‌های بی‌قاعده — ${lvlText}`}
-                aria-label="برگهٔ A4"
-                className="w-9 h-9 rounded-xl border border-line bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-slate-500"
-              ><Printer size={17} /></button>
-            </div>
             <p className="text-2xs text-muted leading-5">
               مصدر ← <b>Präteritum</b> ← <b>Perfekt</b> (با <AuxWord aux="sein" /> یا <AuxWord aux="haben" />)؛
               بخش‌هایی که تغییر می‌کنند <span className="text-red-600 dark:text-red-400 font-bold">قرمز</span> نشان داده می‌شوند.
@@ -562,7 +560,6 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ se
         {irrSwitch}
         <div className="flex items-center justify-between gap-2">
           <b className="text-xs text-muted">🗂 فعل‌های بی‌قاعده — {q.trim() ? 'نتیجهٔ جستجو (همهٔ سطوح)' : lvlText} — {toFa(levelVerbs.length)} فعل</b>
-          <button onClick={() => setPrintOpen(true)} title={`برگهٔ A4 فعل‌های بی‌قاعده — ${lvlText}`} aria-label="برگهٔ A4" className="w-9 h-9 rounded-xl border border-line bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-slate-500"><Printer size={17} /></button>
         </div>
         <p className="text-2xs text-muted dark:text-subtle leading-5">
           <span className="text-red-600 dark:text-red-400 font-bold">قرمز</span> = بخشی که نسبت به مصدر تغییر می‌کند •

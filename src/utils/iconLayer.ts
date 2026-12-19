@@ -70,7 +70,8 @@ function classify(btn: HTMLElement): void {
   if (name === 'generic' && btn.classList.contains('fixed')) return;
 
   // ✕ همیشه ✕ می‌ماند (پنجره‌ها و پاپ‌آپ‌ها)؛ ایکون ↩ فقط برای دکمه‌های متنی «بازگشت».
-  const exit = backByText;
+  // دکمه‌های متنیِ «بازگشت» یا دکمه‌ای که صریحاً data-back-exit دارد (فلش برگشت سربرگ تمرین) → چپ‌ترین ایکون
+  const exit = backByText || (name === 'back' && btn.hasAttribute('data-back-exit'));
 
   btn.setAttribute('data-ico', name);
   if (exit) btn.setAttribute('data-ico-exit', '');

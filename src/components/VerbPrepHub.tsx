@@ -2,8 +2,11 @@
  * VerbPrepHub.tsx — تب یکپارچهٔ «فعل و حروف اضافه»: آموزش | لیست | تمرین | بازی
  * آموزش = PraepHub (prep_verb)، لیست و تمرین = همان VerbPrep، بازی = GameTabPanel.
  */
-import React from 'react';
+import React, { createContext } from 'react';
 import { GameTabButton, GameTabPanel } from './GameTab';
+
+/** VerbPrep همیشه سوار می‌ماند (حتی پنهان)؛ فقط وقتی دیده می‌شود آیکون‌های سربرگ را ثبت می‌کند */
+export const VerbPrepVisibleCtx = createContext(true);
 
 export type VPrepTab = 'lesson' | 'learn' | 'practice' | 'games' | 'add';
 
@@ -42,7 +45,7 @@ export const VerbPrepHub: React.FC<Props> = ({ tab, onTab, lesson, renderVerbs, 
           <button type="button" onClick={() => setSub(2)} className={cls(sub === 2)}>تمرین ۲: برگهٔ معلم</button>
         </div>
       )}
-      <div className={verbs && !(tab === 'practice' && sub === 2) ? '' : 'hidden'}>{renderVerbs(last.current)}</div>
+      <div className={verbs && !(tab === 'practice' && sub === 2) ? '' : 'hidden'}><VerbPrepVisibleCtx.Provider value={verbs && !(tab === 'practice' && sub === 2)}>{renderVerbs(last.current)}</VerbPrepVisibleCtx.Provider></div>
       <div className={tab === 'practice' && sub === 2 ? '' : 'hidden'}>{worksheet}</div>
       {tab === 'games' && <GameTabPanel />}
     </div>

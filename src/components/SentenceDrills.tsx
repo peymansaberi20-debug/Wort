@@ -3,7 +3,8 @@ import { Word } from '../types';
 import { speak } from '../utils/audio';
 import { generateText, hasApiKey, describeAiError, unwrapChatText } from '../utils/aiProvider';
 import { Lvl, LVL_ORDER } from '../data/konnektorenData';
-import { ArchivePanel, ArchiveRow, CountChips, LevelChips, MiniChip, PrimaryBtn, Section, ArcBtn, TopicInput, faDate, toFa, useConfirm } from './trainerUI';
+import { ArchivePanel, ArchiveRow, CountChips, LevelChips, MiniChip, PrimaryBtn, PrintPreview, Section, ArcBtn, TopicInput, faDate, prFa, prG, toFa, useConfirm } from './trainerUI';
+import { useGramHeader } from './GameTab';
 import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank } from '../utils/aiBank';
 import { ClickableWords, WordLookupModal } from './WordLookup';
 import { loadTatoebaPack, pickTatoeba } from '../utils/tatoebaPack';
@@ -110,6 +111,8 @@ export const SatzPuzzle: React.FC<DrillProps> = ({ words, onQuickAddWord, onView
   // آرشیو تمرین‌های ساخته‌شدهٔ AI + بانک مشترک ابری
   const [arch, setArch] = useState<SatzArch[]>(loadSatzArch);
   const { ask: askDel, dialog: delDialog } = useConfirm();
+  // برگهٔ چاپ: جمله‌های درهم‌ریخته (صفحهٔ ۱) + پاسخنامه (صفحهٔ ۲)
+  const [printSet, setPrintSet] = useState<{ rows: { de: string; fa: string; words: string[] }[]; level?: string } | null>(null);
 
   // همگام‌سازی با بانک مشترک — یک‌بار هنگام مونت؛ بی‌صدا در خطا (آفلاین = همان رفتار محلی)
   useEffect(() => {
@@ -376,6 +379,57 @@ Antworte NUR mit einem JSON-Array: [{"de":"...","fa":"...","distractors":["...",
     }
   };
 
+  /* ── چاپ: از سربرگ (تمرین جاری) و از ردیف‌های آرشیو ── */
+  const openPrint = (list: { de: string; fa: string }[], lvl?: string) => {
+    const rows = list.filter(i => i?.de).map(i => ({
+      de: i.de, fa: i.fa || '',
+      words: (() => { const w = split(i.de); let b = shuffle(w); for (let k = 0; k < 6 && b.join(' ') === w.join(' '); k++) b = shuffle(w); return b; })(),
+    }));
+    if (rows.length) setPrintSet({ rows, level: lvl });
+  };
+  const printNode = printSet && (
+    <PrintPreview
+      open onClose={() => setPrintSet(null)}
+      title={<span dir="ltr" style={{ fontFamily: 'Georgia, serif' }}>Satzbau — Sätze bilden</span>}
+      docTitle={`Satzbau${printSet.level ? ` — ${printSet.level}` : ''}`}
+      meta={<>{toFa(printSet.rows.length)} جمله{printSet.level ? ` • سطح ${printSet.level}` : ''} • نام و تاریخ: ...........................</>}
+      questions={
+        <>
+          <p style={prG({ fontSize: 11.5, color: '#333', marginBottom: 4 })}>Bilden Sie aus den Wörtern richtige Sätze!</p>
+          <p style={prFa({ fontSize: 11, color: '#333', marginBottom: 10 })}>کلمه‌ها را به ترتیب درست آلمانی بچینید و جمله را روی خط بنویسید.</p>
+          <ol dir="ltr" style={{ margin: 0, paddingInlineStart: 22, listStyle: 'decimal', textAlign: 'left' }}>
+            {printSet.rows.map((r, i) => (
+              <li key={i} style={{ fontSize: 12.5, marginBottom: 16, lineHeight: 1.9, breakInside: 'avoid' }}>
+                <div style={prG({ fontWeight: 700 })}>{r.words.join('  /  ')}</div>
+                {r.fa && <div style={prFa({ fontSize: 10, color: '#555' })}>{r.fa}</div>}
+                <div style={{ borderBottom: '1px solid #777', height: 22 }} />
+              </li>
+            ))}
+          </ol>
+        </>
+      }
+      solutions={
+        <ol dir="ltr" style={{ margin: 0, paddingInlineStart: 22, listStyle: 'decimal', textAlign: 'left' }}>
+          {printSet.rows.map((r, i) => (
+            <li key={i} style={{ fontSize: 12, marginBottom: 8, lineHeight: 1.8, breakInside: 'avoid' }}>
+              <div style={prG({ fontWeight: 700 })}>{r.de}</div>
+              {r.fa && <div style={prFa({ fontSize: 10, color: '#444' })}>{r.fa}</div>}
+            </li>
+          ))}
+        </ol>
+      }
+    />
+  );
+
+  // سربرگ تمرین: فلش برگشت → صفحهٔ شروع (منبع جمله‌ها/سطح/تعداد + آرشیو)؛ پرینتر → برگهٔ جمله‌های همین تمرین
+  useGramHeader({
+    back: screen === 'run' ? () => void (async () => {
+      if (!done && !await askDel('خروج از تمرین', 'تمرین نیمه‌کاره بسته شود؟', 'بله، خروج')) return;
+      setScreen('config'); setDone(false);
+    })() : null,
+    print: screen === 'run' && queue.length ? () => openPrint(queue, mode === 'ai' ? level : undefined) : null,
+  });
+
   /* ── پیکربندی یکدست: نوع جمله‌ها + (سطح و تعداد برای AI) ── */
   if (screen === 'config') {
     return (
@@ -438,16 +492,18 @@ Antworte NUR mit einem JSON-Array: [{"de":"...","fa":"...","distractors":["...",
               chips={<><MiniChip>{toFa(a.count || a.items?.length || 0)} جمله</MiniChip><MiniChip>{faDate(a.ts)}</MiniChip></>}
             >
               <ArcBtn icon="open" onClick={() => runArch(a)} title="اجرای این تمرین" />
+              <ArcBtn icon="print" onClick={() => openPrint(a.items || [], a.level)} title="چاپ A4 — جمله‌های درهم و پاسخنامه" />
               <ArcBtn icon="delete" onClick={() => void removeArch(a)} title="حذف از آرشیو این دستگاه" />
             </ArchiveRow>
           ))}
         </ArchivePanel>
         {delDialog}
+        {printNode}
       </div>
     );
   }
 
-  if (done) return <Done score={score} total={queue.length} onAgain={restart} />;
+  if (done) return <><Done score={score} total={queue.length} onAgain={restart} />{delDialog}{printNode}</>;
   if (!cur) return null;
   /** تعداد جای خالی = تعداد واژه‌های جمله (درخواست کاربر) */
   const blanks = split(cur.de).length;
@@ -579,6 +635,8 @@ Antworte NUR mit einem JSON-Array: [{"de":"...","fa":"...","distractors":["...",
         </div>
       </div>
 
+      {delDialog}
+      {printNode}
       {/* پاپ‌آپ واژهٔ لمس‌شده — جملهٔ درست بعد از بررسی */}
       {lookup && (
         <WordLookupModal

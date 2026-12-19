@@ -23,7 +23,7 @@ import { getTimerCfg } from '../utils/storage';
 import { LVL_INFO, type Lvl } from '../data/konnektorenData';
 import type { AdjLesson, AdjQ, AdjTable } from '../data/adjektivData';
 import type { AppSettings } from '../types';
-import { GameTabButton, GameTabPanel } from './GameTab';
+import { GameTabButton, GameTabPanel, useGramHeader } from './GameTab';
 import {
   ArchivePanel, ArchiveRow, LevelChips, MiniChip, PrimaryBtn, PrintPreview, Section, SqBtn,
   chipCls, faDate, prFa, prG, toFa, useConfirm,
@@ -285,6 +285,13 @@ Antworte NUR mit einem JSON-Array: [{"prompt":"...","answer":"...","opts":["..",
   };
   const quit = () => { setPhase('home'); setItems([]); setChatOpen(false); };
 
+  // سربرگ تمرین: فلش برگشت → صفحهٔ شروع همین مبحث (تنظیمات)؛ پرینتر → برگهٔ همین آزمون (جای دکمهٔ پایین صفحه)
+  const hasHeader = useGramHeader({
+    back: phase === 'run' ? () => void (async () => { if (await askDel('خروج از آزمون', 'آزمون نیمه‌کاره بسته شود؟', 'بله، خروج')) quit(); })()
+      : phase === 'done' ? quit : null,
+    print: phase !== 'home' && items.length ? () => setPrintItems({ items, title: topic.label, score: phase === 'done' ? score : undefined }) : null,
+  });
+
   // تایمر هر سؤال
   const checkRef = useRef(check);
   checkRef.current = check;
@@ -476,7 +483,9 @@ Antworte NUR mit einem JSON-Array: [{"prompt":"...","answer":"...","opts":["..",
           </div>
         )}
       </div>
-      <button onClick={() => void (async () => { if (await askDel('خروج از آزمون', 'آزمون نیمه‌کاره بسته شود؟')) quit(); })()} className="w-full h-10 rounded-xl border border-line text-xs font-bold text-muted">✕ خروج از این آزمون</button>
+      {!hasHeader && (
+        <button onClick={() => void (async () => { if (await askDel('خروج از آزمون', 'آزمون نیمه‌کاره بسته شود؟')) quit(); })()} className="w-full h-10 rounded-xl border border-line text-xs font-bold text-muted">✕ خروج از این آزمون</button>
+      )}
     </div>
   );
 
@@ -492,7 +501,7 @@ Antworte NUR mit einem JSON-Array: [{"prompt":"...","answer":"...","opts":["..",
         <div className="grid grid-cols-2 gap-2">
           <button onClick={() => begin(shuffle(items), cur.src, cur.saved, cur.level)} className="h-11 rounded-xl bg-primary-solid text-white text-xs font-bold">🔁 آزمون دوباره</button>
           <button onClick={() => { const w = items.filter(i => wrongIds.includes(i.id)); if (w.length) begin(shuffle(w), cur.src, cur.saved, cur.level); else showToast('همه را درست زدی 🎉'); }} className="h-11 rounded-xl border border-line bg-slate-50 dark:bg-slate-800 text-xs font-bold">🩹 فقط غلط‌ها ({toFa(wrongIds.length)})</button>
-          <button onClick={() => setPrintItems({ items, title: topic.label, score })} className="h-11 rounded-xl border border-line bg-slate-50 dark:bg-slate-800 text-xs font-bold flex items-center justify-center gap-1"><Printer size={14} /> چاپ با پاسخنامه</button>
+          {!hasHeader && <button onClick={() => setPrintItems({ items, title: topic.label, score })} className="h-11 rounded-xl border border-line bg-slate-50 dark:bg-slate-800 text-xs font-bold flex items-center justify-center gap-1"><Printer size={14} /> چاپ با پاسخنامه</button>}
           <button onClick={saveCurrent} disabled={cur.saved} className="h-11 rounded-xl border border-line bg-slate-50 dark:bg-slate-800 text-xs font-bold disabled:opacity-50">{cur.saved ? '✓ ذخیره شد' : '💾 ذخیره در آرشیو'}</button>
         </div>
         <div className="grid grid-cols-2 gap-2">

@@ -28,7 +28,7 @@ import { TLvl, TLVL_ORDER, TLVL_INFO, LEVEL_VERBS, LEVEL_PREPS, bandOf } from '.
 import { generateText, hasApiKey, describeAiError, getActiveProvider, getModel } from '../utils/aiProvider';
 import { getExplain, saveExplain } from '../utils/aiCache';
 import { ArchivePanel, ArchiveRow, CountChips, LevelChips, MiniChip, PrintPreview, Section, ArcBtn, TopicInput, prFa, prG, toFa, useConfirm } from '../components/trainerUI';
-import { Printer } from 'lucide-react';
+import { useGramHeader } from '../components/GameTab';
 import { ClickableWords } from '../components/WordLookup';
 import { useVocabGate } from '../components/VocabDecisionDialog';
 import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank } from '../utils/aiBank';
@@ -779,6 +779,12 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
     </>
   ) : null;
 
+  // سربرگ تمرین: فلش برگشت → صفحهٔ شروع (تنظیمات + تمرین‌های ذخیره‌شده)؛ پرینتر → برگهٔ همین داستان
+  useGramHeader({
+    back: screen !== 'config' && ex ? () => setScreen('config') : null,
+    print: screen !== 'config' && ex ? () => { setPrintStory(null); setPrintOpen(true); } : null,
+  });
+
   /* ═══════════════════ صفحهٔ تنظیم تمرین (پوستهٔ یکدست مثل بقیهٔ تمرین‌ها) ═══════════════════ */
   if (screen === 'config') {
     return (
@@ -1019,7 +1025,7 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
         </div>
 
         {/* دکمه‌های کنترل */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div className="grid grid-cols-3 gap-2">
           <button
             onClick={checkAll}
             disabled={busy !== null}
@@ -1036,11 +1042,6 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
             className="py-3 rounded-xl text-sm font-extrabold border-2 border-line text-muted dark:text-subtle bg-card dark:bg-sunken disabled:opacity-40"
           >
             📋 پاسخنامهٔ کامل
-          </button>
-          <button onClick={() => { setPrintStory(null); setPrintOpen(true); }}
-            title="برگهٔ A4 — سؤال‌ها + پاسخنامه" aria-label="برگهٔ A4"
-            className="w-12 py-3 rounded-xl text-sm font-extrabold border-2 border-line text-muted dark:text-subtle bg-card dark:bg-sunken flex items-center justify-center">
-            <Printer size={16} />
           </button>
         </div>
 
@@ -1121,7 +1122,6 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
             <p className="text-muted dark:text-subtle">{ex.lvl} · {TENSE_INFO[ex.tense].de} ({TENSE_INFO[ex.tense].fa}){ex.topic ? ` · ${ex.topic}` : ''}</p>
             <p className="text-muted dark:text-subtle">{okN === tot ? 'بی‌نقص! 🎉' : okN >= tot * 0.7 ? 'خوب بود — موارد قرمز را با معلم مرور کن.' : 'با حوصله موارد قرمز را بخوان و دوباره تمرین کن.'}</p>
           </div>
-          <button onClick={() => { setPrintStory(null); setPrintOpen(true); }} title="برگهٔ A4 — سؤال‌ها + پاسخنامه" aria-label="برگهٔ A4" className="mr-auto w-9 h-9 rounded-lg text-xs font-bold border border-line text-muted dark:text-subtle shrink-0 flex items-center justify-center"><Printer size={15} /></button>
         </div>
 
         <div className="space-y-2">

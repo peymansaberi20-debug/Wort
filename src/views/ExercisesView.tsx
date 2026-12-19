@@ -50,6 +50,7 @@ import { statusOf, STATUS_BADGE } from '../utils/wordStatus';
 import { ShadowingModal } from '../components/ShadowingModal';
 import { IconBtn } from '../components/IconBtn';
 import { ExerciseHeader } from '../components/ExerciseHeader';
+import { OldGramPrint, type OldGramRow } from '../components/OldGramPrint';
 import { X, MessageCircle, BookOpen, PencilLine, HelpCircle, Timer as TimerIcon, Mic, Sparkles, MessageSquarePlus, Network } from 'lucide-react';
 import { ConjugatedForm } from '../components/ConjugatedForm';
 import { AIP, aiToIMP, buildSinglePromptDepth, generateWithGemini, parseAI } from '../utils/ai';
@@ -1319,6 +1320,38 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     };
   }, [activeMode, currentItem, moreOpen, paused]);
 
+  // برگهٔ چاپ تمرین‌های گرامرِ مبتنی بر واژه — از صفِ همین جلسه ساخته می‌شود
+  const [oldPrintOpen, setOldPrintOpen] = useState(false);
+  const isOldGram = !!activeMode && OLD_GRAM.includes(activeMode) && !(practiceWordIds && practiceWordIds.length);
+  const buildOldGramRows = (): OldGramRow[] => {
+    const seen = new Set<string>();
+    const rows: OldGramRow[] = [];
+    for (const key of queue) {
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const [id, , kind = ''] = key.split('::');
+      if (activeMode === 'case') {
+        const cq = ALL_CASEQ.find(x => x.id === id);
+        if (cq) rows.push({ q: `${cq.s}   (${cq.n})`, a: cq.ans, fa: cq.fa });
+        continue;
+      }
+      const w = words.find(x => x.id === id);
+      if (!w) continue;
+      if (activeMode === 'art') rows.push({ q: `_____ ${w.de}`, a: `${w.art} ${w.de}`, fa: w.fa });
+      else if (activeMode === 'plural') rows.push({ q: `${fullWord(w)}   →   die _________`, a: `die ${(w.pl || '').replace(/^die\s+/i, '')}`, fa: w.fa });
+      else if (activeMode === 'conj') rows.push({ q: `${w.de}:  ich ____  du ____  er/sie/es ____  wir ____  ihr ____  sie/Sie ____`, a: splitConj(w.conj || '').map((f, i) => `${P6[i] ?? ''} ${f}`.trim()).join('  •  '), fa: w.fa });
+      else if (activeMode === 'tense') rows.push({ q: `${w.de}   →   Präteritum: _______   Perfekt: _______`, a: `Prät: ${w.prat || '—'}  •  Perf: ${w.perf || '—'}`, fa: w.fa });
+      else if (activeMode === 'adjdecl') {
+        const [code, specStr] = kind.split('~');
+        const src = adjSourceByCode(w, code);
+        const spec = parseSpec(specStr);
+        const item = src && spec ? buildAdjItem(src.base, spec) : null;
+        if (item) rows.push({ q: item.sentence.replace('_____', `_____ (${item.base})`), a: item.full });
+      }
+    }
+    return rows;
+  };
+
   const adjInfo = useMemo(() => {
     if (qMode !== 'adjdecl' || !currentItem) return null;
     const w = currentItem as Word;
@@ -2162,7 +2195,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
           </div>
         ) : (
           <div className="space-y-3">
-            <ExerciseHeader title={<span dir="ltr">{PHRASE_KIND_LABEL[phraseKind]}</span>} onClose={() => setPhraseKind(null)} />
+            <ExerciseHeader title={<span dir="ltr">{PHRASE_KIND_LABEL[phraseKind]}</span>} onBack={() => setPhraseKind(null)} />
             <Suspense fallback={<LazyFallback label="در حال بارگذاری…" />}>
               <PhraseTrainer key={phraseKind} initialKind={phraseKind} lockedKind />
             </Suspense>
@@ -2505,7 +2538,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     return (
       <div ref={topRef} className="relative z-0 space-y-4 text-right max-w-2xl mx-auto pb-10">
         {!showMenu ? gramStickyBars : renderTabHeader(mainTab === 'grammatik' ? gramStickyBars : undefined)}
-        <ExerciseHeader title={<span dir="ltr">{PHRASE_KIND_LABEL.nvv}</span>} onClose={() => onSelectMode(null)} />
+        <ExerciseHeader title={<span dir="ltr">{PHRASE_KIND_LABEL.nvv}</span>} onBack={() => onSelectMode(null)} />
         <Suspense fallback={<LazyFallback label="در حال بارگذاری…" />}>
           <PhraseTrainer initialKind="nvv" lockedKind />
         </Suspense>
@@ -2594,7 +2627,10 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
       {!(isGramSelfMode(activeMode) && !['nvv', 'fullexam', 'synant'].includes(activeMode) && findLeafByMode(activeMode, vprepTab)) && (
       <ExerciseHeader
         title={EXERCISE_NAMES[activeMode]?.title}
-        onClose={() => onSelectMode(null)}
+        {...(isOldGram && gramStarted === activeMode
+          // تمرین گرامرِ مبتنی بر واژه: فلش برگشت → صفحهٔ شروع (سطح/تعداد)؛ پرینتر → برگهٔ همین جلسه
+          ? { onBack: () => setGramStarted(null), onPrint: queue.length ? () => setOldPrintOpen(true) : undefined }
+          : { onClose: () => onSelectMode(null) })}
         onHelp={() => onOpenHelp(activeMode)}
         tools={<>
           {activeMode === 'synant' && <span id="wb-synant-tools" className="contents" />}
@@ -2625,6 +2661,14 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
       />
       )}
 
+      {oldPrintOpen && isOldGram && (
+        <OldGramPrint
+          title={EXERCISE_NAMES[activeMode]?.title || 'گرامر'}
+          hint="پاسخ هر سؤال را روی خط بنویسید."
+          rows={buildOldGramRows()}
+          onClose={() => setOldPrintOpen(false)}
+        />
+      )}
       {shadowWord && (
         <ShadowingModal word={shadowWord} onClose={() => setShadowWord(null)} />
       )}

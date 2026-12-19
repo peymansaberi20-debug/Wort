@@ -50,7 +50,7 @@ export const GramStart: React.FC<{
   return (
     <GameTabProvider mode={mode}>
     <div className="space-y-3 text-right max-w-2xl mx-auto" dir="rtl">
-      <ExerciseHeader title={info.title} onClose={onClose} onHelp={onHelp} />
+      <ExerciseHeader title={info.title} onBack={onClose} onHelp={onHelp} />
       <div className="bg-card border border-line rounded-2xl p-1.5 flex gap-1.5">
         {tabs.map(([id, label]) => (
           <button key={id} onClick={() => setTab(id)} className={`flex-1 py-2.5 rounded-xl text-xs font-bold ${tab === id ? 'bg-primary-solid text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800 text-muted'}`}>{label}</button>

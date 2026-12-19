@@ -25,7 +25,7 @@ import { Lvl, Kat, KAT_LABEL, LVL_ORDER, KonnektorItem, KONNEKTOREN, connectorsF
 import { SYS_AI, buildExercisePrompt, buildCorrectionPrompt, buildWordPrompt, buildChatPrompt, ChatCtx } from '../utils/konnektorPrompts';
 import { generateText, hasApiKey, describeAiError } from '../utils/aiProvider';
 import { ArchivePanel, ArchiveRow, CountChips, LevelChips, MiniChip, PrimaryBtn, PrintPreview, Section, ArcBtn, TopicInput, faDate, prFa, prG, toFa, useConfirm } from './trainerUI';
-import { Printer } from 'lucide-react';
+import { useGramHeader } from './GameTab';
 import { ClickableWords } from './WordLookup';
 import { useVocabGate } from './VocabDecisionDialog';
 import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank, omitTop } from '../utils/aiBank';
@@ -610,6 +610,12 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
     />
   ) : null;
 
+  // سربرگ تمرین: فلش برگشت → صفحهٔ شروع (سطح/تعداد/موضوع + تمرین‌های ذخیره‌شده)؛ پرینتر → برگهٔ همین تمرین
+  useGramHeader({
+    back: screen !== 'config' ? () => { setScreen('config'); setEx(null); setChatOpen(null); } : null,
+    print: screen !== 'config' && ex ? () => { setPrintHist(null); setPrintOpen(true); } : null,
+  });
+
   // ═══════════════════ رندر ═══════════════════
   return (
     <div className="space-y-3 text-right">
@@ -1034,9 +1040,6 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
               {uncheckedCount > 0
                 ? <button onClick={continueRemaining} className="bg-primary-solid text-white py-2.5 rounded-xl text-xs font-bold">✏️ ادامهٔ {uncheckedCount} جملهٔ باقی‌مانده</button>
                 : <button onClick={() => { setScreen('play'); setChatOpen(null); }} className="bg-primary-solid text-white py-2.5 rounded-xl text-xs font-bold">✏️ مرور جمله‌ها</button>}
-              <button onClick={() => { setPrintHist(null); setPrintOpen(true); }} disabled={!ex}
-                title="برگهٔ A4 — سؤال‌ها + پاسخنامه" aria-label="برگهٔ A4"
-                className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold flex items-center justify-center disabled:opacity-40"><Printer size={15} /></button>
               <button onClick={() => { setScreen('config'); setEx(null); }} className="bg-slate-100 dark:bg-slate-800 py-2.5 rounded-xl text-xs font-bold">بازگشت به فهرست</button>
             </div>
           </div>

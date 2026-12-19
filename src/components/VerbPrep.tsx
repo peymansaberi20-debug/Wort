@@ -11,6 +11,8 @@ import { CountChips, LevelChips, PrimaryBtn, PrintPreview, Section, toFa, useCon
 import { PageOverlay } from './PageOverlay';
 import { VerbPhrase } from './VerbPhrase';
 import { Printer, Eye, EyeOff, Check, Search, RotateCcw, X } from 'lucide-react';
+import { useGramHeader } from './GameTab';
+import { VerbPrepVisibleCtx } from './VerbPrepHub';
 
 import { EyeOffG, EyeOn } from './EyeGlyph';
 import { greetFirst } from '../utils/userName';
@@ -318,6 +320,13 @@ export const VerbPrep: React.FC<{ onQuickAddWord?: (w: Partial<Word>) => boolean
     setSess({ q: shuffle(chosen.map(v => v.id)), arts, i: 0, ok: 0, bad: 0, again: new Set(), goodIds: [], badIds: [] });
     resetQ();
   };
+  // سربرگ تمرین (فقط وقتی این تب دیده می‌شود): پرینتر برگهٔ فهرست فعل‌ها؛ فلش برگشت از تمرین → صفحهٔ شروع تمرین (تعداد/حالت)
+  const vpVisible = React.useContext(VerbPrepVisibleCtx);
+  const hasHeader = useGramHeader({
+    back: vpVisible && tab === 'practice' && sess ? () => { setSess(null); resetQ(); } : null,
+    print: vpVisible && displayLearnList.length ? () => setPrintOpen(true) : null,
+  });
+
   const resetQ = () => { setPhase('prep'); setPick(''); setTyped(''); setArtPick(''); setKase(''); setGood(null); };
   const cur = sess ? byId.get(sess.q[sess.i]) : undefined;
   const typedMode = pMode === 'classic' && cur ? (stats[cur.id]?.box || 0) >= 2 : false;
@@ -585,7 +594,8 @@ export const VerbPrep: React.FC<{ onQuickAddWord?: (w: Partial<Word>) => boolean
                 <span className="text-2xs text-muted">
                   {hideMode ? 'حالت خودآزمایی — حرف اضافه، حالت و مثال با چشم باز می‌شود' : 'مرتب بر اساس معنی‌های نزدیک، سپس الفبای آلمانی'}
                 </span>
-                {/* برگهٔ A4 فهرست فعل‌ها با معنی و مثال — همان فیلتر/جستجویی که دیده می‌شود، چاپ می‌شود */}
+                                {/* برگهٔ A4 فهرست فعل‌ها با معنی و مثال — همان فیلتر/جستجویی که دیده می‌شود، چاپ می‌شود */}
+                {!hasHeader && (
                 <button
                   onClick={() => setPrintOpen(true)}
                   disabled={!displayLearnList.length}
@@ -593,6 +603,7 @@ export const VerbPrep: React.FC<{ onQuickAddWord?: (w: Partial<Word>) => boolean
                   aria-label="برگهٔ A4 فهرست فعل‌ها"
                   className="w-9 h-9 rounded-lg bg-primary-solid text-white flex items-center justify-center flex-shrink-0 active:scale-[.97] transition disabled:opacity-40"
                 ><Printer size={15} /></button>
+                )}
               </div>
             </div>
             {displayLearnList.length === 0 && (

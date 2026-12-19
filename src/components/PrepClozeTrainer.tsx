@@ -29,6 +29,7 @@ import {
   prFa, prG, toFa, useConfirm, faDate,
 } from './trainerUI';
 import { ModalBackdrop } from './ModalBackdrop';
+import { useGramHeader } from './GameTab';
 
 const HKEY = 'wb_prepcloze_archive_v1';
 const SEEN_KEY = 'wb_prepcloze_seen_v1';
@@ -311,6 +312,12 @@ export const PrepClozeTrainer: React.FC<Props> = ({ settings }) => {
   ) : null;
   const openPrint = (a: Attempt | null) => { setPrintTarget(a); setPrintOpen(true); };
 
+  // سربرگ تمرین: فلش برگشت → صفحهٔ شروع (تنظیمات، بانک آفلاین و آرشیو)؛ پرینتر → برگهٔ همین متن
+  useGramHeader({
+    back: screen !== 'config' && ex ? () => setScreen('config') : null,
+    print: screen !== 'config' && ex ? () => openPrint(null) : null,
+  });
+
   const toggleTag = (t: PcTag) => setTags(s => (s.includes(t) ? s.filter(x => x !== t) : [...s, t]));
 
   /* ═══════════════ صفحهٔ تنظیم ═══════════════ */
@@ -367,6 +374,7 @@ export const PrepClozeTrainer: React.FC<Props> = ({ settings }) => {
               title={<span dir="ltr" className="text-sm font-bold">{t.title}</span>}
               chips={<><MiniChip tone="blue">{t.lvl}</MiniChip><MiniChip>{t.topic}</MiniChip><MiniChip>{toFa(pcGaps(parsePc(t.markup)).length)} جای خالی</MiniChip></>}>
               <ArcBtn icon="open" title="شروع این متن" onClick={() => start(fromText(t, 'bank'))} />
+              <ArcBtn icon="print" title="چاپ A4 — سؤال و پاسخنامه" onClick={() => openPrint(fromText(t, 'bank'))} />
             </ArchiveRow>
           ))}
         </ArchivePanel>
@@ -545,8 +553,7 @@ export const PrepClozeTrainer: React.FC<Props> = ({ settings }) => {
           <div className="grid grid-cols-2 gap-2">
             <button onClick={() => retake(ex)} className="py-2.5 rounded-xl text-xs font-extrabold border-2 border-primary text-primary bg-card dark:bg-sunken">🔁 آزمون دوباره</button>
             <button onClick={() => setScreen('config')} className="py-2.5 rounded-xl text-xs font-extrabold text-white bg-primary-solid">✨ ساخت جدید</button>
-            <button onClick={saveMistakes} disabled={okN === gaps.length} className="py-2.5 rounded-xl text-xs font-bold border border-line text-ink bg-card dark:bg-sunken disabled:opacity-40">📓 غلط‌ها ← دفتر خطاها</button>
-            <button onClick={() => openPrint(null)} className="py-2.5 rounded-xl text-xs font-bold border border-line text-ink bg-card dark:bg-sunken">🖨 چاپ A4</button>
+            <button onClick={saveMistakes} disabled={okN === gaps.length} className="col-span-2 py-2.5 rounded-xl text-xs font-bold border border-line text-ink bg-card dark:bg-sunken disabled:opacity-40">📓 غلط‌ها ← دفتر خطاها</button>
           </div>
         </div>
       )}

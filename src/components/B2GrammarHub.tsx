@@ -16,7 +16,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { describeAiError, generateText, hasApiKey } from '../utils/aiProvider';
 import { Lvl, LVL_ORDER } from '../data/konnektorenData';
 import { ArchivePanel, ArchiveRow, CountChips, LevelChips, MiniChip, PrimaryBtn, PrintPreview, Section, ArcBtn, faDate, prFa, prG, toFa, useConfirm } from './trainerUI';
-import { Printer, X } from 'lucide-react';
+import { useGramHeader } from './GameTab';
+import { X } from 'lucide-react';
 import { EXTRA } from '../data/konjPassivData';
 import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank } from '../utils/aiBank';
 import { greetFirst } from '../utils/userName';
@@ -168,7 +169,7 @@ export const B2GrammarHub: React.FC<Props> = ({ mode, onRunningChange }) => {
   const [chatMsgs, setChatMsgs] = useState<{ role: 'user' | 'ai'; text: string }[]>([]);
   const [chatDraft, setChatDraft] = useState('');
   const [chatBusy, setChatBusy] = useState(false);
-  const [printOpen, setPrintOpen] = useState(false);
+  const [printSet, setPrintSet] = useState<{ items: B2Item[]; level: string; score?: number } | null>(null);
   const [focus, setFocus] = useState(0);
   const [tiles, setTiles] = useState(false);
   const [picked, setPicked] = useState<number[]>([]);
@@ -288,6 +289,45 @@ export const B2GrammarHub: React.FC<Props> = ({ mode, onRunningChange }) => {
     } finally { setChatBusy(false); }
   };
 
+  /* ─────────── چاپ (از سربرگ، از آرشیو و در حین/پس از آزمون) ─────────── */
+  const printNode = printSet && (
+    <PrintPreview
+      open onClose={() => setPrintSet(null)}
+      title={<span>{meta.label} — Niveau {printSet.level}</span>}
+      docTitle={`${meta.label} — ${printSet.level}`}
+      meta={<>{toFa(printSet.items.length)} سؤال{printSet.score !== undefined ? <> • نمره: {toFa(printSet.score)}</> : null}</>}
+      questions={
+        <ol className="space-y-3">
+          {printSet.items.map((it, i) => (
+            <li key={it.id}>
+              <div style={prG()} className="font-bold font-sans">{i + 1}. {it.prompt}</div>
+              {it.hint && <div style={prFa()} className="text-xs text-slate-500">راهنمایی: {it.hint}</div>}
+            </li>
+          ))}
+        </ol>
+      }
+      solutions={
+        <ol className="space-y-3">
+          {printSet.items.map((it, i) => (
+            <li key={it.id}>
+              <div style={prG()} className="font-bold font-sans">{i + 1}. {it.prompt}</div>
+              <div style={prG()} className="text-sm"><b>پاسخ: </b><span className="text-primary">{it.answer}</span></div>
+              {it.fa && <div style={prFa()} className="text-xs">{it.fa}</div>}
+              {it.rule && <div style={prFa()} className="text-xs text-slate-500">قاعده: {it.rule}</div>}
+            </li>
+          ))}
+        </ol>
+      }
+    />
+  );
+
+  // سربرگ تمرین: فلش برگشت → صفحهٔ شروع (سطح/تعداد/تمرکز)؛ پرینتر → برگهٔ همین مجموعه
+  useGramHeader({
+    back: items.length > 0 && !done ? () => void (async () => { if (await askDel('خروج از آزمون', 'آزمون نیمه‌کاره بسته شود؟', 'بله، خروج')) restart(); })()
+      : done ? restart : null,
+    print: items.length > 0 ? () => setPrintSet({ items, level: items[0]?.level || level, score: done ? score : undefined }) : null,
+  });
+
   /* ─────────── SETUP / DONE ─────────── */
   if (items.length === 0 || done) {
     return (
@@ -299,7 +339,6 @@ export const B2GrammarHub: React.FC<Props> = ({ mode, onRunningChange }) => {
               <div className="text-3xl">{score / items.length >= 0.8 ? '🏆' : score / items.length >= 0.5 ? '👍' : '💪'}</div>
               <div className="font-extrabold text-sm mt-1">{toFa(score)} / {toFa(items.length)} درست</div>
               <div className="flex gap-2 mt-3">
-                <button onClick={() => setPrintOpen(true)} className="flex-1 h-10 rounded-xl bg-primary-solid text-white text-xs font-bold flex items-center justify-center gap-1"><Printer size={14} /> چاپ با پاسخنامه</button>
                 <button onClick={restart} className="flex-1 h-10 rounded-xl bg-primary-solid text-white text-xs font-bold">آزمون دوباره</button>
               </div>
               <button onClick={() => start(items)} className="w-full h-10 mt-2 rounded-xl border border-line text-xs font-bold">↻ تکرار همین مجموعه</button>
@@ -339,42 +378,13 @@ export const B2GrammarHub: React.FC<Props> = ({ mode, onRunningChange }) => {
               chips={<><MiniChip>{toFa(a.count || a.items?.length || 0)} سؤال</MiniChip><MiniChip>{faDate(a.ts)}</MiniChip></>}
             >
               <ArcBtn icon="open" onClick={() => runArch(a)} title="اجرای این تمرین" />
+              <ArcBtn icon="print" onClick={() => setPrintSet({ items: a.items || [], level: a.level })} title="چاپ A4 — سؤال‌ها و پاسخنامه" />
               <ArcBtn icon="delete" onClick={() => void removeArch(a)} title="حذف از آرشیو" />
             </ArchiveRow>
           ))}
         </ArchivePanel>
         {delDialog}
-        {/* پرینت پاسخنامهٔ آزمون انجام‌شده */}
-        {printOpen && done && (
-          <PrintPreview
-            open onClose={() => setPrintOpen(false)}
-            title={<span>{meta.label} — Niveau {level}</span>}
-            docTitle={`${meta.label} — ${level}`}
-            meta={<>{toFa(items.length)} سؤال • نمره: {toFa(score)}</>}
-            questions={
-              <ol className="space-y-3">
-                {items.map((it, i) => (
-                  <li key={it.id}>
-                    <div style={prG()} className="font-bold font-sans">{i + 1}. {it.prompt}</div>
-                    {it.hint && <div style={prFa()} className="text-xs text-slate-500">راهنمایی: {it.hint}</div>}
-                  </li>
-                ))}
-              </ol>
-            }
-            solutions={
-              <ol className="space-y-3">
-                {items.map((it, i) => (
-                  <li key={it.id}>
-                    <div style={prG()} className="font-bold font-sans">{i + 1}. {it.prompt}</div>
-                    <div style={prG()} className="text-sm"><b>پاسخ: </b><span className="text-primary">{it.answer}</span></div>
-                    {it.fa && <div style={prFa()} className="text-xs">{it.fa}</div>}
-                    {it.rule && <div style={prFa()} className="text-xs text-slate-500">قاعده: {it.rule}</div>}
-                  </li>
-                ))}
-              </ol>
-            }
-          />
-        )}
+        {printNode}
       </div>
     );
   }
@@ -433,6 +443,8 @@ export const B2GrammarHub: React.FC<Props> = ({ mode, onRunningChange }) => {
         )}
       </div>
 
+      {delDialog}
+      {printNode}
       {/* چت با معلم */}
       {chatOpen && (
         <ModalBackdrop className="bg-black/50 flex items-center justify-center p-3" onClose={() => setChatOpen(false)}>

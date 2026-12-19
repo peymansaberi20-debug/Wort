@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Eye, EyeOff, Printer } from 'lucide-react';
+import { useGramHeader } from './GameTab';
 import {
   PREP_CASES, PREP_MNEMONICS, PrepEntry, PrepKase, kaseName,
   allPrepCases, deletePrepCase, loadPrepCustom, loadPrepDeleted, loadPrepEdits,
@@ -156,6 +157,9 @@ export const PrepCaseTable: React.FC<{ }> = ({ }) => {
     window.addEventListener('afterprint', off);
     return () => window.removeEventListener('afterprint', off);
   }, [printOpen]);
+
+  // سربرگ تمرین: پرینتر کنار راهنما (داخل GramStart حالت «case» سربرگ مشترک نیست و دکمهٔ داخل صفحه می‌ماند)
+  const hasHeader = useGramHeader({ print: list.length ? () => setPrintOpen(true) : null });
   const printGroups = useMemo(() => {
     const map = new Map<PrepKase, PrepEntry[]>();
     for (const e of list) { const arr = map.get(e.kase); if (arr) arr.push(e); else map.set(e.kase, [e]); }
@@ -370,7 +374,8 @@ export const PrepCaseTable: React.FC<{ }> = ({ }) => {
           <b className="text-base">حروف اضافه <span className="text-xs font-normal text-muted">({toFa(list.length)})</span></b>
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-2xs text-muted">مرتب بر اساس الفبای آلمانی</span>
-            {/* برگهٔ A4 با همان فیلتر/جستجویی که دیده می‌شود */}
+                        {/* برگهٔ A4 با همان فیلتر/جستجویی که دیده می‌شود */}
+            {!hasHeader && (
             <button
               onClick={() => setPrintOpen(true)}
               disabled={!list.length}
@@ -378,6 +383,7 @@ export const PrepCaseTable: React.FC<{ }> = ({ }) => {
               aria-label="برگهٔ A4 فهرست حروف اضافه"
               className="w-9 h-9 rounded-lg bg-primary-solid text-white flex items-center justify-center flex-shrink-0 active:scale-[.97] transition disabled:opacity-40"
             ><Printer size={15} /></button>
+            )}
           </div>
         </div>
         {list.length === 0 && <div className="text-sm text-muted py-3 text-center">حرف اضافه‌ای با این فیلتر/جستجو پیدا نشد.</div>}

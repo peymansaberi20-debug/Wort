@@ -23,6 +23,7 @@ import { Lvl, LVL_ORDER } from '../data/konnektorenData';
 import { ArchivePanel, ArchiveRow, CountChips, LevelChips, MiniChip, PrimaryBtn, PrintPreview, Section, ArcBtn, faDate, prFa, prG, toFa, useConfirm } from './trainerUI';
 import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank } from '../utils/aiBank';
 import { X, Printer, Mic, MicOff } from 'lucide-react';
+import { useGramHeader } from './GameTab';
 // درخواست کاربر ۳: پشتیبانی صوتی — پخش TTS و تشخیص گفتار
 import { speak, stopSpeaking } from '../utils/audio';
 import { greetFirst } from '../utils/userName';
@@ -89,7 +90,7 @@ export const DialogTrainer: React.FC<Props> = ({ }) => {
   const [done, setDone] = useState(false);
   const [score, setScore] = useState(0);
   const [arch, setArch] = useState<DialogArch[]>(() => load(ARCH_KEY, []));
-  const [printOpen, setPrintOpen] = useState(false);
+  const [printSet, setPrintSet] = useState<{ items: DialogItem[]; level: string } | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
   const [chatMsgs, setChatMsgs] = useState<ChatMsg[]>([]);
   const [chatDraft, setChatDraft] = useState('');
@@ -317,6 +318,56 @@ Antworte NUR mit JSON: {"score":0,"feedbackFa":"…","correctedDe":"…"}`;
     } finally { setChatBusy(false); }
   };
 
+  /* ─────────── چاپ (از سربرگ، از آرشیو و پس از پایان) ─────────── */
+  const printNode = printSet && (
+    <PrintPreview
+        open onClose={() => setPrintSet(null)}
+        title={<span>Dialoge — Niveau {printSet.level}</span>}
+        docTitle={`Dialoge — ${printSet.level}`}
+        meta={<>{toFa(printSet.items.length)} دیالوگ</>}
+        questions={
+          <div className="space-y-4">
+            {printSet.items.map((it, i) => (
+              <div key={it.id}>
+                <div className="font-bold text-sm mb-1.5">{i + 1}. {it.scenario} <span className="text-xs text-slate-500">({it.scenarioFa})</span></div>
+                <div className="space-y-1">
+                  {it.turns.map((t, j) => (
+                    <div key={j} style={prG()} className={`text-sm ${t.role === 'A' ? 'text-slate-700' : 'text-primary font-bold'}`}>
+                      <b>{t.role}:</b> {t.role === 'B' ? '_________________' : t.text}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        }
+        solutions={
+          <div className="space-y-4">
+            {printSet.items.map((it, i) => (
+              <div key={it.id}>
+                <div className="font-bold text-sm mb-1.5">{i + 1}. {it.scenario}</div>
+                <div className="space-y-1">
+                  {it.turns.map((t, j) => (
+                    <div key={j} style={prG()} className={`text-sm ${t.role === 'A' ? 'text-slate-700' : 'text-emerald-700 font-bold'}`}>
+                      <b>{t.role}:</b> {t.text}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        }
+      />
+  );
+
+  const quit = () => { setItems([]); setCurItem(null); setTurnIdx(0); setTyped(''); setEvalRes(null); setDone(false); setScore(0); setChatOpen(false); };
+  // سربرگ تمرین: فلش برگشت → صفحهٔ شروع (سطح/سناریو/تعداد)؛ پرینتر → برگهٔ دیالوگ‌های همین تمرین
+  const hasHeader = useGramHeader({
+    back: curItem && !done ? () => void (async () => { if (await askDel('خروج از تمرین', 'تمرین نیمه‌کاره بسته شود؟', 'بله، خروج')) quit(); })()
+      : done ? quit : null,
+    print: items.length > 0 ? () => setPrintSet({ items, level }) : null,
+  });
+
   /* ─────────── SETUP / DONE ─────────── */
   if ((!curItem && items.length === 0) || done) {
     return (
@@ -330,7 +381,7 @@ Antworte NUR mit JSON: {"score":0,"feedbackFa":"…","correctedDe":"…"}`;
             <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 p-3 text-center">
               <div className="text-3xl">{score / (bTurnIndices.length * items.length || 1) >= 0.7 ? '🏆' : '💪'}</div>
               <div className="font-extrabold text-sm mt-1">{toFa(score)} پاسخ خوب از {toFa(bTurnIndices.length * items.length)}</div>
-              <button onClick={() => setPrintOpen(true)} className="mt-2 mx-auto block bg-primary-solid text-white px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1"><Printer size={14} /> چاپ با پاسخنامه</button>
+              {!hasHeader && <button onClick={() => setPrintSet({ items, level })} className="mt-2 mx-auto block bg-primary-solid text-white px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1"><Printer size={14} /> چاپ با پاسخنامه</button>}
             </div>
           )}
           <Section n="۱" label="سطح"><LevelChips value={level} onChange={l => setLevel(l as Lvl)} levels={LVL_ORDER as unknown as string[]} /></Section>
@@ -356,51 +407,13 @@ Antworte NUR mit JSON: {"score":0,"feedbackFa":"…","correctedDe":"…"}`;
               chips={<><MiniChip>{faDate(a.ts)}</MiniChip></>}
             >
               <ArcBtn icon="open" onClick={() => runArch(a)} title="اجرای این مجموعه" />
+              <ArcBtn icon="print" onClick={() => setPrintSet({ items: a.items || [], level: a.level })} title="چاپ A4 — دیالوگ‌ها و پاسخنامه" />
               <ArcBtn icon="delete" onClick={() => void removeArch(a)} title="حذف" />
             </ArchiveRow>
           ))}
         </ArchivePanel>
         {delDialog}
-        {printOpen && done && (
-          <PrintPreview
-            open onClose={() => setPrintOpen(false)}
-            title={<span>Dialoge — Niveau {level}</span>}
-            docTitle={`Dialoge — ${level}`}
-            meta={<>{toFa(items.length)} دیالوگ</>}
-            questions={
-              <div className="space-y-4">
-                {items.map((it, i) => (
-                  <div key={it.id}>
-                    <div className="font-bold text-sm mb-1.5">{i + 1}. {it.scenario} <span className="text-xs text-slate-500">({it.scenarioFa})</span></div>
-                    <div className="space-y-1">
-                      {it.turns.map((t, j) => (
-                        <div key={j} style={prG()} className={`text-sm ${t.role === 'A' ? 'text-slate-700' : 'text-primary font-bold'}`}>
-                          <b>{t.role}:</b> {t.role === 'B' ? '_________________' : t.text}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            }
-            solutions={
-              <div className="space-y-4">
-                {items.map((it, i) => (
-                  <div key={it.id}>
-                    <div className="font-bold text-sm mb-1.5">{i + 1}. {it.scenario}</div>
-                    <div className="space-y-1">
-                      {it.turns.map((t, j) => (
-                        <div key={j} style={prG()} className={`text-sm ${t.role === 'A' ? 'text-slate-700' : 'text-emerald-700 font-bold'}`}>
-                          <b>{t.role}:</b> {t.text}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            }
-          />
-        )}
+        {printNode}
       </div>
     );
   }
@@ -486,6 +499,8 @@ Antworte NUR mit JSON: {"score":0,"feedbackFa":"…","correctedDe":"…"}`;
         )}
       </div>
 
+      {delDialog}
+      {printNode}
       {/* چت با معلم */}
       {chatOpen && (
         <ModalBackdrop className="bg-black/50 flex items-center justify-center p-3" onClose={() => setChatOpen(false)}>

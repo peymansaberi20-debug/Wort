@@ -22,7 +22,7 @@ import { ClickableWords, WordLookupModal } from './WordLookup';
 import { useVocabGate } from './VocabDecisionDialog';
 import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank, omitTop } from '../utils/aiBank';
 import { getExplain, saveExplain } from '../utils/aiCache';
-import { Printer } from 'lucide-react';
+import { useGramHeader } from './GameTab';
 import type { Word } from '../types';
 import { greetFirst } from '../utils/userName';
 import { showToast } from '../utils/feedback';
@@ -675,6 +675,12 @@ export const WorksheetTrainer: React.FC<{
     />
   ) : null;
 
+  // سربرگ تمرین: فلش برگشت → صفحهٔ شروع (سطح/تعداد/موضوع + آرشیو برگه‌ها)؛ پرینتر → برگهٔ همین تمرین
+  useGramHeader({
+    back: phase !== 'config' && sess ? () => { setChatIdx(null); if (phase === 'done') setSess(null); setPhase('config'); } : null,
+    print: phase !== 'config' && sess ? () => { setPrintArch(null); setPrintOpen(true); } : null,
+  });
+
   /* ── پیکربندی + آرشیو (پوستهٔ یکدست) ── */
   if (phase === 'config' || !sess) {
     return (
@@ -781,13 +787,10 @@ export const WorksheetTrainer: React.FC<{
             </div>
           )}
         </div>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 gap-2">
           <button onClick={() => generate(sess.level, sess.items.length)} disabled={busy} className="py-2.5 rounded-xl bg-primary-solid text-white text-sm font-bold disabled:opacity-60">
             {busy ? '⏳ …' : '✨ برگهٔ جدید (همین تنظیمات)'}
           </button>
-          <button onClick={() => { setPrintArch(null); setPrintOpen(true); }} disabled={!sess}
-            title="برگهٔ A4 — سؤال‌ها + پاسخنامه" aria-label="برگهٔ A4"
-            className="w-11 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold flex items-center justify-center disabled:opacity-40"><Printer size={16} /></button>
         </div>
         <button onClick={() => { setPhase('config'); setSess(null); }} className="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">پیکربندی و آرشیو</button>
         {printPreview}
@@ -824,9 +827,6 @@ export const WorksheetTrainer: React.FC<{
             <span>{info.icon} {info.title}</span>
             <span className="bg-primary-50 dark:bg-primary-950/40 text-primary rounded-full px-2 py-0.5 text-2xs font-bold">سطح {sess.level}</span>
             {sess.topic && <span className="bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 rounded-full px-2 py-0.5 text-2xs font-bold">{sess.topic}</span>}
-          </div>
-          <div className="flex items-center gap-1.5 flex-shrink-0">
-            <button onClick={() => { setPhase('config'); setChatIdx(null); }} className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-base font-bold flex items-center justify-center flex-shrink-0" title="پایان و بازگشت" aria-label="پایان و بازگشت">✕</button>
           </div>
         </div>
 
