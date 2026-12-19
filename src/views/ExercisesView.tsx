@@ -28,6 +28,7 @@ import { EXTRA_CASEQ, adjSourceByCode, adjSources, analyzeMistake, buildAdjItem,
 import { speak, stopSpeaking } from '../utils/audio';
 import { checkConjAnswer, splitConj } from '../utils/conjugation';
 import { WordFamilyTrainer } from '../components/WordFamilyTrainer';
+import { KompositaTrainer } from '../components/KompositaTrainer';
 
 /** Splits the six forms into two rows of three: [1..3] left column, [4..6] right column. */
 const splitConjColumns = (forms: string[]): [string[], string[]] =>
@@ -126,6 +127,7 @@ export type ExerciseMode =
   | 'prod'
   | 'synant'
   | 'word_family'
+  | 'komposita'
   | 'n2v'
   | 'v2n'
   | 'hard'
@@ -196,6 +198,7 @@ export const EXERCISE_NAMES: Record<ExerciseMode, { title: string; icon: string;
   adjdecl: { title: 'صرف صفت', icon: '🧱', desc: 'نوشتن شکل درست صفت (پایانه) با آرتیکل، حالت و جنس مختلف' },
   prod: { title: 'فارسی ← آلمانی (تایپی)', icon: '🔁', desc: 'دیدن ترجمه و نوشتن کامل واژه آلمانی' },
   synant: { title: 'مترادف و متضاد', icon: '↔️', desc: 'نوشتن مترادف یا متضاد واژهٔ داده‌شده' },
+  komposita: { title: 'واژه‌های مرکب (Komposita)', icon: '🧱', desc: 'یک بخش از واژهٔ مرکب داده می‌شود؛ بخش دیگر و آرتیکل را بنویس. بانک ۱۱ برگهٔ کتاب + افزوده‌های من + ساخت برگهٔ تازه با هوش مصنوعی؛ همهٔ برگه‌ها ذخیره می‌شوند' },
   word_family: { title: 'خانوادهٔ واژگان', icon: '🔄', desc: 'معادل آلمانیِ اعضای هم‌خانواده (فعل، صفت، اسم) را از روی معنی بنویسید؛ با فیلتر دسته' },
   n2v: { title: 'اسم ← فعل', icon: '🔁', desc: 'از روی اسم، فعل هم‌خانواده را بنویسید' },
   v2n: { title: 'فعل ← اسم', icon: '🂂', desc: 'از روی فعل، اسم هم‌خانواده را (با آرتیکل) بنویسید' },
@@ -228,7 +231,7 @@ export const EXERCISE_NAMES: Record<ExerciseMode, { title: string; icon: string;
 };
 
 // «تمرین جمع» و «تمرین آرتیکل» به تب گرامر ← «آرتیکل و اسم» منتقل شدند (grammarCategories.ts)
-const WORTSCHATZ_MODES: ExerciseMode[] = ['flash', 'vmix', 'act', 'review', 'daily', 'free', 'sent', 'cloze', 'prod', 'word_family', 'synant'];
+const WORTSCHATZ_MODES: ExerciseMode[] = ['flash', 'vmix', 'act', 'review', 'daily', 'free', 'sent', 'cloze', 'prod', 'word_family', 'synant', 'komposita'];
 /** ساختار تب گرامر: دسته ← گروه ← تب (نام فارسی + آلمانی) — تعریف کامل در data/grammarCategories.ts */
 type GramTab = GramLeaf;
 const GRAMMATIK_CATS: GramCategory[] = GRAM_CATEGORIES;
@@ -1146,8 +1149,8 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
       qIds = shuffleArr<Word>(synAntPool)
         .slice(0, 15)
         .map((w: Word) => synAntKey(w));
-    } else if (activeMode === 'word_family') {
-      // تمرین خانوادهٔ واژگان صف و جلسهٔ خودش را در WordFamilyTrainer دارد
+    } else if (activeMode === 'word_family' || activeMode === 'komposita') {
+      // این تمرین‌ها صف و جلسهٔ خودشان را در کامپوننت اختصاصی دارند
       qIds = [];
     } else if (activeMode === 'case') {
       // سطح A→۱، B→۲، C→۳ (درجهٔ دشواری بانک)
@@ -2240,7 +2243,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
               {renderModeGroups(list, [
                 { label: 'یادگیری و ارتقای واژه', tone: 'primary', modes: ['vmix', 'act'] },
                 { label: 'جمله و جای‌خالی', tone: 'accent', modes: ['sent', 'cloze', 'prod'] },
-                { label: 'خانوادهٔ واژه‌ها و ارتباطشان', tone: 'primary', modes: ['word_family', 'synant'] },
+                { label: 'خانوادهٔ واژه‌ها و ارتباطشان', tone: 'primary', modes: ['word_family', 'synant', 'komposita'] },
               ])}
             </div>
           );
@@ -2523,6 +2526,16 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
           settings={settings}
           onUpdateSettings={onUpdateSettings}
         />
+      </div>
+    );
+  }
+
+  // تمرین Komposita: بانک، جلسه، ساخت با AI و آرشیو را خودش مدیریت می‌کند
+  if (activeMode === 'komposita') {
+    return (
+      <div ref={topRef} className="relative z-0 space-y-4 text-right max-w-2xl mx-auto pb-10">
+        {!showMenu ? gramStickyBars : renderTabHeader(mainTab === 'grammatik' ? gramStickyBars : undefined)}
+        <KompositaTrainer onClose={() => onSelectMode(null)} onOpenHelp={() => onOpenHelp('komposita')} />
       </div>
     );
   }
