@@ -13,6 +13,9 @@
  * افزوده (دور ۷): دکمهٔ چاپِ تک‌خانواده در هدر کارت درخت؛ اصلاح اسکرول (درخت زیر تب‌های بالا می‌رود).
  *
  * افزوده (دور ۸): انتخاب حالت تکمیل با هوش مصنوعی — «نیمه» (mid) یا «کامل» (full).
+ *
+ * افزوده (دور ۹): «ساخت خانواده» (ویکی‌واژه ← هوش مصنوعی) وقتی جست‌وجو نتیجه ندارد؛
+ * آیکون چاپ لیست (بدون نوشته) کنار آیکون راهنما؛ دکمهٔ «پاک‌کردن فیلتر» و دکمهٔ چاپِ متنی حذف شد.
  */
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { CategoryMultiSelect } from './CategoryMultiSelect';
@@ -31,6 +34,7 @@ import { LevelChips } from './LevelChips';
 import { SortSelect } from './SortSelect';
 import { SearchInput } from './SearchInput';
 import { matches } from '../utils/text';
+import { draftFamily, draftToWords, FamilyDraft, FamKind } from '../utils/familyBuilder';
 
 import { ModalBackdrop } from './ModalBackdrop';
 interface Props {
@@ -82,6 +86,28 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
   const [catSel, setCatSel] = useState<Set<string>>(() => new Set()); // خالی = همهٔ دسته‌ها
   const [sortKey, setSortKey] = useState<SortKey>('count');
   const [printMode, setPrintMode] = useState(false);
+  /* ── «ساخت خانواده» وقتی جست‌وجو نتیجه ندارد ── */
+  const [buildBusy, setBuildBusy] = useState(false);
+  const [buildDraft, setBuildDraft] = useState<FamilyDraft | null>(null);
+  const [buildErr, setBuildErr] = useState('');
+  const runBuild = async () => {
+    setBuildBusy(true); setBuildErr(''); setBuildDraft(null);
+    try {
+      const d = await draftFamily(query);
+      if (d.notFoundAnywhere) setBuildErr('این واژه در ویکی‌واژه و هوش مصنوعی پیدا نشد. املایش را بررسی کن.');
+      else setBuildDraft(d);
+    } catch (e: any) {
+      setBuildErr(e?.message || 'ساخت خانواده انجام نشد (ویکی‌واژه در دسترس نبود و هوش مصنوعی هم جواب نداد).');
+    } finally { setBuildBusy(false); }
+  };
+  const saveBuild = () => {
+    if (!buildDraft) return;
+    const ws = draftToWords(buildDraft, words);
+    if (ws.length === 0) { showToast('همهٔ واژه‌های این خانواده از قبل در واژگان هست.'); setBuildDraft(null); return; }
+    window.dispatchEvent(new CustomEvent('wb-add-words', { detail: ws }));
+    showToast(`خانوادهٔ «${buildDraft.input}» ساخته شد (${ws.length} واژه).`);
+    setBuildDraft(null);
+  };
   const families = useMemo(() => buildWordFamilies(words), [words]);
 
   const isControlled = typeof onOpenFamilyChange === 'function';
@@ -164,8 +190,6 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
     return sortFamilies(list);
   }, [queryFiltered, levelFilter, catActive, catSel, catOf, sortFamilies]);
 
-  const hasFilter = !!(levelFilter || catActive || query.trim());
-  const resetFilters = () => { setLevelFilter(''); setCatSel(new Set()); setQuery(''); };
 
   const printSubtitle = (() => {
     const parts: string[] = [];
@@ -176,12 +200,21 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
   })();
   const closePrint = useCallback(() => setPrintMode(false), []);
 
+  // جای آیکون‌ها در سربرگ تب (کنار راهنما)
+  const [toolSlot, setToolSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => { setToolSlot(document.getElementById('wb-embed-tools')); }, [selectedFamilyId]);
+
   return (
     <div className="space-y-4 text-right">
+      {/* آیکون چاپ لیست (فقط آیکون، بدون نوشته) کنار آیکون راهنما */}
+      {!selectedFamily && toolSlot && filtered.length > 0 && createPortal(
+        <IconBtn onClick={() => setPrintMode(true)} title={`چاپ (${filtered.length})`}><PrinterIcon /></IconBtn>,
+        toolSlot
+      )}
       {/* جست‌وجو */}
       <SearchInput value={query} onChange={setQuery} placeholder="جست‌وجو در خانواده‌ها (سر یا اعضا)…" />
 
-      {/* فیلتر سطح/دسته + مرتب‌سازی + چاپ (فقط در نمای لیست) */}
+      {/* فیلتر سطح/دسته + مرتب‌سازی (فقط در نمای لیست) */}
       {!selectedFamily && (
         <div className="space-y-2">
           <LevelChips value={levelFilter} onChange={setLevelFilter} levels={LEVEL_ORDER} grid />
@@ -195,26 +228,6 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
             />
             <SortSelect value={sortKey} onChange={setSortKey} className="h-11"
               options={['count', 'lvl-asc', 'lvl-desc', 'alpha', 'cat']} />
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => setPrintMode(true)}
-              disabled={filtered.length === 0}
-              className="inline-flex items-center justify-center gap-1.5 h-11 rounded-xl bg-primary-solid text-white text-sm font-bold shadow-sm active:scale-[.99] transition disabled:opacity-40"
-            >
-              <PrinterIcon />
-              <span>چاپ ({filtered.length})</span>
-            </button>
-            <button
-              type="button"
-              onClick={resetFilters}
-              disabled={!hasFilter}
-              className="h-11 rounded-xl border border-line text-red-500 text-sm font-bold hover:bg-red-50 dark:hover:bg-red-950/30 transition disabled:opacity-40"
-            >
-              ✕ پاک‌کردن فیلتر
-            </button>
           </div>
         </div>
       )}
@@ -236,6 +249,15 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
             {families.length === 0
               ? 'هنوز خانواده‌ای ثبت نشده. در پروفایل هر واژه، در فیلد «یادداشت» خطی به شکل «خانواده واژگانی: اسم: ... | فعل مرتبط: ... | صفت: ...» اضافه کن تا اینجا نمایش داده شود.'
               : 'خانواده‌ای با این جست‌وجو/فیلتر پیدا نشد.'}
+            {query.trim() && (
+              <div className="mt-3 space-y-2">
+                <button type="button" onClick={runBuild} disabled={buildBusy}
+                  className="h-11 px-4 rounded-xl bg-primary-solid text-white text-sm font-bold disabled:opacity-50">
+                  {buildBusy ? 'در حال ساخت…' : `🧩 ساخت خانواده برای «${query.trim()}»`}
+                </button>
+                {buildErr && <p className="text-sm text-red-500">{buildErr}</p>}
+              </div>
+            )}
           </div>
         ) : (
           <div className="bg-card border border-line rounded-2xl overflow-hidden divide-y divide-slate-100 dark:divide-slate-800">
@@ -266,6 +288,41 @@ export const WordFamiliesView: React.FC<Props> = ({ words, onSelectWord, onAddWo
             ))}
           </div>
         )
+      )}
+
+      {/* پیش‌نمایش «ساخت خانواده»: قبل از ذخیره، منبع هر عضو دیده می‌شود */}
+      {buildDraft && (
+        <ModalBackdrop onClose={() => setBuildDraft(null)}>
+          <div className="bg-card border border-line rounded-2xl p-4 w-full max-w-md space-y-3 text-right" dir="rtl">
+            <b className="text-base block">خانوادهٔ «{buildDraft.input}»</b>
+            {!buildDraft.wiktAvailable && (
+              <p className="text-2xs text-amber-600">ویکی‌واژه در دسترس نبود؛ همه چیز با هوش مصنوعی ساخته شد.</p>
+            )}
+            <div className="divide-y divide-line">
+              {(['noun', 'verb', 'adj'] as FamKind[]).map(k => {
+                const m = buildDraft.members[k];
+                const label = k === 'noun' ? 'اسم' : k === 'verb' ? 'فعل' : 'صفت';
+                return (
+                  <div key={k} className="py-2 flex items-center justify-between gap-2">
+                    <span className="text-2xs text-muted w-10">{label}</span>
+                    <b dir="ltr" className="flex-1 text-left">{m ? `${m.art ? m.art + ' ' : ''}${m.de}` : '—'}</b>
+                    {m && (
+                      <span title={m.source === 'ai' ? 'ساخته‌شده با هوش مصنوعی — بازبینی شود' : 'de.wiktionary / ورودی'}
+                        className={`text-2xs font-bold px-1.5 py-0.5 rounded-lg ${m.source === 'ai' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}`}>
+                        {m.source === 'ai' ? '🤖 AI' : '🌐 wiki'}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            <p className="text-2xs text-muted">واژه‌های بدون ترجمهٔ فارسی با «تکمیل» پر می‌شوند.</p>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" onClick={saveBuild} className="h-11 rounded-xl bg-primary-solid text-white text-sm font-bold">ذخیره</button>
+              <button type="button" onClick={() => setBuildDraft(null)} className="h-11 rounded-xl border border-line text-sm font-bold">لغو</button>
+            </div>
+          </div>
+        </ModalBackdrop>
       )}
 
       {/* پیش‌نمایش چاپ */}
