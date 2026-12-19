@@ -1,4 +1,5 @@
 import { fixLexList, fixPlural, healReflexiveConj, isNounEntry, lcFirst, normalizeConj, validateConjTable } from './german';
+import { wiktEntry } from './wiktionary';
 import { Word } from '../types';
 import { norm, matchCat } from './storage';
 import { AiError, describeAiError, generateText, getActiveProvider, getModel, hasApiKey } from './aiProvider';
@@ -798,6 +799,14 @@ Rules:
   if (!r || typeof r !== 'object') return null;
   const str = (v: any) => (typeof v === 'string' ? v.trim() : '');
   const res = { fa: str(r.fa), art: str(r.art).toLowerCase(), pos: str(r.pos), lvl: str(r.lvl).toUpperCase(), en: str(r.en) };
+  // de.wiktionary (رایگان): آرتیکل و نوع واژه را تأیید/اصلاح می‌کند
+  const POS_OF_KIND: Record<string, string> = { noun: 'اسم', verb: 'فعل', adj: 'صفت' };
+  const KIND_OF_POS: Record<string, 'noun' | 'verb' | 'adj'> = { 'اسم': 'noun', 'فعل': 'verb', 'صفت': 'adj', Nomen: 'noun', Verb: 'verb', Adjektiv: 'adj' };
+  const wk = await wiktEntry(word, { art: res.art, kind: KIND_OF_POS[res.pos] }).catch(() => null);
+  if (wk) {
+    if (wk.kind === 'noun' && wk.art) res.art = wk.art;
+    if (POS_OF_KIND[wk.kind]) res.pos = POS_OF_KIND[wk.kind];
+  }
   if (res.fa) saveExplain('qt2', [word], res);
   return res;
 }
