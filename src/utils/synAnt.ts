@@ -44,7 +44,7 @@ const bankLevel = (i: Item): string => (i.src !== 'bank' ? '' : levelOfWord(i.pr
 
 /* ───────── بانک کاربر (واژه‌های ساخته‌شده با هوش مصنوعی از تب «لیست») ─────────
  * در همین دستگاه ذخیره می‌شود و مثل بانک داخلی هم در جدول لیست و هم در سؤال‌های تمرین می‌آید. */
-export interface UserEntry { id: string; word: string; fa: string; syn: string[]; ant: string[]; lvl: string; pos: Pos; t: number }
+export interface UserEntry { id: string; word: string; fa: string; syn: string[]; ant: string[]; lvl: string; pos: Pos; t: number; /** منبع ساخت: ویکی‌واژه یا هوش مصنوعی */ from?: 'wikt' | 'ai' }
 export const USER_BANK_KEY = 'wb_synant_user_v1';
 export const USER_BANK_EVENT = 'wb-synant-user';
 export function loadUserBank(): UserEntry[] {
@@ -271,8 +271,10 @@ export interface TableRow {
 const emptyBy = (): Record<ColLvl, string[]> => ({ A2: [], B1: [], B2: [], C1: [] });
 /** منبع‌های جدول لیست: bank = بانک داخلی (همراه واژه‌هایی که با هوش مصنوعی به بانک افزوده‌ای)، words = واژه‌های من */
 export interface TableSrc { bank: boolean; words: boolean }
-export function tableRows(words: LibWord[], src: TableSrc = { bank: true, words: true }): TableRow[] {
-  return buildClusters({ bank: src.bank, user: src.bank, words: src.words ? words : [] }).map(c => {
+export function tableRows(words: LibWord[], src: TableSrc = { bank: true, words: true }, cats?: Set<string> | null): TableRow[] {
+  // فیلتر دسته فقط روی «واژه‌های من» اثر دارد (مثل تب تمرین)
+  const ws = src.words ? (cats && cats.size ? words.filter(w => cats.has(w.cat || '')) : words) : [];
+  return buildClusters({ bank: src.bank, user: src.bank, words: ws }).map(c => {
     const synN = c.nodes.slice(1);
     const synBy = emptyBy(), antBy = emptyBy();
     synN.forEach(n => synBy[colOf(n.lvl)].push(n.word));

@@ -30,10 +30,13 @@ export interface WiktEntry {
   defs: string[];
   /** جمله‌های مثال */
   examples: string[];
+  /** مترادف‌ها ({{Synonyme}}) و متضادها ({{Gegenwörter}}) طبق ویکی‌واژه، بدون آرتیکل */
+  syn?: string[];
+  ant?: string[];
 }
 
 const API = 'https://de.wiktionary.org/w/api.php';
-const LS_KEY = 'wb_wikt_v2'; // v2: مدخل‌ها حالا Hilfsverb دارند (کش قدیمی v1 نادیده گرفته می‌شود)
+const LS_KEY = 'wb_wikt_v3'; // v3: مدخل‌ها syn/ant هم دارند (v2: Hilfsverb)؛ کش قدیمی نادیده گرفته می‌شود
 const LS_MAX = 250;
 const MEM = new Map<string, WiktEntry[]>();
 const FETCH_TIMEOUT_MS = 8000;
@@ -126,6 +129,29 @@ const listAfter = (sec: string, head: string): string[] => {
   return out;
 };
 
+/** پیوندهای [[…]] خطوط «:[n] …» زیر یک سرتیتر ({{Synonyme}} / {{Gegenwörter}}) — فقط واژه‌های آلمانیِ ساده */
+const linksAfter = (sec: string, head: string, max: number): string[] => {
+  const i = sec.indexOf(`{{${head}}}`);
+  if (i < 0) return [];
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const line of sec.slice(i + head.length + 4).split('\n').slice(1)) {
+    if (/^\{\{[^}|]+\}\}\s*$/.test(line) || /^=/.test(line)) break;
+    if (!/^[:*]\s*\[/.test(line)) continue;
+    const re = /\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]/g;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(line))) {
+      const w = m[1].trim();
+      const k = w.toLowerCase();
+      if (!w || w.includes(':') || w.split(/\s+/).length > 3 || /[()0-9]/.test(w) || seen.has(k)) continue;
+      seen.add(k);
+      out.push(w);
+      if (out.length >= max) return out;
+    }
+  }
+  return out;
+};
+
 const parseSection = (title: string, sec: string): WiktEntry[] => {
   const res: WiktEntry[] = [];
   const blocks = sec.split(/\n(?====\s*\{\{Wortart\|)/);
@@ -141,6 +167,9 @@ const parseSection = (title: string, sec: string): WiktEntry[] => {
         .filter(x => x.split(/\s+/).length >= 3 && !/[{}|<>]/.test(x))
         .slice(0, 8),
     };
+    const synL = linksAfter(b, 'Synonyme', 8), antL = linksAfter(b, 'Gegenwörter', 6);
+    if (synL.length) e.syn = synL;
+    if (antL.length) e.ant = antL;
     if (e.kind === 'noun') {
       const g = /\|\s*Genus(?: 1)?\s*=\s*([mfn])/.exec(b);
       if (g) e.art = g[1] === 'm' ? 'der' : g[1] === 'f' ? 'die' : 'das';

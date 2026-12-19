@@ -6,18 +6,18 @@
  *  - چاپ دقیقاً همان چیزی را چاپ می‌کند که با فیلترهای همین تب (سطح، نوع، جستجو) روی صفحه است
  */
 import React, { useEffect, useMemo, useState } from 'react';
-import { Printer, Search, Trash2, Sparkles, X } from 'lucide-react';
+import { Printer, Trash2, Sparkles } from 'lucide-react';
 import type { Word } from '../types';
-import { LevelChips, useLevel } from './LevelChips';
+import { useLevel } from './LevelChips';
+import { SynAntFilters, type Kinds } from './SynAntFilters';
 import { PrintPreview, toFa, useConfirm } from './trainerUI';
 import { addUserEntry, removeUserEntry, rowMatches, tableColumns, tableRows, USER_BANK_EVENT, type ColLvl, type TableRow, type TableSrc } from '../utils/synAnt';
-import { generateSynAntEntry } from '../utils/synAntAi';
+import { buildSynAntEntry } from '../utils/synAntAi';
 import { describeAiError, hasApiKey } from '../utils/aiProvider';
 import { showToast } from '../utils/feedback';
 import { card, chip } from './ui';
 import { SearchInput } from './SearchInput';
 
-type Kinds = 'both' | 'syn' | 'ant';
 const LEVEL_ORDER = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', ''];
 
 const cell: React.CSSProperties = { border: '1px solid #000', padding: '3px 6px', verticalAlign: 'top' };
@@ -87,10 +87,16 @@ export const SynAntList: React.FC<{ words: Word[]; }> = ({ words, }) => {
   const [src, setSrcState] = useState<TableSrc>(loadSrc);
   const setSrc = (n: TableSrc) => { setSrcState(n); try { localStorage.setItem(SRC_KEY, JSON.stringify(n)); } catch { /* ignore */ } };
   const noSrc = !src.bank && !src.words;
+  const [catSel, setCatSel] = useState<Set<string>>(() => new Set()); // خالی = همهٔ دسته‌ها
 
   // جدول فقط از منبع‌های تیک‌خورده ساخته می‌شود (بانک داخلی / واژه‌های من / هر دو)
-  const all = useMemo(() => (noSrc ? [] : tableRows(words, src)), [words, ver, src, noSrc]);
+  const all = useMemo(() => (noSrc ? [] : tableRows(words, src, catSel)), [words, ver, src, noSrc, catSel]);
   const fullAll = useMemo(() => (q.trim() && !noSrc && (!src.bank || !src.words) ? tableRows(words) : []), [words, ver, q, src, noSrc]);
+  // شمارنده‌های کنار منبع‌ها (مثل تب تمرین)
+  const counts = useMemo(() => ({
+    words: src.words ? tableRows(words, { bank: false, words: true }, catSel).length : 0,
+    bank: src.bank ? tableRows([], { bank: true, words: false }).length : 0,
+  }), [words, ver, src, catSel]);
   const rows = useMemo(() => all.filter(r =>
     (!level || r.lvl === level) &&
     (kinds === 'both' || (kinds === 'syn' ? r.syn.length > 0 : r.ant.length > 0)) &&
@@ -117,17 +123,17 @@ export const SynAntList: React.FC<{ words: Word[]; }> = ({ words, }) => {
     setPrintOpen(true);
   };
 
-  const buildWithAi = async () => {
+  const buildEntry = async () => {
     const term = q.trim();
     if (!term || busy) return;
-    if (!hasApiKey()) { setAiErr('برای ساخت با هوش مصنوعی، کلید API را در تنظیمات وارد کن.'); return; }
     setBusy(true); setAiErr('');
     try {
-      const e = await generateSynAntEntry(term);
+      // اول de.wiktionary (رایگان)، فقط اگر چیزی نداشت هوش مصنوعی
+      const e = await buildSynAntEntry(term, words, { aiAllowed: hasApiKey() });
       const saved = addUserEntry(e);
-      setLevel(''); setKinds('both'); if (!src.bank) setSrc({ ...src, bank: true });
+      setLevel(''); setKinds('both'); setCatSel(new Set()); if (!src.bank) setSrc({ ...src, bank: true });
       setQ(saved.word.replace(/^(der|die|das)\s+/i, ''));
-      showToast(`«${saved.word}» به بانک مترادف و متضاد اضافه شد.`);
+      showToast(`«${saved.word}» از ${e.from === 'wikt' ? 'ویکی‌واژه' : 'هوش مصنوعی'} به بانک مترادف و متضاد اضافه شد.`);
     } catch (err) {
       setAiErr(err instanceof Error && /[\u0600-\u06FF]/.test(err.message) ? err.message : describeAiError(err));
     } finally { setBusy(false); }
@@ -146,15 +152,9 @@ export const SynAntList: React.FC<{ words: Word[]; }> = ({ words, }) => {
   const td = 'border-b border-line px-2.5 py-2 align-top text-sm';
   return (
     <div className="space-y-3 text-right max-w-2xl mx-auto pb-10" dir="rtl">
-      <div className={card + ' space-y-3'}>
-        <div className="space-y-1.5"><div className="text-2xs font-bold text-muted">منبع</div>
-          <div className="flex gap-3 flex-wrap">
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={src.bank} onChange={e => setSrc({ ...src, bank: e.target.checked })} /> <span>🏦 بانک داخلی</span></label>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={src.words} onChange={e => setSrc({ ...src, words: e.target.checked })} /> <span>📚 واژه‌های من</span></label>
-          </div></div>
-        <LevelChips value={level} onChange={setLevel} />
-        <div className="space-y-1.5"><div className="text-2xs font-bold text-muted">نوع</div>
-          <div className="flex gap-1.5 flex-wrap">{([['both', '🔀 هر دو'], ['syn', '🟰 مترادف'], ['ant', '↔️ متضاد']] as [Kinds, string][]).map(([k, l]) => <button key={k} onClick={() => setKinds(k)} className={chip(kinds === k)}>{l}</button>)}</div></div>
+      <div className={card + ' space-y-4'}>
+        <SynAntFilters words={words} src={src} onSrc={setSrc} counts={counts} unit="سطر"
+          cats={catSel} onCats={setCatSel} level={level} onLevel={setLevel} kinds={kinds} onKinds={setKinds} />
 
         <SearchInput value={q} onChange={v => { setQ(v); setAiErr(''); }} placeholder="جستجو در واژه، مترادف، متضاد و ترجمه…" />
 
@@ -169,9 +169,9 @@ export const SynAntList: React.FC<{ words: Word[]; }> = ({ words, }) => {
       {notFound && (
         <div className="rounded-2xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30 p-4 space-y-2.5">
           <div className="text-sm font-bold text-amber-900 dark:text-amber-200">«{q.trim()}» در جدول نیست.</div>
-          <div className="text-xs leading-6 text-amber-800 dark:text-amber-300">می‌خواهی با هوش مصنوعی مترادف، متضاد و ترجمهٔ آن ساخته شود، نشانت بدهم و به بانک همین تمرین اضافه کنم؟</div>
-          <button onClick={buildWithAi} disabled={busy} className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-primary-solid text-white text-sm font-bold disabled:opacity-50">
-            <Sparkles size={16} /> {busy ? 'در حال ساخت…' : 'ساخت با هوش مصنوعی و افزودن به بانک'}
+          <div className="text-xs leading-6 text-amber-800 dark:text-amber-300">مترادف و متضاد آن اول از ویکی‌واژه (رایگان) گرفته می‌شود؛ اگر آنجا چیزی نبود، با هوش مصنوعی ساخته می‌شود و به بانک همین تمرین اضافه می‌شود.</div>
+          <button onClick={buildEntry} disabled={busy} className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-primary-solid text-white text-sm font-bold disabled:opacity-50">
+            <Sparkles size={16} /> {busy ? 'در حال ساخت…' : 'ساخت (اول ویکی‌واژه، بعد هوش مصنوعی) و افزودن به بانک'}
           </button>
           {aiErr && <div className="text-xs leading-6 text-rose-700 dark:text-rose-300">{aiErr}</div>}
         </div>
@@ -200,7 +200,7 @@ export const SynAntList: React.FC<{ words: Word[]; }> = ({ words, }) => {
                   <td className={td + ' font-extrabold'}>
                     {r.word}
                     {r.lvl && <span className="ml-1.5 align-middle px-1.5 py-0.5 rounded-full text-[10px] font-bold border border-line text-muted">{r.lvl}</span>}
-                    {r.userId && <button onClick={() => del(r)} aria-label="حذف از بانک" title="حذف (اضافه‌شده با هوش مصنوعی)" className="ml-1.5 align-middle text-muted hover:text-red-500"><Trash2 size={13} /></button>}
+                    {r.userId && <button onClick={() => del(r)} aria-label="حذف از بانک" title="حذف (اضافه‌شده توسط خودت)" className="ml-1.5 align-middle text-muted hover:text-red-500"><Trash2 size={13} /></button>}
                   </td>
                   {cols.syn.map((l, i) => <td key={'s' + l} className={td} style={i === 0 ? undefined : faintL}>{r.synBy[l].join(', ')}</td>)}
                   {cols.hasAnt && (cols.ant

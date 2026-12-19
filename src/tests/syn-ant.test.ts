@@ -152,3 +152,19 @@ test('tableRows: source selection (bank / my words) and a single main translatio
   assert.ok(!/[\/،؛]/.test(zr.fa), 'single main translation: ' + zr.fa);
   assert.ok(zr.faAll.includes('خشم'));
 });
+
+test('tableRows: category filter only affects «my words», not the bank', () => {
+  const ws: LibWord[] = [
+    { id: '1', de: 'Auto', art: 'das', fa: 'ماشین', syn: 'Wagen', cat: 'A' },
+    { id: '2', de: 'Haus', art: 'das', fa: 'خانه', syn: 'Gebäude', cat: 'B' },
+  ];
+  const all = tableRows(ws, { bank: false, words: true });
+  assert.equal(all.length, 2);
+  const onlyA = tableRows(ws, { bank: false, words: true }, new Set(['A']));
+  assert.equal(onlyA.length, 1);
+  assert.ok(/Auto|Wagen/.test(onlyA[0].word));
+  // خالی = همهٔ دسته‌ها
+  assert.equal(tableRows(ws, { bank: false, words: true }, new Set()).length, 2);
+  // بانک داخلی با فیلتر دسته دست‌نخورده می‌ماند
+  assert.equal(tableRows([], { bank: true, words: false }).length, tableRows(ws, { bank: true, words: false }, new Set(['A'])).length);
+});

@@ -7,10 +7,10 @@
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { Word } from '../types';
-import { CategoryMultiSelect } from './CategoryMultiSelect';
 import { buildPool, hintFor, judgeTyped, makeChoices, pickSession, splitList, USER_BANK_EVENT, type Choices, type Item, type Verdict } from '../utils/synAnt';
 import { speak } from '../utils/audio';
-import { LevelChips, useLevel } from './LevelChips';
+import { useLevel } from './LevelChips';
+import { SynAntFilters, type Kinds } from './SynAntFilters';
 import { SynAntList } from './SynAntList';
 
 import { EyeOn } from './EyeGlyph';
@@ -18,8 +18,6 @@ import { card, chip } from './ui';
 const toFa = (n: number) => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[+d]);
 
 type Fmt = 'mix' | 'mc' | 'type';
-type Kinds = 'both' | 'syn' | 'ant';
-const NONE = '';
 
 interface Props {
   words: Word[];
@@ -35,18 +33,12 @@ const SynAntPractice: React.FC<Props & { bankVer: number }> = ({ words, focusIds
   const [kinds, setKinds] = useState<Kinds>('both');
   const [fmt, setFmt] = useState<Fmt>('mix');
   const [count, setCount] = useState(10);
-  const [srcLib, setSrcLib] = useState(true);
-  const [srcBank, setSrcBank] = useState(true);
+  const [src, setSrc] = useState({ bank: true, words: true });
+  const srcLib = src.words, srcBank = src.bank;
 
   const [level, setLevel] = useLevel('wb_synant_level');
   const lv = focus ? '' : level;
 
-  // دسته‌های دارای واژهٔ مترادف/متضاددار — کاملاً مستقل از «دسته‌های فعال» تنظیمات
-  const catCounts = useMemo(() => {
-    const m = new Map<string, number>();
-    words.forEach(w => { if (splitList(w.syn).length || splitList(w.ant).length) m.set(w.cat || NONE, (m.get(w.cat || NONE) || 0) + 1); });
-    return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], 'fa'));
-  }, [words]);
   const [catSel, setCatSel] = useState<Set<string>>(() => new Set()); // خالی = همهٔ دسته‌ها
   const selCats = catSel.size === 0 ? null : catSel;
 
@@ -142,35 +134,14 @@ const SynAntPractice: React.FC<Props & { bankVer: number }> = ({ words, focusIds
           {header}
           {focus && <div className="text-xs leading-6 p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-200">تمرین اختصاصی روی {toFa(focus.size)} واژهٔ انتخاب‌شده (بدون بانک داخلی).</div>}
 
-          {!focus && <LevelChips value={level} onChange={setLevel} />}
-
-          <div className="space-y-1.5"><div className="text-2xs font-bold text-muted">نوع سؤال</div>
-            <div className="flex gap-1.5 flex-wrap">{([['both', '🔀 هر دو'], ['syn', '🟰 مترادف'], ['ant', '↔️ متضاد']] as [Kinds, string][]).map(([k, l]) => <button key={k} onClick={() => setKinds(k)} className={chip(kinds === k)}>{l}</button>)}</div></div>
+          <SynAntFilters words={words} src={src} onSrc={setSrc} focus={!!focus} counts={{ words: libCount, bank: bankCount }} unit="سؤال"
+            cats={catSel} onCats={setCatSel} level={level} onLevel={setLevel} kinds={kinds} onKinds={setKinds} />
 
           <div className="space-y-1.5"><div className="text-2xs font-bold text-muted">قالب پاسخ</div>
             <div className="flex gap-1.5 flex-wrap">{([['mix', '🎲 ترکیبی'], ['mc', '🔘 چهارگزینه‌ای'], ['type', '⌨️ نوشتاری']] as [Fmt, string][]).map(([k, l]) => <button key={k} onClick={() => setFmt(k)} className={chip(fmt === k)}>{l}</button>)}</div></div>
 
           <div className="space-y-1.5"><div className="text-2xs font-bold text-muted">تعداد سؤال</div>
             <div className="flex gap-1.5">{[10, 20, 30].map(n => <button key={n} onClick={() => setCount(n)} className={chip(count === n)}>{toFa(n)}</button>)}</div></div>
-
-          <div className="space-y-2"><div className="text-2xs font-bold text-muted">منبع سؤال‌ها</div>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={srcLib} onChange={e => setSrcLib(e.target.checked)} /> <span>📚 واژه‌های من (فیلد مترادف/متضاد)</span><span className="mr-auto text-2xs text-muted">{toFa(libCount)} سؤال</span></label>
-            {!focus && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={srcBank} onChange={e => setSrcBank(e.target.checked)} /> <span>🏦 بانک داخلی A1→C1</span><span className="mr-auto text-2xs text-muted">{toFa(bankCount)} سؤال</span></label>}
-          </div>
-
-          {srcLib && catCounts.length > 0 && (
-            <div className="space-y-1.5">
-              <CategoryMultiSelect
-                unit="واژه"
-                total={catCounts.reduce((t, c) => t + c[1], 0)}
-                options={catCounts.map(([c, n]) => ({ value: c, label: c || 'بدون دسته', count: n }))}
-                selected={catSel}
-                onChange={setCatSel}
-              />
-              <div className="text-2xs text-muted pt-1">فیلتر دسته فقط روی «واژه‌های من» اثر دارد.</div>
-            </div>
-          )}
-          {srcLib && catCounts.length === 0 && !focus && <div className="text-2xs leading-5 text-muted">هنوز واژه‌ای با فیلد مترادف/متضاد نداری؛ بانک داخلی کار را راه می‌اندازد.</div>}
 
           <button onClick={() => start()} disabled={pool.length === 0} className="w-full py-3 rounded-xl bg-primary-solid disabled:opacity-40 text-white text-sm font-bold shadow-md">
             {pool.length === 0 ? 'هیچ سؤالی با این تنظیمات نیست' : `شروع (${toFa(Math.min(count, pool.length))} سؤال از ${toFa(pool.length)})`}
