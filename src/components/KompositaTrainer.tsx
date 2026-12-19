@@ -18,6 +18,7 @@ import { showToast } from '../utils/feedback';
 import { describeAiError, generateText, hasApiKey, unwrapChatText } from '../utils/aiProvider';
 import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank } from '../utils/aiBank';
 import type { Word } from '../types';
+import { dictCandidates, dictTranslate, type DictHit } from '../utils/dictSuggest';
 import { loadList, saveList } from '../utils/trainerKit';
 import { recordPractice } from '../utils/practiceTracker';
 import { KOMP_TOPICS } from '../data/kompositaBank';
@@ -174,6 +175,50 @@ export const KompositaTrainer: React.FC<Props> = ({ onClose, onOpenHelp, words }
   const items = useMemo(() => uniqueItems(allItems()), [ver]);
   const pool = useMemo(() => items.filter(it => !topicSel || topicSel === '__custom' || it.topic === topicSel), [items, topicSel]);
   const topicLabel = topicSel === '__custom' ? customTopic.trim() : topicSel ? topicTitle(topicSel).replace(/\s*\(.*\)/, '') : '';
+
+  /* ───────── جستجوی واژه: همهٔ ترکیب‌ها از بانک، لیست واژگان و de.wiktionary ───────── */
+  interface SHit { art: string; word: string; fa?: string; from: 'bank' | 'vocab' | 'wiki' }
+  const [sq, setSq] = useState('');
+  const [wiki, setWiki] = useState<DictHit[]>([]);
+  const [wikiBusy, setWikiBusy] = useState(false);
+  const searchQ = sq.trim();
+  const sk = nk(searchQ);
+  const localHits = useMemo<SHit[]>(() => {
+    if (sk.length < 2) return [];
+    const out = new Map<string, SHit>();
+    const add = (h: SHit) => { const k = nk(h.word); if (k && !out.has(k)) out.set(k, h); else if (k && h.fa && !out.get(k)!.fa) out.get(k)!.fa = h.fa; };
+    const match = (w: string, fa?: string) => nk(w).includes(sk) || (!!fa && /[\u0600-\u06FF]/.test(searchQ) && fa.includes(searchQ));
+    items.forEach(it => it.sols.forEach(x => { if (match(x.word, x.fa)) add({ art: x.art, word: x.word, fa: x.fa, from: 'bank' }); }));
+    vocab.forEach(w => {
+      const art = String(w.art || '').toLowerCase();
+      const word = String(w.de || '').replace(/^(der|die|das)\s+/i, '').trim();
+      if (ARTS.includes(art as Art) && word && !/\s/.test(word) && match(word, w.fa)) add({ art, word: cap(word), fa: w.fa, from: 'vocab' });
+    });
+    return [...out.values()];
+  }, [sk, searchQ, items, vocab]);
+  const localKeys = useRef<Set<string>>(new Set());
+  localKeys.current = new Set(localHits.map(h => nk(h.word)));
+  useEffect(() => {
+    setWiki([]);
+    if (sk.length < 2 || /[\u0600-\u06FF]/.test(searchQ)) { setWikiBusy(false); return; }
+    const ctl = new AbortController();
+    const t = setTimeout(async () => {
+      setWikiBusy(true);
+      try {
+        const heads = await dictCandidates(searchQ, [], ctl.signal);
+        const rest = heads.filter(h => nk(h) !== sk && !localKeys.current.has(nk(h))).slice(0, 24);
+        const hits = rest.length ? await dictTranslate(rest) : [];
+        if (!ctl.signal.aborted) setWiki(hits.filter(h => ARTS.includes(h.art as Art)));
+      } catch { /* بی‌صدا */ }
+      if (!ctl.signal.aborted) setWikiBusy(false);
+    }, 400);
+    return () => { clearTimeout(t); ctl.abort(); };
+  }, [searchQ]);
+  const searchList = useMemo<SHit[]>(() => {
+    const all = [...localHits, ...wiki.map(h => ({ art: h.art, word: cap(h.de), fa: h.fa, from: 'wiki' as const }))];
+    const rank = (h: SHit) => { const w = nk(h.word); return w.startsWith(sk) ? 0 : w.endsWith(sk) ? 1 : 2; };
+    return all.sort((a, b) => rank(a) - rank(b) || a.word.length - b.word.length || a.word.localeCompare(b.word, 'de'));
+  }, [localHits, wiki, sk]);
 
   const startFromBank = () => {
     if (!pool.length) { showToast('در این انتخاب هیچ ردیفی در بانک نیست.'); return; }
@@ -519,6 +564,25 @@ Antworte kurz und klar auf Persisch (Farsi); Fachbegriffe und Beispiele auf Deut
         )}
 
         <div className={`${card} space-y-4`}>
+          <div className="space-y-2">
+            <input value={sq} onChange={e => setSq(e.target.value)} dir="auto" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+              placeholder="جستجوی واژه — همهٔ ترکیب‌هایش را با آرتیکل نشان می‌دهد (مثلاً Arbeit)" className={inp} aria-label="جستجوی ترکیب‌ها" />
+            {searchQ.length >= 2 && (
+              <div className="rounded-xl border border-line max-h-80 overflow-y-auto divide-y divide-line bg-card">
+                {searchList.map(h => (
+                  <div key={h.word} className="flex items-center justify-between gap-3 px-3 py-2">
+                    <span dir="ltr" className="font-sans text-sm font-bold flex-shrink-0"><span className="text-primary">{h.art}</span> {h.word}</span>
+                    <span className="flex items-center gap-1.5 min-w-0">
+                      <span className="text-[10px] text-muted flex-shrink-0" title={h.from === 'bank' ? 'بانک تمرین' : h.from === 'vocab' ? 'لیست واژگان' : 'de.wiktionary'}>{h.from === 'bank' ? '📘' : h.from === 'vocab' ? '📚' : '🌐'}</span>
+                      <span dir="rtl" className="text-xs text-muted truncate">{h.fa || ''}</span>
+                    </span>
+                  </div>
+                ))}
+                {wikiBusy && <div className="px-3 py-2 text-2xs text-muted animate-pulse">در حال جستجو در de.wiktionary…</div>}
+                {!wikiBusy && searchList.length === 0 && <div className="px-3 py-3 text-xs text-muted text-center">ترکیبی پیدا نشد.</div>}
+              </div>
+            )}
+          </div>
           <Section n="۱" label="سطح" hint="برای ساخت با معلم">
             <LevelChips value={level} onChange={setLevel} levels={[...KOMP_LEVELS, 'همه']} />
           </Section>
