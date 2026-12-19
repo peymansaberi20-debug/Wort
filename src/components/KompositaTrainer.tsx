@@ -11,7 +11,9 @@
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ExerciseHeader } from './ExerciseHeader';
-import { Lightbulb, MessageCircle, Eye, Sparkles, X as XIcon, SendHorizontal } from 'lucide-react';
+import { IconBtn } from './IconBtn';
+import { SearchInput } from './SearchInput';
+import { Undo2, Lightbulb, MessageCircle, Eye, Sparkles, X as XIcon, SendHorizontal } from 'lucide-react';
 import { ArchivePanel, ArchiveRow, ArcBtn, CountChips, LevelChips, MiniChip, PrimaryBtn, PrintPreview, Section, TopicInput, faDate, prFa, prG, toFa, useConfirm } from './trainerUI';
 import { card, chip, inp } from './ui';
 import { showToast } from '../utils/feedback';
@@ -432,7 +434,6 @@ Antworte kurz und klar auf Persisch (Farsi); Fachbegriffe und Beispiele auf Deut
             <div className="flex flex-wrap justify-center gap-2 pt-1">
               <button onClick={() => retake(s)} className={chip(false)}>🔁 دوباره همین برگه</button>
               <button onClick={() => setSheet(null)} className={chip(true)}>🧱 برگهٔ جدید</button>
-              <button onClick={() => setPrintSheet(s)} className={chip(false)}>🖨 چاپ</button>
             </div>
           </div>
         )}
@@ -570,8 +571,7 @@ Antworte kurz und klar auf Persisch (Farsi); Fachbegriffe und Beispiele auf Deut
 
         <div className={`${card} space-y-4`}>
           <div className="space-y-2">
-            <input value={sq} onChange={e => setSq(e.target.value)} dir="auto" autoCapitalize="none" autoCorrect="off" spellCheck={false}
-              placeholder="جستجوی واژه — همهٔ ترکیب‌هایش را با آرتیکل نشان می‌دهد (مثلاً Arbeit)" className={inp} aria-label="جستجوی ترکیب‌ها" />
+            <SearchInput value={sq} onChange={setSq} placeholder="جستجوی واژه — همهٔ ترکیب‌هایش را با آرتیکل نشان می‌دهد (مثلاً Arbeit)" ariaLabel="جستجوی ترکیب‌ها" />
             {searchQ.length >= 2 && (
               <div className="rounded-xl border border-line max-h-80 overflow-y-auto divide-y divide-line bg-card">
                 {searchList.map(h => (
@@ -638,12 +638,13 @@ Antworte kurz und klar auf Persisch (Farsi); Fachbegriffe und Beispiele auf Deut
 
   return (
     <div className="space-y-3 text-right" dir="rtl">
-      <ExerciseHeader title="🧱 Komposita — واژه‌های مرکب" onClose={onClose} onHelp={onOpenHelp} />
+      <ExerciseHeader title="🧱 Komposita — واژه‌های مرکب" onHelp={onOpenHelp}
+        onClose={sheet ? undefined : onClose}
+        tools={sheet ? <IconBtn onClick={() => { setSheet(null); setChatIdx(null); }} title="بازگشت به صفحهٔ شروع"><Undo2 size={18} className="text-red-500" /></IconBtn> : undefined} />
       {sheet ? (
         <>
-          <div className="flex items-center justify-between gap-2">
-            <button onClick={() => { setSheet(null); setChatIdx(null); }} className="text-xs font-bold text-primary">← برگهٔ دیگر</button>
-            <button onClick={() => setPrintSheet(sheet)} className="text-xs font-bold text-muted">🖨 چاپ</button>
+          <div className="flex items-center justify-end">
+            <ArcBtn icon="print" title="چاپ A4" onClick={() => setPrintSheet(sheet)} />
           </div>
           {renderSheet(sheet)}
         </>
