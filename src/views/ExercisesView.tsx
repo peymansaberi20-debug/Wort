@@ -198,7 +198,7 @@ export const EXERCISE_NAMES: Record<ExerciseMode, { title: string; icon: string;
   adjdecl: { title: 'صرف صفت', icon: '🧱', desc: 'نوشتن شکل درست صفت (پایانه) با آرتیکل، حالت و جنس مختلف' },
   prod: { title: 'فارسی ← آلمانی (تایپی)', icon: '🔁', desc: 'دیدن ترجمه و نوشتن کامل واژه آلمانی' },
   synant: { title: 'مترادف و متضاد', icon: '↔️', desc: 'نوشتن مترادف یا متضاد واژهٔ داده‌شده' },
-  komposita: { title: 'واژه‌های مرکب (Komposita)', icon: '🧱', desc: 'یک بخش از واژهٔ مرکب داده می‌شود؛ بخش دیگر و آرتیکل را بنویس. بانک ۱۱ برگهٔ کتاب + افزوده‌های من + ساخت برگهٔ تازه با هوش مصنوعی؛ همهٔ برگه‌ها ذخیره می‌شوند' },
+  komposita: { title: 'واژه‌های مرکب (Komposita)', icon: '🧱', desc: 'یک بخش از واژهٔ مرکب داده می‌شود؛ بخش دیگر و آرتیکل را بنویس. بانک ۱۱ برگهٔ کتاب یا ساخت آزمون تازه با معلم؛ بررسی جداگانهٔ هر ردیف (بانک، لیست واژگان، de.wiktionary، غلط تایپی)؛ همهٔ آزمون‌ها ذخیره می‌شوند' },
   word_family: { title: 'خانوادهٔ واژگان', icon: '🔄', desc: 'معادل آلمانیِ اعضای هم‌خانواده (فعل، صفت، اسم) را از روی معنی بنویسید؛ با فیلتر دسته' },
   n2v: { title: 'اسم ← فعل', icon: '🔁', desc: 'از روی اسم، فعل هم‌خانواده را بنویسید' },
   v2n: { title: 'فعل ← اسم', icon: '🂂', desc: 'از روی فعل، اسم هم‌خانواده را (با آرتیکل) بنویسید' },
@@ -2535,7 +2535,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     return (
       <div ref={topRef} className="relative z-0 space-y-4 text-right max-w-2xl mx-auto pb-10">
         {!showMenu ? gramStickyBars : renderTabHeader(mainTab === 'grammatik' ? gramStickyBars : undefined)}
-        <KompositaTrainer onClose={() => onSelectMode(null)} onOpenHelp={() => onOpenHelp('komposita')} />
+        <KompositaTrainer onClose={() => onSelectMode(null)} onOpenHelp={() => onOpenHelp('komposita')} words={allWords} />
       </div>
     );
   }

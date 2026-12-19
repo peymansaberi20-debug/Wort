@@ -13,7 +13,7 @@ export type Art = 'der' | 'die' | 'das';
 export type KPos = 'e' | 's';
 export interface KSol { art: Art; word: string; fa?: string }
 export interface KItem { id: string; pos: KPos; given: string; topic: string; sols: KSol[]; src: 'seed' | 'user' | 'ai'; t?: number }
-export type KVerdict = 'ok' | 'close' | 'art' | 'unknown' | 'bad';
+export type KVerdict = 'ok' | 'close' | 'art' | 'typo' | 'unknown' | 'bad';
 
 export const KOMP_USER_KEY = 'wb_komp_user_v1';
 export const KOMP_EXTRA_KEY = 'wb_komp_extra_v1';
@@ -160,7 +160,125 @@ export const judge = (it: { pos: KPos; given: string; sols: KSol[] }, art: strin
   return { verdict: fits(it.pos, it.given, full) ? 'unknown' : 'bad', full };
 };
 export const scoreOf = (v?: KVerdict, hinted?: boolean): number =>
-  (v === 'ok' || v === 'close') ? (hinted ? 0.5 : 1) : v === 'art' ? 0.5 : 0;
+  (v === 'ok' || v === 'close') ? (hinted ? 0.5 : 1) : (v === 'art' || v === 'typo') ? 0.5 : 0;
+
+/* ───────────── بررسی چندمرحله‌ای یک ردیف (خودکار، پشت پرده) ─────────────
+ * ۱) پاسخ‌های همان ردیف   ۲) کل بانک تمرین (همهٔ ردیف‌ها)   ۳) لیست واژگان کاربر   ۴) de.wiktionary
+ * ۵) اگر نبود: نزدیک به یک واژهٔ شناخته‌شده؟ → «غلط تایپی»   ۶) وگرنه «وجود ندارد» و پیشنهاد کنترل با AI */
+export interface VocabLite { de: string; art?: string; fa?: string }
+export type FoundIn = 'row' | 'bank' | 'vocab' | 'wiki';
+export interface RowResult {
+  verdict: KVerdict; full: string; found?: FoundIn;
+  /** واژهٔ شناخته‌شدهٔ مطابق (برای آرتیکل درست / املای دقیق) */
+  sol?: KSol;
+  /** پیشنهاد اصلاح غلط تایپی */
+  suggest?: KSol;
+  /** واژهٔ تازه‌ای که باید به بانک همین ردیف اضافه شود */
+  learn?: KSol;
+  /** اتصال به de.wiktionary ممکن نشد */
+  offline?: boolean;
+}
+
+const stripArtWord = (s: string): string => String(s || '').replace(/^(der|die|das)\s+/i, '').trim();
+
+/** فاصلهٔ ویرایشی (با جابه‌جایی دو حرف مجاور = ۱ اشتباه) */
+export const editDistance = (a: string, b: string): number => {
+  const n = a.length, m = b.length;
+  if (!n) return m; if (!m) return n;
+  const d: number[][] = Array.from({ length: n + 1 }, (_, i) => { const r = new Array(m + 1).fill(0); r[0] = i; return r; });
+  for (let j = 0; j <= m; j++) d[0][j] = j;
+  for (let i = 1; i <= n; i++) {
+    for (let j = 1; j <= m; j++) {
+      const c = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + c);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  }
+  return d[n][m];
+};
+const typoLimit = (len: number): number => (len >= 14 ? 2 : len >= 8 ? 2 : 1);
+
+/** همهٔ واژه‌های شناخته‌شده: کل بانک تمرین + لیست واژگان (فقط اسم‌های دارای آرتیکل) */
+export const knownWords = (vocab: VocabLite[] = []): { sol: KSol; from: FoundIn }[] => {
+  const out: { sol: KSol; from: FoundIn }[] = [];
+  const seen = new Set<string>();
+  const push = (sol: KSol, from: FoundIn) => { const k = nk(sol.word); if (k && !seen.has(k)) { seen.add(k); out.push({ sol, from }); } };
+  allItems().forEach(it => it.sols.forEach(s => push(s, 'bank')));
+  vocab.forEach(w => {
+    const art = String(w.art || '').toLowerCase() as Art;
+    const word = stripArtWord(w.de);
+    if (ARTS.includes(art) && word && !/\s/.test(word)) push({ art, word: word.charAt(0).toUpperCase() + word.slice(1), ...(w.fa ? { fa: w.fa } : {}) }, 'vocab');
+  });
+  return out;
+};
+
+/* ── de.wiktionary ── */
+const WIKT_API = 'https://de.wiktionary.org/w/api.php';
+const wiktCache = new Map<string, { found: boolean; art?: Art; offline?: boolean }>();
+export async function wiktLookup(word: string): Promise<{ found: boolean; art?: Art; offline?: boolean }> {
+  const title = word.charAt(0).toUpperCase() + word.slice(1);
+  const hit = wiktCache.get(title.toLowerCase());
+  if (hit) return hit;
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 7000);
+  try {
+    const url = `${WIKT_API}?action=query&titles=${encodeURIComponent(title)}&redirects=1&prop=revisions&rvprop=content&rvslots=main&format=json&origin=*`;
+    const j: any = await (await fetch(url, { signal: ctl.signal })).json();
+    const pages = j?.query?.pages ? (Object.values(j.query.pages) as any[]) : [];
+    const pg = pages[0];
+    if (!pg || pg.missing !== undefined) { const r = { found: false }; wiktCache.set(title.toLowerCase(), r); return r; }
+    const txt: string = pg?.revisions?.[0]?.slots?.main?.['*'] ?? pg?.revisions?.[0]?.['*'] ?? '';
+    const german = /\{\{Sprache\|Deutsch\}\}/.test(txt);
+    const noun = /\{\{Wortart\|Substantiv\|Deutsch\}\}/.test(txt);
+    if (!german || !noun) { const r = { found: false }; wiktCache.set(title.toLowerCase(), r); return r; }
+    const g = txt.match(/\|Genus(?: 1)?\s*=\s*([mfn])/);
+    const art: Art | undefined = g ? (g[1] === 'm' ? 'der' : g[1] === 'f' ? 'die' : 'das') : undefined;
+    const r = { found: true, ...(art ? { art } : {}) };
+    wiktCache.set(title.toLowerCase(), r);
+    return r;
+  } catch { return { found: false, offline: true }; }
+  finally { clearTimeout(timer); }
+}
+
+const verdictForKnown = (sol: KSol, art: string): KVerdict => (!art || art !== sol.art ? 'art' : 'ok');
+
+export async function resolveCompound(
+  it: { pos: KPos; given: string; sols: KSol[] }, art: string, typed: string, vocab: VocabLite[] = [],
+): Promise<RowResult> {
+  const full = fullOf(it.pos, it.given, typed);
+  if (!full) return { verdict: 'bad', full: '' };
+  // ۱) همان ردیف
+  const j = judge(it, art, typed);
+  if (j.verdict === 'ok' || j.verdict === 'close' || j.verdict === 'art') return { verdict: j.verdict, full, sol: j.sol, found: 'row' };
+  if (!fits(it.pos, it.given, full)) return { verdict: 'bad', full };
+  // ۲+۳) کل بانک و لیست واژگان
+  const known = knownWords(vocab).filter(k => fits(it.pos, it.given, k.sol.word));
+  const exact = known.find(k => nk(k.sol.word) === nk(full));
+  const loose = exact || known.find(k => nkLoose(k.sol.word) === nkLoose(full));
+  if (loose) {
+    const v = verdictForKnown(loose.sol, art);
+    return { verdict: exact ? v : (v === 'ok' ? 'close' : v), full, sol: loose.sol, found: loose.from, learn: loose.sol };
+  }
+  // ۴) de.wiktionary
+  const w = await wiktLookup(full);
+  if (w.found) {
+    const sol: KSol = { art: (w.art || (art as Art) || 'der'), word: full.charAt(0).toUpperCase() + full.slice(1) };
+    if (!w.art) return { verdict: 'ok', full, sol: { ...sol, art: (ARTS.includes(art as Art) ? (art as Art) : 'der') }, found: 'wiki', learn: undefined };
+    return { verdict: verdictForKnown(sol, art), full, sol, found: 'wiki', learn: sol };
+  }
+  // ۵) غلط تایپی؟
+  const k = nk(full);
+  const cands = [...it.sols.map(s => ({ sol: s })), ...known.map(x => ({ sol: x.sol }))];
+  let best: { sol: KSol; d: number } | null = null;
+  for (const c of cands) {
+    const cw = nk(c.sol.word);
+    const d = Math.min(editDistance(k, cw), editDistance(nkLoose(full), nkLoose(c.sol.word)));
+    if (d > 0 && d <= typoLimit(Math.max(k.length, cw.length)) && (!best || d < best.d)) best = { sol: c.sol, d };
+  }
+  if (best) return { verdict: 'typo', full, suggest: best.sol, offline: w.offline };
+  // ۶) هیچ‌جا پیدا نشد
+  return { verdict: 'unknown', full, offline: w.offline };
+}
 
 /* ───────────── هوش مصنوعی ───────────── */
 const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];

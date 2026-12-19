@@ -1,15 +1,11 @@
-# تمرین جدید «واژه‌های مرکب (Komposita)» — تب تمرین‌ها ← Wortschatz
+# اصلاح تمرین «واژه‌های مرکب (Komposita)»
 
 فایل‌ها با همان مسیرهای ریپو در ZIP هستند؛ روی ریشهٔ پروژه کپی کنید (ساختار پوشه‌ها حفظ شود).
 
-- src/data/kompositaBank.ts — (جدید) بانک داخلی: ۱۱ برگهٔ کتاب (۱۱۱ ردیف، ۳۳۴ پاسخ) با آرتیکل.
-- src/utils/komposita.ts — (جدید) بانک (کتاب + افزوده‌های من + AI)، داوری پاسخ، پرامپت و پارس AI، بررسی واژهٔ ناشناخته با AI.
-- src/components/KompositaTrainer.tsx — (جدید) سه تب: تمرین | بانک | ذخیره‌شده‌ها؛ چاپ A4.
-- src/views/ExercisesView.tsx — ثبت حالت `komposita` بعد از «خانوادهٔ واژگان» و «مترادف و متضاد» در گروه «خانوادهٔ واژه‌ها و ارتباطشان».
-- src/components/HelpModal.tsx — راهنمای تمرین.
-- src/utils/trainerKit.ts — کلیدهای wb_komp_user_v1 / wb_komp_extra_v1 / wb_komp_history_v1 به EXTRA_KEYS (پشتیبان‌گیری/بازیابی).
+- src/components/KompositaTrainer.tsx — تب «بانک» حذف شد؛ تب‌ها کلاً برداشته شد. صفحهٔ شروع مثل بقیهٔ تمرین‌ها: سطح، تعداد، موضوع (فهرست آبشاری)، «شروع با بانک آماده (بدون اینترنت)»، «ساخت آزمون جدید با معلم»؛
+  زیر آن «آزمون‌های ذخیره‌شده» (ArchivePanel) با آیکون ابر، چاپ، آزمون دوباره، حذف. بررسی جداگانه برای هر ردیف + آیکون چت با معلم کنار دکمهٔ بررسی. برگه‌های ساخته‌شده با معلم به بانک مشترک ابری هم می‌روند.
+- src/utils/komposita.ts — `resolveCompound`: بانک ردیف ← کل بانک تمرین ← لیست واژگان ← de.wiktionary ← غلط تایپی (فاصلهٔ ویرایشی) ← «وجود ندارد» + کنترل با AI. نتیجهٔ تأییدشده خودکار به بانک همان ردیف اضافه می‌شود.
+- src/views/ExercisesView.tsx — لیست واژگان (`words`) به تمرین پاس داده می‌شود؛ توضیح کارت تمرین.
+- src/components/HelpModal.tsx — راهنمای تمرین به‌روز شد.
 
-اصلاح‌های جزئی بانک نسبت به برگه: Tankstelle→Raumstation، Museumführer→Museumsführer، Unterrichtsstunde→Stundenzahl،
-Bergsteigen→Bergsteiger، Flugkarte→Eintrittskarte، Rollenkoffer→Rollkoffer، Zugverspätung→die.
-
-تست: `vite build` ✓ ، بدون خطای TS در فایل‌های جدید/تغییریافته.
+تست: `vite build` ✓ ؛ تعداد خطاهای TS همان ۴۸ خطای قبلی ریپو است (هیچ خطای جدیدی در فایل‌های تغییریافته).
