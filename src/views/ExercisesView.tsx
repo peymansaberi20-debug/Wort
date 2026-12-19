@@ -140,6 +140,7 @@ export type ExerciseMode =
   | 'prepcase'
   | 'konnektoren'
   | 'tstory'
+  | 'prepcloze'
   | 'kpro'
   | 'wsh'
   | 'hoeren'
@@ -210,6 +211,7 @@ export const EXERCISE_NAMES: Record<ExerciseMode, { title: string; icon: string;
   prepcase: { title: 'جدول حروف اضافه و حالت‌ها', icon: '📐', desc: 'همهٔ حروف اضافهٔ مهم آلمانی با حالت دستوری (A نارنجی، D سبز، G آبی، دوحالته A/D)، مثال، سطح، جستجو و حالت خودآزمایی؛ همین علامت‌ها در واژگان کنار حروف اضافه هم دیده می‌شود' },
   konnektoren: { title: 'متن جای‌خالی (Konnektoren)', icon: '📝', desc: 'متن جای‌خالی با حروف ربط؛ سطح و تعداد جای خالی را انتخاب کن تا معلم هر بار متن تازه بسازد؛ کشیدن/کلیک کلمه‌ها، تصحیح فوری، چت با معلم، برگهٔ A4 دوسطحی و تمرین‌های ذخیره‌شده' },
   tstory: { title: 'متن جای‌خالی زمان‌ها', icon: '📖', desc: 'مثل تمرین کتاب: متن کوتاه با جاهای خالی فعل؛ سطح A1 تا C2 و همهٔ زمان‌ها + ذخیره و برگهٔ A4' },
+  prepcloze: { title: 'متن جای‌خالی حروف اضافه', icon: '📝', desc: 'متن پیوسته با جاهای خالیِ حرف اضافه، ادغام (zum/zur/im) و آرتیکل؛ ۱۸ متن آفلاین + ساخت جدید با معلم، پرامپت قابل کپی، تحلیل دستهٔ گرامری، دفتر خطاها و آرشیو' },
   kpro: { title: 'تکمیل جمله', icon: '🧾', desc: 'طرف اول جمله + حرف ربطِ هدف را می‌بینی و ادامه را خودت می‌نویسی؛ حروف ربط را می‌توانی خودت انتخاب کنی (یکی یا چندتا از همهٔ سطوح) یا به سطح وابسته باشی؛ تصحیح سه‌لایه + برداشت یک آلمانی + «چیزهایی که درست نوشتی» + ایرادهای آیتم‌به‌آیتم، ترجمهٔ فارسی، پاسخ نمونه با ترجمه، گفتگو با معلم، آزمون دوباره و برگهٔ A4 — سطح A1 تا C2' },
   wsh: { title: 'جای‌خالی فعل + حرف اضافه (با معلم)', icon: '📄', desc: 'معلم هر بار با سطح و تعدادِ انتخابیِ تو یک برگهٔ جای‌خالی فعل+حرف اضافه می‌سازد؛ بررسی فوری، «چرا این جواب؟»، ترجمهٔ فارسی بعد از بررسی، چت با معلم، تولید جملهٔ آزاد و برگهٔ A4' },
   hoeren: { title: 'Hörverstehen', icon: '🎧', desc: 'Hörtexte, Richtig/Falsch und Lückentexte' },
@@ -250,11 +252,11 @@ const MAIN_TABS: { id: MainTab; icon: string; label: string }[] = [
 ];
 
 const isSelfContainedMode = (m: ExerciseMode | null): boolean =>
-  m === 'freesent' || m === 'schreiben' || m === 'schreiben_exam' || m === 'puzzle' || m === 'dikt' || m === 'errnb' || m === 'vprep' || m === 'prepcase' || m === 'hoeren' || m === 'konnektoren' || m === 'tstory' || m === 'kpro' || m === 'wsh' || m === 'irrverb' || m === 'idioms' || m === 'idioms_p' || m === 'konjunktiv' || m === 'passiv' || m === 'trennbar' || m === 'dialog' || m === 'fullexam' || m === 'synant' || m === 'nvv' || isAdjMode(m) || isPraepMode(m) || isKonnMode(m) || isSatzMode(m) || isKasusMode(m);
+  m === 'freesent' || m === 'schreiben' || m === 'schreiben_exam' || m === 'puzzle' || m === 'dikt' || m === 'errnb' || m === 'vprep' || m === 'prepcase' || m === 'hoeren' || m === 'konnektoren' || m === 'tstory' || m === 'prepcloze' || m === 'kpro' || m === 'wsh' || m === 'irrverb' || m === 'idioms' || m === 'idioms_p' || m === 'konjunktiv' || m === 'passiv' || m === 'trennbar' || m === 'dialog' || m === 'fullexam' || m === 'synant' || m === 'nvv' || isAdjMode(m) || isPraepMode(m) || isKonnMode(m) || isSatzMode(m) || isKasusMode(m);
 
 /** تمرین‌های خودگردان گرامر — بدنهٔ آن‌ها در لایهٔ keep-alive در App.tsx رندر می‌شود
  *  تا با جابجایی تب‌ها باز بمانند (تا وقتی کاربر ضربدر را نزده). */
-const GRAM_SELF_MODES: ExerciseMode[] = ['vprep', 'prepcase', 'wsh', 'konnektoren', 'kpro', 'tstory', 'puzzle', 'irrverb', 'idioms', 'idioms_p', 'konjunktiv', 'passiv', 'trennbar', 'dialog', 'fullexam', 'synant', 'nvv', ...ADJ_MODES, ...PRAEP_MODES, ...KONN_MODES, ...SATZ_MODES, ...KASUS_MODES];
+const GRAM_SELF_MODES: ExerciseMode[] = ['vprep', 'prepcase', 'wsh', 'konnektoren', 'kpro', 'tstory', 'prepcloze', 'puzzle', 'irrverb', 'idioms', 'idioms_p', 'konjunktiv', 'passiv', 'trennbar', 'dialog', 'fullexam', 'synant', 'nvv', ...ADJ_MODES, ...PRAEP_MODES, ...KONN_MODES, ...SATZ_MODES, ...KASUS_MODES];
 const isGramSelfMode = (m: ExerciseMode | null): boolean => !!m && GRAM_SELF_MODES.includes(m);
 
 /**

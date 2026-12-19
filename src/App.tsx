@@ -84,6 +84,7 @@ import { KonnektorTrainer } from './components/KonnektorTrainer';
 import { KonnektorProTrainer } from './components/KonnektorProTrainer';
 import { SatzPuzzle } from './components/SentenceDrills';
 import { TenseStoryTrainer } from './views/TenseStoryTrainer';
+import { PrepClozeTrainer } from './components/PrepClozeTrainer';
 import { IrregularVerbsTrainer } from './views/IrregularVerbsTrainer';
 
 /** fallback یکدست برای همهٔ Suspenseها در App */
@@ -98,7 +99,7 @@ const AppLazyFallback: React.FC = () => (
 
 /** تمرین‌های خودگردان گرامر — بدنه‌شان در لایهٔ keep-alive زیر رندر می‌شود تا با
  *  جابجایی تب‌ها (اصلی یا زیرتب‌های گرامر) باز بمانند؛ بستن فقط با ضربدرِ خود تمرین. */
-const GRAM_SELF_MODES: string[] = ['vprep', 'prepcase', 'wsh', 'konnektoren', 'kpro', 'tstory', 'puzzle', 'irrverb', 'idioms', 'idioms_p', 'konjunktiv', 'passiv', 'trennbar', 'dialog', 'fullexam', 'synant', ...ADJ_MODES, ...PRAEP_MODES, ...KONN_MODES, ...SATZ_MODES, ...KASUS_MODES];
+const GRAM_SELF_MODES: string[] = ['vprep', 'prepcase', 'wsh', 'konnektoren', 'kpro', 'tstory', 'prepcloze', 'puzzle', 'irrverb', 'idioms', 'idioms_p', 'konjunktiv', 'passiv', 'trennbar', 'dialog', 'fullexam', 'synant', ...ADJ_MODES, ...PRAEP_MODES, ...KONN_MODES, ...SATZ_MODES, ...KASUS_MODES];
 /** آزمون کامل ۴ مهارت — سنگین است؛ lazy و فقط بعد از اولین باز شدن mount می‌شود (و تا بستنش زنده می‌ماند) */
 const FullExam = lazy(() => import('./components/FullExam').then(m => ({ default: m.FullExam })));
 
@@ -353,7 +354,7 @@ const [toastIsError, setToastIsError] = useState(false);
     const exMode = (action === 'vmc' ? 'vmix' : action) as ExerciseMode;
     const validModes: ExerciseMode[] = ['flash', 'cloze', 'art', 'conj', 'tense', 'plural', 'synant', 'prod', 'case', 'adjdecl',
       'vprep', 'prepcase', 'konnektoren', 'schreiben', 'schreiben_exam', 'freesent', 'dikt', 'hoeren', 'hoeren_new', 'hoeren_archive',
-      'idioms', 'idioms_p', 'konjunktiv', 'passiv', 'trennbar', 'dialog', 'puzzle', 'kpro', 'tstory', 'irrverb', 'wsh', ...ADJ_MODES, ...PRAEP_MODES, ...KONN_MODES, ...SATZ_MODES, ...KASUS_MODES];
+      'idioms', 'idioms_p', 'konjunktiv', 'passiv', 'trennbar', 'dialog', 'puzzle', 'kpro', 'tstory', 'prepcloze', 'irrverb', 'wsh', ...ADJ_MODES, ...PRAEP_MODES, ...KONN_MODES, ...SATZ_MODES, ...KASUS_MODES];
     // هر تمرینی که در EXERCISE_NAMES تعریف شده (مثل word_family, act, review, daily, n2v, v2n, hard, sent …) هم مجاز است
     if (validModes.includes(exMode) || Object.prototype.hasOwnProperty.call(EXERCISE_NAMES, exMode)) {
       // درخواست کاربر ۹: ترتیب مهم است — اول به تب prac برو، سپس تمرین را باز کن
@@ -1586,6 +1587,9 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
               </GramPanel>
               <GramPanel mode="tstory" active={activeExercise === 'tstory'} onClose={() => handleSelectExercise(null)} onHelp={setActiveHelpTopic}>
                 <TenseStoryTrainer key={`tstory-${gramResets.tstory || 0}`} settings={state.set} onShowToast={showToast} onQuickAddWord={handleQuickAddWord} words={state.words} onViewWord={setSelectedWord} onClose={() => handleSelectExercise(null)} />
+              </GramPanel>
+              <GramPanel mode="prepcloze" active={activeExercise === 'prepcloze'} onClose={() => handleSelectExercise(null)} onHelp={setActiveHelpTopic}>
+                <PrepClozeTrainer key={`prepcloze-${gramResets.prepcloze || 0}`} settings={state.set} onShowToast={showToast} onClose={() => handleSelectExercise(null)} />
               </GramPanel>
               <GramPanel mode="irrverb" active={activeExercise === 'irrverb'} onClose={() => handleSelectExercise(null)} onHelp={setActiveHelpTopic}>
                 <IrregularVerbsTrainer key={`irrverb-${gramResets.irrverb || 0}`} settings={state.set} words={state.words} onShowToast={showToast} onQuickAddWord={handleQuickAddWord} onViewWord={setSelectedWord} onClose={() => handleSelectExercise(null)} />

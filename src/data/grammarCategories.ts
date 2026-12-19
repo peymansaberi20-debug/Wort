@@ -146,6 +146,7 @@ export const GRAM_CATEGORIES: GramCategory[] = [
           { id: 'prep_zeit', fa: 'حروف اضافهٔ زمانی', de: 'Temporale Präpositionen', mode: 'prep_zeit', kw: ['seit', 'vor', 'ab', 'bis', 'während', 'zeit', 'am', 'um', 'im'] },
           { id: 'prep_grund', fa: 'علت، وسیله و روش', de: 'Kausal, Modal & Instrumental', mode: 'prep_grund', kw: ['wegen', 'trotz', 'dank', 'durch', 'mit', 'ohne', 'aufgrund', 'علت'] },
           { id: 'prep_verschm', fa: 'ادغام‌ها و da(r)- / wo(r)-', de: 'Verschmelzungen & Pronominaladverbien', mode: 'prep_verschm', kw: ['zum', 'zur', 'im', 'ins', 'davon', 'worauf', 'darauf', 'daran', 'ادغام'] },
+          { id: 'prepcloze', fa: 'متن جای‌خالی حروف اضافه', de: 'Präpositionen-Lückentext', mode: 'prepcloze', kw: ['lückentext', 'ergänzen sie', 'präpositionen', 'جای خالی', 'متن', 'zum', 'zur', 'im', 'am', 'ins', 'ادغام', 'حروف اضافه'] },
           { id: 'prep_nomen', fa: 'اسم + حرف اضافه', de: 'Nomen + Präposition', mode: 'prep_nomen', kw: ['interesse an', 'angst vor', 'lust auf', 'hoffnung auf'] },
         ],
       },
