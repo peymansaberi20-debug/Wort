@@ -475,9 +475,10 @@ Antworte kurz und klar auf Persisch (Farsi); Fachbegriffe und Beispiele auf Deut
 
               {/* دکمه‌های همین ردیف: بررسی + چت با معلم کنار هم؛ سرنخ و نمایش پاسخ */}
               <div className="flex items-center gap-1.5" dir="ltr">
-                <RowBtn primary title="بررسی این ردیف" onClick={() => void checkRow(i)} disabled={locked || !(r.typed || '').trim()}>
-                  {checking ? <span className="text-xs animate-pulse">…</span> : <Check size={18} strokeWidth={2.25} aria-hidden="true" />}
-                </RowBtn>
+                <button type="button" data-no-ico title="بررسی این ردیف" onClick={() => void checkRow(i)} disabled={locked || !(r.typed || '').trim()}
+                  className="h-9 px-4 rounded-xl bg-primary-solid text-white text-xs font-bold flex-shrink-0 transition active:scale-95 disabled:opacity-40">
+                  {checking ? <span className="animate-pulse">…</span> : 'بررسی'}
+                </button>
                 <RowBtn title="چت با معلم دربارهٔ همین ردیف" active={chatIdx === i} onClick={() => setChatIdx(chatIdx === i ? null : i)}>
                   <MessageCircle size={18} strokeWidth={1.75} aria-hidden="true" />
                 </RowBtn>
