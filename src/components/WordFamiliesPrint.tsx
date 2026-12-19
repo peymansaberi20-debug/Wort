@@ -22,7 +22,7 @@ import { lockScroll, unlockScroll } from './ModalBackdrop';
 import { WordFamily, FamilyMember } from '../utils/wordFamily';
 import { parseFamily } from '../utils/storage';
 import { PrintBar } from './PrintBar';
-import { runPrint, usePrintScale, watchPrintDirections } from '../utils/printLayer';
+import { PRINT_PAPER_PX, runPrint, usePrintLandscape, usePrintScale, watchPrintDirections, watchPrintFit } from '../utils/printLayer';
 
 interface Props {
   families: WordFamily[];
@@ -146,11 +146,11 @@ const buildRows = (f: WordFamily): PrintRow[] => {
 
 /* ───────────── اندازهٔ ثابت کاغذ و ستون‌ها (پیش‌نمایش = چاپ) ───────────── */
 
-const PAPER_W = 695;           // عرض محتوای جدول بر حسب px (= A4 عمودی منهای حاشیهٔ ۱۳mm ← 184mm)
+const PAPER_W = PRINT_PAPER_PX.portrait;   // عرض محتوای جدول بر حسب px (= A4 عمودی منهای حاشیهٔ ۱۳mm ← 184mm)؛ افقی: PRINT_PAPER_PX.landscape
 const PAPER_PAD = 16;          // حاشیهٔ داخلی کاغذ در پیش‌نمایش
 const CELL_PAD = 8;            // padding افقی هر خانه
 const COLS = { head: 0.17, verb: 0.24, noun: 0.295, adj: 0.295 };
-const innerW = (frac: number) => Math.floor(PAPER_W * frac) - 2 * CELL_PAD - 2;
+const innerW = (frac: number, paperW: number = PAPER_W) => Math.floor(paperW * frac) - 2 * CELL_PAD - 2;
 
 /* ───────────── جاکردن واژه در یک خط (بدون شکستن به خط دوم) ───────────── */
 
@@ -190,7 +190,7 @@ const CSS = `
 .wf-paper{--u:1px;--v:calc(1px * var(--wpr-fs, 1));width:${PAPER_W + 2 * PAPER_PAD}px;transform-origin:top left;margin:0;padding:${PAPER_PAD}px;background:#fff;color:#000;border:1px solid #000}
 .wf-title{display:flex;justify-content:space-between;align-items:baseline;gap:calc(8 * var(--u));margin-bottom:calc(10 * var(--u));font-size:calc(14 * var(--v));font-weight:700;color:#000}
 .wf-title small{font-weight:400;font-size:calc(11 * var(--v));color:#000}
-.wf-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:calc(11 * var(--v));direction:ltr;background:#fff}
+.wf-table{zoom:var(--wpr-fit,1);width:100%;border-collapse:collapse;table-layout:fixed;font-size:calc(11 * var(--v));direction:ltr;background:#fff}
 .wf-table th{background:#fff;border:1px solid #000;padding:calc(6 * var(--u)) calc(${CELL_PAD} * var(--u));font-size:calc(12 * var(--v));font-weight:800;text-align:center;color:#000}
 .wf-table th small{display:block;font-weight:400;color:#000;font-size:calc(10 * var(--v));margin-top:1px}
 .wf-table td{border:1px solid #000;padding:calc(6 * var(--u)) calc(${CELL_PAD} * var(--u));vertical-align:top;text-align:left;color:#000;background:#fff;overflow:hidden}
@@ -215,7 +215,7 @@ const CSS = `
   thead{display:table-header-group;break-inside:avoid;page-break-inside:avoid}
   .wf-paper{zoom:.9}
   tr,.wf-fam{break-inside:avoid;page-break-inside:avoid}
-  .wf-group:not(:last-child){break-after:page;page-break-after:always}
+  .wf-group[data-brk]{break-before:page;page-break-before:always}
   thead{display:table-header-group!important}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
@@ -275,12 +275,15 @@ export const FamilyPrintOverlay: React.FC<Props> = ({ families, subtitle, onClos
   }, []);
 
   // مقیاس پیش‌نمایش: کاغذ همیشه با همان چیدمان A4 عمودی ساخته می‌شود و فقط روی صفحه‌های کوچک کوچک نمایش داده می‌شود
+  const landscape = usePrintLandscape();
+  const paperW = landscape ? PRINT_PAPER_PX.landscape : PRINT_PAPER_PX.portrait;
   const calcScale = () => {
-    const vw = typeof window !== 'undefined' ? window.innerWidth : PAPER_W;
-    return Math.min(1, Math.max(0.2, (vw - 16) / (PAPER_W + 2 * PAPER_PAD)));
+    const vw = typeof window !== 'undefined' ? window.innerWidth : paperW;
+    return Math.min(1, Math.max(0.2, (vw - 16) / (paperW + 2 * PAPER_PAD)));
   };
   const [scale, setScale] = useState<number>(calcScale);
   useEffect(() => {
+    setScale(calcScale());
     const onResize = () => setScale(calcScale());
     window.addEventListener('resize', onResize);
     window.addEventListener('orientationchange', onResize);
@@ -288,11 +291,12 @@ export const FamilyPrintOverlay: React.FC<Props> = ({ families, subtitle, onClos
       window.removeEventListener('resize', onResize);
       window.removeEventListener('orientationchange', onResize);
     };
-  }, []);
+  }, [paperW]);
 
   // ارتفاع واقعی کاغذ (بدون اثر transform) تا ارتفاع قابِ مقیاس‌شده درست تنظیم شود
   const rootRef = useRef<HTMLDivElement>(null);
   useEffect(() => (rootRef.current ? watchPrintDirections(rootRef.current) : undefined), [items]);
+  useEffect(() => (rootRef.current ? watchPrintFit(rootRef.current) : undefined), []);
   const paperRef = useRef<HTMLDivElement>(null);
   const [paperH, setPaperH] = useState(0);
   useEffect(() => {
@@ -306,7 +310,7 @@ export const FamilyPrintOverlay: React.FC<Props> = ({ families, subtitle, onClos
       ro.observe(el);
     }
     return () => { if (ro) ro.disconnect(); };
-  }, [items, scale]);
+  }, [items, scale, paperW]);
 
   useEffect(() => {
     lockScroll();
@@ -328,10 +332,10 @@ export const FamilyPrintOverlay: React.FC<Props> = ({ families, subtitle, onClos
     try { return new Date().toLocaleDateString('de-AT'); } catch { return ''; }
   })();
 
-  const wHead = innerW(COLS.head);
-  const wVerb = innerW(COLS.verb);
-  const wNoun = innerW(COLS.noun);
-  const wAdj = innerW(COLS.adj);
+  const wHead = innerW(COLS.head, paperW);
+  const wVerb = innerW(COLS.verb, paperW);
+  const wNoun = innerW(COLS.noun, paperW);
+  const wAdj = innerW(COLS.adj, paperW);
   const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 
   return createPortal(
@@ -344,9 +348,9 @@ export const FamilyPrintOverlay: React.FC<Props> = ({ families, subtitle, onClos
         <FitCtx.Provider value={fontFamily}>
           <div
             className="wf-scaler"
-            style={{ width: (PAPER_W + 2 * PAPER_PAD) * scale, height: paperH ? paperH * scale : undefined }}
+            style={{ width: (paperW + 2 * PAPER_PAD) * scale, height: paperH ? paperH * scale : undefined }}
           >
-          <div className="wf-paper" ref={paperRef} style={{ transform: `scale(${scale})` }}>
+          <div className="wf-paper" ref={paperRef} style={{ width: paperW + 2 * PAPER_PAD, transform: `scale(${scale})` }}>
             {items.length === 0 ? (
               <div className="wf-empty">خانواده‌ای برای چاپ وجود ندارد.</div>
             ) : (

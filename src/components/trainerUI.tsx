@@ -41,7 +41,7 @@ export const faDate = (ts: number): string => {
  * همین باعث می‌شود نوارها و هدر برنامه داخل برگه چاپ نشوند. */
 
 import { Cloud, Eye, Play, Printer, RefreshCw, RotateCcw, Scale, Trash2 } from 'lucide-react';
-import { ensurePrintCss, runPrint, PRINT_PREVIEW_CSS, watchPrintDirections } from '../utils/printLayer';
+import { ensurePrintCss, runPrint, PRINT_PREVIEW_CSS, watchPrintDirections, watchPrintFit, usePrintLandscape } from '../utils/printLayer';
 import { PrintBar } from './PrintBar';
 import { askConfirm } from '../utils/feedback';
 import { LevelChips as SharedLevelChips } from './LevelChips';
@@ -77,7 +77,7 @@ export const PrintPreview: React.FC<{
   docTitle?: string;
   meta?: React.ReactNode;
   questions?: React.ReactNode;
-  /** اگر یک فایل چند مبحث/سطح دارد (مثلاً A1…C2): هر بخش از صفحهٔ تازه با سرصفحهٔ تکرارشده شروع می‌شود؛ جایگزین questions */
+  /** اگر یک فایل چند مبحث/سطح دارد (مثلاً A1…C2): بخش‌ها پشت‌سرهم می‌آیند؛ اگر بخشی در باقی‌ماندهٔ صفحه کامل جا نشود از بالای صفحهٔ بعد (با سرصفحهٔ تکرارشده) شروع می‌شود؛ جایگزین questions */
   sections?: { label?: React.ReactNode; content: React.ReactNode }[];
   solutions?: React.ReactNode;
   solutionsMeta?: React.ReactNode;
@@ -87,6 +87,7 @@ export const PrintPreview: React.FC<{
   hint?: string;
 }> = ({ open, onClose, title, docTitle, meta, questions, sections, solutions, solutionsMeta, extraPages }) => {
   const rootRef = React.useRef<HTMLDivElement | null>(null);
+  const landscape = usePrintLandscape();
   React.useEffect(() => {
     if (!open) return;
     const el = rootRef.current;
@@ -94,22 +95,23 @@ export const PrintPreview: React.FC<{
     wprStack.push(el);
     wprRepick();
     const stopDir = watchPrintDirections(el);
-    return () => { stopDir(); const i = wprStack.indexOf(el); if (i >= 0) wprStack.splice(i, 1); wprRepick(); };
+    const stopFit = watchPrintFit(el);
+    return () => { stopDir(); stopFit(); const i = wprStack.indexOf(el); if (i >= 0) wprStack.splice(i, 1); wprRepick(); };
   }, [open]);
   if (!open) return null;
   ensurePrintCss();
-  const pages: { title?: React.ReactNode; meta?: React.ReactNode; content: React.ReactNode }[] =
+  const pages: { title?: React.ReactNode; meta?: React.ReactNode; content: React.ReactNode; sec?: boolean }[] =
     sections && sections.length
-      ? sections.map(sec => ({ title, meta: sec.label ?? meta, content: sec.content }))
+      ? sections.map(sec => ({ title, meta: sec.label ?? meta, content: sec.content, sec: true }))
       : [{ title, meta, content: questions }];
   if (solutions) pages.push({ title: 'Lösungen — پاسخنامه', meta: solutionsMeta ?? meta, content: solutions });
   if (extraPages) pages.push(...extraPages);
   return createPortal(
-    <div className="wpr-screen" ref={rootRef} data-print-root role="dialog" aria-modal="true" dir="rtl">
+    <div className={`wpr-screen${landscape ? ' wpr-landscape' : ''}`} ref={rootRef} data-print-root role="dialog" aria-modal="true" dir="rtl">
       <PrintBar onPrint={() => runPrint(docTitle)} onClose={onClose} />
       <div className="wpr-pages">
         {pages.map((p, i) => (
-          <div className="wpr-page" key={i}>
+          <div className={`wpr-page${p.sec ? ' wpr-sec' : ''}`} key={i}>
             <table className="wpr-sheet" role="presentation">
               {p.title !== undefined && (
                 <thead>
