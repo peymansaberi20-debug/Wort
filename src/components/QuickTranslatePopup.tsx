@@ -7,7 +7,7 @@ import { getCategories, matchCat } from '../utils/storage';
 import { articleColorClass } from '../utils/articleColors';
 import { stripHeadAnnotation } from '../utils/conjugation';
 import { getExplain, saveExplain } from '../utils/aiCache';
-import { wiktEntry, wiktFactsPrompt, applyWiktFacts, type WiktKind } from '../utils/wiktionary';
+import { wiktEntry, wiktFactsPrompt, applyWiktFacts, wiktPrefetch, type WiktKind } from '../utils/wiktionary';
 import { showToast } from '../utils/feedback';
 import { CategoryMultiSelect } from './CategoryMultiSelect';
 
@@ -164,6 +164,7 @@ export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, on
       setStatus('ready');
       return () => { alive = false; };
     }
+    wiktPrefetch(query); // همزمان با هوش مصنوعی در پس‌زمینه
     lookupWord(query.trim())
       .then(r => { if (alive) { setResult(r); setStatus('ready'); } })
       .catch((e: any) => { if (alive) { setErrMsg(e?.message || 'ترجمه سریع ناموفق بود.'); setStatus('error'); } });

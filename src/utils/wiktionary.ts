@@ -130,6 +130,13 @@ const parsePage = (title: string, text: string): WiktEntry[] => {
   return parseSection(title, next >= 0 ? rest.slice(0, next) : rest);
 };
 
+/** دریافت پیشاپیش در پس‌زمینه (بی‌صدا) تا هنگام «تکمیل» نتیجه آماده در کش باشد */
+export function wiktPrefetch(word: string): void {
+  const t = wiktTitle(word);
+  if (t.length < 3 || t.length > 40 || !/^[A-Za-zÄÖÜäöüß' -]+$/.test(t)) return;
+  void wiktEntries(t).catch(() => null);
+}
+
 /** واژه را برای جستجو آماده می‌کند: بدون آرتیکل، sich و توضیح حالت (+A) */
 export const wiktTitle = (w: string): string =>
   String(w || '').split('\n')[0]
@@ -150,7 +157,7 @@ export async function wiktEntries(word: string): Promise<WiktEntry[] | null> {
 
   const alt = t.charAt(0) === t.charAt(0).toUpperCase() ? t.charAt(0).toLowerCase() + t.slice(1) : t.charAt(0).toUpperCase() + t.slice(1);
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 6000);
+  const timer = setTimeout(() => ctl.abort(), 2500);
   try {
     const url = `${API}?action=query&titles=${encodeURIComponent(`${t}|${alt}`)}&redirects=1&prop=revisions&rvprop=content&rvslots=main&format=json&origin=*`;
     const j: any = await (await fetch(url, { signal: ctl.signal })).json();

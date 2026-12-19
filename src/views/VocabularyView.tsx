@@ -14,7 +14,7 @@ import { addExtraCat, removeExtraCat, renameExtraCat, getCategories, resolveCat,
 import { statusOf, STATUS_SHORT, STATUS_BADGE, WORD_STATUSES } from '../utils/wordStatus';
 import { AIP, FA_RULE, generateWithGemini, parseAI, aiToIMP, quickTranslateWithGemini, buildSinglePromptDepth } from "../utils/ai";
 import { withStructureLine } from '../utils/vocabMerge';
-import { wiktEntry, wiktFactsPrompt, applyWiktFacts } from '../utils/wiktionary';
+import { wiktEntry, wiktFactsPrompt, applyWiktFacts, wiktPrefetch } from '../utils/wiktionary';
 import { VerbPhrase, headVPFor } from '../components/VerbPhrase';
 import { bareHead, bareHeadNoPrep, hasHeadAnnotation } from '../data/verbPrep';
 import { copyText } from '../utils/clipboard';
@@ -843,6 +843,12 @@ return words
     setFormImg('');
     setIsFormOpen(false);
   };
+
+    // ویکی‌واژه از همان لحظهٔ تایپ در پس‌زمینه گرفته می‌شود تا «تکمیل» منتظر اینترنت نماند
+    useEffect(() => {
+      const t = setTimeout(() => wiktPrefetch(formDe), 700);
+      return () => clearTimeout(t);
+    }, [formDe]);
 
     const handleAiAutoFill = async (choice?: { target: string; instruction: string }) => {
     if (aiOperationRef.current) return;
