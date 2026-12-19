@@ -11,7 +11,7 @@
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ExerciseHeader } from './ExerciseHeader';
-import { Check, Lightbulb, MessageCircle, Eye, Sparkles, X as XIcon, SendHorizontal } from 'lucide-react';
+import { Lightbulb, MessageCircle, Eye, Sparkles, X as XIcon, SendHorizontal } from 'lucide-react';
 import { ArchivePanel, ArchiveRow, ArcBtn, CountChips, LevelChips, MiniChip, PrimaryBtn, PrintPreview, Section, TopicInput, faDate, prFa, prG, toFa, useConfirm } from './trainerUI';
 import { card, chip, inp } from './ui';
 import { showToast } from '../utils/feedback';
