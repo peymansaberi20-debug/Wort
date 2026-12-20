@@ -9,7 +9,8 @@
  * داده‌های ویکی‌واژه تحت مجوز CC BY-SA است (ذکر منبع در «دربارهٔ برنامه»).
  */
 
-import { stripHeadAnnotation } from './conjugation';
+import { splitConj, stripHeadAnnotation } from './conjugation';
+import { healReflexiveConj, normalizeConj } from './german';
 
 export type WiktKind = 'noun' | 'verb' | 'adj' | 'other';
 
@@ -24,6 +25,10 @@ export interface WiktEntry {
   aux?: ('haben' | 'sein')[];
   /** Partizip II (بدون Hilfsverb) */
   pp?: string;
+  /** Präsens شش‌شخصه: «gehe|gehst|geht|gehen|geht|gehen» (فعل جداشدنی: «rufe an|…»). فقط وقتی شکل کامل و قابل‌اعتماد بود */
+  conj?: string;
+  /** پیشوند جداشدنی طبق ویکی‌واژه (از شکل ich: «rufe an» → an) */
+  sep?: string;
   komparativ?: string;
   superlativ?: string;
   /** تعریف‌های آلمانی (پاک‌شده از نشانه‌گذاری ویکی) */
@@ -36,7 +41,7 @@ export interface WiktEntry {
 }
 
 const API = 'https://de.wiktionary.org/w/api.php';
-const LS_KEY = 'wb_wikt_v3'; // v3: مدخل‌ها syn/ant هم دارند (v2: Hilfsverb)؛ کش قدیمی نادیده گرفته می‌شود
+const LS_KEY = 'wb_wikt_v4'; // v4: مدخل‌ها conj (Präsens) هم دارند؛ v3: syn/ant، v2: Hilfsverb — کش قدیمی نادیده گرفته می‌شود
 const LS_MAX = 250;
 const MEM = new Map<string, WiktEntry[]>();
 const FETCH_TIMEOUT_MS = 8000;
@@ -152,6 +157,59 @@ const linksAfter = (sec: string, head: string, max: number): string[] => {
   return out;
 };
 
+/** نخستین شکل از «backt, bäckt» یا «a/b»؛ علامت «!» امر هم حذف می‌شود */
+const firstVariant = (s: string): string =>
+  String(s || '').split(/\s*[,;/]\s*/)[0].replace(/!+$/, '').replace(/\s+/g, ' ').trim();
+
+const VOWEL_CH = /[aeiouäöüy]/i;
+
+/** ihr-Form از ریشهٔ مصدر (ریشهٔ مصدر + t/et) — فقط وقتی «Imperativ Plural» در ویکی‌واژه نبود (مثلاً افعال وجهی) */
+const ihrFromInfinitive = (main: string): string => {
+  const stem = /(eln|ern)$/.test(main) ? main.slice(0, -1) : /en$/.test(main) ? main.slice(0, -2) : main.slice(0, -1);
+  if (stem.length < 2) return '';
+  const last = stem.slice(-1).toLowerCase();
+  const prev = stem.slice(-2, -1).toLowerCase();
+  let needE = last === 'd' || last === 't';
+  if (!needE && (last === 'm' || last === 'n')) {
+    needE = !VOWEL_CH.test(prev) && !'lrmn'.includes(prev) && !(prev === 'h' && VOWEL_CH.test(stem.slice(-3, -2)));
+  }
+  return stem + (needE ? 'et' : 't');
+};
+
+const FORM_OK = /^[A-Za-zÄÖÜäöüß]+( [A-Za-zÄÖÜäöüß]+)?$/;
+
+/**
+ * Präsens شش‌شخصه. ویکی‌واژه فقط ich/du/er را در قالب دارد؛ wir/sie همان مصدرند (جز sein → sind)
+ * و ihr از «Imperativ Plural» می‌آید. اگر چیزی کامل/قطعی نبود null برمی‌گردد (حدس نمی‌زنیم).
+ */
+const buildConj = (title: string, ich: string, du: string, er: string, impPl: string): { conj: string; sep: string } | null => {
+  if (!ich || !du || !er || !title || /\s/.test(title) || !/^[a-zäöüß]/.test(title)) return null;
+  const ti = ich.split(' ');
+  if (ti.length > 2) return null;
+  const particle = ti.length === 2 ? ti[1] : '';
+  const shapeOk = (f: string) => { const t = f.split(' '); return particle ? t.length === 2 && t[1] === particle : t.length === 1; };
+  if (!shapeOk(du) || !shapeOk(er)) return null;
+  let main = title;
+  if (particle) {
+    if (!main.startsWith(particle) || main.length - particle.length < 3) return null;
+    main = main.slice(particle.length);
+  }
+  if (!/n$/.test(main)) return null;
+  const withP = (v: string) => (particle ? `${v} ${particle}` : v);
+  const isSein = main === 'sein' && /^bin\b/.test(ich);
+  const wir = withP(isSein ? 'sind' : main);
+  let ihr = '';
+  if (isSein) ihr = withP('seid');
+  else {
+    const ip = firstVariant(impPl);
+    if (ip && shapeOk(ip) && ip.slice(0, 2).toLowerCase() === main.slice(0, 2).toLowerCase()) ihr = ip;
+    else { const r = ihrFromInfinitive(main); if (r) ihr = withP(r); }
+  }
+  const forms = [ich, du, er, wir, ihr, wir];
+  if (forms.some(f => !f || !FORM_OK.test(f))) return null;
+  return { conj: forms.join('|'), sep: particle };
+};
+
 const parseSection = (title: string, sec: string): WiktEntry[] => {
   const res: WiktEntry[] = [];
   const blocks = sec.split(/\n(?====\s*\{\{Wortart\|)/);
@@ -184,6 +242,15 @@ const parseSection = (title: string, sec: string): WiktEntry[] => {
       if (aux.length) e.aux = aux;
       // بدون Hilfsverb معتبر حدس نمی‌زنیم (hat/ist اشتباه بدتر از خالی است)
       if (pp && aux.length) e.perf = `${auxWord(aux)} ${pp}`;
+      // Präsens: ich/du/er از قالب؛ wir/sie از مصدر؛ ihr از Imperativ Plural (شکل ناقص → conj نمی‌سازیم)
+      const c = buildConj(
+        title,
+        firstVariant(field(b, 'Präsens_ich')),
+        firstVariant(field(b, 'Präsens_du')),
+        firstVariant(field(b, 'Präsens_er[^=|\\n]*')),
+        firstVariant(field(b, 'Imperativ Plural'))
+      );
+      if (c) { e.conj = c.conj; if (c.sep) e.sep = c.sep; }
     } else if (e.kind === 'adj') {
       const k = field(b, 'Komparativ');
       const sRaw = field(b, 'Superlativ');
@@ -193,6 +260,9 @@ const parseSection = (title: string, sec: string): WiktEntry[] => {
     }
     res.push(e);
   }
+  // دو مدخل فعل با صرف‌های متفاوت در یک صفحه (مثل umfahren جداشدنی/ناجداشدنی): کدام مال این واژه است معلوم نیست → حدس نمی‌زنیم
+  const vc = res.filter(x => x.kind === 'verb' && x.conj);
+  if (new Set(vc.map(x => x.conj)).size > 1) vc.forEach(x => { delete x.conj; delete x.sep; });
   return res;
 };
 
@@ -273,6 +343,7 @@ export function wiktFactsPrompt(e: WiktEntry | null, depth: 'light' | 'mid' | 'f
   if (e.pl) f.push(`plural: ${e.pl}`);
   if (e.prat) f.push(`Präteritum (3rd sg): ${e.prat}`);
   if (e.perf) f.push(`Perfekt (3rd sg): ${e.perf}`);
+  if (e.conj) f.push(`Präsens, JSON key "conj" (ich|du|er/sie/es|wir|ihr|sie/Sie; a reflexive verb gets its reflexive pronoun added to every form): ${e.conj}`);
   if (e.komparativ) f.push(`Komparativ: ${e.komparativ}`);
   if (e.superlativ) f.push(`Superlativ: ${e.superlativ}`);
   if (!f.length && (depth === 'mid' || !(e.defs.length || e.examples.length))) return '';
@@ -298,6 +369,16 @@ export function applyWiktFacts(raw: any, e: WiktEntry | null, target: string): a
       if (e.prat) raw.prat = e.prat;
       if (e.perf) raw.perf = e.perf;
     }
+    // Präsens: خالی → پر می‌شود؛ با ویکی‌واژه فرق دارد → اصلاح می‌شود. جداشدنی/بازتابی: فقط با شکل کامل (حدس نمی‌زنیم)
+    const curConj = String(raw.conj || '').trim();
+    const wc = wiktConjFor(e, target, String(raw.sep || ''), !curConj);
+    if (wc) {
+      if (!curConj || conjDiffers(curConj, wc)) {
+        raw.conj = wc;
+        if (!String(raw.sep || '').trim() && e.sep) raw.sep = e.sep;
+      }
+      markWiktConj(String(raw.conj));
+    }
     // در هر حال (حتی فعل بازتابی): Perfekt بدون Hilfsverb نماند
     if (raw.perf) raw.perf = ensurePerfAux(String(raw.perf), e, reflexive);
   } else if (e.kind === 'adj') {
@@ -316,13 +397,50 @@ export function wiktKindOf(pos?: string): WiktKind | undefined {
   return undefined;
 }
 
+/** conjهایی که در همین نشست از ویکی‌واژه نشسته‌اند (برای تشخیص اینکه got.conj تأییدشده است) */
+const WIKT_CONJ = new Set<string>();
+const markWiktConj = (c: string) => { WIKT_CONJ.add(c); WIKT_CONJ.add(normalizeConj(c)); };
+
+const REFL_PRON = /\b(mich|dich|sich|uns|euch)\b/gi;
+const conjCore = (c: string): string =>
+  splitConj(c).map(f => f.toLowerCase().replace(REFL_PRON, ' ').replace(/\s+/g, ' ').trim()).join('|');
+
+/** آیا جدول ذخیره‌شده با ویکی‌واژه فرق دارد؟ (بدون در نظر گرفتن حروف بزرگ/کوچک و ضمیر بازتابی؛ جدول ناقص هم «فرق دارد») */
+export const conjDiffers = (current: string, wiktConj: string): boolean =>
+  !!String(current || '').trim() && !!wiktConj && conjCore(current) !== conjCore(wiktConj);
+
 /**
- * بعد از «تکمیل درجا»: mergeCompletion بار اول فقط جاهای خالی را پر می‌کند، پس perf قدیمیِ بدون Hilfsverb می‌ماند.
- * اگر خروجی تازه (که از ویکی‌واژه Hilfsverb گرفته) آن را دارد، فقط perf را کامل می‌کنیم.
+ * conj نهایی برای یک واژهٔ برنامه از روی مدخل ویکی‌واژه (با ضمیر بازتابی و پیشوند جداشدنی) یا '' اگر شکل کامل/سازگار نبود.
+ * پیشوند جداشدنی واژه با ویکی‌واژه نخواند → حدس نمی‌زنیم. واژه بدون پیشوند ولی ویکی‌واژه جداشدنی →
+ * فقط با allowAddSep (وقتی خودِ جدول خالی است و پر می‌شود).
  */
-export function keepAuxFromWikt<T extends { perf?: string }>(merged: T, got: { perf?: string }): T {
-  if (!perfHasAux(merged.perf) && perfHasAux(got.perf)) return { ...merged, perf: got.perf };
-  return merged;
+export function wiktConjFor(
+  e: Pick<WiktEntry, 'kind' | 'conj' | 'sep'> | null | undefined,
+  de: string,
+  sep = '',
+  allowAddSep = false
+): string {
+  if (!e || e.kind !== 'verb' || !e.conj) return '';
+  const mine = String(sep || '').trim().toLowerCase();
+  const theirs = String(e.sep || '').trim().toLowerCase();
+  if (mine && mine !== theirs) return '';
+  if (!mine && theirs && !allowAddSep) return '';
+  const reflexive = /^sich\s/i.test(String(de || '').trim());
+  return reflexive ? healReflexiveConj(e.conj, de, theirs) : e.conj;
+}
+
+/**
+ * بعد از «تکمیل درجا»: mergeCompletion بار اول فقط جاهای خالی را پر می‌کند، پس perf قدیمیِ بدون Hilfsverb
+ * و Präsensِ قدیمی (خالی/ناقص/متفاوت با ویکی‌واژه) می‌ماند. اگر خروجی تازه از ویکی‌واژه آمده، آن‌ها را اصلاح می‌کنیم.
+ */
+export function keepAuxFromWikt<T extends { perf?: string; conj?: string; sep?: string }>(merged: T, got: { perf?: string; conj?: string; sep?: string }): T {
+  let out = merged;
+  if (!perfHasAux(out.perf) && perfHasAux(got.perf)) out = { ...out, perf: got.perf };
+  if (got.conj && WIKT_CONJ.has(got.conj) && out.conj !== got.conj) {
+    const a = String(out.sep || '').trim().toLowerCase(), b = String(got.sep || '').trim().toLowerCase();
+    if (!a || a === b) out = { ...out, conj: got.conj, sep: out.sep || got.sep };
+  }
+  return out;
 }
 
 /** فقط برای تست */

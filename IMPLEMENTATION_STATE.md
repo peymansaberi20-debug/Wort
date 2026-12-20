@@ -69,3 +69,11 @@
 - اتصال: ExercisesView (mode + meta)، App.tsx (GramPanel)، grammarCategories (زیر «حروف اضافه ← موضوعی»)، HelpModal، gamification (شمارش آرشیو).
 - اصلاح محتوا (بر پایهٔ منابع): Firnberg (Hertha، ۱۹۰۹–۱۹۹۴، وزیر علوم)، Rosenstein (زادهٔ لمبرگ، بزرگ‌شده در کراکوف)، Ludwig (بزرگ‌شده در آخن، تحصیل در فرانکفورت)، Bernhard (Heerlen، Mozarteum)، Gerstl، Jelinek (پیام ویدیویی نوبل).
 - تست: tsx ۱۴/۱۴ ✓ — tsc: ۴۸ خطای قدیمی، بدون خطای جدید — vite build ✓. در مرورگر/آیفون واقعی آزمایش نشده است.
+
+## 2026-12-20 — Präsens (conj) از de.wiktionary + صرف فعل مستقیم از ویکی‌واژه
+- `src/utils/wiktionary.ts`: `WiktEntry.conj/sep` (ich/du/er از قالب، wir/sie از مصدر، ihr از Imperativ Plural یا ریشه+t/et؛ شکل ناقص/چندمدخلیِ متفاوت ← conj نمی‌سازد)، `wiktConjFor`، `conjDiffers`، `applyWiktFacts` و `wiktFactsPrompt` و `keepAuxFromWikt` گسترش یافتند؛ کش `wb_wikt_v4`.
+- جداشدنی/بازتابی محافظه‌کار (فقط شکل کامل/سازگار؛ بازتابی با `healReflexiveConj`).
+- `src/components/ConjSearch.tsx`: جدول از ویکی‌واژه (بدون «تکمیل»)، پیشنهاد افزودن با `QuickTranslatePopup` برای فعل ناموجود، هشدار/اصلاح صرف متفاوت، ذخیرهٔ صرف خالی.
+- `src/components/ConjWiktSync.tsx` (جدید): همگام‌سازی گروهی با پیش‌نمایش؛ `VerbTable`: نمایش Präsens از ویکی‌واژه برای conj خالی.
+- تست: `npx tsx scripts/test-wikt-conj.ts` ✓ — tsc: ۴۸ خطای قدیمی (یکی کمتر)، بدون خطای جدید — vite build ✓. در مرورگر/آیفون واقعی و روی ویکی‌واژهٔ زنده آزمایش نشده است.
+

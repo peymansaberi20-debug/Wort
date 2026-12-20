@@ -6,7 +6,8 @@ import { splitConj } from '../utils/conjugation';
 import { ConjugatedForm, ConjugationLegend } from './ConjugatedForm';
 import { PratText } from './PratText';
 import { PerfektText } from './PerfektText';
-import { wiktEntry, ensurePerfAux, perfHasAux } from '../utils/wiktionary';
+import { wiktEntry, ensurePerfAux, perfHasAux, wiktConjFor } from '../utils/wiktionary';
+import { isVerbPos } from '../utils/storage';
 
 export const VerbTable: React.FC<{ word: Word }> = ({ word }) => {
   // Perfekt بدون Hilfsverb (واژه‌های قدیمی/خروجی ناقص مدل): Hilfsverb از de.wiktionary گرفته و فقط نمایش داده می‌شود
@@ -27,9 +28,25 @@ export const VerbTable: React.FC<{ word: Word }> = ({ word }) => {
   }, [word.de, word.perf]);
   const perfShown = wiktPerf || word.perf;
 
-  if (!word.conj && !word.prat && !word.perf && !word.imperativDu && !word.imperativIhr && !word.imperativSie) return null;
+  // Präsens خالی (واژهٔ تکمیل‌نشده): از de.wiktionary خوانده و فقط نمایش داده می‌شود (ذخیره نمی‌شود) — با همان رنگ‌بندی آبی/قرمز
+  const [wiktConj, setWiktConj] = useState('');
+  useEffect(() => {
+    setWiktConj('');
+    if (word.conj || !(isVerbPos(word.pos) || word.prat || word.perf)) return;
+    let alive = true;
+    wiktEntry(word.de, { kind: 'verb' })
+      .then(e => {
+        if (!alive || !e) return;
+        const c = wiktConjFor(e, word.de, word.sep || '', !word.sep);
+        if (c) setWiktConj(c);
+      })
+      .catch(() => null);
+    return () => { alive = false; };
+  }, [word.de, word.conj, word.sep, word.pos]);
+
+  if (!word.conj && !wiktConj && !word.prat && !word.perf && !word.imperativDu && !word.imperativIhr && !word.imperativSie) return null;
   // Shared splitter: accepts "a|b|c|d|e|f" and also comma-separated data
-  const presForms = word.conj ? splitConj(word.conj) : [];
+  const presForms = word.conj ? splitConj(word.conj) : wiktConj ? splitConj(wiktConj) : [];
 
     return (
       <div className="bg-slate-50 dark:bg-sunken border border-line rounded-2xl p-4 my-3 text-right">
@@ -44,7 +61,7 @@ export const VerbTable: React.FC<{ word: Word }> = ({ word }) => {
             <div className="bg-card border border-line rounded-xl p-3">
               <div className="font-bold text-xs text-primary border-b pb-1 mb-2 flex justify-between">
                 <span>Präsens</span>
-                <span className="text-muted">زمان حال</span>
+                <span className="text-muted">{!word.conj && wiktConj ? 'زمان حال · از ویکی‌واژه' : 'زمان حال'}</span>
               </div>
               <div className="space-y-1 text-xs">
                 {presForms.map((f, i) => (
