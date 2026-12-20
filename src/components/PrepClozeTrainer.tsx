@@ -30,6 +30,7 @@ import {
 } from './trainerUI';
 import { ModalBackdrop } from './ModalBackdrop';
 import { useGramHeader } from './GameTab';
+import { InlineTeacherChat } from './InlineTeacherChat';
 
 const HKEY = 'wb_prepcloze_archive_v1';
 const SEEN_KEY = 'wb_prepcloze_seen_v1';
@@ -535,7 +536,15 @@ export const PrepClozeTrainer: React.FC<Props> = ({ settings }) => {
                     <p className="text-xs"><span className="font-bold text-red-600">نوشتی:</span> <span dir="ltr">{given || '—'}</span> <span className="font-bold text-emerald-700 mr-2">درست:</span> <span dir="ltr">{[g.ans, ...g.alts].join(' / ')}</span></p>
                     {near && <p className="text-xs text-amber-700 dark:text-amber-300">💡 {near}</p>}
                     <p className="text-xs text-muted leading-5"><b>[{PC_TAG_INFO[g.tag].fa}]</b> {g.note || PC_TAG_INFO[g.tag].rule}</p>
-                    {why[g.no] ? <p className="text-xs text-ink leading-6 whitespace-pre-wrap bg-card rounded-lg p-2 border border-line">{why[g.no]}</p>
+                    {why[g.no] ? (
+                      <div className="space-y-2">
+                        <p className="text-xs text-ink leading-6 whitespace-pre-wrap bg-card rounded-lg p-2 border border-line">{why[g.no]}</p>
+                        <InlineTeacherChat
+                          hint="دربارهٔ همین جای خالی بپرس: چرا این حالت/آرتیکل، تفاوت با حرف اضافهٔ دیگر، مثال بیشتر…"
+                          context={`جملهٔ تمرین: «${pcSentence(segs, g.no, '___')}»\nپاسخ درست: «${[g.ans, ...g.alts].join(' / ')}»\nپاسخ زبان‌آموز: «${given || '(خالی)'}»\nقاعده: ${g.note || PC_TAG_INFO[g.tag].rule}\nتوضیح قبلی معلم: ${why[g.no]}`}
+                        />
+                      </div>
+                    )
                       : <button onClick={() => explainAI(g.no)} disabled={whyBusy === g.no} className="text-2xs font-bold text-primary disabled:opacity-50">{whyBusy === g.no ? '⏳ …' : '🧠 چرا؟ (توضیح معلم)'}</button>}
                   </div>
                 );
