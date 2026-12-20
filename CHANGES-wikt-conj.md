@@ -54,3 +54,17 @@ conj ویکی‌واژه دقیقاً در همان قالب ذخیره می‌�
 - `src/components/VerbTable.tsx`: پروفایل واژه و تب جستجوی صرف فعل حالا هر ۶ شخص را نشان می‌دهند + راهنمای رنگ.
 - فلش‌کارت‌ها (ExercisesView با PratText/PerfektText) دست‌نخورده: فقط سوم‌شخص.
 - تست: `npx tsx scripts/test-past-forms.ts`
+
+---
+# افزوده: راهنمای رنگ، نمای موبایل، فرم‌های بیشتر
+
+1. **راهنمای رنگ‌ها**: توضیح آبی/قرمز از زیر جدول‌ها برداشته شد؛ کنار «فعل استاندارد/جداشدنی» در سرتیتر جدول آیکون ⓘ هست (موبایل و دسکتاپ) که پنل راهنما را باز/بسته می‌کند (`ConjLegendButton` در ConjugatedForm.tsx).
+2. **موبایل**: در Präteritum و Perfekt (و فرم‌های Konjunktiv) در حالت اول فقط er/sie/es دیده می‌شود؛ دکمهٔ فلش‌دار «همهٔ ۶ شخص» همه را باز می‌کند. دسکتاپ (≥ sm) مثل قبل همهٔ ۶ شخص (`Collapsible6` در PastTables.tsx).
+3. **فرم‌های بیشتر** (دکمهٔ جمع‌شونده زیر جدول، پیش‌فرض بسته):
+   - Konjunktiv II ← از ویکی‌واژه (`Konjunktiv II_ich`) و ۶ شخص با پایانهٔ آبی
+   - Konjunktiv I ← از Präsens (ich/wir) به‌صورت قطعی؛ `sein` → sei, seiest…
+   - Imperativ ← اگر در واژه ذخیره نبود از ویکی‌واژه (`Imperativ Singular/Plural`؛ Sie ساخته می‌شود؛ بازتابی حدس زده نمی‌شود)
+   - Partizip I، Partizip II، zu-Infinitiv (anzurufen)، Plusquamperfekt، Futur I، Futur II (سوم‌شخص)
+   همه فقط نمایش‌اند و ذخیره نمی‌شوند. کش ویکی‌واژه → `wb_wikt_v5`.
+- فایل‌ها: ConjugatedForm.tsx، PastTables.tsx، VerbTable.tsx، pastForms.ts، wiktionary.ts + تست‌ها (`scripts/test-*.ts`).
+- توجه: نام فیلدهای `Konjunktiv II_ich` و `Imperativ Singular/Plural` از قرارداد قالب ویکی‌واژه است؛ روی صفحهٔ زنده امتحان نشده. اگر فیلدی نبود آن کارت نمایش داده نمی‌شود.

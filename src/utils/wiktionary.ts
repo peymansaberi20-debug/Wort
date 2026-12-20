@@ -29,6 +29,11 @@ export interface WiktEntry {
   conj?: string;
   /** پیشوند جداشدنی طبق ویکی‌واژه (از شکل ich: «rufe an» → an) */
   sep?: string;
+  /** Konjunktiv II، شکل ich («ginge»؛ جداشدنی «riefe an») */
+  konj2?: string;
+  /** Imperativ du / ihr («geh» ، «geht»؛ جداشدنی «ruf an» ، «ruft an») */
+  impDu?: string;
+  impIhr?: string;
   komparativ?: string;
   superlativ?: string;
   /** تعریف‌های آلمانی (پاک‌شده از نشانه‌گذاری ویکی) */
@@ -41,7 +46,7 @@ export interface WiktEntry {
 }
 
 const API = 'https://de.wiktionary.org/w/api.php';
-const LS_KEY = 'wb_wikt_v4'; // v4: مدخل‌ها conj (Präsens) هم دارند؛ v3: syn/ant، v2: Hilfsverb — کش قدیمی نادیده گرفته می‌شود
+const LS_KEY = 'wb_wikt_v5'; // v4: مدخل‌ها conj (Präsens) هم دارند؛ v3: syn/ant، v2: Hilfsverb — کش قدیمی نادیده گرفته می‌شود
 const LS_MAX = 250;
 const MEM = new Map<string, WiktEntry[]>();
 const FETCH_TIMEOUT_MS = 8000;
@@ -251,6 +256,19 @@ const parseSection = (title: string, sec: string): WiktEntry[] => {
         firstVariant(field(b, 'Imperativ Plural'))
       );
       if (c) { e.conj = c.conj; if (c.sep) e.sep = c.sep; }
+      // Konjunktiv II (ich) و Imperativ: فقط شکل‌های هم‌قالب با پیشوند جداشدنی (تک‌کلمه یا «فعل + ذره»)
+      const part = c?.sep || '';
+      const tailOk = (f: string) => {
+        if (!f || !FORM_OK.test(f)) return false;
+        const t = f.split(' ');
+        return part ? t.length === 2 && t[1] === part : t.length === 1;
+      };
+      const k2 = firstVariant(field(b, 'Konjunktiv II_ich'));
+      if (tailOk(k2)) e.konj2 = k2;
+      const iDu = firstVariant(field(b, 'Imperativ Singular'));
+      const iIhr = firstVariant(field(b, 'Imperativ Plural'));
+      if (tailOk(iDu)) e.impDu = iDu;
+      if (tailOk(iIhr)) e.impIhr = iIhr;
     } else if (e.kind === 'adj') {
       const k = field(b, 'Komparativ');
       const sRaw = field(b, 'Superlativ');

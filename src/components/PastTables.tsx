@@ -4,11 +4,11 @@
  * رنگ‌ها هم‌قاعدهٔ Präsens: پایانهٔ منظم شخصی آبی، تغییر ریشه قرمز (PratText/markForm)؛
  * Hilfsverb: haben نارنجی / sein آبی‌آسمانی (مثل PerfektText) با پایانهٔ منظمِ haben به رنگ آبی.
  */
-import React from 'react';
+import React, { useState } from 'react';
 import { markForm } from '../utils/irrDiff';
 import { stripHeadAnnotation } from '../utils/conjugation';
 import { P6 } from '../data/seed';
-import { pratSix, perfektSix } from '../utils/pastForms';
+import { pratSix, perfektSix, type PratPerson } from '../utils/pastForms';
 import { pratParts } from './PratText';
 
 const ENDING_CLS = 'text-blue-700 dark:text-blue-400 font-extrabold';
@@ -24,6 +24,45 @@ const Row: React.FC<{ label: string; children: React.ReactNode }> = ({ label, ch
   </div>
 );
 
+/**
+ * فهرست ۶ شخص. روی دسکتاپ (sm به بالا) همیشه همه دیده می‌شوند؛ روی موبایل فقط سوم‌شخص (er/sie/es)
+ * و با زدن فلش پایین همهٔ ۶ شخص باز می‌شود — تا کارت‌ها شلوغ نشوند.
+ */
+export const Collapsible6: React.FC<{ children: React.ReactNode[] }> = ({ children }) => {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="text-xs">
+      <div className="space-y-1">
+        {children.map((c, i) => (
+          <div key={i} className={i === 2 || open ? '' : 'hidden sm:block'}>{c}</div>
+        ))}
+      </div>
+      <button
+        type="button"
+        onClick={() => setOpen(o => !o)}
+        aria-expanded={open}
+        className="sm:hidden mt-1.5 w-full flex items-center justify-center gap-1 py-1 rounded-lg text-2xs font-bold text-muted bg-slate-100 dark:bg-slate-800 active:scale-[0.98]"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={`transition-transform ${open ? 'rotate-180' : ''}`}><path d="M6 9l6 6 6-6" /></svg>
+        {open ? 'جمع کردن' : 'همهٔ ۶ شخص'}
+      </button>
+    </div>
+  );
+};
+
+/** ۶ شخص بدون رنگ تغییر ریشه؛ فقط پایانهٔ منظم آبی (Konjunktiv I) */
+export const EndingSix: React.FC<{ persons: PratPerson[] }> = ({ persons }) => (
+  <Collapsible6>
+    {persons.map((p, i) => (
+      <Row key={i} label={P6[i]}>
+        <span className="text-slate-900 dark:text-slate-100">{p.core}</span>
+        {p.ending && <span className={ENDING_CLS}>{p.ending}</span>}
+        {p.rest && <span className="text-slate-600 dark:text-slate-300 font-normal">{p.rest}</span>}
+      </Row>
+    ))}
+  </Collapsible6>
+);
+
 /** Präteritum برای ۶ شخص؛ اگر از شکل ذخیره‌شده ساخته نشد null */
 export const PratSix: React.FC<{ inf: string; prat: string; sep?: string }> = ({ inf, prat, sep }) => {
   const six = pratSix(prat);
@@ -31,7 +70,7 @@ export const PratSix: React.FC<{ inf: string; prat: string; sep?: string }> = ({
   const segs = pratParts(inf, prat, sep);
   if (six[0].rest && segs.length > 1 && segs[segs.length - 1].text.startsWith(' ')) segs.pop(); // «ذره/ضمیر» جداگانه می‌آید
   return (
-    <div className="space-y-1 text-xs">
+    <Collapsible6>
       {six.map((p, i) => (
         <Row key={i} label={P6[i]}>
           {segs.map((s, k) => <span key={k} className={s.changed ? CHANGED_CLS : 'text-slate-900 dark:text-slate-100'}>{s.text}</span>)}
@@ -39,7 +78,7 @@ export const PratSix: React.FC<{ inf: string; prat: string; sep?: string }> = ({
           {p.rest && <span className="text-slate-600 dark:text-slate-300 font-normal">{p.rest}</span>}
         </Row>
       ))}
-    </div>
+    </Collapsible6>
   );
 };
 
@@ -74,7 +113,7 @@ export const PerfektSix: React.FC<{ inf: string; perf: string; sep?: string }> =
   };
 
   return (
-    <div className="space-y-1 text-xs">
+    <Collapsible6>
       {six.map((p, i) => (
         <Row key={i} label={P6[i]}>
           {p.aux.map((a, k) => (
@@ -89,6 +128,6 @@ export const PerfektSix: React.FC<{ inf: string; perf: string; sep?: string }> =
           {' '}{ppNodes(p.pp)}
         </Row>
       ))}
-    </div>
+    </Collapsible6>
   );
 };

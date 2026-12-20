@@ -78,3 +78,64 @@ export function perfektSix(perf: string): PerfektPerson[] | null {
     pp
   }));
 }
+
+/** «sich» را بعد از فعل می‌گذارد: «ginge» → «ginge sich»؛ «riefe an» → «riefe sich an» */
+export const withReflexive = (form: string): string => {
+  const t = String(form || '').trim().split(/\s+/);
+  return t.length ? [t[0], 'sich', ...t.slice(1)].join(' ') : '';
+};
+
+const restFor = (tail: string[], i: number): string =>
+  tail.length ? ' ' + tail.map(t => (t.toLowerCase() === 'sich' ? REFLEXIVE_PRONOUNS[i] : t)).join(' ') : '';
+
+/** Konjunktiv II از شکل ich ویکی‌واژه («ginge»): همان قاعدهٔ Präteritum ضعیف (…e → -st, -n, -t, -n) */
+export const konj2Six = (ich: string, reflexive = false): PratPerson[] | null => pratSix(reflexive ? withReflexive(ich) : ich);
+
+/**
+ * Konjunktiv I: ich/er = پایهٔ «…e» (gehe، sammle)، du -st، wir/sie = مصدر، ihr -t. sein → sei, seiest, sei, seien, seiet, seien.
+ * ichCore/wirCore: شکل‌های Präsens (بدون ضمیر و ذره)؛ tail: ذره/«sich».
+ */
+export function konj1Six(ichCore: string, wirCore: string, tail: string[] = []): PratPerson[] | null {
+  const ich = String(ichCore || '').toLowerCase(), wir = String(wirCore || '').toLowerCase();
+  if (!WORD.test(wir) || !/n$/.test(wir)) return null;
+  const mk = (core: string, ending: string, i: number): PratPerson => ({ core, ending, rest: restFor(tail, i) });
+  if (wir === 'sein') return [mk('sei', '', 0), mk('sei', 'est', 1), mk('sei', '', 2), mk('sei', 'en', 3), mk('sei', 'et', 4), mk('sei', 'en', 5)];
+  const base = /e$/.test(ich) && WORD.test(ich) ? ich : /en$/.test(wir) ? wir.slice(0, -1) : '';
+  if (!base) return null;
+  const m = /^(.*?)(en|n)$/.exec(wir);
+  if (!m) return null;
+  return [mk(base, '', 0), mk(base, 'st', 1), mk(base, '', 2), mk(m[1], m[2], 3), mk(base, 't', 4), mk(m[1], m[2], 5)];
+}
+
+/** Partizip I: gehen → gehend، sein → seiend، tun → tuend */
+export const partizip1 = (inf: string): string => {
+  const b = String(inf || '').trim().toLowerCase().replace(/^sich\s+/, '');
+  if (!/^[a-zäöüß]+$/.test(b) || !/n$/.test(b)) return '';
+  if (/sein$/.test(b)) return b.replace(/sein$/, 'seiend');
+  if (/tun$/.test(b)) return b.replace(/tun$/, 'tuend');
+  return b + 'd';
+};
+
+/** zu-Infinitiv: gehen → zu gehen؛ anrufen (sep=an) → anzurufen؛ sich freuen → sich zu freuen */
+export const zuInfinitiv = (inf: string, sep = ''): string => {
+  const refl = /^sich\s/i.test(String(inf || '').trim());
+  const b = String(inf || '').trim().toLowerCase().replace(/^sich\s+/, '');
+  if (!/^[a-zäöüß]+$/.test(b)) return '';
+  const s = String(sep || '').trim().toLowerCase();
+  const out = s && b.startsWith(s) && b.length > s.length + 2 ? `${s}zu${b.slice(s.length)}` : `zu ${b}`;
+  return refl ? `sich ${out}` : out;
+};
+
+/** Plusquamperfekt / Futur I / Futur II (سوم‌شخص مفرد) از perf و مصدر — ساختارهای ثابت */
+export function compoundTenses(perf: string, inf: string): { plusq: string; fut1: string; fut2: string } | null {
+  const six = perfektSix(perf);
+  if (!six) return null;
+  const p = six[2];
+  const refl = p.refl ? ' ' + p.refl : '';
+  const plusq = p.aux.map(a => (a.aux === 'haben' ? 'hatte' : 'war')).join('/') + refl + ' ' + p.pp;
+  const b = String(inf || '').trim().toLowerCase().replace(/^sich\s+/, '');
+  if (!/^[a-zäöüß]+$/.test(b)) return null;
+  const fut1 = `wird${refl} ${b}`; // Futur I: wird + Infinitiv (auch trennbar: wird anrufen)
+  const fut2 = `wird${refl} ${p.pp} ${p.aux.map(a => (a.aux === 'haben' ? 'haben' : 'sein')).join('/')}`;
+  return { plusq, fut1, fut2 };
+}
