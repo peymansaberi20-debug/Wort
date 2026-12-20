@@ -6,6 +6,8 @@ import { splitConj } from '../utils/conjugation';
 import { ConjugatedForm, ConjugationLegend } from './ConjugatedForm';
 import { PratText } from './PratText';
 import { PerfektText } from './PerfektText';
+import { PratSix, PerfektSix } from './PastTables';
+import { pratSix, perfektSix } from '../utils/pastForms';
 import { wiktEntry, ensurePerfAux, perfHasAux, wiktConjFor } from '../utils/wiktionary';
 import { isVerbPos } from '../utils/storage';
 
@@ -83,11 +85,18 @@ export const VerbTable: React.FC<{ word: Word }> = ({ word }) => {
                 <span>Präteritum</span>
                 <span className="text-muted">گذشته ساده</span>
               </div>
+              {pratSix(word.prat) ? (
+                <>
+                  <PratSix inf={word.de} prat={word.prat} sep={word.sep} />
+                  <ConjugationLegend />
+                </>
+              ) : (
               <div className="text-xs space-y-1" dir="ltr">
                 <div className="text-slate-500 text-2xs">3. Person (er/sie/es):</div>
                 {/* فاز ۴ #۵: فونت خنثی تا قرمزیِ بخش تغییرکرده دیده شود */}
                 <div className="font-bold text-sm text-slate-800 dark:text-slate-200"><PratText inf={word.de} prat={word.prat} /></div>
               </div>
+              )}
             </div>
           )}
 
@@ -97,10 +106,14 @@ export const VerbTable: React.FC<{ word: Word }> = ({ word }) => {
                 <span>Perfekt</span>
                 <span className="text-muted">گذشته نقلی</span>
               </div>
+              {perfektSix(perfShown) ? (
+                <PerfektSix inf={word.de} perf={perfShown} sep={word.sep} />
+              ) : (
               <div className="text-xs space-y-1" dir="ltr">
                 <div className="text-slate-500 text-2xs">Hilfsverb + Partizip II:</div>
                 <div className="font-bold text-sm text-slate-800 dark:text-slate-200"><PerfektText inf={word.de} perf={perfShown} sep={word.sep} /></div>
               </div>
+              )}
             </div>
           )}
 

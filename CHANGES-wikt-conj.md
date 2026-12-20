@@ -42,3 +42,15 @@ conj ویکی‌واژه دقیقاً در همان قالب ذخیره می‌�
 
 ## نکته
 نام فیلدهای قالب (`Präsens_ich`، `Präsens_du`، `Präsens_er, sie, es`، `Imperativ Plural`) بر پایهٔ قرارداد قالب `Deutsch Verb Übersicht` و فیلدهای موجود (`Präteritum_ich`) است و با متن نمونه تست شد؛ روی ویکی‌واژهٔ زندهٔ مرورگر آزمایش نشده است.
+
+---
+# افزوده: Präteritum و Perfekt برای هر ۶ شخص
+
+- `src/utils/pastForms.ts` (جدید): ساخت قطعیِ ۶ شخص از شکل سوم‌شخصِ ذخیره‌شده.
+  - Präteritum: ich = er؛ du `-st/-est`، wir `-n/-en`، ihr `-t/-et`، sie `-n/-en` (ضعیف بر پایهٔ «…te»، قوی بر پایهٔ ریشه؛ `war` → warst/waren/wart). جداشدنی: «riefst an»؛ بازتابی: ضمیر هر شخص.
+  - Perfekt: Hilfsverb صرف می‌شود (habe/hast/hat/haben/habt/haben ، bin/bist/ist/sind/seid/sind، و «habe/bin» برای دو Hilfsverb) + Partizip II.
+  - ورودی ناقص/نامعتبر ← null و همان نمایش قدیمی (سوم‌شخص) می‌ماند.
+- `src/components/PastTables.tsx` (جدید): نمایش رنگی؛ پایانهٔ منظم آبی، تغییر ریشه/Partizip قرمز، Hilfsverb haben نارنجی (پایانه‌اش آبی) و sein آبی‌آسمانی.
+- `src/components/VerbTable.tsx`: پروفایل واژه و تب جستجوی صرف فعل حالا هر ۶ شخص را نشان می‌دهند + راهنمای رنگ.
+- فلش‌کارت‌ها (ExercisesView با PratText/PerfektText) دست‌نخورده: فقط سوم‌شخص.
+- تست: `npx tsx scripts/test-past-forms.ts`
