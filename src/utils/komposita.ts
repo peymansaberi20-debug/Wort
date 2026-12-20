@@ -289,23 +289,40 @@ const stripJson = (raw: string, open: '[' | '{', close: ']' | '}'): any => {
   try { return JSON.parse(t.slice(a, b + 1)); } catch { throw new Error('پاسخ هوش مصنوعی قابل‌خواندن نبود.'); }
 };
 
-export const buildKompPrompt = (topic: string, level: string, count: number, avoid: string[]): string => `You are a careful German teacher making a "Komposita" worksheet for a Persian-speaking learner.
-Task: create ${count} exercise rows. In every row ONE part of a German compound noun is given, the learner must add the other part and the article.
-Topic: ${topic ? `"${topic.replace(/"/g, "'")}"` : 'everyday life (mixed topics)'}.   Level: ${level || 'B1'} (CEFR).
+const LEVEL_HINT: Record<string, string> = {
+  A1: 'A1: only the most basic everyday words a beginner knows (Haustür, Handtasche, Wochenende); short compounds of two very common nouns.',
+  A2: 'A2: simple everyday vocabulary (Bahnhof, Kinderzimmer, Arbeitszeit); compounds of two common nouns, few Fugenelemente.',
+  B1: 'B1: common everyday and work vocabulary (Mietvertrag, Freizeitaktivität, Krankenversicherung); some Fugenelemente.',
+  B2: 'B2: more abstract/professional vocabulary (Arbeitsmarkt, Umweltschutz, Gesundheitswesen, Bewerbungsunterlagen).',
+  C1: 'C1: demanding, formal or specialised vocabulary (Nachhaltigkeitsbericht, Gesetzgebungsverfahren); longer compounds.',
+  C2: 'C2: sophisticated, rare or highly specialised vocabulary; long compounds with several parts.',
+};
+const levelHint = (level: string): string => {
+  const l = String(level || 'B1').toUpperCase().trim();
+  if (LEVEL_HINT[l]) return LEVEL_HINT[l];
+  return `${l}: spread the rows across the whole range ${l}; label no row above the highest level of this range and use at least two different levels.`;
+};
 
-Return ONLY a JSON array, no markdown. Each element:
+export const buildKompPrompt = (topic: string, level: string, count: number, avoid: string[]): string => `You are a careful German teacher making a "Komposita" worksheet for a Persian-speaking learner.
+Task: create EXACTLY ${count} exercise rows (not ${count - 1}, not ${count + 1} — exactly ${count}). In every row ONE part of a German compound noun is given, the learner must add the other part and the article.
+Topic: ${topic ? `"${topic.replace(/"/g, "'")}"` : 'everyday life (mixed topics)'}.   Level: ${level || 'B1'} (CEFR).
+Level guide — ${levelHint(level)}
+Every given part AND every solution must fit this level; do not use easier or harder words than the level asks.
+
+Return ONLY a JSON array with exactly ${count} elements, no markdown, no comments. Each element:
 {"pos":"e"|"s","given":string,"topic":string,"sols":[{"art":"der"|"die"|"das","word":string,"fa":string}]}
 
 Rules:
+- The array length MUST be ${count}. Count your elements before answering.
 - pos "e": the given part is the END of the compound (the Grundwort, written lowercase, e.g. "vertrag"). The learner writes the first part (Mietvertrag).
 - pos "s": the given part is the START of the compound (the Bestimmungswort, capitalised, e.g. "Freizeit"). The learner writes the second part (Freizeitaktivität).
 - Use about half "e" and half "s". Never repeat a given part.
 - "sols": 3 to 4 REAL, common compound nouns that really contain the given part at the right end/start (keep Fugenelemente, e.g. Arbeits-). "word" = the full compound WITHOUT article, correctly capitalised and spelled. "art" = the correct article (plural-only words use "die"). "fa" = short Persian meaning in Persian script.
-- Only genuine words you are sure about; no invented compounds. Level-appropriate vocabulary.
+- Only genuine words you are sure about; no invented compounds.
 - "topic": a short German topic label.
-${avoid.length ? `- Do NOT use these given parts again: ${avoid.slice(0, 60).join(', ')}.` : ''}`;
+${avoid.length ? `- Do NOT use these given parts: ${avoid.slice(0, 80).join(', ')}.` : ''}`;
 
-export const parseKompJson = (raw: string): Omit<KItem, 'id' | 't'>[] => {
+export const parseKompJson = (raw: string, minSols = 2): Omit<KItem, 'id' | 't'>[] => {
   const arr = stripJson(raw, '[', ']');
   if (!Array.isArray(arr)) throw new Error('پاسخ هوش مصنوعی قابل‌خواندن نبود.');
   const out: Omit<KItem, 'id' | 't'>[] = [];
@@ -323,16 +340,48 @@ export const parseKompJson = (raw: string): Omit<KItem, 'id' | 't'>[] => {
       const fa = String(s?.fa ?? '').trim();
       sols.push({ art, word, ...(fa ? { fa } : {}) });
     });
-    if (sols.length >= 2) out.push({ pos, given, topic: AI_TOPIC, sols, src: 'ai' });
+    if (sols.length >= minSols) out.push({ pos, given, topic: AI_TOPIC, sols, src: 'ai' });
   });
   if (!out.length) throw new Error('هوش مصنوعی ردیف معتبری برنگرداند؛ دوباره تلاش کن.');
   return out;
 };
 
+/** حذف ردیف‌های تکراری (هم‌کلید pos+given) و ردیف‌هایی که قبلاً در این دسته بوده‌اند */
+const dedupeMade = (list: Omit<KItem, 'id' | 't'>[], taken: Set<string>): Omit<KItem, 'id' | 't'>[] => {
+  const out: Omit<KItem, 'id' | 't'>[] = [];
+  list.forEach(m => { const k = nk(m.given); if (!k || taken.has(k)) return; taken.add(k); out.push(m); });
+  return out;
+};
+
+/**
+ * ساخت با AI با «تعداد دقیق»: مدل گاهی کمتر/بیشتر برمی‌گرداند یا ردیف نامعتبر می‌دهد (حذف می‌شود).
+ * پس تا رسیدن به count حداکثر ۴ دور مابقی را می‌خواهیم (با کمی اضافه برای جبران ردیف‌های ردشده)،
+ * و در پایان دقیقاً count ردیف برمی‌گردد (مگر آنکه AI در ۴ دور نتواند — آن‌وقت هرچه معتبر بود).
+ */
 export async function generateKompItems(topic: string, level: string, count: number): Promise<Omit<KItem, 'id' | 't'>[]> {
-  const avoid = uniqueItems(allItems()).map(i => i.given);
-  const raw = await generateText(buildKompPrompt(topic, level, count, avoid), { json: true, retries: 1, timeoutMs: 70000 });
-  return parseKompJson(raw);
+  const want = Math.max(1, Math.round(count));
+  const taken = new Set(uniqueItems(allItems()).map(i => nk(i.given)));
+  const out: Omit<KItem, 'id' | 't'>[] = [];
+  let lastErr: unknown = null;
+  for (let round = 0; round < 4 && out.length < want; round++) {
+    const need = want - out.length;
+    const ask = round === 0 ? need : need + Math.max(2, Math.ceil(need * 0.5));
+    const avoid = uniqueItems(allItems()).map(i => i.given).concat(out.map(o => o.given));
+    try {
+      const raw = await generateText(buildKompPrompt(topic, level, ask, avoid), { json: true, retries: 1, timeoutMs: 70000 });
+      out.push(...dedupeMade(parseKompJson(raw), taken));
+    } catch (e) { lastErr = e; }
+  }
+  if (!out.length) throw (lastErr instanceof Error ? lastErr : new Error('هوش مصنوعی ردیف معتبری برنگرداند؛ دوباره تلاش کن.'));
+  return out.slice(0, want);
+}
+
+/** ورود دستی: متن/JSON گرفته‌شده از یک هوش مصنوعی بیرونی (حداقل یک پاسخ معتبر در هر ردیف) */
+export function parseKompImport(raw: string): Omit<KItem, 'id' | 't'>[] {
+  const list = parseKompJson(raw, 1);
+  const out = dedupeMade(list, new Set());
+  if (!out.length) throw new Error('ردیف معتبری در متن پیدا نشد.');
+  return out.slice(0, 40);
 }
 
 /** پر کردن پاسخ‌ها برای یک بخش داده‌شده (فرم افزودن دستی) */

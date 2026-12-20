@@ -13,7 +13,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ExerciseHeader } from './ExerciseHeader';
 import { IconBtn } from './IconBtn';
 import { SearchInput } from './SearchInput';
-import { Undo2, Lightbulb, MessageCircle, Eye, Sparkles, X as XIcon, SendHorizontal } from 'lucide-react';
+import { Undo2, Lightbulb, MessageCircle, Eye, Sparkles, X as XIcon, SendHorizontal, ChevronDown } from 'lucide-react';
 import { ArchivePanel, ArchiveRow, ArcBtn, CountChips, LevelChips, MiniChip, PrimaryBtn, PrintPreview, Section, TopicInput, faDate, prFa, prG, toFa, useConfirm } from './trainerUI';
 import { card, chip, inp } from './ui';
 import { showToast } from '../utils/feedback';
@@ -22,11 +22,12 @@ import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank } f
 import type { Word } from '../types';
 import { dictCandidates, dictTranslate, type DictHit } from '../utils/dictSuggest';
 import { loadList, saveList } from '../utils/trainerKit';
+import { copyText } from '../utils/clipboard';
 import { recordPractice } from '../utils/practiceTracker';
 import { KOMP_TOPICS } from '../data/kompositaBank';
 import {
   ARTS, KOMP_EVENT, KOMP_HIST_KEY, KOMP_LEVELS,
-  addUserItems, addVerifiedSol, allItems, fits, generateKompItems, missingPart,
+  addUserItems, addVerifiedSol, allItems, buildKompPrompt, fits, generateKompItems, missingPart, parseKompImport,
   nk, nkLoose, resolveCompound, scoreOf, topicTitle, uid, uniqueItems, verifyCompound,
   type Art, type FoundIn, type KItem, type KPos, type KSol, type KVerdict, type VocabLite,
 } from '../utils/komposita';
@@ -232,25 +233,62 @@ export const KompositaTrainer: React.FC<Props> = ({ onClose, onOpenHelp, words }
       exampleFor(topicSel && topicSel !== '__custom' ? [topicSel] : []), { topic: topicLabel });
   };
 
+  const aiLevel = level === 'همه' ? 'A2–B2' : level;
+
+  /** از ردیف‌های ساخته‌شده (AI یا ورود دستی) برگه می‌سازد: بانک ← برگه ← «ذخیره‌شده‌ها» ← بانک مشترک ابری */
+  const startFromMade = (made: Omit<KItem, 'id' | 't'>[], title: string): number => {
+    addUserItems(made);                               // ذخیره در بانک (برچسب AI)
+    const fresh = uniqueItems(allItems());
+    const rows: Row[] = [];
+    const seen = new Set<string>();
+    made.forEach(m => {
+      const it = fresh.find(x => x.pos === m.pos && nk(x.given) === nk(m.given));
+      if (it && !seen.has(it.id)) { seen.add(it.id); rows.push(rowFrom(it)); }
+    });
+    if (!rows.length) throw new Error('ردیف معتبری ساخته نشد.');
+    const s = startSheet(rows, title, true, exampleFor([]), { level: aiLevel, topic: topicLabel });
+    pushAiBank(BANK_SKILL, s.id, toBank(s), { level: aiLevel, topic: topicLabel, count: rows.length });
+    return rows.length;
+  };
+
   const startAi = async () => {
     if (!hasApiKey()) { showToast('برای ساخت آزمون با معلم اول کلید معلم را در تنظیمات وارد کن.'); return; }
     setBusy(true);
     try {
-      const aiLevel = level === 'همه' ? 'A2–B2' : level;
       const made = await generateKompItems(topicLabel, aiLevel, count);
-      addUserItems(made);                               // ذخیره در بانک (برچسب AI)
-      const fresh = uniqueItems(allItems());
-      const rows: Row[] = [];
-      made.forEach(m => {
-        const it = fresh.find(x => x.pos === m.pos && nk(x.given) === nk(m.given));
-        if (it) rows.push(rowFrom(it));
-      });
-      if (!rows.length) throw new Error('ردیف معتبری ساخته نشد.');
-      const s = startSheet(rows, `Komposita AI — ${topicLabel || 'ترکیبی'} (${aiLevel})`, true, exampleFor([]), { level: aiLevel, topic: topicLabel });
-      pushAiBank(BANK_SKILL, s.id, toBank(s), { level: aiLevel, topic: topicLabel, count: rows.length });
-      showToast(`${toFa(rows.length)} ردیف ساخته و در بانک ذخیره شد ☁️`);
+      const n = startFromMade(made, `Komposita AI — ${topicLabel || 'ترکیبی'} (${aiLevel})`);
+      showToast(n < count
+        ? `فقط ${toFa(n)} از ${toFa(count)} ردیف معتبر ساخته شد؛ ذخیره شد ☁️ (دوباره بزن تا کامل شود)`
+        : `${toFa(n)} ردیف ساخته و در بانک ذخیره شد ☁️`);
     } catch (e) { showToast(describeAiError(e)); }
     setBusy(false);
+  };
+
+  /* ───────── ورود دستی از هوش مصنوعی بیرونی ───────── */
+  const [manualOpen, setManualOpen] = useState(false);
+  const [manualText, setManualText] = useState('');
+  const [copied, setCopied] = useState(false);
+  const manualPrompt = useMemo(
+    () => buildKompPrompt(topicLabel, aiLevel, count, uniqueItems(allItems()).map(i => i.given)),
+    [topicLabel, aiLevel, count, ver],
+  );
+  const copyPrompt = async () => {
+    const ok = await copyText(manualPrompt);
+    setCopied(ok);
+    showToast(ok ? 'پرامپت کپی شد؛ در هوش مصنوعی دلخواهت بچسبان.' : 'کپی نشد؛ متن را دستی انتخاب و کپی کن.');
+    if (ok) setTimeout(() => setCopied(false), 2000);
+  };
+  const pasteManual = async () => {
+    try { const t = await navigator.clipboard.readText(); if (t) setManualText(t); else showToast('کلیپ‌بورد خالی است.'); }
+    catch { showToast('اجازهٔ چسباندن نیست؛ متن را دستی در کادر بچسبان.'); }
+  };
+  const importManual = () => {
+    try {
+      const made = parseKompImport(manualText);
+      const n = startFromMade(made, `Komposita (دستی) — ${topicLabel || 'ترکیبی'} (${aiLevel})`);
+      setManualText(''); setManualOpen(false);
+      showToast(`${toFa(n)} ردیف وارد و در بانک ذخیره شد ☁️`);
+    } catch (e) { showToast(e instanceof Error ? e.message : 'متن قابل‌خواندن نبود.'); }
   };
 
   /* ───────── کار با برگه ───────── */
@@ -611,6 +649,25 @@ Antworte kurz und klar auf Persisch (Farsi); Fachbegriffe und Beispiele auf Deut
           <div className="text-2xs text-muted">{toFa(pool.length)} ردیف در بانک برای این انتخاب موجود است.</div>
           <button onClick={startFromBank} disabled={!pool.length} className="w-full bg-emerald-600 text-white py-3 rounded-xl font-bold text-sm shadow-sm active:scale-[.99] transition disabled:opacity-60">▶ شروع با بانک آماده (بدون اینترنت)</button>
           <PrimaryBtn onClick={() => void startAi()} busy={busy} busyLabel="⏳ معلم دارد آزمون می‌سازد…" label="🚀 ساخت آزمون جدید با معلم" />
+          <div className="border border-line rounded-xl">
+            <button className="w-full flex items-center justify-between gap-2 px-3 py-2.5 text-xs font-bold" aria-expanded={manualOpen} onClick={() => setManualOpen(v => !v)}>
+              <span>ساخت دستی (هوش مصنوعی بیرونی)</span>
+              <ChevronDown size={18} className={`transition ${manualOpen ? 'rotate-180' : ''}`} />
+            </button>
+            {manualOpen && (
+              <div className="p-3 pt-0 space-y-2">
+                <p className="text-2xs text-muted">پرامپت با همین سطح، تعداد و موضوع ساخته می‌شود. کپی کن، در هوش مصنوعی دلخواهت بزن و جواب را اینجا بچسبان.</p>
+                <textarea readOnly dir="ltr" rows={4} aria-label="پرامپت" className={`${inp} font-mono text-2xs`} value={manualPrompt} onFocus={e => e.target.select()} />
+                <button className="w-full bg-primary-solid text-white py-2.5 rounded-xl font-bold text-xs active:scale-[.99] transition" onClick={() => void copyPrompt()}>{copied ? '✓ کپی شد' : '📋 کپی پرامپت'}</button>
+                <textarea dir="ltr" rows={5} aria-label="پاسخ هوش مصنوعی" className={`${inp} font-mono text-2xs`} value={manualText}
+                  placeholder="[ { &quot;pos&quot;: &quot;e&quot;, &quot;given&quot;: &quot;vertrag&quot;, … } ]" onChange={e => setManualText(e.target.value)} />
+                <div className="flex gap-2">
+                  <button className="flex-1 border border-line rounded-xl py-2.5 text-xs font-bold active:scale-[.99] transition" onClick={() => void pasteManual()}>📥 چسباندن</button>
+                  <button className="flex-1 bg-emerald-600 text-white rounded-xl py-2.5 text-xs font-bold active:scale-[.99] transition disabled:opacity-50" disabled={!manualText.trim()} onClick={importManual}>▶ ساخت آزمون از متن</button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
 
         <ArchivePanel title="آزمون‌های ذخیره‌شدهٔ «Komposita»" count={hist.length}
