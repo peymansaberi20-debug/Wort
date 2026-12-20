@@ -14,6 +14,8 @@ import { healReflexiveConj, normalizeConj } from './german';
 
 export type WiktKind = 'noun' | 'verb' | 'adj' | 'other';
 
+export interface WiktRekt { prep: string; kase: 'A' | 'D' | 'G' }
+
 export interface WiktEntry {
   title: string;
   kind: WiktKind;
@@ -30,6 +32,8 @@ export interface WiktEntry {
   /** پیشوند جداشدنی طبق ویکی‌واژه (از شکل ich: «rufe an» → an) */
   sep?: string;
   /** Konjunktiv II، شکل ich («ginge»؛ جداشدنی «riefe an») */
+  /** Rektion طبق «Charakteristische Wortkombinationen» (فقط الگوهای صریح مثل «auf jemanden/etwas warten») — چک ثانویه، نه منبع اصلی */
+  rekt?: WiktRekt[];
   konj2?: string;
   /** Imperativ du / ihr («geh» ، «geht»؛ جداشدنی «ruf an» ، «ruft an») */
   impDu?: string;
@@ -46,7 +50,7 @@ export interface WiktEntry {
 }
 
 const API = 'https://de.wiktionary.org/w/api.php';
-const LS_KEY = 'wb_wikt_v5'; // v4: مدخل‌ها conj (Präsens) هم دارند؛ v3: syn/ant، v2: Hilfsverb — کش قدیمی نادیده گرفته می‌شود
+const LS_KEY = 'wb_wikt_v6'; // v4: مدخل‌ها conj (Präsens) هم دارند؛ v3: syn/ant، v2: Hilfsverb — کش قدیمی نادیده گرفته می‌شود
 const LS_MAX = 250;
 const MEM = new Map<string, WiktEntry[]>();
 const FETCH_TIMEOUT_MS = 8000;
@@ -215,6 +219,53 @@ const buildConj = (title: string, ich: string, du: string, er: string, impPl: st
   return { conj: forms.join('|'), sep: particle };
 };
 
+/* ───────── Rektion از «Charakteristische Wortkombinationen» ─────────
+ * ویکی‌واژه برای Rektion فیلد ساختاریافته ندارد؛ این بخش متن آزادِ ویراستارهاست. پس فقط الگوی صریح
+ * «[حرف اضافه] jemanden|jemandem|jemandes|etwas» کنار خودِ فعل خوانده می‌شود و هر چیز مبهم (مثلاً «auf etwas»
+ * بدون jemanden/jemandem) نادیده می‌ماند. نتیجه فقط برای تأیید/هشدار است، نه جایگزین داده‌های برنامه. */
+const PREP_FIXED: Record<string, 'A' | 'D'> = { für: 'A', gegen: 'A', um: 'A', durch: 'A', ohne: 'A', mit: 'D', von: 'D', aus: 'D', bei: 'D', nach: 'D', zu: 'D' };
+const PREP_WECHSEL = ['an', 'auf', 'in', 'über', 'unter', 'vor', 'hinter', 'neben', 'zwischen'];
+const OBJ_CASE: Record<string, 'A' | 'D' | 'G' | ''> = { jemanden: 'A', jemandem: 'D', jemandes: 'G', etwas: '', jemand: '' };
+
+export const rektionFromLines = (lines: string[], title: string): WiktRekt[] => {
+  const bare = String(title || '').toLowerCase();
+  const out: WiktRekt[] = [];
+  const add = (r: WiktRekt) => { if (!out.some(o => o.prep === r.prep && o.kase === r.kase)) out.push(r); };
+  const preps = [...Object.keys(PREP_FIXED), ...PREP_WECHSEL].join('|');
+  const re = new RegExp(`(?:^|[^a-zäöüß])(${preps})\\s+((?:jemand(?:en|em|es)?|etwas)(?:\\s*/\\s*(?:jemand(?:en|em|es)?|etwas))*)(?![a-zäöüß])`, 'gi');
+  for (const raw of lines) {
+    const line = String(raw || '').replace(/^\[[^\]]*\]\s*/, '');
+    for (const seg of line.split(/[;,]/)) {
+      const t = seg.toLowerCase();
+      if (!bare || !t.includes(bare)) continue; // Segment muss den Infinitiv enthalten (sonst evtl. Substantiv-Kollokation)
+      let m: RegExpExecArray | null;
+      re.lastIndex = 0;
+      while ((m = re.exec(t))) {
+        const prep = m[1];
+        const objs = m[2].split('/').map(x => x.trim());
+        const cases = [...new Set(objs.map(o => OBJ_CASE[o]).filter(Boolean))] as ('A' | 'D' | 'G')[];
+        if (PREP_FIXED[prep]) add({ prep, kase: PREP_FIXED[prep] });
+        else if (cases.length === 1) add({ prep, kase: cases[0] }); // Wechselpräposition: nur wenn jemanden/jemandem eindeutig
+      }
+    }
+  }
+  return out.slice(0, 3);
+};
+
+export type RektStatus =
+  | { status: 'silent' }
+  | { status: 'confirmed' }
+  | { status: 'differs'; cands: WiktRekt[] }
+  | { status: 'suggest'; cands: WiktRekt[] };
+
+/** مقایسهٔ Rektion فعلیِ برنامه (prep/kase، kase ممکن است A/D باشد) با ویکی‌واژه */
+export function compareRektion(current: { prep: string; kase: string } | null | undefined, cands: WiktRekt[] | undefined): RektStatus {
+  if (!cands || !cands.length) return { status: 'silent' };
+  if (!current || !(current.prep || current.kase)) return { status: 'suggest', cands };
+  const ok = cands.some(c => c.prep === (current.prep || '').toLowerCase() && String(current.kase).toUpperCase().split('/').includes(c.kase));
+  return ok ? { status: 'confirmed' } : { status: 'differs', cands };
+}
+
 const parseSection = (title: string, sec: string): WiktEntry[] => {
   const res: WiktEntry[] = [];
   const blocks = sec.split(/\n(?====\s*\{\{Wortart\|)/);
@@ -263,6 +314,8 @@ const parseSection = (title: string, sec: string): WiktEntry[] => {
         const t = f.split(' ');
         return part ? t.length === 2 && t[1] === part : t.length === 1;
       };
+      const rk = rektionFromLines(listAfter(b, 'Charakteristische Wortkombinationen'), title);
+      if (rk.length) e.rekt = rk;
       const k2 = firstVariant(field(b, 'Konjunktiv II_ich'));
       if (tailOk(k2)) e.konj2 = k2;
       const iDu = firstVariant(field(b, 'Imperativ Singular'));

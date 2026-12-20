@@ -77,3 +77,5 @@
 - `src/components/ConjWiktSync.tsx` (جدید): همگام‌سازی گروهی با پیش‌نمایش؛ `VerbTable`: نمایش Präsens از ویکی‌واژه برای conj خالی.
 - تست: `npx tsx scripts/test-wikt-conj.ts` ✓ — tsc: ۴۸ خطای قدیمی (یکی کمتر)، بدون خطای جدید — vite build ✓. در مرورگر/آیفون واقعی و روی ویکی‌واژهٔ زنده آزمایش نشده است.
 - (همان روز) Prät/Perfekt ۶ شخصه (`pastForms.ts`, `PastTables.tsx`)، آیکون راهنمای رنگ، جمع‌شدن موبایل، «فرم‌های بیشتر» (Konjunktiv I/II، Imperativ از ویکی‌واژه، Partizip I/II، zu-Inf.، Futur)؛ تست‌ها و build ✓.
+- (همان روز) چک ثانویهٔ Rektion با ویکی‌واژه (`rektionFromLines`/`compareRektion` در wiktionary.ts، `WiktRektionCheck.tsx` در پروفایل فعل): فقط تأیید/هشدار/پیشنهاد، بدون تغییر خودکار؛ کش `wb_wikt_v6`.
+

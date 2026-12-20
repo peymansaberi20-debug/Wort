@@ -13,6 +13,7 @@ import { WordChatPopup } from './WordChatPopup';
 import { ShadowingModal } from './ShadowingModal';
 import { ImageCropper } from './ImageCropper';
 import { VerbPhrase, headVPFor } from './VerbPhrase';
+import { WiktRektionCheck } from './WiktRektionCheck';
 import { hasHeadAnnotation, stripHeadAnnotation } from '../data/verbPrep';
 import { splitList } from '../utils/synAnt';
 import { X, Pencil, Trash2, Mic, MessageCircle, Sparkles, Volume2, Eye, EyeOff, Camera, Network, ExternalLink } from 'lucide-react';
@@ -353,7 +354,12 @@ const seg = pluralSegments2();
   };
 
   // Verb tables builder — همان جدول در جستجوی «صرف فعل» هم استفاده می‌شود
-  const renderVerbTable = () => <VerbTable word={word} />;
+  const renderVerbTable = () => (
+    <>
+      <VerbTable word={word} />
+      <WiktRektionCheck word={word} current={heroVP} onPatchWord={onPatchWord} />
+    </>
+  );
 
   // Structured notes parser
   const renderNotes = () => {

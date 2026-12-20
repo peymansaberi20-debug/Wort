@@ -68,3 +68,16 @@ conj ویکی‌واژه دقیقاً در همان قالب ذخیره می‌�
    همه فقط نمایش‌اند و ذخیره نمی‌شوند. کش ویکی‌واژه → `wb_wikt_v5`.
 - فایل‌ها: ConjugatedForm.tsx، PastTables.tsx، VerbTable.tsx، pastForms.ts، wiktionary.ts + تست‌ها (`scripts/test-*.ts`).
 - توجه: نام فیلدهای `Konjunktiv II_ich` و `Imperativ Singular/Plural` از قرارداد قالب ویکی‌واژه است؛ روی صفحهٔ زنده امتحان نشده. اگر فیلدی نبود آن کارت نمایش داده نمی‌شود.
+
+---
+# افزوده: چک ثانویهٔ Rektion (حرف اضافه + حالت) با ویکی‌واژه
+
+اصل: ویکی‌واژه **منبع اصلی نیست**؛ فقط تأییدکننده/هشداردهنده. هیچ‌چیز خودکار تغییر نمی‌کند.
+- `wiktionary.ts`: `rektionFromLines` فقط الگوی صریح «[حرف اضافه] jemanden/jemandem/etwas … فعل» را از «Charakteristische Wortkombinationen» می‌خواند (جمله باید خودِ مصدر را داشته باشد). حروف اضافهٔ ثابت‌حالت (für/gegen/um/durch/ohne=Akk، mit/von/aus/bei/nach/zu=Dat) مستقیم؛ حروف Wechsel (an/auf/in/über/…) فقط وقتی jemanden یا jemandem صریح باشد؛ «auf etwas» تنها = مبهم ⇒ نادیده. `compareRektion` وضعیت را برمی‌گرداند: confirmed / differs / suggest / silent. کش → `wb_wikt_v6`.
+- `WiktRektionCheck.tsx` (جدید) زیر جدول صرف در پروفایل فعل:
+  - همخوان ⇒ «✓ با ویکی‌واژه همخوان است»
+  - متفاوت ⇒ کادر هشدار با هر دو شکل + دکمهٔ «استفاده از …» (خط «ساختار:» در notes را به‌روز می‌کند)
+  - در برنامه چیزی ذخیره نیست ولی ویکی‌واژه دارد ⇒ پیشنهاد
+  - ویکی‌واژه ساکت ⇒ چیزی نمایش داده نمی‌شود
+  - اگر Rektion از دیتاست ثابت برنامه می‌آید، دکمهٔ جایگزینی نمایش داده نمی‌شود (چون اثری روی نمایش نداشت)؛ فقط اطلاع.
+- تست‌ها: `npx tsx scripts/test-wikt-conj.ts` (۱۲ مورد جدید).
