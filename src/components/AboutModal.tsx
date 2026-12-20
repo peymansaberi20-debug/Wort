@@ -80,7 +80,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ onClose, embedded }) => 
         {/* ─────────── فوتر ─────────── */}
         <div className="px-5 py-3 border-t border-line flex items-center justify-between gap-2">
           <span className="text-2xs text-muted">© ۲۰۲۵ Peyman Saberi</span>
-          <span dir="ltr" className="text-2xs text-muted flex items-center gap-2"><a href="https://tatoeba.org" target="_blank" rel="noopener noreferrer" className="hover:underline">Tatoeba sentences: CC BY 2.0 FR</a>·<a href="https://de.wiktionary.org" target="_blank" rel="noopener noreferrer" className="hover:underline">Wiktionary data: CC BY-SA</a></span>
+          <span dir="ltr" className="text-credit text-muted flex items-center gap-2"><a href="https://tatoeba.org" target="_blank" rel="noopener noreferrer" className="hover:underline">Tatoeba sentences: CC BY 2.0 FR</a>·<a href="https://de.wiktionary.org" target="_blank" rel="noopener noreferrer" className="hover:underline">Wiktionary data: CC BY-SA</a></span>
         </div>
       </div>
   );

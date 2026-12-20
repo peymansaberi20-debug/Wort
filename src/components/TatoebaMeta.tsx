@@ -49,7 +49,7 @@ export const TatoebaMeta: React.FC<TatoebaMetaProps> = ({ id, text, fa, onTransl
     <div className="space-y-1.5 text-right">
       {shown && <div className="text-sm md:text-base leading-7 text-muted">{shown}</div>}
       <div className="flex items-center justify-between gap-2 text-2xs text-muted">
-        <span dir="ltr">
+        <span dir="ltr" className="text-credit">
           🌍{' '}
           {id ? (
             <a href={`https://tatoeba.org/sentences/show/${id}`} target="_blank" rel="noopener noreferrer" className="underline text-primary">Tatoeba #{id}</a>

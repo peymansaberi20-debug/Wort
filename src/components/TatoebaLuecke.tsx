@@ -122,7 +122,7 @@ export const TatoebaLuecke: React.FC<TatoebaLueckeProps> = ({ words, onViewWord,
         </button>
 
         <p className="text-2xs leading-5 text-muted">
-          جمله‌ها از <a href="https://tatoeba.org" target="_blank" rel="noopener noreferrer" className="underline text-primary" dir="ltr">Tatoeba.org</a> هستند (مجوز CC BY 2.0 FR). سطح‌بندی تقریبی است و جمله‌ها را کاربران نوشته‌اند؛ اگر چیزی غلط به نظر رسید، «پاسخ من هم درست است» را بزن.
+          جمله‌ها از <a href="https://tatoeba.org" target="_blank" rel="noopener noreferrer" className="underline text-primary" dir="ltr">Tatoeba.org</a> هستند <span className="text-credit" dir="ltr">(CC BY 2.0 FR)</span>. سطح‌بندی تقریبی است و جمله‌ها را کاربران نوشته‌اند؛ اگر چیزی غلط به نظر رسید، «پاسخ من هم درست است» را بزن.
         </p>
       </div>
     );

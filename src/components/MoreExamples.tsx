@@ -194,7 +194,7 @@ const MoreExamplesPopup: React.FC<PopupProps> = ({ word, onClose, onPatchWord })
                       {busyFa[it.key] ? <span className="inline-block animate-spin">⏳</span> : (fa[it.key] || '')}
                     </p>
                   )}
-                  <div dir="ltr" className="text-2xs text-muted text-left">
+                  <div dir="ltr" className="text-credit text-muted/80 text-left">
                     {it.url ? <a href={it.url} target="_blank" rel="noopener noreferrer" className="underline">{SRC_LABEL[it.source]}{it.tid ? ` #${it.tid}` : ''}</a> : SRC_LABEL[it.source]}
                     {it.source === 'tatoeba' && ' · CC BY 2.0 FR'}
                     {it.source === 'wiktionary' && ' · CC BY-SA'}

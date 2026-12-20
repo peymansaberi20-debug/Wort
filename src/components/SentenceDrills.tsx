@@ -651,7 +651,7 @@ export const Diktat: React.FC<DrillProps> = (props) => {
         <DiktatCore key={`tat-${lvl}-${round}`} {...props} itemsOverride={tat} />
       )}
       {src === 'tat' && (
-        <p className="max-w-xl mx-auto text-2xs text-muted text-center">جمله‌ها از Tatoeba.org — CC BY 2.0 FR</p>
+        <p className="max-w-xl mx-auto text-credit text-muted text-center">جمله‌ها از Tatoeba.org — CC BY 2.0 FR</p>
       )}
     </div>
   );
