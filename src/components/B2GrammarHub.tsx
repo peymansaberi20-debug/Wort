@@ -20,7 +20,8 @@ import { useGramHeader } from './GameTab';
 import { X } from 'lucide-react';
 import { EXTRA } from '../data/konjPassivData';
 import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank } from '../utils/aiBank';
-import { greetFirst } from '../utils/userName';
+import { FbInstant, FbResults } from './FeedbackKit';
+import { fbMake, type FbItem } from '../utils/feedbackKit';
 import { showToast } from '../utils/feedback';
 import { cardStack as card } from './ui';
 
@@ -165,10 +166,8 @@ export const B2GrammarHub: React.FC<Props> = ({ mode, onRunningChange }) => {
   const [score, setScore] = useState(0);
   const [done, setDone] = useState(false);
   const [arch, setArch] = useState<B2Arch[]>(() => load(ARCH_KEY, []).filter((x: B2Arch) => x?.id && x.mode === mode));
-  const [chatOpen, setChatOpen] = useState(false);
-  const [chatMsgs, setChatMsgs] = useState<{ role: 'user' | 'ai'; text: string }[]>([]);
-  const [chatDraft, setChatDraft] = useState('');
-  const [chatBusy, setChatBusy] = useState(false);
+  const [fbRes, setFbRes] = useState<FbItem[]>([]);
+  const [curFb, setCurFb] = useState<FbItem | null>(null);
   const [printSet, setPrintSet] = useState<{ items: B2Item[]; level: string; score?: number } | null>(null);
   const [focus, setFocus] = useState(0);
   const [tiles, setTiles] = useState(false);
@@ -242,8 +241,8 @@ export const B2GrammarHub: React.FC<Props> = ({ mode, onRunningChange }) => {
     } finally { setBusy(false); }
   };
 
-  const clearAnswer = () => { setTyped(''); setRes(null); setPicked([]); setChatMsgs([]); setChatDraft(''); };
-  const start = (list: B2Item[]) => { setItems(list); setIdx(0); setScore(0); setDone(false); setMissed([]); clearAnswer(); };
+  const clearAnswer = () => { setTyped(''); setRes(null); setPicked([]); setCurFb(null); };
+  const start = (list: B2Item[]) => { setItems(list); setIdx(0); setScore(0); setDone(false); setMissed([]); setFbRes([]); clearAnswer(); };
   const runArch = (a: B2Arch) => start(a.items || []);
   const startStatic = () => start(shuffle(STATIC[mode]).slice(0, count).map(([prompt, answer, fa, rule]) => ({ id: prompt, prompt, answer, fa, rule, level: 'B2' })));
   const removeArch = async (a: B2Arch) => {
@@ -260,6 +259,12 @@ export const B2GrammarHub: React.FC<Props> = ({ mode, onRunningChange }) => {
   const check = () => {
     if (!cur || res !== null) return;
     const ok = matchAns(typed, cur);
+    const fb = fbMake({
+      id: cur.id, prompt: cur.prompt, given: typed.trim(), correct: [cur.answer, ...(cur.alt || [])],
+      verdict: ok ? 'ok' : typed.trim() ? 'bad' : 'empty', rule: cur.rule, fa: cur.fa,
+      errType: meta.label, src: meta.label,
+    });
+    setCurFb(fb); setFbRes(r => [...r, fb]);
     setRes(ok); setWrong(cur, mode, ok);
     if (ok) setScore(s => s + 1); else setMissed(m => [...m, cur]);
   };
@@ -268,26 +273,6 @@ export const B2GrammarHub: React.FC<Props> = ({ mode, onRunningChange }) => {
     else { setIdx(idx + 1); clearAnswer(); }
   };
   const restart = () => { setItems([]); setDone(false); setIdx(0); setScore(0); };
-
-  const sendChat = async () => {
-    if (chatBusy || !cur) return;
-    const q = chatDraft.trim();
-    if (!q) return;
-    if (!hasApiKey()) { showToast('معلم فعال نیست.', true); return; }
-    setChatMsgs(m => [...m, { role: 'user', text: q }]);
-    setChatDraft(''); setChatBusy(true);
-    try {
-      const sys = `تو معلم صبور آلمانی برای فارسی‌زبانان هستی. در تمرین «${meta.label}» (سطح ${level}) دانش‌آموز دارد این سؤال را حل می‌کند:
-سؤال: ${cur.prompt}
-پاسخ درست: ${cur.answer}
-قاعده: ${cur.rule || '—'}
-پاسخ‌ها: فارسی، کوتاه (۲–۵ جمله)، با مثال آلمانی.`;
-      const out = await generateText(`${sys}\n\nپرسش دانش‌آموز: ${q}`, { json: false, timeoutMs: 60000, retries: 1 });
-      setChatMsgs(m => [...m, { role: 'ai', text: greetFirst(String(out || '').trim(), chatMsgs) }]);
-    } catch (e: any) {
-      setChatMsgs(m => [...m, { role: 'ai', text: 'خطا: ' + (e?.message || 'پاسخ دریافت نشد.') }]);
-    } finally { setChatBusy(false); }
-  };
 
   /* ─────────── چاپ (از سربرگ، از آرشیو و در حین/پس از آزمون) ─────────── */
   const printNode = printSet && (
@@ -335,15 +320,14 @@ export const B2GrammarHub: React.FC<Props> = ({ mode, onRunningChange }) => {
         <div className={card}>
           <p className="text-xs text-muted leading-7">{meta.desc}</p>
           {done && (
-            <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 p-3 text-center">
-              <div className="text-3xl">{score / items.length >= 0.8 ? '🏆' : score / items.length >= 0.5 ? '👍' : '💪'}</div>
-              <div className="font-extrabold text-sm mt-1">{toFa(score)} / {toFa(items.length)} درست</div>
+            <FbResults items={fbRes} src={meta.label} errType={meta.label} saveButton={false}>
+              <p className="text-2xs text-muted text-center">خطاها خودکار به دفتر خطاها اضافه شد</p>
               <div className="flex gap-2 mt-3">
                 <button onClick={restart} className="flex-1 h-10 rounded-xl bg-primary-solid text-white text-xs font-bold">آزمون دوباره</button>
               </div>
               <button onClick={() => start(items)} className="w-full h-10 mt-2 rounded-xl border border-line text-xs font-bold">↻ تکرار همین مجموعه</button>
               {missed.length > 0 && <button onClick={() => start(missed)} className="w-full h-10 mt-2 rounded-xl border border-line text-xs font-bold">❌ تمرین دوبارهٔ {toFa(missed.length)} غلط</button>}
-            </div>
+            </FbResults>
           )}
           <Section n="۱" label="سطح"><LevelChips value={level} onChange={l => setLevel(l as Lvl)} levels={LVL_ORDER as unknown as string[]} /></Section>
           <Section n="۲" label="تعداد سؤال"><CountChips value={count} onChange={setCount} counts={[3, 5, 8, 10]} /></Section>
@@ -423,48 +407,16 @@ export const B2GrammarHub: React.FC<Props> = ({ mode, onRunningChange }) => {
             <button onClick={next} className="px-4 h-12 rounded-xl border border-line bg-slate-50 dark:bg-slate-800 text-xs font-bold">⏭ بعدی (بدون بررسی)</button>
           </div>
         ) : (
-          <div className="space-y-2">
-            <div className={`p-3 md:p-4 rounded-xl text-sm md:text-base font-bold leading-7 ${res ? 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800' : 'bg-rose-50 dark:bg-rose-950/30 text-rose-800'}`}>
-              {res ? '✅ درست!' : '❌ پاسخ درست:'}
-              {!res && <div dir="ltr" className="font-sans mt-1">{cur.answer}</div>}
-              {!res && typed && (
-                <div dir="ltr" className="font-sans text-sm mt-1">
-                  {typed.trim().split(/\s+/).map((w, i) => <span key={i} className={loose(w) === loose(cur.answer.split(/\s+/)[i] || '') ? '' : 'underline decoration-wavy'}>{w} </span>)}
-                </div>
-              )}
-            </div>
-            {cur.rule && <div className="text-xs leading-6 text-muted bg-slate-50 dark:bg-slate-800/60 p-2 rounded-lg">📋 {cur.rule}</div>}
-            {cur.fa && <div className="text-xs text-muted">ترجمه: {cur.fa}</div>}
-            <div className="flex gap-2">
-              <button onClick={() => setChatOpen(true)} className="px-4 h-11 rounded-xl border border-line bg-slate-50 dark:bg-slate-800 text-xs font-bold flex items-center gap-1">💬 چت با معلم</button>
-              <button onClick={next} className="flex-1 h-11 rounded-xl bg-primary-solid text-white font-bold text-sm">{idx + 1 >= items.length ? 'پایان' : 'بعدی ←'}</button>
-            </div>
-          </div>
+          curFb ? (
+            <FbInstant item={curFb}>
+              <button onClick={next} className="w-full h-11 rounded-xl bg-primary-solid text-white font-bold text-sm">{idx + 1 >= items.length ? 'پایان' : 'بعدی ←'}</button>
+            </FbInstant>
+          ) : null
         )}
       </div>
 
       {delDialog}
       {printNode}
-      {/* چت با معلم */}
-      {chatOpen && (
-        <ModalBackdrop className="bg-black/50 flex items-center justify-center p-3" onClose={() => setChatOpen(false)}>
-          <div className="bg-card rounded-2xl border border-line w-full max-w-md max-h-[80vh] flex flex-col">
-            <div className="flex items-center justify-between p-3 border-b border-line">
-              <b className="text-sm">💬 گفتگو با معلم — {meta.label}</b>
-              <button onClick={() => setChatOpen(false)} className="text-red-500"><X size={18} /></button>
-            </div>
-            <div className="flex-1 overflow-y-auto p-3 space-y-2 text-sm">
-              {chatMsgs.length === 0 && <p className="text-xs text-muted">پرسشت را بنویس — مثلاً «چرا این‌جا würde استفاده شد؟»</p>}
-              {chatMsgs.map((m, i) => <div key={i} className={`p-2 rounded-xl text-xs leading-6 ${m.role === 'user' ? 'bg-primary-solid text-white' : 'bg-slate-100 dark:bg-slate-800'}`}>{m.text}</div>)}
-              {chatBusy && <div className="text-xs text-muted">🤖 در حال پاسخ…</div>}
-            </div>
-            <div className="p-3 border-t border-line flex gap-2">
-              <input dir="rtl" value={chatDraft} onChange={e => setChatDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void sendChat(); }} placeholder="پرسش…" className="flex-1 bg-slate-50 dark:bg-sunken border border-line rounded-xl px-3 py-2 text-sm outline-none" />
-              <button onClick={() => void sendChat()} disabled={chatBusy || !chatDraft.trim()} className="px-4 rounded-xl bg-primary-solid text-white text-sm font-bold disabled:opacity-40">ارسال</button>
-            </div>
-          </div>
-        </ModalBackdrop>
-      )}
     </div>
   );
 };

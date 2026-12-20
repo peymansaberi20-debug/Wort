@@ -26,7 +26,8 @@ import { X, Printer, Mic, MicOff } from 'lucide-react';
 import { useGramHeader } from './GameTab';
 // درخواست کاربر ۳: پشتیبانی صوتی — پخش TTS و تشخیص گفتار
 import { speak, stopSpeaking } from '../utils/audio';
-import { greetFirst } from '../utils/userName';
+import { FbInstant, FbResults } from './FeedbackKit';
+import { fbMake, type FbItem } from '../utils/feedbackKit';
 import { showToast } from '../utils/feedback';
 import { cardStack as card } from './ui';
 
@@ -91,10 +92,8 @@ export const DialogTrainer: React.FC<Props> = ({ }) => {
   const [score, setScore] = useState(0);
   const [arch, setArch] = useState<DialogArch[]>(() => load(ARCH_KEY, []));
   const [printSet, setPrintSet] = useState<{ items: DialogItem[]; level: string } | null>(null);
-  const [chatOpen, setChatOpen] = useState(false);
-  const [chatMsgs, setChatMsgs] = useState<ChatMsg[]>([]);
-  const [chatDraft, setChatDraft] = useState('');
-  const [chatBusy, setChatBusy] = useState(false);
+  const [fbRes, setFbRes] = useState<FbItem[]>([]);
+  const [curFb, setCurFb] = useState<FbItem | null>(null);
   const { ask: askDel, dialog: delDialog } = useConfirm();
 
   // درخواست کاربر ۳: حالت صوتی — تشخیص گفتار کاربر + پخش خودکار جمله‌های A
@@ -226,7 +225,7 @@ Antworte NUR mit einem JSON-Array:
       const next = [entry, ...load<DialogArch[]>(ARCH_KEY, [])].slice(0, 30);
       save(ARCH_KEY, next); setArch(next);
       pushAiBank(BANK_KEY, entry.id, entry, { level, count: entry.count });
-      setItems(its); setCurItem(its[0]); setTurnIdx(0); setTyped(''); setEvalRes(null); setDone(false); setScore(0);
+      setItems(its); setCurItem(its[0]); setTurnIdx(0); setTyped(''); setEvalRes(null); setDone(false); setScore(0); setFbRes([]);
       showToast(`${its.length} دیالوگ ساخته شد ✓`);
     } catch (e) {
       showToast(describeAiError ? describeAiError(e) : String(e), true);
@@ -235,7 +234,7 @@ Antworte NUR mit einem JSON-Array:
 
   const runArch = (a: DialogArch) => {
     if (!a.items?.length) return;
-    setItems(a.items); setCurItem(a.items[0]); setTurnIdx(0); setTyped(''); setEvalRes(null); setDone(false); setScore(0);
+    setItems(a.items); setCurItem(a.items[0]); setTurnIdx(0); setTyped(''); setEvalRes(null); setDone(false); setScore(0); setFbRes([]);
   };
   const removeArch = async (a: DialogArch) => {
     if (!await askDel('حذف دیالوگ', 'این مجموعه از آرشیو حذف شود؟')) return;
@@ -262,7 +261,7 @@ Antwort des Lerners (Rolle B): "${ans}"
 
 Aufgaben:
 1. Bewerte die Antwort auf Skala 0-100 (Grammatik, Wortschatz, Angemessenheit im Kontext, Höflichkeit).
-2. Gib eine kurze persische Rückmeldung (2-4 Sätze): Was war gut, was kann verbessert werden?
+2. Gib eine sehr kurze persische Rückmeldung: höchstens 2 kurze Sätze (nur wenige Wörter pro Satz, kein Aufsatz): Was ist der Fehler?
 3. Gib eine korrigierte, natürlichere Version der Antwort auf Deutsch.
 
 Antworte NUR mit JSON: {"score":0,"feedbackFa":"…","correctedDe":"…"}`;
@@ -276,8 +275,17 @@ Antworte NUR mit JSON: {"score":0,"feedbackFa":"…","correctedDe":"…"}`;
         correctedDe: String(parsed.correctedDe || '')
       });
       if ((parsed.score || 0) >= 70) setScore(s => s + 1);
+      const sc = Math.max(0, Math.min(100, Math.round(parsed.score || 0)));
+      const prevA = [...curItem.turns.slice(0, turnIdx)].reverse().find(t => t.role === 'A');
+      const fb = fbMake({
+        id: `${curItem.id}-${turnIdx}`, prompt: prevA ? `A: ${prevA.text}` : curItem.scenario, given: ans,
+        correct: [String(parsed.correctedDe || curTurn.text)], verdict: sc >= 70 ? 'ok' : sc >= 50 ? 'close' : 'bad',
+        rule: String(parsed.feedbackFa || ''), noWhy: true, score100: sc,
+      });
+      setCurFb(fb); setFbRes(r => [...r, fb]);
     } catch (e: any) {
       setEvalRes({ score: 0, feedbackFa: 'خطا در تصحیح: ' + (e?.message || ''), correctedDe: typed });
+      setCurFb(fbMake({ id: 'err', prompt: curItem.scenario, given: ans, correct: [curTurn.text], verdict: 'bad', rule: 'خطا در تصحیح: ' + (e?.message || ''), noWhy: true }));
     } finally { setEvalBusy(false); }
   };
 
@@ -297,25 +305,6 @@ Antworte NUR mit JSON: {"score":0,"feedbackFa":"…","correctedDe":"…"}`;
     } else {
       setTurnIdx(nextB); setTyped(''); setEvalRes(null);
     }
-  };
-
-  const sendChat = async () => {
-    if (chatBusy || !curTurn) return;
-    const q = chatDraft.trim();
-    if (!q) return;
-    if (!hasApiKey()) { showToast('معلم فعال نیست.', true); return; }
-    setChatMsgs(m => [...m, { role: 'user', text: q }]);
-    setChatDraft(''); setChatBusy(true);
-    try {
-      const sys = `تو معلم صبور آلمانی برای فارسی‌زبانان هستی. در دیالوگ «${curItem?.scenario || ''}» (سطح ${level}) دانش‌آموز نقش B را بازی می‌کند.
-جملهٔ طرف مقابل (A): ${curItem?.turns[turnIdx - 1]?.text || '—'}
-جملهٔ نمونهٔ B: ${curTurn.text}
-پاسخ فارسی، کوتاه، با مثال آلمانی.`;
-      const out = await generateText(`${sys}\n\nپرسش: ${q}`, { json: false, timeoutMs: 60000, retries: 1 });
-      setChatMsgs(m => [...m, { role: 'ai', text: greetFirst(String(out || '').trim(), chatMsgs) }]);
-    } catch (e: any) {
-      setChatMsgs(m => [...m, { role: 'ai', text: 'خطا: ' + (e?.message || '') }]);
-    } finally { setChatBusy(false); }
   };
 
   /* ─────────── چاپ (از سربرگ، از آرشیو و پس از پایان) ─────────── */
@@ -360,7 +349,7 @@ Antworte NUR mit JSON: {"score":0,"feedbackFa":"…","correctedDe":"…"}`;
       />
   );
 
-  const quit = () => { setItems([]); setCurItem(null); setTurnIdx(0); setTyped(''); setEvalRes(null); setDone(false); setScore(0); setChatOpen(false); };
+  const quit = () => { setItems([]); setCurItem(null); setTurnIdx(0); setTyped(''); setEvalRes(null); setDone(false); setScore(0); setFbRes([]); };
   // سربرگ تمرین: فلش برگشت → صفحهٔ شروع (سطح/سناریو/تعداد)؛ پرینتر → برگهٔ دیالوگ‌های همین تمرین
   const hasHeader = useGramHeader({
     back: curItem && !done ? () => void (async () => { if (await askDel('خروج از تمرین', 'تمرین نیمه‌کاره بسته شود؟', 'بله، خروج')) quit(); })()
@@ -378,11 +367,9 @@ Antworte NUR mit JSON: {"score":0,"feedbackFa":"…","correctedDe":"…"}`;
           </div>
           <p className="text-xs text-muted leading-7">AI یک سناریوی واقعی می‌سازد؛ نقش A (طرف مقابل) جمله می‌گوید و تو نقش B را تایپ می‌کنی. معلم پاسخت را در بافت دیالوگ تصحیح می‌کند.</p>
           {done && (
-            <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 p-3 text-center">
-              <div className="text-3xl">{score / (bTurnIndices.length * items.length || 1) >= 0.7 ? '🏆' : '💪'}</div>
-              <div className="font-extrabold text-sm mt-1">{toFa(score)} پاسخ خوب از {toFa(bTurnIndices.length * items.length)}</div>
+            <FbResults items={fbRes} src="Dialog" saveButton={false}>
               {!hasHeader && <button onClick={() => setPrintSet({ items, level })} className="mt-2 mx-auto block bg-primary-solid text-white px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1"><Printer size={14} /> چاپ با پاسخنامه</button>}
-            </div>
+            </FbResults>
           )}
           <Section n="۱" label="سطح"><LevelChips value={level} onChange={l => setLevel(l as Lvl)} levels={LVL_ORDER as unknown as string[]} /></Section>
           <Section n="۲" label="سناریو">
@@ -480,47 +467,15 @@ Antworte NUR mit JSON: {"score":0,"feedbackFa":"…","correctedDe":"…"}`;
           </div>
         )}
         {evalBusy && <div className="text-center text-xs text-muted py-2">🤖 معلم در حال تصحیح…</div>}
-        {evalRes && (
-          <div className="space-y-2">
-            <div className={`p-3 md:p-4 rounded-xl text-sm md:text-base font-bold ${evalRes.score >= 70 ? 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800' : evalRes.score >= 50 ? 'bg-amber-50 dark:bg-amber-950/30 text-amber-800' : 'bg-rose-50 dark:bg-rose-950/30 text-rose-800'}`}>
-              نمره: {toFa(evalRes.score)}/۱۰۰
-            </div>
-            {evalRes.feedbackFa && <div className="text-xs leading-6 text-muted bg-slate-50 dark:bg-slate-800/60 p-2 rounded-lg">{evalRes.feedbackFa}</div>}
-            {evalRes.correctedDe && (
-              <div dir="ltr" className="text-sm leading-7 font-sans bg-emerald-50 dark:bg-emerald-950/30 p-2 rounded-lg">
-                <b className="text-emerald-700 dark:text-emerald-300">✓ پاسخ نمونه:</b> {evalRes.correctedDe}
-              </div>
-            )}
-            <div className="flex gap-2">
-              <button onClick={() => setChatOpen(true)} className="px-4 h-11 rounded-xl border border-line bg-slate-50 dark:bg-slate-800 text-xs font-bold">💬 چت با معلم</button>
-              <button onClick={nextTurn} className="flex-1 h-11 rounded-xl bg-primary-solid text-white font-bold text-sm">{curBTurnIdx + 1 >= bTurnIndices.length && items.indexOf(curItem) + 1 >= items.length ? 'پایان' : 'نوبت بعد ←'}</button>
-            </div>
-          </div>
+        {evalRes && curFb && (
+          <FbInstant item={curFb}>
+            <button onClick={nextTurn} className="w-full h-11 rounded-xl bg-primary-solid text-white font-bold text-sm">{curBTurnIdx + 1 >= bTurnIndices.length && items.indexOf(curItem) + 1 >= items.length ? 'پایان' : 'نوبت بعد ←'}</button>
+          </FbInstant>
         )}
       </div>
 
       {delDialog}
       {printNode}
-      {/* چت با معلم */}
-      {chatOpen && (
-        <ModalBackdrop className="bg-black/50 flex items-center justify-center p-3" onClose={() => setChatOpen(false)}>
-          <div className="bg-card rounded-2xl border border-line w-full max-w-md max-h-[80vh] flex flex-col">
-            <div className="flex items-center justify-between p-3 border-b border-line">
-              <b className="text-sm">💬 گفتگو با معلم</b>
-              <button onClick={() => setChatOpen(false)} className="text-red-500"><X size={18} /></button>
-            </div>
-            <div className="flex-1 overflow-y-auto p-3 space-y-2 text-sm">
-              {chatMsgs.length === 0 && <p className="text-xs text-muted">پرسشت دربارهٔ این نوبت دیالوگ را بنویس.</p>}
-              {chatMsgs.map((m, i) => <div key={i} className={`p-2 rounded-xl text-xs leading-6 ${m.role === 'user' ? 'bg-primary-solid text-white' : 'bg-slate-100 dark:bg-slate-800'}`}>{m.text}</div>)}
-              {chatBusy && <div className="text-xs text-muted">🤖 در حال پاسخ…</div>}
-            </div>
-            <div className="p-3 border-t border-line flex gap-2">
-              <input dir="rtl" value={chatDraft} onChange={e => setChatDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void sendChat(); }} placeholder="پرسش…" className="flex-1 bg-slate-50 dark:bg-sunken border border-line rounded-xl px-3 py-2 text-sm outline-none" />
-              <button onClick={() => void sendChat()} disabled={chatBusy || !chatDraft.trim()} className="px-4 rounded-xl bg-primary-solid text-white text-sm font-bold disabled:opacity-40">ارسال</button>
-            </div>
-          </div>
-        </ModalBackdrop>
-      )}
     </div>
   );
 };

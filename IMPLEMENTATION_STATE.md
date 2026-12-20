@@ -79,3 +79,17 @@
 - (همان روز) Prät/Perfekt ۶ شخصه (`pastForms.ts`, `PastTables.tsx`)، آیکون راهنمای رنگ، جمع‌شدن موبایل، «فرم‌های بیشتر» (Konjunktiv I/II، Imperativ از ویکی‌واژه، Partizip I/II، zu-Inf.، Futur)؛ تست‌ها و build ✓.
 - (همان روز) چک ثانویهٔ Rektion با ویکی‌واژه (`rektionFromLines`/`compareRektion` در wiktionary.ts، `WiktRektionCheck.tsx` در پروفایل فعل): فقط تأیید/هشدار/پیشنهاد، بدون تغییر خودکار؛ کش `wb_wikt_v6`.
 
+
+## 2026-12-20 — یکسان‌سازی تصحیح، ایرادگیری و نمره‌دهی (فاز ۱: هسته + ۳ گروه تمرین)
+- هستهٔ جدید: `src/utils/feedbackKit.ts` (منطق) و `src/components/FeedbackKit.tsx` (ظاهر). الگو: «متن جای‌خالی حروف اضافه».
+- قاعده: تصحیح/نمره محلی و فوری (بدون توکن) ← اول «پاسخ پایه» (پاسخ درست + دسته + قاعدهٔ آماده، پاسخ چندکلمه‌ای با خط‌زدن کلمهٔ غلط) ← فقط با «🧠 چرا؟» معلم توضیح می‌دهد (حالت lean، کش در `wb_fb_why_v1` تا ۲۰۰ مورد) ← بعد از آن چت درون‌صفحه‌ای (InlineTeacherChat).
+- نمره‌دهی واحد: درست = ۱، تقریباً درست = ۰٫۵؛ درصد و برچسب (عالی ≥۹۰ · خیلی خوب ≥۷۵ · خوب ≥۶۰ · قابل‌قبول ≥۵۰ · نیاز به تمرین).
+- منتقل‌شده: PrepClozeTrainer، GrammarTopicHub (همهٔ هابهای صفت/حروف اضافه/جمله/حروف ربط)، B2GrammarHub (Konjunktiv II، Passiv، Trennbare Verben). مودال‌های چت تکراری این‌ها حذف و با چت درون‌صفحه‌ای واحد جایگزین شد.
+- ❌ مانده برای فازهای بعد: WorksheetTrainer، KonnektorTrainer، KonnektorProTrainer، SentenceDrills، VerbPrep، TenseStoryTrainer، IrregularVerbsTrainer، KompositaTrainer، SynAntTrainer، PhraseTrainer، DialogTrainer، TatoebaLuecke، WordFamilyTrainer و حالت‌های داخلی ExercisesView.
+- تست: `src/tests/feedback-kit.test.ts` ✓ — tsc: ۵۰ خطای قدیمی بدون افزایش — vite build ✓.
+
+## 2026-12-20 — یکسان‌سازی تصحیح (فاز ۲) + چت مستقیم + متن کوتاه
+- هر ایراد دو دکمهٔ روشن دارد: «🧠 چرا؟ — توضیح کوتاه» (یک توضیح ≤۲ جمله، کش در `wb_fb_why_v2`، بعدش چت باز می‌شود) و «💬 چت — سؤال خودت» (مستقیم؛ تا چیزی نفرستی توکن مصرف نمی‌شود). برای پاسخ درست فقط «چت».
+- سیاست متن: هیچ‌جای برنامه توضیح بلند/انشا نباشد — توضیح معلم و چت حداکثر ۲ جملهٔ کوتاه (پرامپت‌های FeedbackKit، InlineTeacherChat، Dialog و Konnektor).
+- منتقل‌شده در این فاز: DialogTrainer (تصحیح با AI، نمره ۰–۱۰۰ → ok/close/bad، فقط چت)، SentenceDrills (چیدن جمله: چت پایین با بلوک واحد؛ صفحهٔ پایان با نمره/برچسب واحد، املا هم)، KonnektorTrainer (نمره + ایرادها بعد از تصحیح؛ چت ذخیره‌شده در آرشیو دست‌نخورده).
+- ❌ مانده: WorksheetTrainer، KonnektorProTrainer، VerbPrep، TenseStoryTrainer، IrregularVerbsTrainer، KompositaTrainer، SynAntTrainer، PhraseTrainer (چت عبارت‌ها)، TatoebaLuecke، WordFamilyTrainer، حالت‌های ExercisesView.

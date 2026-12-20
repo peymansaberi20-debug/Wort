@@ -39,7 +39,7 @@ export const InlineTeacherChat: React.FC<Props> = ({ context, hint, placeholder 
     try {
       const convo = history.slice(-8).map(m => `${m.role === 'user' ? 'زبان‌آموز' : 'معلم'}: ${m.text}`).join('\n');
       const sys = `تو معلم مهربان و دقیق زبان آلمانی هستی و با یک زبان‌آموز فارسی‌زبان دربارهٔ همین تمرین گفتگو می‌کنی.\n${context}\n` +
-        'قواعد: پاسخ را فارسی بده (نمونه‌جمله‌ها آلمانی با ترجمه)، کوتاه و روشن (حداکثر ۶ جمله)، فقط دربارهٔ پرسش فعلی.';
+        'قواعد: فارسی، خیلی کوتاه (حداکثر ۲ جملهٔ چندکلمه‌ای، نه انشا)، نمونه‌جملهٔ آلمانی با ترجمه، فقط دربارهٔ پرسش فعلی.';
       const out = await generateText(`${sys}\n\nگفتگو تا اینجا:\n${convo}\n\nمعلم:`, { json: false, timeoutMs: 60000, retries: 1 });
       setMsgs(m => [...m, { role: 'ai', text: unwrapChatText(out) }]);
     } catch (e: any) {

@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Word } from '../types';
 import { speak } from '../utils/audio';
+import { FbWhy } from './FeedbackKit';
+import { fbBand, fbMake } from '../utils/feedbackKit';
 import { generateText, hasApiKey, describeAiError, unwrapChatText } from '../utils/aiProvider';
 import { Lvl, LVL_ORDER } from '../data/konnektorenData';
 import { ArchivePanel, ArchiveRow, CountChips, LevelChips, MiniChip, PrimaryBtn, PrintPreview, Section, ArcBtn, TopicInput, faDate, prFa, prG, toFa, useConfirm } from './trainerUI';
@@ -36,13 +38,18 @@ const collect = (words: Word[], min = 4, max = 14): Item[] => {
   return out;
 };
 
-const Done: React.FC<{ score: number; total: number; onAgain: () => void }> = ({ score, total, onAgain }) => (
-  <div className={card + ' text-center'}>
-    <div className="text-5xl">{score / total >= 0.8 ? '🏆' : score / total >= 0.5 ? '👍' : '💪'}</div>
-    <div className="font-extrabold text-lg" dir="ltr">{toFa(score)} / {toFa(total)}</div>
-    <button onClick={onAgain} className="w-full h-12 rounded-xl bg-primary-solid text-white font-bold text-sm">🔄 یک دور دیگر</button>
-  </div>
-);
+const Done: React.FC<{ score: number; total: number; onAgain: () => void; label?: string }> = ({ score, total, onAgain, label }) => {
+  const pct = Math.round((score / Math.max(1, total)) * 100);
+  const band = fbBand(pct);
+  return (
+    <div className={card + ' text-center'}>
+      <div className="text-5xl">{band.emoji}</div>
+      <div className="font-extrabold text-lg">{label || `${toFa(score)} از ${toFa(total)} درست`}</div>
+      <div className="text-xs text-muted">{toFa(pct)}٪ · {band.label}</div>
+      <button onClick={onAgain} className="w-full h-12 rounded-xl bg-primary-solid text-white font-bold text-sm">🔄 یک دور دیگر</button>
+    </div>
+  );
+};
 
 /* ───────────────────────── آرشیو تمرین‌های ساخته‌شدهٔ AI + بانک مشترک ابری ─────────────────────────
  * درخواست کاربر: تمرین‌های ساخته‌شده با هوش مصنوعی در برنامه ذخیره شوند و روی همهٔ
@@ -102,11 +109,7 @@ export const SatzPuzzle: React.FC<DrillProps> = ({ words, onQuickAddWord, onView
   const [dragId, setDragId] = useState<number | null>(null);
 
   // چت با معلم — مینیمال، فقط برای همین جمله
-  const [chatMsgs, setChatMsgs] = useState<{ role: 'user' | 'ai'; text: string }[]>([]);
-  const [chatDraft, setChatDraft] = useState('');
-  const [chatBusy, setChatBusy] = useState(false);
-  const chatEndRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (chatEndRef.current) chatEndRef.current.scrollIntoView({ block: 'end' }); }, [chatMsgs, chatBusy]);
+  const [lastAns, setLastAns] = useState('');
 
   // آرشیو تمرین‌های ساخته‌شدهٔ AI + بانک مشترک ابری
   const [arch, setArch] = useState<SatzArch[]>(loadSatzArch);
@@ -182,7 +185,6 @@ export const SatzPuzzle: React.FC<DrillProps> = ({ words, onQuickAddWord, onView
     if (!q.length) { showToast('جمله‌ای برای تمرین پیدا نشد.', true); return; }
     setQueue(q); setScore(0); setDone(false); setIdx(0);
     setBank(buildBank(q[0].de, pickDistractors(q[0].de))); setAns([]); setRes(null);
-    setChatMsgs([]); setChatDraft('');
     setScreen('run');
   };
 
@@ -197,7 +199,6 @@ export const SatzPuzzle: React.FC<DrillProps> = ({ words, onQuickAddWord, onView
       const items: Item[] = picked.map(s => ({ de: s.text, fa: '', src: 'tat' as const, tid: s.id }));
       setQueue(items); setScore(0); setDone(false); setIdx(0);
       setBank(buildBank(items[0].de, pickDistractors(items[0].de))); setAns([]); setRes(null);
-      setChatMsgs([]); setChatDraft('');
       setScreen('run');
     } finally {
       setBusy(false);
@@ -248,7 +249,6 @@ Antworte NUR mit einem JSON-Array: [{"de":"...","fa":"...","distractors":["...",
       pushAiBank(SATZ_BANK, entry.id, entry, { level, count: entry.count });
       setQueue(items); setScore(0); setDone(false); setIdx(0);
       setBank(buildBank(items[0].de, pickDistractors(items[0].de, 3, firstDistractors))); setAns([]); setRes(null);
-      setChatMsgs([]); setChatDraft('');
       setScreen('run');
       showToast(`${items.length} جمله ساخته شد ✓ ☁️`);
     } catch (e) {
@@ -263,7 +263,6 @@ Antworte NUR mit einem JSON-Array: [{"de":"...","fa":"...","distractors":["...",
     setIdx(i);
     setBank(buildBank(q[i].de, pickDistractors(q[i].de)));
     setAns([]); setRes(null);
-    setChatMsgs([]); setChatDraft('');
   };
   const restart = () => { setScreen('config'); setDone(false); };
   /** اجرای یک تمرین ذخیره‌شدهٔ آرشیو (محلی یا دریافتی از بانک مشترک) */
@@ -272,7 +271,6 @@ Antworte NUR mit einem JSON-Array: [{"de":"...","fa":"...","distractors":["...",
     if (!q.length) return;
     setQueue(q); setScore(0); setDone(false); setIdx(0);
     setBank(buildBank(q[0].de, pickDistractors(q[0].de))); setAns([]); setRes(null);
-    setChatMsgs([]); setChatDraft('');
     setScreen('run');
   };
   /** حذف از آرشیو محلی (با تأییدیه) — نسخهٔ بانک مشترک برای دستگاه‌های دیگر می‌ماند */
@@ -288,7 +286,7 @@ Antworte NUR mit einem JSON-Array: [{"de":"...","fa":"...","distractors":["...",
    * کلمه‌ها را دوباره بچیند و دوباره روی «بررسی» بزند تا درست شود. */
   const pick = (t: { id: number; text: string }) => { if (res === true) return; setBank(b => b.filter(x => x.id !== t.id)); setAns(a => [...a, t]); };
   const back = (t: { id: number; text: string }) => { if (res === true) return; setAns(a => a.filter(x => x.id !== t.id)); setBank(b => [...b, t]); };
-  const check = () => { const ok = ans.map(t => t.text).join(' ') === split(cur.de).join(' '); setRes(ok); if (ok && res !== true) setScore(s => s + 1); };
+  const check = () => { const ok = ans.map(t => t.text).join(' ') === split(cur.de).join(' '); setLastAns(ans.map(t => t.text).join(' ')); setRes(ok); if (ok && res !== true) setScore(s => s + 1); };
   const say = () => speak(cur.de, { onErr: m => showToast(m, true) });
 
   /* ───────── HTML5 drag-and-drop ─────────
@@ -355,28 +353,6 @@ Antworte NUR mit einem JSON-Array: [{"de":"...","fa":"...","distractors":["...",
       }
     } catch { /* ignore */ }
     setDragId(null);
-  };
-
-  /* ───────── چت با معلم (مینیمال) — درخواست کاربر: چت پایین هر تمرین ───────── */
-  const sendChat = async (override?: string) => {
-    if (!cur || chatBusy) return;
-    const q = (override || chatDraft).trim();
-    if (!q) return;
-    if (!hasApiKey()) { showToast('هوش مصنوعی در تنظیمات برنامه فعال نیست.', true); return; }
-    setChatMsgs(m => [...m, { role: 'user', text: q }]);
-    setChatDraft('');
-    setChatBusy(true);
-    try {
-      const sys = `تو معلم صبور آلمانی برای فارسی‌زبانان هستی. در تمرین «چیدن جمله» دانش‌آموز جملهٔ آلمانیِ
-«${cur.de}» (ترجمهٔ فارسی: ${cur.fa || '—'}) را می‌چیند. دربارهٔ ترتیب کلمه‌ها، جایگاه فعل، قواعد آلمانی پاسخ بده.
-پاسخ‌ها: فارسی، کوتاه (۲–۵ جمله)، با مثال آلمانی وقتی کمک می‌کند.`;
-      const out = await generateText(`${sys}\n\nپرسش دانش‌آموز: ${q}`, { json: false, timeoutMs: 60000, retries: 1 });
-      setChatMsgs(m => [...m, { role: 'ai', text: greetFirst(unwrapChatText(out), chatMsgs) }]);
-    } catch (e) {
-      setChatMsgs(m => [...m, { role: 'ai', text: '⚠️ ' + (describeAiError(e) || String(e)) }]);
-    } finally {
-      setChatBusy(false);
-    }
   };
 
   /* ── چاپ: از سربرگ (تمرین جاری) و از ردیف‌های آرشیو ── */
@@ -589,7 +565,7 @@ Antworte NUR mit einem JSON-Array: [{"de":"...","fa":"...","distractors":["...",
            * مقایسهٔ تازه انجام شود و درستی یا اشتباه جدید اعلام شود. */
           <div className="space-y-2">
             <div className="p-3 md:p-4 rounded-xl text-sm md:text-base font-bold leading-7 md:leading-8 bg-rose-50 dark:bg-rose-950/30 text-rose-800 dark:text-rose-200">
-              ❌ هنوز درست نیست. کلمه‌ها را بچین و دوباره روی «بررسی دوباره» بزن.
+              ❌ هنوز درست نیست — دوباره بچین
             </div>
             <div dir="ltr" className="font-sans font-bold text-base md:text-lg leading-8 md:leading-9"><ClickableWords text={cur.de} onWord={setLookup} /></div>
             <div className="grid grid-cols-2 gap-2">
@@ -605,35 +581,9 @@ Antworte NUR mit einem JSON-Array: [{"de":"...","fa":"...","distractors":["...",
         )}
       </div>
 
-      {/* چت با معلم (مینیمال) — پایین هر تمرین (درخواست کاربر) */}
-      <div className="rounded-xl border border-primary/40 bg-primary-50/40 dark:bg-primary-950/20 dark:border-primary/30 p-2.5 space-y-2" dir="rtl">
-        <div className="flex items-center justify-between text-2xs font-bold text-muted">
-          <span>💬 گفتگو با معلم دربارهٔ همین جمله</span>
-        </div>
-        <div className="max-h-48 overflow-y-auto space-y-2">
-          {chatMsgs.length === 0 && <p className="text-2xs text-muted">دربارهٔ ترتیب کلمه‌ها یا قواعد این جمله بپرس.</p>}
-          {chatMsgs.map((m, i) => (
-            <div key={i} className={`text-xs leading-6 rounded-lg px-2.5 py-1.5 max-w-[88%] whitespace-pre-wrap ${m.role === 'user' ? 'bg-primary-solid text-white ml-auto' : 'bg-card dark:bg-sunken border border-line dark:border-line'}`}>{m.text}</div>
-          ))}
-          {chatBusy && <div className="text-2xs text-muted animate-pulse">معلم دارد می‌نویسد…</div>}
-          <div ref={chatEndRef} />
-        </div>
-        <div className="flex items-center gap-1.5">
-          <input
-            value={chatDraft}
-            onChange={e => setChatDraft(e.target.value)}
-            onKeyDown={e => { if (e.key === 'Enter') sendChat(); }}
-            placeholder="پرسشت را بنویس…"
-            className="flex-1 min-w-0 border-2 border-primary/50 dark:border-primary/40 rounded-lg px-3 py-2 text-base bg-card dark:bg-sunken outline-none"
-          />
-          <button
-            onClick={() => sendChat()}
-            disabled={chatBusy || !chatDraft.trim()}
-            className="w-10 h-10 rounded-lg bg-primary-solid text-white flex items-center justify-center flex-shrink-0 disabled:opacity-40"
-            aria-label="ارسال"
-          >↑</button>
-        </div>
-      </div>
+      {res !== null && (
+        <FbWhy item={fbMake({ id: cur.de, prompt: cur.de, given: lastAns, correct: [cur.de], verdict: res ? 'ok' : 'bad', fa: cur.fa, tag: 'ترتیب جمله' })} chatHint="دربارهٔ ترتیب کلمه‌ها بپرس" />
+      )}
 
       {delDialog}
       {printNode}
@@ -745,7 +695,7 @@ const DiktatCore: React.FC<DrillProps & { itemsOverride?: Item[] }> = ({ words, 
   const next = () => { if (idx + 1 >= queue.length) setDone(true); else { setIdx(idx + 1); setText(''); setRes(null); } };
   const restart = () => { setQueue(make()); setIdx(0); setText(''); setRes(null); setTotal(0); setDone(false); };
 
-  if (done) return <Done score={Math.round(total / queue.length)} total={100} onAgain={restart} />;
+  if (done) return <Done score={Math.round(total / queue.length)} total={100} onAgain={restart} label={`دقت میانگین: ${toFa(Math.round(total / queue.length))}٪`} />;
   return (
     <div className="space-y-3 text-right max-w-xl mx-auto">
       <div className="flex justify-between text-xs font-bold text-muted"><span>جمله {toFa(idx + 1)} از {toFa(queue.length)}</span><span>میانگین دقت: {idx + (res ? 1 : 0) ? Math.round(total / (idx + (res ? 1 : 0))) : 0}٪</span></div>

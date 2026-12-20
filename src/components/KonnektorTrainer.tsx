@@ -31,6 +31,8 @@ import { getExplain, saveExplain } from '../utils/aiCache';
 import type { Word } from '../types';
 import { greetFirst } from '../utils/userName';
 import { showToast } from '../utils/feedback';
+import { FbResults } from './FeedbackKit';
+import { fbMake, type FbItem } from '../utils/feedbackKit';
 
 import { ModalBackdrop } from './ModalBackdrop';
 interface KonnektorTrainerProps {
@@ -60,7 +62,7 @@ interface KonnektorItem {
 
 const STORAGE_KEY = 'wb_konnektor_archive_v1'; // همان کلید قبلی — آرشیو قبلی حفظ می‌شود
 const TOPIC_CHIPS = ['Alltag', 'Beruf', 'Reise', 'Umwelt', 'Technik', 'Gesundheit'];
-const QUICK_QS = ['چرا این‌طور درست است؟', 'قاعدهٔ جایگاه فعل را بگو', 'یک مثال مشابه بده', 'فرق wenn و als چیست؟'];
+const QUICK_QS = ['چرا این‌طور؟', 'جایگاه فعل؟', 'یک مثال', 'فرق wenn و als؟'];
 
 /* ── بانک مشترک ابری تمرین‌های AI (درخواست: دسترس‌پذیری همه‌جا) ──
  * تمرین‌های ساخته‌شده با AI به کالکشن عمومی Firestore فرستاده می‌شوند و تمرین‌های بانک
@@ -156,7 +158,7 @@ const buildChatPrompt = (ex: KonnektorItem, q: string, convo: ChatMsg[]): string
 Kontext — Lückentext-Arbeitsblatt «${ex.title}». Der Text mit den Lösungen in [Klammern]:
 "${completedText(ex)}"
 ${convo.length ? 'Bisheriges Gespräch:\n' + convo.map((m) => (m.role === 'user' ? 'Lerner: ' : 'Lehrer: ') + m.text).join('\n') + '\n' : ''}Frage des Lerners: ${q}
-Antworte kurz und klar auf Persisch (Farsi); Fachbegriffe und Beispiele auf Deutsch.`;
+Antworte auf Persisch (Farsi), höchstens 2 kurze Sätze (kein Aufsatz); Beispiele auf Deutsch.`;
 
 /* استایل چاپ → PrintPreview مشترک در trainerUI (نمای یکدست همهٔ تمرین‌ها) */
 
@@ -510,6 +512,20 @@ export const KonnektorTrainer: React.FC<KonnektorTrainerProps> = ({ words, onQui
     );
   };
 
+  /* نتیجهٔ تصحیح در قالب واحد FeedbackKit: نمره + ایرادها + «چرا؟» (چت همان پنل پایین است) */
+  const fbItems: FbItem[] = (() => {
+    if (!checked) return [];
+    const parts = currentEx.text.split(/_{3,}|\(\s*\d+\s*\)|\[\s*\d+\s*\]|\{\s*\d+\s*\}/g);
+    const bl = currentEx.blanks.slice(0, parts.length - 1);
+    return bl.map((b, k) => {
+      const given = (userAnswers[k + 1] || '').trim();
+      const acc = [b.answer, ...(b.alt || [])];
+      const ok = !!given && acc.map(a => a.toLowerCase()).includes(given.toLowerCase());
+      const prompt = parts.map((pt, j) => (j < bl.length ? pt + (j === k ? '___' : bl[j].answer) : pt)).join('');
+      return fbMake({ id: `${currentEx.id}-${k}`, prompt, given, correct: acc, verdict: ok ? 'ok' : given ? 'bad' : 'empty', tag: 'حرف ربط', errType: 'حرف ربط', src: 'Konnektoren' });
+    });
+  })();
+
   const chatMsgs = currentEx.chats || [];
 
   /* ── برگهٔ چاپ مشترک: صفحهٔ ۱ متن تمرین + جعبهٔ کلمات، صفحهٔ ۲ پاسخنامهٔ مستقل ──
@@ -693,6 +709,8 @@ export const KonnektorTrainer: React.FC<KonnektorTrainerProps> = ({ words, onQui
                 </div>
               )}
 
+              {checked && fbItems.length > 0 && <FbResults items={fbItems} src="Konnektoren" errType="حرف ربط" noChat />}
+
               {/* دکمه تصحیح */}
               <div className="flex gap-2 pt-1">
                 {!checked ? (
@@ -727,7 +745,7 @@ export const KonnektorTrainer: React.FC<KonnektorTrainerProps> = ({ words, onQui
                   <div ref={chatEndRef} className="max-h-64 overflow-y-auto space-y-2">
                     {chatMsgs.length === 0 && (
                       <p className="text-xs text-muted leading-6">
-                        دربارهٔ حروف ربط این متن هر سؤالی داری بپرس — مثلاً «چرا جای خالی (۳) این‌طور است؟» — معلم متن کامل و پاسخ‌ها را می‌بیند.
+                        سؤالت را بنویس.
                       </p>
                     )}
                     {chatMsgs.map((m, i) => (

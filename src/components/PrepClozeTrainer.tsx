@@ -15,7 +15,6 @@ import { AppSettings } from '../types';
 import { speak } from '../utils/audio';
 import { generateText, hasApiKey, describeAiError } from '../utils/aiProvider';
 import { copyText } from '../utils/clipboard';
-import { addErrors } from '../utils/errorBook';
 import { showToast } from '../utils/feedback';
 import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank } from '../utils/aiBank';
 import { buildPrepClozePrompt, parsePrepClozeReply, PC_STYLES, PC_TOPIC_CHIPS } from '../utils/prepClozePrompts';
@@ -30,7 +29,8 @@ import {
 } from './trainerUI';
 import { ModalBackdrop } from './ModalBackdrop';
 import { useGramHeader } from './GameTab';
-import { InlineTeacherChat } from './InlineTeacherChat';
+import { FbChip, FbMistakeCard, FbScoreBar, FbTagBars } from './FeedbackKit';
+import { fbMake, fbScore, fbIsWrong, fbSaveMistakes, type FbItem } from '../utils/feedbackKit';
 
 const HKEY = 'wb_prepcloze_archive_v1';
 const SEEN_KEY = 'wb_prepcloze_seen_v1';
@@ -95,8 +95,6 @@ export const PrepClozeTrainer: React.FC<Props> = ({ settings }) => {
   const [printTarget, setPrintTarget] = useState<Attempt | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [importText, setImportText] = useState('');
-  const [why, setWhy] = useState<Record<number, string>>({});
-  const [whyBusy, setWhyBusy] = useState<number | null>(null);
   const { ask } = useConfirm();
   const inputs = useRef<Record<number, HTMLInputElement | null>>({});
 
@@ -136,7 +134,7 @@ export const PrepClozeTrainer: React.FC<Props> = ({ settings }) => {
 
   /* ── شروع تمرین ── */
   const start = (e: Attempt, a: Record<number, string> = {}, r: Record<number, boolean> | null = null) => {
-    setEx(e); setAnswers(a); setResults(r); setSel(null); setWhy({});
+    setEx(e); setAnswers(a); setResults(r); setSel(null);
     setScreen('play');
     persist(e, a, r, !!r);
     window.scrollTo?.({ top: 0 });
@@ -231,37 +229,21 @@ export const PrepClozeTrainer: React.FC<Props> = ({ settings }) => {
     start(a, a.answers || {}, r);
   };
 
-  const tagStats = useMemo(() => {
-    if (!results) return [] as { tag: PcTag; ok: number; n: number }[];
-    const m = new Map<PcTag, { ok: number; n: number }>();
-    gaps.forEach(g => { const c = m.get(g.tag) || { ok: 0, n: 0 }; c.n++; if (results[g.no]) c.ok++; m.set(g.tag, c); });
-    return [...m.entries()].map(([tag, v]) => ({ tag, ...v })).sort((a, b) => (a.ok / a.n) - (b.ok / b.n));
-  }, [results, gaps]);
-
-  const saveMistakes = () => {
-    if (!results) return;
-    const items = gaps.filter(g => !results[g.no] && (answers[g.no] || '').trim()).map(g => ({
-      original: pcSentence(segs, g.no, (answers[g.no] || '').trim()),
-      corrected: pcSentence(segs, g.no, g.ans),
-      type: 'حرف اضافه — ' + PC_TAG_INFO[g.tag].fa,
-      why: g.note || PC_TAG_INFO[g.tag].rule,
-      src: 'Präpositionen-Lückentext',
-    }));
-    const n = addErrors(items);
-    showToast(n ? `${toFa(n)} جملهٔ غلط به دفتر خطاها اضافه شد.` : 'مورد تازه‌ای برای افزودن نبود.');
-  };
-
-  const explainAI = async (no: number) => {
-    const g = gaps.find(x => x.no === no);
-    if (!g || !ex) return;
-    if (!aiReady()) { showToast('معلم در تنظیمات برنامه فعال نیست.', true); return; }
-    setWhyBusy(no);
-    try {
-      const sent = pcSentence(segs, no, '___');
-      const out = await generateText(`تو معلم آلمانی برای فارسی‌زبانان هستی. جمله: «${sent}» — پاسخ درست: «${g.ans}». شاگرد نوشت: «${answers[no] || '(خالی)'}». در حداکثر ۴ جملهٔ فارسی ساده توضیح بده چرا پاسخ درست همین است (حالت دستوری و قاعده)، و یک مثال آلمانی کوتاه با ترجمه بیاور.`, { timeoutMs: 45000, retries: 1 });
-      setWhy(w => ({ ...w, [no]: out.trim() }));
-    } catch (err) { showToast(describeAiError(err), true); } finally { setWhyBusy(null); }
-  };
+  /* ── ایرادها در قالب واحد FeedbackKit (نمره، دسته‌ها، قاعده، «چرا؟»، چت) ── */
+  const fbItems = useMemo<FbItem[]>(() => {
+    if (!results) return [];
+    return gaps.map(g => {
+      const given = (answers[g.no] || '').trim();
+      const ok = !!results[g.no];
+      return fbMake({
+        id: g.no, prompt: pcSentence(segs, g.no, '___'), given, correct: [g.ans, ...g.alts],
+        verdict: ok ? 'ok' : given ? 'bad' : 'empty',
+        tag: PC_TAG_INFO[g.tag].fa, rule: g.note || PC_TAG_INFO[g.tag].rule,
+        near: !ok && given ? pcNearHint(given, g) : '',
+        errType: 'حرف اضافه — ' + PC_TAG_INFO[g.tag].fa, src: 'Präpositionen-Lückentext',
+      });
+    });
+  }, [results, gaps, answers, segs]);
 
   const doSpeak = (text: string) => {
     try { speak(text, { rate: settings?.rate, vreg: settings?.vreg, voiceName: settings?.voice }); }
@@ -429,12 +411,7 @@ export const PrepClozeTrainer: React.FC<Props> = ({ settings }) => {
     const val = answers[g.no] || '';
     if (checked && results) {
       const ok = results[g.no];
-      return (
-        <span key={`g${g.no}`} className="inline-flex flex-col items-center align-middle mx-0.5 leading-tight">
-          <span className={`px-1.5 rounded-lg border-b-2 text-base font-bold ${ok ? 'border-emerald-500/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300' : 'border-red-500/60 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 line-through'}`}>{val || '—'}</span>
-          {!ok && <span className="text-2xs font-bold text-emerald-700 dark:text-emerald-300">{g.ans}</span>}
-        </span>
-      );
+      return <FbChip key={`g${g.no}`} given={val} correct={g.ans} ok={!!ok} />;
     }
     if (bankMode) {
       return (
@@ -481,10 +458,11 @@ export const PrepClozeTrainer: React.FC<Props> = ({ settings }) => {
         </div>
       </div>
 
-      <div className="rounded-xl border border-line bg-card dark:bg-sunken px-3 py-2 flex items-center justify-between text-sm">
-        <span className="text-muted font-bold">{checked ? `نتیجه: ${toFa(okN)} از ${toFa(gaps.length)} درست ${okN === gaps.length ? '🎉' : ''}` : `پاسخ‌داده‌شده: ${toFa(answered)} از ${toFa(gaps.length)}`}</span>
-        {checked && <div className="h-2 w-28 rounded-full bg-slate-100 dark:bg-page overflow-hidden"><div className="h-full rounded-full bg-emerald-500" style={{ width: `${Math.round((okN / Math.max(1, gaps.length)) * 100)}%` }} /></div>}
-      </div>
+      {checked ? <FbScoreBar summary={fbScore(fbItems)} /> : (
+        <div className="rounded-xl border border-line bg-card dark:bg-sunken px-3 py-2 flex items-center justify-between text-sm">
+          <span className="text-muted font-bold">{`پاسخ‌داده‌شده: ${toFa(answered)} از ${toFa(gaps.length)}`}</span>
+        </div>
+      )}
 
       {bankMode && !checked && (
         <div className="rounded-xl border border-line bg-card dark:bg-sunken p-2.5">
@@ -511,44 +489,14 @@ export const PrepClozeTrainer: React.FC<Props> = ({ settings }) => {
         </div>
       ) : (
         <div className="space-y-3">
-          {/* تحلیل دسته‌ها */}
-          <div className="bg-card border border-line rounded-2xl p-3 space-y-1.5">
-            <p className="text-xs font-extrabold text-ink">📊 عملکرد به تفکیک دستهٔ گرامری (ضعیف‌ترین اول)</p>
-            {tagStats.map(t => (
-              <div key={t.tag} className="flex items-center gap-2 text-xs">
-                <span className="w-36 shrink-0 font-bold text-ink truncate">{PC_TAG_INFO[t.tag].fa}</span>
-                <div className="h-2 flex-1 rounded-full bg-slate-100 dark:bg-page overflow-hidden"><div className={`h-full rounded-full ${t.ok === t.n ? 'bg-emerald-500' : t.ok === 0 ? 'bg-red-500' : 'bg-amber-500'}`} style={{ width: `${Math.round((t.ok / t.n) * 100)}%` }} /></div>
-                <span className="text-muted w-10 text-left" dir="ltr">{t.ok}/{t.n}</span>
-              </div>
-            ))}
-          </div>
-
-          {/* ایرادها */}
-          {gaps.some(g => !results![g.no]) && (
+          {/* تحلیل دسته‌ها + ایرادها: قالب واحد همهٔ تمرین‌ها */}
+          <FbTagBars items={fbItems} />
+          {fbItems.some(fbIsWrong) && (
             <div className="bg-card border border-line rounded-2xl p-3 space-y-2">
               <p className="text-xs font-extrabold text-ink">❌ ایرادها و قاعده</p>
-              {gaps.filter(g => !results![g.no]).map(g => {
-                const given = (answers[g.no] || '').trim();
-                const near = given ? pcNearHint(given, g) : '';
-                return (
-                  <div key={g.no} className="rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50/50 dark:bg-red-950/20 p-2.5 space-y-1">
-                    <p dir="ltr" className="text-left text-sm text-ink">({g.no}) {pcSentence(segs, g.no, `【${g.ans}】`)}</p>
-                    <p className="text-xs"><span className="font-bold text-red-600">نوشتی:</span> <span dir="ltr">{given || '—'}</span> <span className="font-bold text-emerald-700 mr-2">درست:</span> <span dir="ltr">{[g.ans, ...g.alts].join(' / ')}</span></p>
-                    {near && <p className="text-xs text-amber-700 dark:text-amber-300">💡 {near}</p>}
-                    <p className="text-xs text-muted leading-5"><b>[{PC_TAG_INFO[g.tag].fa}]</b> {g.note || PC_TAG_INFO[g.tag].rule}</p>
-                    {why[g.no] ? (
-                      <div className="space-y-2">
-                        <p className="text-xs text-ink leading-6 whitespace-pre-wrap bg-card rounded-lg p-2 border border-line">{why[g.no]}</p>
-                        <InlineTeacherChat
-                          hint="دربارهٔ همین جای خالی بپرس: چرا این حالت/آرتیکل، تفاوت با حرف اضافهٔ دیگر، مثال بیشتر…"
-                          context={`جملهٔ تمرین: «${pcSentence(segs, g.no, '___')}»\nپاسخ درست: «${[g.ans, ...g.alts].join(' / ')}»\nپاسخ زبان‌آموز: «${given || '(خالی)'}»\nقاعده: ${g.note || PC_TAG_INFO[g.tag].rule}\nتوضیح قبلی معلم: ${why[g.no]}`}
-                        />
-                      </div>
-                    )
-                      : <button onClick={() => explainAI(g.no)} disabled={whyBusy === g.no} className="text-2xs font-bold text-primary disabled:opacity-50">{whyBusy === g.no ? '⏳ …' : '🧠 چرا؟ (توضیح معلم)'}</button>}
-                  </div>
-                );
-              })}
+              {fbItems.filter(fbIsWrong).map(it => (
+                <FbMistakeCard key={it.id} item={it} />
+              ))}
             </div>
           )}
 
@@ -562,7 +510,7 @@ export const PrepClozeTrainer: React.FC<Props> = ({ settings }) => {
           <div className="grid grid-cols-2 gap-2">
             <button onClick={() => retake(ex)} className="py-2.5 rounded-xl text-xs font-extrabold border-2 border-primary text-primary bg-card dark:bg-sunken">🔁 آزمون دوباره</button>
             <button onClick={() => setScreen('config')} className="py-2.5 rounded-xl text-xs font-extrabold text-white bg-primary-solid">✨ ساخت جدید</button>
-            <button onClick={saveMistakes} disabled={okN === gaps.length} className="col-span-2 py-2.5 rounded-xl text-xs font-bold border border-line text-ink bg-card dark:bg-sunken disabled:opacity-40">📓 غلط‌ها ← دفتر خطاها</button>
+            <button onClick={() => { const n = fbSaveMistakes(fbItems.filter(fbIsWrong), 'Präpositionen-Lückentext'); showToast(n ? `${toFa(n)} جملهٔ غلط به دفتر خطاها اضافه شد.` : 'مورد تازه‌ای برای افزودن نبود.'); }} disabled={okN === gaps.length} className="col-span-2 py-2.5 rounded-xl text-xs font-bold border border-line text-ink bg-card dark:bg-sunken disabled:opacity-40">📓 غلط‌ها ← دفتر خطاها</button>
           </div>
         </div>
       )}

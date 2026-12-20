@@ -28,7 +28,8 @@ import {
   ArchivePanel, ArchiveRow, LevelChips, MiniChip, PrimaryBtn, PrintPreview, Section, SqBtn,
   chipCls, faDate, prFa, prG, toFa, useConfirm,
 } from './trainerUI';
-import { greetFirst } from '../utils/userName';
+import { FbInstant, FbResults } from './FeedbackKit';
+import { fbMake, type FbItem } from '../utils/feedbackKit';
 import { showToast } from '../utils/feedback';
 import { cardStack as card } from './ui';
 
@@ -150,10 +151,9 @@ export const GrammarTopicHub: React.FC<Props> = ({ cfg, settings, onUpdateSettin
   // آرشیو / چاپ / چت
   const [arch, setArch] = useState<Arch[]>(() => loadArch(archKey).filter(a => a?.id && a.mode === mode));
   const [printItems, setPrintItems] = useState<{ items: AdjQ[]; title: string; score?: number } | null>(null);
-  const [chatOpen, setChatOpen] = useState(false);
-  const [chatMsgs, setChatMsgs] = useState<{ role: 'user' | 'ai'; text: string }[]>([]);
-  const [chatDraft, setChatDraft] = useState('');
-  const [chatBusy, setChatBusy] = useState(false);
+  // نتایج هر سؤال برای بازخورد و خلاصهٔ پایانی (قالب واحد FeedbackKit)
+  const [fbRes, setFbRes] = useState<FbItem[]>([]);
+  const [curFb, setCurFb] = useState<FbItem | null>(null);
   const { ask: askDel, dialog: delDialog } = useConfirm();
 
   // تایمر (ذخیره در settings.timers با کلید همین تب)
@@ -189,7 +189,7 @@ export const GrammarTopicHub: React.FC<Props> = ({ cfg, settings, onUpdateSettin
 
   const begin = (list: AdjQ[], src: 'ai' | 'bank', saved: boolean, level: string) => {
     setItems(list); setIdx(0); setScore(0); setTyped(''); setPicked(''); setRes(null); setHintShown(false);
-    setWrongIds([]); setCur({ src, saved, level }); setPhase('run');
+    setWrongIds([]); setFbRes([]); setCurFb(null); setCur({ src, saved, level }); setPhase('run');
   };
 
   const startBank = () => {
@@ -272,6 +272,12 @@ Antworte NUR mit einem JSON-Array: [{"prompt":"...","answer":"...","opts":["..",
     const given = useMc ? picked : typed;
     if (!forced && !given.trim()) return;
     const ok = !!given.trim() && isRight(q, given);
+    const fb = fbMake({
+      id: q.id, prompt: q.prompt, given: given.trim(), correct: [q.answer, ...(q.alts || [])],
+      verdict: ok ? 'ok' : given.trim() ? 'bad' : 'empty',
+      rule: q.rule, fa: q.fa, errType, src: `${docTag} — ${topic.label}`,
+    });
+    setCurFb(fb); setFbRes(r => [...r, fb]);
     setRes(ok);
     if (ok) setScore(s => s + 1);
     else {
@@ -281,9 +287,9 @@ Antworte NUR mit einem JSON-Array: [{"prompt":"...","answer":"...","opts":["..",
   };
   const next = () => {
     if (idx + 1 >= items.length) { setPhase('done'); return; }
-    setIdx(idx + 1); setTyped(''); setPicked(''); setRes(null); setHintShown(false);
+    setIdx(idx + 1); setTyped(''); setPicked(''); setRes(null); setHintShown(false); setCurFb(null);
   };
-  const quit = () => { setPhase('home'); setItems([]); setChatOpen(false); };
+  const quit = () => { setPhase('home'); setItems([]); setCurFb(null); };
 
   // سربرگ تمرین: فلش برگشت → صفحهٔ شروع همین مبحث (تنظیمات)؛ پرینتر → برگهٔ همین آزمون (جای دکمهٔ پایین صفحه)
   const hasHeader = useGramHeader({
@@ -296,7 +302,7 @@ Antworte NUR mit einem JSON-Array: [{"prompt":"...","answer":"...","opts":["..",
   const checkRef = useRef(check);
   checkRef.current = check;
   useEffect(() => {
-    if (phase !== 'run' || !timerCfg.on || res !== null || timerOpen || chatOpen) { if (!timerCfg.on || phase !== 'run') setLeft(null); return; }
+    if (phase !== 'run' || !timerCfg.on || res !== null || timerOpen) { if (!timerCfg.on || phase !== 'run') setLeft(null); return; }
     setLeft(l => (l === null ? timerCfg.sec : l));
     const t = setInterval(() => {
       setLeft(l => {
@@ -306,26 +312,8 @@ Antworte NUR mit einem JSON-Array: [{"prompt":"...","answer":"...","opts":["..",
       });
     }, 1000);
     return () => clearInterval(t);
-  }, [phase, idx, res, timerCfg.on, timerCfg.sec, timerOpen, chatOpen]);
+  }, [phase, idx, res, timerCfg.on, timerCfg.sec, timerOpen]);
   useEffect(() => { setLeft(timerCfg.on ? timerCfg.sec : null); }, [idx, phase, timerCfg.on, timerCfg.sec]);
-
-  const sendChat = async () => {
-    const text = chatDraft.trim();
-    if (!text || chatBusy || !q) return;
-    if (!hasApiKey()) { showToast('معلم فعال نیست.', true); return; }
-    setChatMsgs(m => [...m, { role: 'user', text }]); setChatDraft(''); setChatBusy(true);
-    try {
-      const sys = `تو معلم صبور آلمانی برای فارسی‌زبانان هستی. موضوع: «${topic.label}» (سطح ${q.level}). دانش‌آموز این سؤال را حل می‌کند:
-سؤال: ${q.prompt}
-پاسخ درست: ${q.answer}
-قاعده: ${q.rule || '—'}
-فارسی، کوتاه (۲–۵ جمله)، با مثال آلمانی پاسخ بده.`;
-      const out = await generateText(`${sys}\n\nپرسش دانش‌آموز: ${text}`, { json: false, timeoutMs: 60000, retries: 1 });
-      setChatMsgs(m => [...m, { role: 'ai', text: greetFirst(String(out || '').trim(), chatMsgs) }]);
-    } catch (e: any) {
-      setChatMsgs(m => [...m, { role: 'ai', text: 'خطا: ' + (e?.message || 'پاسخ دریافت نشد.') }]);
-    } finally { setChatBusy(false); }
-  };
 
   /* ───────── چاپ ───────── */
   const printNode = printItems && (
@@ -469,18 +457,11 @@ Antworte NUR mit einem JSON-Array: [{"prompt":"...","answer":"...","opts":["..",
             <button onClick={() => check(true)} className="px-3 h-12 rounded-xl border border-line bg-slate-50 dark:bg-slate-800 text-xs font-bold">⏭ نمی‌دانم</button>
           </div>
         ) : (
-          <div className="space-y-2">
-            <div className={`p-3 rounded-xl text-sm font-bold leading-7 ${res ? 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300' : 'bg-rose-50 dark:bg-rose-950/30 text-rose-800 dark:text-rose-300'}`}>
-              {res ? '✅ درست!' : <>❌ پاسخ درست: <span dir="ltr" className="font-sans">{q.answer}</span></>}
-              <div dir="ltr" className="font-sans font-semibold text-left mt-1">{fillIn(q, q.answer)}</div>
-            </div>
-            {q.rule && <div className="text-xs leading-6 bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-lg">📋 {q.rule}</div>}
-            {q.fa && <div className="text-xs text-muted leading-6">ترجمه: {q.fa}</div>}
-            <div className="flex gap-2">
-              <button onClick={() => setChatOpen(true)} className="px-4 h-11 rounded-xl border border-line bg-slate-50 dark:bg-slate-800 text-xs font-bold">💬 چت با معلم</button>
-              <button onClick={next} className="flex-1 h-11 rounded-xl bg-primary-solid text-white font-bold text-sm">{idx + 1 >= items.length ? 'پایان' : 'بعدی ←'}</button>
-            </div>
-          </div>
+          curFb ? (
+            <FbInstant item={curFb}>
+              <button onClick={next} className="w-full h-11 rounded-xl bg-primary-solid text-white font-bold text-sm">{idx + 1 >= items.length ? 'پایان' : 'بعدی ←'}</button>
+            </FbInstant>
+          ) : null
         )}
       </div>
       {!hasHeader && (
@@ -493,11 +474,8 @@ Antworte NUR mit einem JSON-Array: [{"prompt":"...","answer":"...","opts":["..",
   const doneView = (
     <div className="space-y-3">
       <div className={card}>
-        <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 p-4 text-center">
-          <div className="text-4xl">{score / items.length >= 0.8 ? '🏆' : score / items.length >= 0.5 ? '👍' : '💪'}</div>
-          <div className="font-extrabold text-base mt-1">{toFa(score)} / {toFa(items.length)} درست</div>
-          <div className="text-xs text-muted mt-1">{toFa(Math.round((score / Math.max(1, items.length)) * 100))}٪ • خطاها به دفتر خطاها اضافه شد</div>
-        </div>
+        <FbResults items={fbRes} src={`${docTag} — ${topic.label}`} errType={errType} saveButton={false}>
+          <p className="text-2xs text-muted text-center">خطاها خودکار به دفتر خطاها اضافه شد</p>
         <div className="grid grid-cols-2 gap-2">
           <button onClick={() => begin(shuffle(items), cur.src, cur.saved, cur.level)} className="h-11 rounded-xl bg-primary-solid text-white text-xs font-bold">🔁 آزمون دوباره</button>
           <button onClick={() => { const w = items.filter(i => wrongIds.includes(i.id)); if (w.length) begin(shuffle(w), cur.src, cur.saved, cur.level); else showToast('همه را درست زدی 🎉'); }} className="h-11 rounded-xl border border-line bg-slate-50 dark:bg-slate-800 text-xs font-bold">🩹 فقط غلط‌ها ({toFa(wrongIds.length)})</button>
@@ -508,6 +486,7 @@ Antworte NUR mit einem JSON-Array: [{"prompt":"...","answer":"...","opts":["..",
           <button onClick={() => { quit(); void generate(); }} className="h-11 rounded-xl bg-emerald-600 text-white text-xs font-bold">🚀 آزمون جدید با معلم</button>
           <button onClick={quit} className="h-11 rounded-xl border border-line text-xs font-bold">بازگشت به تنظیمات</button>
         </div>
+        </FbResults>
       </div>
     </div>
   );
@@ -557,25 +536,6 @@ Antworte NUR mit einem JSON-Array: [{"prompt":"...","answer":"...","opts":["..",
         </ModalBackdrop>
       )}
 
-      {chatOpen && q && (
-        <ModalBackdrop className="bg-black/50 flex items-center justify-center p-3" onClose={() => setChatOpen(false)}>
-          <div className="bg-card rounded-2xl border border-line w-full max-w-md max-h-[80vh] flex flex-col">
-            <div className="flex items-center justify-between p-3 border-b border-line">
-              <b className="text-sm">💬 گفتگو با معلم — {topic.label}</b>
-              <button onClick={() => setChatOpen(false)} className="text-red-500"><X size={18} /></button>
-            </div>
-            <div className="flex-1 overflow-y-auto p-3 space-y-2 text-sm">
-              {chatMsgs.length === 0 && <p className="text-xs text-muted">پرسشت را بنویس — مثلاً «چرا اینجا پایانهٔ -en آمد؟»</p>}
-              {chatMsgs.map((m, i) => <div key={i} className={`p-2 rounded-xl text-xs leading-6 ${m.role === 'user' ? 'bg-primary-solid text-white' : 'bg-slate-100 dark:bg-slate-800'}`}>{m.text}</div>)}
-              {chatBusy && <div className="text-xs text-muted">🤖 در حال پاسخ…</div>}
-            </div>
-            <div className="p-3 border-t border-line flex gap-2">
-              <input dir="rtl" value={chatDraft} onChange={e => setChatDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void sendChat(); }} placeholder="پرسش…" className="flex-1 bg-slate-50 dark:bg-sunken border border-line rounded-xl px-3 py-2 text-sm outline-none" />
-              <button onClick={() => void sendChat()} disabled={chatBusy || !chatDraft.trim()} className="px-4 rounded-xl bg-primary-solid text-white text-sm font-bold disabled:opacity-40">ارسال</button>
-            </div>
-          </div>
-        </ModalBackdrop>
-      )}
     </div>
   );
 };
