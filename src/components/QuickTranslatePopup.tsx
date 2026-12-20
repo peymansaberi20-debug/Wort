@@ -280,11 +280,14 @@ export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, on
                 {result.art && <span className={`inline-block px-2.5 py-0.5 rounded-lg font-bold text-xl mr-2 align-middle ${articleColorClass(result.art, { de: result.de, art: result.art, pl: '' })}`}>{result.art}</span>}
                 {result.de}
               </div>
+              {/* خط ۱: ترجمهٔ فارسی */}
               <div className="mt-1.5 text-lg font-bold text-slate-800 dark:text-slate-100">{result.fa}</div>
+              {/* خط ۲: معادل انگلیسی */}
+              {result.en && <div dir="ltr" className="mt-1 text-base font-sans text-slate-600 dark:text-slate-300 break-words">{result.en}</div>}
+              {/* خط ۳: نوع واژه و سطح */}
               <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5 text-2xs">
                 {result.pos && <span className="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-sunken text-slate-700 dark:text-slate-200">{result.pos}</span>}
                 {result.lvl && <span className="px-2 py-0.5 rounded-full bg-orange-200 dark:bg-orange-500/20 text-orange-900 dark:text-orange-200">{result.lvl}</span>}
-                {result.en && <span dir="ltr" className="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-sunken text-slate-700 dark:text-slate-200 font-sans">{result.en}</span>}
               </div>
               {result.def && <div dir="ltr" className="mt-2 text-xs text-muted font-sans leading-5 px-2">{result.def}</div>}
               {corrected && (
