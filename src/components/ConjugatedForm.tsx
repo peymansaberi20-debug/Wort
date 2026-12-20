@@ -1,5 +1,6 @@
 import React from 'react';
 import { segmentConjugation, SegKind } from '../utils/conjugation';
+import { ModalBackdrop } from './ModalBackdrop';
 
 interface ConjugatedFormProps {
   /** Infinitive of the verb (word.de) */
@@ -51,28 +52,36 @@ export const ConjugationLegend: React.FC = () => (
   </div>
 );
 
-/** دکمهٔ راهنمای رنگ‌ها (ⓘ) کنار عنوان جدول؛ توضیح‌ها داخل پنل بازشونده‌اند تا زیر هر جدول شلوغی نیاید */
+/** دکمهٔ راهنمای رنگ‌ها (ⓘ) کنار عنوان جدول؛ توضیح‌ها در یک پاپ‌آپِ روی صفحه باز می‌شوند (Esc / کلیک بیرون / ×) */
 export const ConjLegendButton: React.FC = () => {
   const [open, setOpen] = React.useState(false);
   return (
     <>
       <button
         type="button"
-        onClick={() => setOpen(o => !o)}
-        aria-expanded={open}
+        onClick={() => setOpen(true)}
+        aria-haspopup="dialog"
         aria-label="راهنمای رنگ‌ها"
-        className={`inline-flex items-center justify-center w-6 h-6 rounded-full border text-xs font-bold transition ${open ? 'bg-primary text-white border-primary' : 'border-line text-muted hover:text-primary'}`}
+        className="inline-flex items-center justify-center w-6 h-6 rounded-full border border-line text-muted hover:text-primary transition"
       >
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 11v5" /><circle cx="12" cy="7.8" r="0.6" fill="currentColor" /></svg>
       </button>
       {open && (
-        <div className="basis-full order-last mt-2 p-3 rounded-xl bg-card border border-line text-2xs leading-6 text-right space-y-1.5 font-normal text-slate-700 dark:text-slate-300" dir="rtl">
-          <div className="font-bold text-xs">راهنمای رنگ‌ها</div>
-          <div><b className="text-blue-700 dark:text-blue-400 font-extrabold" dir="ltr">st · en · t · e</b> آبی: پایانهٔ شخصیِ منظم (همیشه طبق قاعده)</div>
-          <div><b className="text-red-700 dark:text-red-400 font-extrabold underline decoration-red-500 decoration-2 underline-offset-2" dir="ltr">ä · ie · e · ß</b> قرمز (زیرخط‌دار): بخش بی‌قاعده — تغییر ریشه، «e» واسط (du leistest / er arbeitet) یا صوت اشتراکی با پایانهٔ کوتاه du (du heißt)</div>
-          <div><b className="text-amber-600 dark:text-amber-400 font-black" dir="ltr">hab-</b> نارنجی: Hilfsverb haben در Perfekt &nbsp;·&nbsp; <b className="text-sky-600 dark:text-sky-400 font-black underline decoration-sky-500/70 decoration-2 underline-offset-4" dir="ltr">bin / ist</b> آبی‌آسمانی: Hilfsverb sein</div>
-          <div className="text-muted">روی موبایل در Präteritum و Perfekt اول فقط سوم‌شخص (er/sie/es) دیده می‌شود؛ با دکمهٔ «همهٔ ۶ شخص» بقیه باز می‌شود.</div>
-        </div>
+        <ModalBackdrop className="bg-black/60 backdrop-blur-xs flex items-center justify-center p-4" onClose={() => setOpen(false)}>
+          <div role="dialog" aria-label="راهنمای رنگ‌ها" className="bg-card border border-line rounded-2xl w-full max-w-sm shadow-lg text-right overflow-hidden" dir="rtl">
+            <div className="px-4 py-3 border-b border-line flex items-center justify-between bg-slate-50 dark:bg-sunken">
+              <span className="font-bold text-sm">🎨 راهنمای رنگ‌ها</span>
+              <button type="button" onClick={() => setOpen(false)} aria-label="بستن" className="w-8 h-8 rounded-lg flex items-center justify-center text-red-500 text-lg leading-none hover:bg-slate-200 dark:hover:bg-slate-700">×</button>
+            </div>
+            <div className="p-4 text-xs leading-7 text-slate-700 dark:text-slate-300 space-y-2.5 max-h-[70vh] overflow-y-auto">
+              <div><b className="text-blue-700 dark:text-blue-400 font-extrabold" dir="ltr">st · en · t · e</b> آبی: پایانهٔ شخصیِ منظم (همیشه طبق قاعده)</div>
+              <div><b className="text-red-700 dark:text-red-400 font-extrabold underline decoration-red-500 decoration-2 underline-offset-2" dir="ltr">ä · ie · e · ß</b> قرمز (زیرخط‌دار): بخش بی‌قاعده — تغییر ریشه، «e» واسط (du leistest / er arbeitet) یا صوت اشتراکی با پایانهٔ کوتاه du (du heißt)</div>
+              <div><b className="text-amber-600 dark:text-amber-400 font-black" dir="ltr">hab-</b> نارنجی: Hilfsverb haben در Perfekt</div>
+              <div><b className="text-sky-600 dark:text-sky-400 font-black underline decoration-sky-500/70 decoration-2 underline-offset-4" dir="ltr">bin / ist</b> آبی‌آسمانی: Hilfsverb sein</div>
+              <div className="text-muted pt-1 border-t border-line">روی موبایل در Präteritum و Perfekt اول فقط سوم‌شخص (er/sie/es) دیده می‌شود؛ با دکمهٔ «همهٔ ۶ شخص» بقیه باز می‌شود.</div>
+            </div>
+          </div>
+        </ModalBackdrop>
       )}
     </>
   );
