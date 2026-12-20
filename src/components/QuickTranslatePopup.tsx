@@ -141,9 +141,12 @@ interface Props {
   onSelectWord: (w: Word) => void;
   /** دستهٔ پیشنهادی (فقط اگر در فهرست دسته‌ها باشد پیش‌انتخاب می‌شود) */
   defaultCat?: string;
+  /** جملهٔ دور واژه (اگر باشد دکمهٔ «ترجمهٔ کل جمله» نشان داده می‌شود) */
+  sentence?: string;
+  onTranslateSentence?: (sentence: string) => void;
 }
 
-export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, onSaveWord, onSelectWord, defaultCat }) => {
+export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, onSaveWord, onSelectWord, defaultCat, sentence, onTranslateSentence }) => {
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [result, setResult] = useState<Lookup | null>(null);
   const [errMsg, setErrMsg] = useState('');
@@ -292,6 +295,19 @@ export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, on
             </>
           )}
         </div>
+
+        {/* ترجمهٔ کل جمله (مخصوص گوشی: بدون نیاز به انتخاب دستی) */}
+        {sentence && onTranslateSentence && sentence.trim().split(/\s+/).length >= 2 && sentence.trim().toLocaleLowerCase('de') !== query.trim().toLocaleLowerCase('de') && (
+          <button
+            type="button"
+            onClick={() => onTranslateSentence(sentence)}
+            disabled={!!busy}
+            className="w-full py-2.5 px-3 rounded-xl text-sm font-bold bg-indigo-600 text-white disabled:opacity-50 active:scale-[.99]"
+          >
+            📝 ترجمهٔ کل جمله
+            <span dir="ltr" className="block mt-0.5 text-2xs font-normal font-sans opacity-80 truncate">{sentence}</span>
+          </button>
+        )}
 
         {/* افزودن به واژگان */}
         {status === 'ready' && result && (
