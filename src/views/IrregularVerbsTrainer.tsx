@@ -15,10 +15,10 @@
  */
 
 import { GameTabButton, useGramHeader, GameTabPanel } from '../components/GameTab';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppSettings, Word } from '../types';
 import { speak } from '../utils/audio';
-import { IrrVerb, IrrLvl, IRR_LVL_ORDER, IRR_LVL_INFO, IRR_VERBS, irrVerbsOf } from '../data/irregularVerbs';
+import { IrrVerb, IrrLvl, IRR_LVL_ORDER, IRR_VERBS, irrVerbsOf } from '../data/irregularVerbs';
 import { markForm, eqDe, normDe, answerDiff, AnsSeg } from '../utils/irrDiff';
 import { libIrregularVerbs } from '../utils/irrLibrary';
 import { LevelChips, MiniChip, PrintPreview, Section, toFa } from '../components/trainerUI';
@@ -31,6 +31,9 @@ import { EyeOn } from '../components/EyeGlyph';
 import { showToast } from '../utils/feedback';
 import { SearchInput } from '../components/SearchInput';
 import { searchIrrVerbs } from '../utils/irrSearch';
+import { QuickTranslatePopup } from '../components/QuickTranslatePopup';
+import { wiktEntry } from '../utils/wiktionary';
+import { Plus } from 'lucide-react';
 /* ───────────────────────── قطعهٔ قرمزشده ───────────────────────── */
 
 const CHANGED_CLS = 'text-red-600 dark:text-red-400 font-black underline decoration-red-500/60 decoration-2 underline-offset-4';
@@ -40,7 +43,7 @@ const MarkedForm: React.FC<{
   form: string;
   verb: IrrVerb;
   kind: 'prt' | 'pp';
-  size?: 'sm' | 'lg';
+  size?: 'sm' | 'lg' | 'xs';
 }> = ({ form, verb, kind, size }) => {
   const segs = markForm(form, {
     inf: verb.inf,
@@ -49,7 +52,7 @@ const MarkedForm: React.FC<{
     override: kind === 'prt' ? verb.hPrat : verb.hPp,
   });
   return (
-    <span dir="ltr" className={`inline-block font-sans font-bold tracking-wide ${size === 'lg' ? 'text-2xl md:text-3xl' : 'text-base'}`}>
+    <span dir="ltr" className={`inline-block font-sans font-bold tracking-wide ${size === 'lg' ? 'text-2xl md:text-3xl' : size === 'xs' ? 'text-[13px]' : 'text-base'}`}>
       {segs.map((s, i) =>
         s.changed ? (
           <span key={i} className={CHANGED_CLS}>{s.text}</span>
@@ -66,8 +69,8 @@ const AUX_SEIN_CLS = 'text-sky-600 dark:text-sky-400 font-black underline decora
 const AUX_HABEN_CLS = 'text-amber-600 dark:text-amber-400 font-black underline decoration-amber-500/70 decoration-2 underline-offset-4';
 
 /** شکل کامل Perfekt: فعل کمکی با رنگ اختصاصی (ist آبی، hat نارنجی) + Partizip II با قرمز تغییرها */
-const PerfektForm: React.FC<{ verb: IrrVerb; size?: 'sm' | 'lg' }> = ({ verb, size }) => (
-  <span dir="ltr" className={`inline-flex items-baseline gap-x-1.5 font-sans font-bold ${size === 'lg' ? 'text-2xl md:text-3xl' : 'text-base'}`}>
+const PerfektForm: React.FC<{ verb: IrrVerb; size?: 'sm' | 'lg' | 'xs' }> = ({ verb, size }) => (
+  <span dir="ltr" className={`inline-flex items-baseline gap-x-1.5 font-sans font-bold ${size === 'lg' ? 'text-2xl md:text-3xl' : size === 'xs' ? 'text-[13px]' : 'text-base'}`}>
     <span className={verb.aux === 'sein' ? AUX_SEIN_CLS : AUX_HABEN_CLS}>
       {verb.aux === 'sein' ? 'ist' : 'hat'}
     </span>
@@ -151,6 +154,8 @@ interface IrregularVerbsTrainerProps {
   words?: Word[];
   /** افزودن واژهٔ لمس‌شده به کتابخانه (گیت تکراری/Partizip II/مترادف) */
   onQuickAddWord?: (w: Partial<Word>) => boolean;
+  /** ذخیرهٔ کامل واژه (برای پنجرهٔ «افزودن به واژگان» با انتخاب دسته و نوع تکمیل) */
+  onSaveWord?: (data: Partial<Word>, isEdit: boolean) => void;
   onViewWord?: (w: Word) => void;
   onClose?: () => void;
 }
@@ -173,18 +178,22 @@ const shuffle = <T,>(arr: T[]): T[] => {
   return a;
 };
 
-export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ settings, onUpdateSettings, words, onQuickAddWord, onViewWord }) => {
+export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ settings, onUpdateSettings, words, onQuickAddWord, onSaveWord, onViewWord }) => {
   const [phase, setPhase] = useState<Phase>('setup');
   /** سطح انتخابی: یکی از A1…C2 یا «همه» (همهٔ سطوح) */
   const [lvlSel, setLvlSel] = useState<IrrLvl | typeof ALL_LVL>('A1');
   const isAll = lvlSel === ALL_LVL;
   /** برای واژه‌یاب و کدهای کوتاه: وقتی «همه» است پیش‌فرض B1 */
   const lvl: IrrLvl = isAll ? 'B1' : lvlSel;
-  const lvlText = isAll ? 'همهٔ سطوح' : `سطح ${lvlSel}`;
-  const lvlCode = isAll ? 'A1–C2' : lvlSel;
+  /** سطح جدول مرور — کاملاً مستقل از سطح تمرین */
+  const [tblSel, setTblSel] = useState<IrrLvl | typeof ALL_LVL>(ALL_LVL);
+  /** متن/کد سطح برای چاپ و نتیجه: در تب جدول از سطح جدول، در بقیه از سطح تمرین */
+  const shownSel = phase === 'table' ? tblSel : lvlSel;
+  const lvlText = shownSel === ALL_LVL ? 'همهٔ سطوح' : `سطح ${shownSel}`;
+  const lvlCode = shownSel === ALL_LVL ? 'A1–C2' : shownSel;
   /** جستجو در مصدر/Präteritum/Perfekt/معنی */
   const [q, setQ] = useState('');
-  const [useLib, setUseLib] = useState(true);
+  const [useLib] = useState(true);
   const [queue, setQueue] = useState<IrrVerb[]>([]);
   const [qi, setQi] = useState(0);
   const [step, setStep] = useState<'prt' | 'pp'>('prt');
@@ -222,19 +231,17 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ se
 
   // فعل‌های بی‌قاعدهٔ کتاب واژگان — از prop زنده؛ هر فعل جدید خودکار وارد می‌شود
   const libVerbs = useMemo(() => libIrregularVerbs(words), [words]);
-  const bankVerbs = useMemo(() => (isAll ? IRR_VERBS : irrVerbsOf(lvl)), [isAll, lvl]);
-  const libForLevel = useMemo(
-    () => (useLib ? libVerbs.filter(v => isAll || v.lvl === lvl) : []),
-    [libVerbs, useLib, lvl, isAll]
-  );
-  /** بانک + واژگان کاربر — مرتب بر اساس وارونهٔ مصدر تا فعل‌های شبیه زیر هم باشند */
-  const allLevelVerbs = useMemo(
-    () => [...bankVerbs, ...libForLevel].sort((a, b) => {
+  /** بانک + واژگان کاربر برای یک سطح — مرتب بر اساس وارونهٔ مصدر تا فعل‌های شبیه زیر هم باشند */
+  const verbsOfSel = useCallback((sel: IrrLvl | typeof ALL_LVL): IrrVerb[] => {
+    const bank = sel === ALL_LVL ? IRR_VERBS : irrVerbsOf(sel);
+    const mine = useLib ? libVerbs.filter(v => sel === ALL_LVL || v.lvl === sel) : [];
+    return [...bank, ...mine].sort((a, b) => {
       const ka = rkey(a.inf), kb = rkey(b.inf);
       return ka < kb ? -1 : ka > kb ? 1 : a.inf < b.inf ? -1 : a.inf > b.inf ? 1 : 0;
-    }),
-    [bankVerbs, libForLevel]
-  );
+    });
+  }, [libVerbs, useLib]);
+  const allLevelVerbs = useMemo(() => verbsOfSel(lvlSel), [verbsOfSel, lvlSel]);
+  const tblLevelVerbs = useMemo(() => verbsOfSel(tblSel), [verbsOfSel, tblSel]);
   /** جدول مرور: جستجو بین همهٔ سطح‌ها، با هر شکل فعل یا معنی فارسی، و پیشنهاد نزدیک‌ترین‌ها */
   const poolAll = useMemo(
     () => [...IRR_VERBS, ...(useLib ? libVerbs : [])].sort((a, b) => {
@@ -244,14 +251,38 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ se
     [libVerbs, useLib]
   );
   const tableSearch = useMemo(
-    () => (q.trim() ? searchIrrVerbs(poolAll, q) : { list: allLevelVerbs, fuzzy: false }),
-    [poolAll, allLevelVerbs, q]
+    () => (q.trim() ? searchIrrVerbs(poolAll, q) : { list: tblLevelVerbs, fuzzy: false }),
+    [poolAll, tblLevelVerbs, q]
   );
   /** فهرست نهایی بازی/جدول/چاپ: بازی همیشه کل سطح؛ جدول طبق جستجو */
   const levelVerbs = phase === 'table' ? tableSearch.list : allLevelVerbs;
   const SearchBox = (
     <SearchInput value={q} onChange={setQ} placeholder="جستجوی فعل (هر شکل یا معنی فارسی)…" />
   );
+  /** فعلی که در هیچ سطحی نیست → خواندن خودکار از de.wiktionary و نمایش به‌صورت یک ردیف جدول */
+  const [wkRow, setWkRow] = useState<IrrVerb | null>(null);
+  const [wkBusy, setWkBusy] = useState(false);
+  const [addFor, setAddFor] = useState<string | null>(null);
+  const typedQ = q.trim();
+  const needWikt = phase === 'table' && typedQ.length >= 3 && /^[A-Za-zÄÖÜäöüß][A-Za-zÄÖÜäöüß\s-]*$/.test(typedQ)
+    && (tableSearch.fuzzy || tableSearch.list.length === 0);
+  useEffect(() => {
+    if (!needWikt) { setWkRow(null); setWkBusy(false); return; }
+    let alive = true;
+    setWkBusy(true);
+    const t = setTimeout(() => {
+      wiktEntry(typedQ, { kind: 'verb' })
+        .then(e => {
+          if (!alive) return;
+          setWkBusy(false);
+          if (!e || e.kind !== 'verb' || !e.prat || !e.pp) { setWkRow(null); return; }
+          const sein = (e.aux || []).length > 0 && !(e.aux || []).includes('haben');
+          setWkRow({ inf: e.title, fa: '', aux: sein ? 'sein' : 'haben', prt: e.prat, pp: e.pp, lvl: 'B1', sep: e.sep || undefined, src: 'lib' });
+        })
+        .catch(() => { if (alive) { setWkBusy(false); setWkRow(null); } });
+    }, 500);
+    return () => { alive = false; clearTimeout(t); };
+  }, [needWikt, typedQ]);
   const current = queue[qi] as IrrVerb | undefined;
   const [count, setCount] = useState<number>(settings?.irrCount ?? 0);
   const [reviewMode, setReviewMode] = useState(false);
@@ -441,7 +472,7 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ se
   /* سوئیچ آموزش / تمرین / جدول — هم‌شکل بقیهٔ تمرین‌های گرامر (مثل تمرین‌های صفت) */
   const irrSwitch = (
     <div className="bg-card border border-line rounded-2xl p-1.5 grid grid-flow-col auto-cols-fr gap-1.5">
-      {([['learn', '📖 آموزش'], ['setup', '✍️ تمرین'], ['table', '🗂 جدول مرور']] as const).map(([id, label]) => (
+      {([['learn', '📖 آموزش'], ['table', '🗂 جدول مرور'], ['setup', '✍️ تمرین']] as const).map(([id, label]) => (
         <button
           key={id}
           onClick={() => setPhase(id)}
@@ -469,43 +500,9 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ se
         <div className="space-y-3 text-right max-w-2xl mx-auto">
           {irrSwitch}
           <div className="bg-card border border-line rounded-2xl p-4 space-y-3">
-            <p className="text-2xs text-muted leading-5">
-              مصدر ← <b>Präteritum</b> ← <b>Perfekt</b> (با <AuxWord aux="sein" /> یا <AuxWord aux="haben" />)؛
-              بخش‌هایی که تغییر می‌کنند <span className="text-red-600 dark:text-red-400 font-bold">قرمز</span> نشان داده می‌شوند.
-            </p>
-
             <Section n="۱" label="سطح">
               <LevelChips value={lvlSel} onChange={l => setLvlSel(l as IrrLvl | typeof ALL_LVL)} levels={[ALL_LVL, ...(IRR_LVL_ORDER as unknown as string[])]} />
-              <p className="text-2xs text-muted dark:text-subtle mt-1.5 leading-5">{isAll ? 'همهٔ فعل‌های بی‌قاعده از A1 تا C2' : IRR_LVL_INFO[lvl].label}</p>
             </Section>
-
-            <div className="flex items-center justify-between gap-2 bg-slate-50 dark:bg-sunken rounded-xl px-3.5 py-2.5 border border-line">
-              <span className="text-xs font-bold text-ink">
-                🎯 {toFa(levelVerbs.length)} فعل بی‌قاعده — {lvlText}
-                {useLib && libForLevel.length > 0 && (
-                  <span className="block text-2xs font-medium text-muted mt-0.5">
-                    بانک: {toFa(bankVerbs.length)} + واژگان تو: {toFa(libForLevel.length)}
-                  </span>
-                )}
-              </span>
-            </div>
-
-            {libVerbs.length > 0 && (
-              <button
-                onClick={() => setUseLib(x => !x)}
-                className="w-full flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 border transition bg-card border-line"
-              >
-                <span className="text-xs font-bold text-ink text-right">
-                  📖 فعل‌های بی‌قاعدهٔ کتاب واژگان خودت
-                  <span className="block text-2xs font-medium text-muted leading-4 mt-0.5">
-                    {toFa(libVerbs.length)} فعل از واژگان تو شناسایی شده — فعل جدید هم خودکار می‌آید
-                  </span>
-                </span>
-                <span className={`px-2.5 py-1 rounded-lg text-2xs font-extrabold flex-shrink-0 ${useLib ? 'bg-green-100 dark:bg-green-950/40 text-green-700 dark:text-green-400' : 'bg-slate-100 dark:bg-slate-800 text-muted dark:text-muted'}`}>
-                  {useLib ? '✓ اضافه می‌شوند' : 'خاموش'}
-                </span>
-              </button>
-            )}
 
             <Section n="۲" label="تعداد فعل">
               <div className="flex items-center gap-1.5 flex-wrap">
@@ -558,8 +555,11 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ se
         {irrPrintPreview}
         <div className="space-y-3 text-right max-w-2xl mx-auto">
         {irrSwitch}
+        <div className="bg-card border border-line rounded-2xl p-3">
+          <LevelChips value={tblSel} onChange={l => setTblSel(l as IrrLvl | typeof ALL_LVL)} levels={[ALL_LVL, ...(IRR_LVL_ORDER as unknown as string[])]} />
+        </div>
         <div className="flex items-center justify-between gap-2">
-          <b className="text-xs text-muted">🗂 فعل‌های بی‌قاعده — {q.trim() ? 'نتیجهٔ جستجو (همهٔ سطوح)' : lvlText} — {toFa(levelVerbs.length)} فعل</b>
+          <b className="text-xs text-muted">🗂 فعل‌های بی‌قاعده — {q.trim() ? 'نتیجهٔ جستجو (همهٔ سطوح)' : lvlText} — {toFa(levelVerbs.length + (wkRow ? 1 : 0))} فعل</b>
         </div>
         <p className="text-2xs text-muted dark:text-subtle leading-5">
           <span className="text-red-600 dark:text-red-400 font-bold">قرمز</span> = بخشی که نسبت به مصدر تغییر می‌کند •
@@ -569,7 +569,8 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ se
         </p>
         {SearchBox}
         {q.trim() && tableSearch.fuzzy && levelVerbs.length > 0 && <p className="text-xs text-amber-700 dark:text-amber-400 font-bold">نتیجهٔ دقیقی پیدا نشد؛ نزدیک‌ترین فعل‌ها:</p>}
-        {levelVerbs.length === 0 && <p className="text-xs text-muted text-center py-3">فعلی پیدا نشد.</p>}
+        {wkBusy && <p className="text-xs text-muted text-center py-1"><span className="inline-block animate-spin mr-1">⏳</span> در حال خواندن از ویکی‌واژه…</p>}
+        {levelVerbs.length === 0 && !wkRow && !wkBusy && <p className="text-xs text-muted text-center py-3">فعلی پیدا نشد.</p>}
         <div className="overflow-auto max-h-[65vh] bg-card border border-line rounded-2xl">
           <table className="w-full text-sm" dir="ltr">
             <thead className="[&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-card [&_th]:shadow-sm">
@@ -582,15 +583,29 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ se
               </tr>
             </thead>
             <tbody>
+              {wkRow && (
+                <tr key={`wk-${wkRow.inf}`} className="border-b border-line bg-emerald-50/60 dark:bg-emerald-950/20">
+                  <td className="px-2.5 py-1.5 text-[13px] font-sans font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                    <span className="cursor-pointer rounded-lg px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" onClick={() => setLookup(wkRow.inf)}>{wkRow.inf}</span>
+                    <span className="mr-1 text-[10px] font-extrabold text-emerald-700 dark:text-emerald-400">W</span>
+                  </td>
+                  <td className="px-2.5 py-1.5 whitespace-nowrap"><span className="cursor-pointer rounded-lg px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" onClick={() => setLookup(wkRow.prt)}><MarkedForm form={wkRow.prt} verb={wkRow} kind="prt" size="xs" /></span></td>
+                  <td className="px-2.5 py-1.5 whitespace-nowrap"><span className="cursor-pointer rounded-lg px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" onClick={() => setLookup(wkRow.pp)}><PerfektForm verb={wkRow} size="xs" /></span></td>
+                  <td className="px-2.5 py-1.5 text-right text-[13px] text-muted" dir="rtl">de.wiktionary</td>
+                  <td className="px-1 py-1.5">
+                    <button onClick={() => setAddFor(wkRow.inf)} title="افزودن به واژگان" aria-label="افزودن به واژگان" className="w-7 h-7 rounded-lg border border-line flex items-center justify-center text-primary"><Plus size={15} /></button>
+                  </td>
+                </tr>
+              )}
               {levelVerbs.map(v => (
                 <tr key={v.inf} className="border-b border-line dark:border-line last:border-0">
-                  <td className="px-2.5 py-1.5 font-sans font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                  <td className="px-2.5 py-1.5 text-[13px] font-sans font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
                     <span className="cursor-pointer rounded-lg px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" onClick={() => setLookup(v.inf)}>{v.inf}</span>
                     {v.src === 'lib' && <span className="mr-1 text-2xs font-extrabold text-primary">📖</span>}
                   </td>
-                  <td className="px-2.5 py-1.5 whitespace-nowrap"><span className="cursor-pointer rounded-lg px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" onClick={() => setLookup(v.prt)}><MarkedForm form={v.prt} verb={v} kind="prt" /></span></td>
-                  <td className="px-2.5 py-1.5 whitespace-nowrap"><span className="cursor-pointer rounded-lg px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" onClick={() => setLookup(v.pp)}><PerfektForm verb={v} /></span></td>
-                  <td className="px-2.5 py-1.5 text-right text-2xs text-muted" dir="rtl">{v.fa}</td>
+                  <td className="px-2.5 py-1.5 whitespace-nowrap"><span className="cursor-pointer rounded-lg px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" onClick={() => setLookup(v.prt)}><MarkedForm form={v.prt} verb={v} kind="prt" size="xs" /></span></td>
+                  <td className="px-2.5 py-1.5 whitespace-nowrap"><span className="cursor-pointer rounded-lg px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition" onClick={() => setLookup(v.pp)}><PerfektForm verb={v} size="xs" /></span></td>
+                  <td className="px-2.5 py-1.5 text-right text-[13px] text-muted" dir="rtl">{v.fa}</td>
                   <td className="px-1 py-1.5">
                     <button onClick={() => speakChain(v)} title="خواندن سه زمان" className="text-sm opacity-70 hover:opacity-100">🔊</button>
                   </td>
@@ -600,13 +615,23 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ se
           </table>
         </div>
         <button
-          onClick={startLevel}
-          className="w-full py-2.5 rounded-2xl bg-primary-solid text-white text-sm font-extrabold shadow-sm"
+          onClick={() => start(shuffle(levelVerbs).slice(0, roundSize(levelVerbs.length)))}
+          disabled={!levelVerbs.length}
+          className="w-full py-2.5 rounded-2xl bg-primary-solid text-white text-sm font-extrabold shadow-sm disabled:opacity-50"
         >
           🎮 با همین سطح بازی کن
         </button>
         </div>
       {lookupNodes}
+      {addFor && onSaveWord && (
+        <QuickTranslatePopup
+          query={addFor}
+          words={words || []}
+          onClose={() => setAddFor(null)}
+          onSaveWord={onSaveWord}
+          onSelectWord={w => onViewWord?.(w)}
+        />
+      )}
       </>
     );
   }

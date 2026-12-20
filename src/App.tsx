@@ -1594,7 +1594,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
                 <PrepClozeTrainer key={`prepcloze-${gramResets.prepcloze || 0}`} settings={state.set} onShowToast={showToast} onClose={() => handleSelectExercise(null)} />
               </GramPanel>
               <GramPanel mode="irrverb" active={activeExercise === 'irrverb'} onClose={() => handleSelectExercise(null)} onHelp={setActiveHelpTopic}>
-                <IrregularVerbsTrainer key={`irrverb-${gramResets.irrverb || 0}`} settings={state.set} words={state.words} onShowToast={showToast} onQuickAddWord={handleQuickAddWord} onViewWord={setSelectedWord} onClose={() => handleSelectExercise(null)} />
+                <IrregularVerbsTrainer key={`irrverb-${gramResets.irrverb || 0}`} settings={state.set} words={state.words} onShowToast={showToast} onQuickAddWord={handleQuickAddWord} onSaveWord={handleSaveWord} onViewWord={setSelectedWord} onClose={() => handleSelectExercise(null)} />
               </GramPanel>
               <GramPanel mode="puzzle" active={activeExercise === 'puzzle'} onClose={() => handleSelectExercise(null)} onHelp={setActiveHelpTopic}>
                 <SatzPuzzle key={`puzzle-${gramResets.puzzle || 0}`} words={state.words} onShowToast={showToast} onQuickAddWord={handleQuickAddWord} onViewWord={setSelectedWord} />
