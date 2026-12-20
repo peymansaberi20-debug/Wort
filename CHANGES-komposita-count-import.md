@@ -12,3 +12,14 @@
   - اگر AI در ۴ دور هم به تعداد کامل نرسد، پیام می‌گوید چند ردیف ساخته شد.
 
 تست: `vite build` ✓ ؛ خطاهای TS همان ۵۰ مورد قبلی ریپو (هیچ خطای جدید).
+
+## Nachtrag: robuster manueller Import
+- src/utils/komposita.ts — `parseKompReport`/`parseKompImport`: toleriert geschweifte Anführungszeichen, Komma am Ende, Text/```json drumherum, Objekte ohne [ ]; ein kaputtes Objekt kippt nicht mehr alles (nur diese Zeile wird abgelehnt); Bericht mit Ablehnungsgrund pro Zeile.
+- src/components/KompositaTrainer.tsx — Meldung unter dem Textfeld mit Grund, Toast „N Zeilen importiert, M abgelehnt“.
+- src/main.tsx — ErrorBoundary um die App (statt weißer Seite eine Fehlerkarte).
+
+## Nachtrag 2: gespeicherte Übungen gingen verloren + Import-Buttons
+- Ursache: Bei vollem Browser-Speicher (localStorage, u. a. durch den Cloud-Ausgangskorb mit bis zu 120 Dokumenten) schlug das Speichern still fehl → in der Liste sichtbar, nach dem Verlassen wieder weg.
+- src/utils/trainerKit.ts — `saveList`: bei Fehler Platz schaffen (Ausgangskorb auf die neuesten 12 kürzen) und einmal erneut speichern.
+- src/utils/aiBank.ts — `aiBankTrimOutbox`.
+- src/components/KompositaTrainer.tsx — `saveHist` prüft wirklich Geschriebenes, schafft Platz, entschlackt alte Blätter (Chat/Notizen), warnt per Toast; neuer Button „🗑 پاک کردن“ (leert das Einfügefeld); „▶ ساخت آزمون“ ohne „از متن“.

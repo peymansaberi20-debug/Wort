@@ -18,10 +18,10 @@ import { ArchivePanel, ArchiveRow, ArcBtn, CountChips, LevelChips, MiniChip, Pri
 import { card, chip, inp } from './ui';
 import { showToast } from '../utils/feedback';
 import { describeAiError, generateText, hasApiKey, unwrapChatText } from '../utils/aiProvider';
-import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank } from '../utils/aiBank';
+import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank, aiBankTrimOutbox } from '../utils/aiBank';
 import type { Word } from '../types';
 import { dictCandidates, dictTranslate, type DictHit } from '../utils/dictSuggest';
-import { loadList, saveList } from '../utils/trainerKit';
+import { loadList, saveList, EXTRAS_EVENT } from '../utils/trainerKit';
 import { copyText } from '../utils/clipboard';
 import { recordPractice } from '../utils/practiceTracker';
 import { KOMP_TOPICS } from '../data/kompositaBank';
@@ -55,7 +55,28 @@ const MAX_HIST = 30;
 const sheetSig = (s: Sheet): string => s.rows.map(r => r.itemId).sort().join('|');
 const dedupe = (list: Sheet[]): Sheet[] => { const seen = new Set<string>(); return list.filter(s => { const k = sheetSig(s); if (seen.has(k)) return false; seen.add(k); return true; }); };
 const loadHist = (): Sheet[] => dedupe(loadList<Sheet>(KOMP_HIST_KEY).filter(s => s && s.id && Array.isArray(s.rows)));
-const saveHist = (h: Sheet[]) => saveList(KOMP_HIST_KEY, h.slice(0, MAX_HIST));
+/** فقط وقتی واقعاً روی دیسک نوشته شد true می‌دهد (saveList در پر بودن حافظه بی‌صدا شکست می‌خورد) */
+const writeHist = (arr: Sheet[]): boolean => {
+  try {
+    const json = JSON.stringify(arr);
+    localStorage.setItem(KOMP_HIST_KEY, json);
+    if (localStorage.getItem(KOMP_HIST_KEY) !== json) return false;
+    try { window.dispatchEvent(new CustomEvent(EXTRAS_EVENT)); } catch { /* ignore */ }
+    return true;
+  } catch { return false; }
+};
+/** پیشرفتِ تمرین نباید گم شود: اگر حافظه پر بود، به‌ترتیب کش ابری را کم می‌کنیم، گفتگوها/یادداشت‌های برگه‌های قدیمی را سبک می‌کنیم و در آخر قدیمی‌ترین‌ها را کنار می‌گذاریم */
+const saveHist = (h: Sheet[]): void => {
+  let arr = h.slice(0, MAX_HIST);
+  if (writeHist(arr)) return;
+  aiBankTrimOutbox(12);
+  if (writeHist(arr)) return;
+  const slim = (s: Sheet): Sheet => ({ ...s, rows: s.rows.map(r => ({ ...r, chat: undefined, aiNote: undefined, hint: undefined })) });
+  arr = arr.map((s, i) => (i < 3 ? s : slim(s)));
+  if (writeHist(arr)) return;
+  for (const n of [20, 12, 6]) { arr = arr.slice(0, n); if (writeHist(arr)) return; }
+  try { showToast('حافظهٔ مرورگر پر است؛ آخرین برگه‌ها ذخیره نشد. از «پشتیبان‌گیری» نسخه بگیر و دادهٔ اضافه را پاک کن.'); } catch { /* ignore */ }
+};
 
 const shuffle = <T,>(a: T[]): T[] => {
   const r = a.slice();
@@ -245,7 +266,7 @@ export const KompositaTrainer: React.FC<Props> = ({ onClose, onOpenHelp, words }
       const it = fresh.find(x => x.pos === m.pos && nk(x.given) === nk(m.given));
       if (it && !seen.has(it.id)) { seen.add(it.id); rows.push(rowFrom(it)); }
     });
-    if (!rows.length) throw new Error('ردیف معتبری ساخته نشد.');
+    if (!rows.length) throw new Error('ذخیره نشد: حافظهٔ مرورگر پر است یا ردیف معتبری نبود.');
     const s = startSheet(rows, title, true, exampleFor([]), { level: aiLevel, topic: topicLabel });
     pushAiBank(BANK_SKILL, s.id, toBank(s), { level: aiLevel, topic: topicLabel, count: rows.length });
     return rows.length;
@@ -282,13 +303,16 @@ export const KompositaTrainer: React.FC<Props> = ({ onClose, onOpenHelp, words }
     try { const t = await navigator.clipboard.readText(); if (t) setManualText(t); else showToast('کلیپ‌بورد خالی است.'); }
     catch { showToast('اجازهٔ چسباندن نیست؛ متن را دستی در کادر بچسبان.'); }
   };
+  const [manualNote, setManualNote] = useState('');
   const importManual = () => {
     try {
-      const made = parseKompImport(manualText);
-      const n = startFromMade(made, `Komposita (دستی) — ${topicLabel || 'ترکیبی'} (${aiLevel})`);
-      setManualText(''); setManualOpen(false);
-      showToast(`${toFa(n)} ردیف وارد و در بانک ذخیره شد ☁️`);
-    } catch (e) { showToast(e instanceof Error ? e.message : 'متن قابل‌خواندن نبود.'); }
+      const rep = parseKompImport(manualText);
+      const n = startFromMade(rep.items, `Komposita (دستی) — ${topicLabel || 'ترکیبی'} (${aiLevel})`);
+      setManualText(''); setManualOpen(false); setManualNote('');
+      showToast(rep.rejected.length
+        ? `${toFa(n)} ردیف وارد شد؛ ${toFa(rep.rejected.length)} ردیف رد شد`
+        : `${toFa(n)} ردیف وارد و در بانک ذخیره شد ☁️`);
+    } catch (e) { setManualNote(e instanceof Error ? e.message : 'متن قابل‌خواندن نبود.'); showToast('ساخت از متن انجام نشد؛ توضیح زیر کادر است.'); }
   };
 
   /* ───────── کار با برگه ───────── */
@@ -661,9 +685,11 @@ Antworte kurz und klar auf Persisch (Farsi); Fachbegriffe und Beispiele auf Deut
                 <button className="w-full bg-primary-solid text-white py-2.5 rounded-xl font-bold text-xs active:scale-[.99] transition" onClick={() => void copyPrompt()}>{copied ? '✓ کپی شد' : '📋 کپی پرامپت'}</button>
                 <textarea dir="ltr" rows={5} aria-label="پاسخ هوش مصنوعی" className={`${inp} font-mono text-2xs`} value={manualText}
                   placeholder="[ { &quot;pos&quot;: &quot;e&quot;, &quot;given&quot;: &quot;vertrag&quot;, … } ]" onChange={e => setManualText(e.target.value)} />
+                {manualNote && <p className="text-2xs text-red-600 leading-5" dir="auto">{manualNote}</p>}
                 <div className="flex gap-2">
                   <button className="flex-1 border border-line rounded-xl py-2.5 text-xs font-bold active:scale-[.99] transition" onClick={() => void pasteManual()}>📥 چسباندن</button>
-                  <button className="flex-1 bg-emerald-600 text-white rounded-xl py-2.5 text-xs font-bold active:scale-[.99] transition disabled:opacity-50" disabled={!manualText.trim()} onClick={importManual}>▶ ساخت آزمون از متن</button>
+                  <button className="flex-1 border border-line rounded-xl py-2.5 text-xs font-bold active:scale-[.99] transition disabled:opacity-40" disabled={!manualText && !manualNote} onClick={() => { setManualText(''); setManualNote(''); }}>🗑 پاک کردن</button>
+                  <button className="flex-1 bg-emerald-600 text-white rounded-xl py-2.5 text-xs font-bold active:scale-[.99] transition disabled:opacity-50" disabled={!manualText.trim()} onClick={importManual}>▶ ساخت آزمون</button>
                 </div>
               </div>
             )}

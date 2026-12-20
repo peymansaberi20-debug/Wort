@@ -322,28 +322,82 @@ Rules:
 - "topic": a short German topic label.
 ${avoid.length ? `- Do NOT use these given parts: ${avoid.slice(0, 80).join(', ')}.` : ''}`;
 
-export const parseKompJson = (raw: string, minSols = 2): Omit<KItem, 'id' | 't'>[] => {
-  const arr = stripJson(raw, '[', ']');
-  if (!Array.isArray(arr)) throw new Error('پاسخ هوش مصنوعی قابل‌خواندن نبود.');
-  const out: Omit<KItem, 'id' | 't'>[] = [];
-  arr.forEach((o: any) => {
-    const pos: KPos = o?.pos === 's' ? 's' : 'e';
-    let given = String(o?.given ?? '').trim();
-    if (!given || /\s/.test(given) || given.length > 24) return;
-    given = pos === 's' ? given.charAt(0).toUpperCase() + given.slice(1) : given.charAt(0).toLowerCase() + given.slice(1);
-    const sols: KSol[] = [];
-    (Array.isArray(o?.sols) ? o.sols : []).forEach((s: any) => {
-      const art = String(s?.art ?? '').toLowerCase() as Art;
-      const word = String(s?.word ?? '').replace(/^(der|die|das)\s+/i, '').trim();
-      if (!ARTS.includes(art) || !fits(pos, given, word)) return;
-      if (sols.some(x => nk(x.word) === nk(word))) return;
-      const fa = String(s?.fa ?? '').trim();
-      sols.push({ art, word, ...(fa ? { fa } : {}) });
-    });
-    if (sols.length >= minSols) out.push({ pos, given, topic: AI_TOPIC, sols, src: 'ai' });
+type MadeRow = Omit<KItem, 'id' | 't'>;
+
+/** یک شیء خام (از JSON) را به ردیف معتبر تبدیل می‌کند؛ در غیر این صورت دلیل رد را برمی‌گرداند */
+const normalizeRow = (o: any, minSols: number): { row?: MadeRow; reason?: string } => {
+  const pos: KPos = o?.pos === 's' ? 's' : 'e';
+  let given = String(o?.given ?? '').trim();
+  if (!given) return { reason: 'بخش داده‌شده (given) خالی است' };
+  if (/\s/.test(given) || given.length > 24) return { reason: 'given باید یک واژهٔ کوتاه بدون فاصله باشد' };
+  given = pos === 's' ? given.charAt(0).toUpperCase() + given.slice(1) : given.charAt(0).toLowerCase() + given.slice(1);
+  const sols: KSol[] = [];
+  const bad: string[] = [];
+  (Array.isArray(o?.sols) ? o.sols : []).forEach((x: any) => {
+    const art = String(x?.art ?? '').toLowerCase().trim() as Art;
+    const word = String(x?.word ?? '').replace(/^(der|die|das)\s+/i, '').trim();
+    if (!ARTS.includes(art)) { bad.push(`${word || '?'}: آرتیکل نامعتبر`); return; }
+    if (!fits(pos, given, word)) { bad.push(`${word || '?'}: با «${given}» ${pos === 'e' ? 'تمام' : 'شروع'} نمی‌شود`); return; }
+    if (sols.some(y => nk(y.word) === nk(word))) return;
+    const fa = String(x?.fa ?? '').trim();
+    sols.push({ art, word, ...(fa ? { fa } : {}) });
   });
-  if (!out.length) throw new Error('هوش مصنوعی ردیف معتبری برنگرداند؛ دوباره تلاش کن.');
+  if (sols.length < minSols) return { reason: bad.length ? bad.slice(0, 2).join(' ؛ ') : 'پاسخ (sols) ندارد' };
+  return { row: { pos, given, topic: AI_TOPIC, sols, src: 'ai' } };
+};
+
+/** نقل‌قول‌های خمیده، کاماهای اضافه و کاراکترهای نامرئی را برای JSON.parse آماده می‌کند */
+const cleanJsonText = (raw: string): string =>
+  String(raw || '')
+    .replace(/[\u200B-\u200F\u202A-\u202E\uFEFF]/g, '')
+    .replace(/[\u201C\u201D\u201E\u201F\u00AB\u00BB]/g, '"')
+    .replace(/,\s*([}\]])/g, '$1');
+
+/** همهٔ اشیای سطح اول را از متن بیرون می‌کشد (حتی اگر بیرون از [ ] یا با متن اضافه باشند) */
+const splitObjects = (t: string): string[] => {
+  const out: string[] = [];
+  let depth = 0, start = -1, inStr = false, esc = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (inStr) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') inStr = false; continue; }
+    if (c === '"') { inStr = true; continue; }
+    if (c === '{') { if (depth === 0) start = i; depth++; }
+    else if (c === '}' && depth > 0) { depth--; if (depth === 0 && start >= 0) { out.push(t.slice(start, i + 1)); start = -1; } }
+  }
   return out;
+};
+
+export interface KompParseReport { items: MadeRow[]; total: number; rejected: { given: string; reason: string }[] }
+
+/** خواندن مقاوم: اول کل آرایه؛ اگر نشد، شیء‌به‌شیء. هر ردیف خراب فقط خودش رد می‌شود */
+export const parseKompReport = (raw: string, minSols = 1): KompParseReport => {
+  const t = cleanJsonText(raw).replace(/^\s*```(?:json)?/i, '').replace(/```\s*$/, '');
+  let objs: any[] = [];
+  const rejected: { given: string; reason: string }[] = [];
+  const a = t.indexOf('['), z = t.lastIndexOf(']');
+  if (a >= 0 && z > a) {
+    try { const j = JSON.parse(t.slice(a, z + 1)); if (Array.isArray(j)) objs = j; } catch { /* برو سراغ شیء‌به‌شیء */ }
+  }
+  if (!objs.length) {
+    splitObjects(t).forEach(str => {
+      try {
+        const o = JSON.parse(str);
+        if (Array.isArray(o?.items)) objs.push(...o.items); else if (Array.isArray(o?.rows)) objs.push(...o.rows); else objs.push(o);
+      } catch { rejected.push({ given: str.slice(0, 24).replace(/\s+/g, ' '), reason: 'JSON این بخش خراب است' }); }
+    });
+  }
+  const items: MadeRow[] = [];
+  objs.forEach(o => {
+    const r = normalizeRow(o, minSols);
+    if (r.row) items.push(r.row); else rejected.push({ given: String(o?.given ?? '?'), reason: r.reason || 'نامعتبر' });
+  });
+  return { items, total: objs.length + rejected.filter(x => x.reason.startsWith('JSON')).length, rejected };
+};
+
+export const parseKompJson = (raw: string, minSols = 2): MadeRow[] => {
+  const r = parseKompReport(raw, minSols);
+  if (!r.items.length) throw new Error('هوش مصنوعی ردیف معتبری برنگرداند؛ دوباره تلاش کن.');
+  return r.items;
 };
 
 /** حذف ردیف‌های تکراری (هم‌کلید pos+given) و ردیف‌هایی که قبلاً در این دسته بوده‌اند */
@@ -376,12 +430,15 @@ export async function generateKompItems(topic: string, level: string, count: num
   return out.slice(0, want);
 }
 
-/** ورود دستی: متن/JSON گرفته‌شده از یک هوش مصنوعی بیرونی (حداقل یک پاسخ معتبر در هر ردیف) */
-export function parseKompImport(raw: string): Omit<KItem, 'id' | 't'>[] {
-  const list = parseKompJson(raw, 1);
-  const out = dedupeMade(list, new Set());
-  if (!out.length) throw new Error('ردیف معتبری در متن پیدا نشد.');
-  return out.slice(0, 40);
+/** ورود دستی: متن/JSON گرفته‌شده از هوش مصنوعی بیرونی (حداقل یک پاسخ معتبر در هر ردیف) — با گزارش ردشده‌ها */
+export function parseKompImport(raw: string): KompParseReport {
+  const r = parseKompReport(raw, 1);
+  const items = dedupeMade(r.items, new Set()).slice(0, 40);
+  if (!items.length) {
+    const why = r.rejected[0] ? ` (${r.rejected[0].given}: ${r.rejected[0].reason})` : '';
+    throw new Error(`ردیف معتبری در متن پیدا نشد${why}`);
+  }
+  return { ...r, items };
 }
 
 /** پر کردن پاسخ‌ها برای یک بخش داده‌شده (فرم افزودن دستی) */

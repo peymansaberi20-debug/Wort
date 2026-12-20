@@ -122,6 +122,14 @@ export function pushAiBank(skill: string, id: string, data: any, meta: AiBankMet
 }
 
 /** خالی‌کردن صندوق ارسال — قبل از هر fetch صدا زده می‌شود */
+/** وقتی حافظهٔ مرورگر پر است: صندوق ارسال (فقط کش آفلاین) را به تازه‌ترین موارد کم می‌کند تا جا برای داده‌های اصلی باز شود */
+export function aiBankTrimOutbox(keep = 12): void {
+  try {
+    const box = loadOutbox();
+    if (box.length > keep) localStorage.setItem(OUTBOX_KEY, JSON.stringify(box.slice(-keep)));
+  } catch { /* ignore */ }
+}
+
 export async function flushAiBankOutbox(): Promise<void> {
   const box = loadOutbox();
   if (!box.length) return;

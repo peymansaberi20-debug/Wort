@@ -56,8 +56,23 @@ export const EXTRAS_EVENT = 'wb-extras-changed';
 export const loadList = <T,>(key: string): T[] => {
   try { const a = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; }
 };
+/** حافظهٔ مرورگر پر است → صندوق ارسال بانک ابری (فقط کش آفلاین) را به تازه‌ترین موارد کم می‌کند */
+const freeLocalSpace = (): boolean => {
+  try {
+    const k = 'wb_aibank_outbox_v1';
+    const box = JSON.parse(localStorage.getItem(k) || '[]');
+    if (!Array.isArray(box) || box.length <= 12) return false;
+    localStorage.setItem(k, JSON.stringify(box.slice(-12)));
+    return true;
+  } catch { return false; }
+};
 export const saveList = (key: string, list: any[], silent = false) => {
-  try { localStorage.setItem(key, JSON.stringify(list)); } catch { return; }
+  const json = JSON.stringify(list);
+  try { localStorage.setItem(key, json); } catch {
+    // پر بودن حافظه: یک‌بار جا باز می‌کنیم و دوباره تلاش می‌کنیم (قبلاً بی‌صدا گم می‌شد)
+    if (!freeLocalSpace()) return;
+    try { localStorage.setItem(key, json); } catch { return; }
+  }
   if (!silent) { try { window.dispatchEvent(new CustomEvent(EXTRAS_EVENT)); } catch { /* ignore */ } }
 };
 export const collectExtras = (): Record<string, any[]> => {

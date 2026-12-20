@@ -7,6 +7,7 @@ import { installPrintLayer } from './utils/printLayer';
 import { installKeyboardLayer } from './utils/keyboardLayer';
 import { installHScrollLayer } from './utils/hScrollLayer';
 import { FeedbackHost } from './components/FeedbackHost';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
 // لایه‌های سراسری: ایکون‌های یکدست + چاپ یکپارچه (برای همهٔ تمرین‌های فعلی و آینده)
 installIconLayer();
@@ -15,5 +16,5 @@ installKeyboardLayer();
 installHScrollLayer(); // اسکرول افقی نوار تب‌ها با چرخ و کشیدن ماوس (ویندوز)
 
 initStorage().finally(() => {
-  createRoot(document.getElementById('root')!).render(<><App /><FeedbackHost /></>);
+  createRoot(document.getElementById('root')!).render(<ErrorBoundary label="برنامه"><App /><FeedbackHost /></ErrorBoundary>);
 });
