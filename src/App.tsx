@@ -1656,12 +1656,13 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
                   onRecord={(id, g) => { const w = state.words.find(x => x.id === id); if (w) handleRecordResult(w, 'synant', g, false); }}
                   onShowToast={showToast}
                   onClose={() => handleSelectExercise(null)}
+                  onHelp={() => setActiveHelpTopic('synant')}
                 />
               </div>
               {fullExamLive && (
                 <div className={activeExercise === 'fullexam' ? '' : 'hidden'}>
                   <Suspense fallback={<AppLazyFallback />}>
-                    <FullExam key={`fullexam-${gramResets.fullexam || 0}`} onShowToast={showToast} onQuickAddWord={handleQuickAddWord} onExit={() => handleSelectExercise(null)} />
+                    <FullExam key={`fullexam-${gramResets.fullexam || 0}`} onShowToast={showToast} onQuickAddWord={handleQuickAddWord} onExit={() => handleSelectExercise(null)} onHelp={() => setActiveHelpTopic('fullexam')} />
                   </Suspense>
                 </div>
               )}

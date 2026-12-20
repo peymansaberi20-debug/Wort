@@ -6,7 +6,7 @@ import { SprechenTrainer } from './SprechenTrainer';
 import { EXAM_HISTORY, ExamRun, SKILLS, Skill, SkillResult, loadList, minutesFor, saveList } from '../utils/trainerKit';
 import { LevelChips, PrintPreview, prFa, useConfirm } from './trainerUI';
 import { ArchiveEntry, ComparePanel, DetailBlocks, ExamArchive, PrintCompare, findPrevious } from './ExamArchive';
-import { Printer } from 'lucide-react';
+import { ExerciseHeader, HeaderScope, useHeaderSpec } from './ExerciseHeader';
 import type { Word } from '../types';
 
 import { EyeOn } from './EyeGlyph';
@@ -38,7 +38,7 @@ interface Props {
   onExit: () => void;
 }
 
-export const FullExam: React.FC<Props> = ({ onQuickAddWord, onExit }) => {
+const FullExamBody: React.FC<Props> = ({ onQuickAddWord, onExit }) => {
   const [phase, setPhase] = useState<'setup' | 'running' | 'between' | 'done'>('setup');
   const [org, setOrg] = useState<Org>('Goethe');
   const [level, setLevel] = useState('B1');
@@ -55,6 +55,12 @@ export const FullExam: React.FC<Props> = ({ onQuickAddWord, onExit }) => {
 
   const start = () => { setResults({}); setStage(0); setPhase('running'); };
   const abort = async () => { if (await askConfirm('رها کردن آزمون', 'آزمون نیمه‌کاره رها شود؟ نتیجه‌ای ذخیره نمی‌شود.', 'بله، رها شود')) setPhase('setup'); };
+
+  // فلش برگشت: هر بار یک صفحه به عقب؛ پرینتر کارنامه فقط در صفحهٔ نتیجه (کنار راهنما)
+  useHeaderSpec({
+    back: phase === 'setup' ? (viewRec ? () => setViewRec(null) : null) : phase === 'done' ? () => setPhase('setup') : () => { void abort(); },
+    print: phase === 'done' && history[0] ? () => setPrintRec(history[0]) : null,
+  });
 
   const finishSkill = (skill: Skill, r: SkillResult) => {
     const next = { ...results, [skill]: r };
@@ -155,7 +161,6 @@ export const FullExam: React.FC<Props> = ({ onQuickAddWord, onExit }) => {
       <div className={card + ' space-y-3 text-right'} dir="rtl">
         <div className="flex items-center justify-between gap-2">
           <h3 className="font-extrabold text-sm"><EyeOn /> سؤال‌ها و پاسخ‌ها — {viewRec.org} {viewRec.level} · {viewRec.date}</h3>
-          <button onClick={() => setViewRec(null)} className="px-3 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">↩ بازگشت</button>
         </div>
         {ORDER.filter(s => viewRec.results[s]).map(s => {
           const m = SKILLS.find(x => x.id === s)!; const r = viewRec.results[s]!;
@@ -285,12 +290,6 @@ export const FullExam: React.FC<Props> = ({ onQuickAddWord, onExit }) => {
         {lastEntry && prevEntry && <ComparePanel older={prevEntry} newer={lastEntry} title="مقایسه با آزمون قبلی همین سطح" />}
         {lastEntry && !prevEntry && <p className="text-2xs text-muted leading-6">این اولین آزمون {org} {level} است؛ از دفعهٔ بعد مقایسه با این نتیجه اینجا نمایش داده می‌شود.</p>}
         <p className="text-2xs text-muted">این نتیجه در «آزمون‌های قبلی» ذخیره شد. خطاهای Hören، Schreiben و Sprechen به «دفتر خطاها» اضافه شد؛ از آنجا «مرور خطاهای این هفته» را بزن.</p>
-        <div className="flex gap-2">
-          {lastRec && (
-            <button onClick={() => setPrintRec(lastRec)} className="flex-1 h-12 rounded-xl bg-primary-solid text-white font-bold text-sm flex items-center justify-center gap-2" aria-label="چاپ کارنامه"><Printer size={16} /> کارنامه</button>
-          )}
-          <button onClick={() => setPhase('setup')} className="flex-1 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-sm">بازگشت 🔄</button>
-        </div>
         {renderPrint()}
       </div>
     );
@@ -310,3 +309,14 @@ export const FullExam: React.FC<Props> = ({ onQuickAddWord, onExit }) => {
     </div>
   );
 };
+
+
+/** آزمون کامل ۴ مهارت — سربرگ یکسان با بقیهٔ تمرین‌ها: ✕ فقط در صفحهٔ اول، فلش برگشت در صفحه‌های داخلی، پرینتر کنار راهنما */
+export const FullExam: React.FC<Props & { onHelp?: () => void }> = ({ onHelp, ...props }) => (
+  <HeaderScope>{({ back, print }) => (
+    <div className="space-y-3 text-right" dir="rtl">
+      <ExerciseHeader title="🏁 آزمون کامل ۴ مهارت" {...(back ? { onBack: back } : { onClose: props.onExit })} onPrint={print ?? undefined} onHelp={onHelp} />
+      <FullExamBody {...props} />
+    </div>
+  )}</HeaderScope>
+);

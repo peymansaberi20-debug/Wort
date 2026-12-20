@@ -5,7 +5,7 @@
 import React, { useState } from 'react';
 import type { AppSettings, Word } from '../types';
 import { ExamGoalCard } from './ExamGoalCard';
-import { ExerciseHeader } from './ExerciseHeader';
+import { ExerciseHeader, HeaderScope } from './ExerciseHeader';
 import { ExHero, faNum } from './ExUI';
 import { EXAM_HISTORY, loadList, minutesFor } from '../utils/trainerKit';
 import { card } from './ui';
@@ -38,6 +38,7 @@ export const ExamHub: React.FC<{
   const goethe = (settings.examOrg || 'Goethe') === 'Goethe' && level === 'B2';
 
   return (
+    <HeaderScope>{({ back, print }) => (
     <div className="space-y-3 text-right" dir="rtl">
       {seg === null ? (
         <div className="space-y-3">
@@ -58,7 +59,7 @@ export const ExamHub: React.FC<{
           ))}
         </div>
       ) : (
-        <ExerciseHeader title={`${SEGS.find(x => x.id === seg)?.icon} ${SEGS.find(x => x.id === seg)?.label}`} onClose={() => pick(null)} />
+        <ExerciseHeader title={`${SEGS.find(x => x.id === seg)?.icon} ${SEGS.find(x => x.id === seg)?.label}`} onBack={back ?? (() => pick(null))} onPrint={print ?? undefined} />
       )}
 
       {seg === 'goal' && <ExamGoalCard words={words} settings={settings} onUpdateSettings={onUpdateSettings} onOpenExamTab={() => pick('full')} />}
@@ -95,5 +96,6 @@ export const ExamHub: React.FC<{
 
       {seg === 'comp' && renderComp()}
     </div>
+    )}</HeaderScope>
   );
 };

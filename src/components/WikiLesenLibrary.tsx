@@ -237,10 +237,6 @@ export const WikiLesenLibrary: React.FC<WikiLesenLibraryProps> = ({ onBack, onEx
 
   return (
     <div className={`${card} rounded-2xl p-5 md:p-6 shadow-sm space-y-4 text-right`}>
-      <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-        <h2 className="font-extrabold text-base text-slate-900 dark:text-slate-100">📚 Lesen با متن واقعی (ویکی‌پدیا)</h2>
-        <button onClick={onBack} className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">بازگشت</button>
-      </div>
 
       <p className="text-xs leading-6 text-muted">
         متن‌ها زنده از ویکی‌پدیای آلمانی گرفته می‌شوند (مجوز CC BY-SA 4.0) و منبعشان روی آزمون نوشته می‌شود. این آزمون‌ها فقط روی دستگاه خودت ذخیره می‌شوند.

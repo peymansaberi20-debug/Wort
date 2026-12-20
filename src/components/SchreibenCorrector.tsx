@@ -14,6 +14,7 @@ import { addErrors } from '../utils/errorBook';
 import { ExamRun, S, askJson, pick, sentenceFix, useNoHelp } from '../utils/trainerKit';
 import { ArchiveRow, ArcBtn, MiniChip, faDate, LevelChips, PrintPreview, prFa, prG, toFa } from './trainerUI';
 import { Printer } from 'lucide-react';
+import { useHeaderSpec } from './ExerciseHeader';
 import { ClickableWords, WordLookupModal } from './WordLookup';
 import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank } from '../utils/aiBank';
 import { schreibenDetail } from '../utils/skillDetail';
@@ -900,6 +901,11 @@ Return ONLY a valid JSON array with one object:
     </div>
   ) : null;
 
+  // فلش برگشت و پرینتر در سربرگ مشترک تمرین (کنار راهنما)؛ فقط وقتی تمرین باز است و آزمون کامل نیست
+  const hdrShared = useHeaderSpec({
+    back: !exam && promptData ? exitExercise : null,
+    print: !exam && promptData ? () => setPrintOpen(true) : null,
+  });
   return (
     <div className="space-y-4 text-right">
       {exam && (
@@ -1008,7 +1014,7 @@ Return ONLY a valid JSON array with one object:
                   <span className="px-2.5 py-0.5 rounded-full bg-card dark:bg-sunken border border-primary-200 dark:border-primary-800 text-xs font-bold text-primary-700 dark:text-primary-300">{targetLevel}</span>
                   <span className="px-2.5 py-0.5 rounded-full bg-card dark:bg-sunken border border-slate-200 dark:border-slate-700 text-2xs font-bold text-slate-600 dark:text-slate-300 max-w-[180px] truncate">{activeExamLabel}</span>
                   {/* برگهٔ A4 قبل از پاسخ‌دادن هم ممکن است + خروج به صفحهٔ انتخاب */}
-                  {!exam && (
+                  {!exam && !hdrShared && (
                     <>
                       <button onClick={() => setPrintOpen(true)}
                         title="برگهٔ A4 — صورت سوال"

@@ -50,7 +50,7 @@ import { today } from '../utils/dates';
 import { statusOf, STATUS_BADGE } from '../utils/wordStatus';
 import { ShadowingModal } from '../components/ShadowingModal';
 import { IconBtn } from '../components/IconBtn';
-import { ExerciseHeader } from '../components/ExerciseHeader';
+import { ExerciseHeader, HeaderScope, EXERCISE_PAGE_CLS, useHeaderSpec } from '../components/ExerciseHeader';
 import { OldGramPrint, type OldGramRow } from '../components/OldGramPrint';
 import { X, MessageCircle, BookOpen, PencilLine, HelpCircle, Timer as TimerIcon, Mic, Sparkles, MessageSquarePlus, Network } from 'lucide-react';
 import { ConjugatedForm } from '../components/ConjugatedForm';
@@ -2200,12 +2200,14 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
             </div>
           </div>
         ) : (
+          <HeaderScope>{({ print, back }) => (
           <div className="space-y-3">
-            <ExerciseHeader title={<span dir="ltr">{PHRASE_KIND_LABEL[phraseKind]}</span>} onBack={() => setPhraseKind(null)} />
+            <ExerciseHeader title={<span dir="ltr">{PHRASE_KIND_LABEL[phraseKind]}</span>} onBack={back ?? (() => setPhraseKind(null))} onPrint={print ?? undefined} />
             <Suspense fallback={<LazyFallback label="در حال بارگذاری…" />}>
               <PhraseTrainer key={phraseKind} initialKind={phraseKind} lockedKind />
             </Suspense>
           </div>
+          )}</HeaderScope>
         )}
       </div>
     );
@@ -2393,20 +2395,9 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     const flashHiddenCats = flashAllCats.length - flashCatOptions.length;
     const flashVipCount = flashActiveWords.filter(w => w.vip).length;
     return (
-      <div ref={topRef} className="relative z-0 bg-card border border-line rounded-2xl p-5 md:p-6 shadow-sm space-y-4 text-right max-w-xl mx-auto">
-        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-          <h2 className="text-base md:text-lg font-bold flex items-center gap-2">
-            <span>🃏</span>
-            <span>تنظیمات شروع جلسهٔ فلش‌کارت</span>
-          </h2>
-          <button
-            onClick={() => onSelectMode(null)}
-            className="text-sm bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 px-3 py-1 rounded-xl font-semibold"
-          >
-            ↩ بازگشت
-          </button>
-        </div>
-
+      <div ref={topRef} className={EXERCISE_PAGE_CLS}>
+        <ExerciseHeader title="🃏 تنظیمات شروع جلسهٔ فلش‌کارت" onClose={() => onSelectMode(null)} onHelp={() => onOpenHelp('flash')} />
+        <div className="bg-card border border-line rounded-2xl p-5 md:p-6 shadow-sm space-y-4">
         <div>
           <label className="block text-sm font-bold mb-1.5">تمرین مخصوص یک یا چند دستهٔ خاص (اختیاری):</label>
           <button
@@ -2460,6 +2451,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
             </button>
           </div>
         </div>
+        </div>
       </div>
     );
   }
@@ -2473,8 +2465,9 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     ];
 
     return (
-      <div ref={topRef} className="bg-card border border-line rounded-2xl p-5 md:p-6 shadow-sm space-y-5 text-right max-w-xl mx-auto">
-        <ExerciseHeader title="📚 مرور آزاد دسته" onClose={() => onSelectMode(null)} className="pb-3 border-b border-slate-100 dark:border-slate-800" />
+      <div ref={topRef} className={EXERCISE_PAGE_CLS}>
+        <ExerciseHeader title="📚 مرور آزاد دسته" onClose={() => onSelectMode(null)} onHelp={() => onOpenHelp('free')} />
+        <div className="bg-card border border-line rounded-2xl p-5 md:p-6 shadow-sm space-y-5">
         <div>
           <label className="block text-sm font-bold mb-1.5">دسته‌های واژگان (یک یا چند دسته)</label>
           <CategoryMultiSelect
@@ -2504,6 +2497,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
           {selectedCount ? `مرور (${selectedCount} واژه) ▶` : 'این دسته واژه‌ای ندارد'}
         </button>
         {selectedCount === 0 && <p className="text-sm text-amber-700 dark:text-amber-300">این دسته واژه‌ای ندارد. دستهٔ دیگری انتخاب کنید.</p>}
+        </div>
       </div>
     );
   }
@@ -2544,10 +2538,12 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     return (
       <div ref={topRef} className="relative z-0 space-y-4 text-right max-w-2xl mx-auto pb-10">
         {!showMenu ? gramStickyBars : renderTabHeader(mainTab === 'grammatik' ? gramStickyBars : undefined)}
-        <ExerciseHeader title={<span dir="ltr">{PHRASE_KIND_LABEL.nvv}</span>} onBack={() => onSelectMode(null)} />
+        <HeaderScope>{({ print, back }) => (<>
+        <ExerciseHeader title={<span dir="ltr">{PHRASE_KIND_LABEL.nvv}</span>} onBack={back ?? (() => onSelectMode(null))} onPrint={print ?? undefined} />
         <Suspense fallback={<LazyFallback label="در حال بارگذاری…" />}>
           <PhraseTrainer initialKind="nvv" lockedKind />
         </Suspense>
+        </>)}</HeaderScope>
       </div>
     );
   }
@@ -2595,7 +2591,9 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   if (!isSelfContainedMode(activeMode) && (queue.length === 0 || currentIndex >= queue.length || !currentItem)) {
     const isDailyLike = activeMode === 'daily' || ((activeMode === 'flash' || activeMode === 'review') && !flashCat);
     return (
-      <div ref={topRef} className="relative z-0 bg-card border border-line rounded-2xl p-7 text-center space-y-4 max-w-xl mx-auto shadow-sm">
+      <div ref={topRef} className={EXERCISE_PAGE_CLS}>
+      <ExerciseHeader title={EXERCISE_NAMES[activeMode!]?.title} onClose={() => onSelectMode(null)} onHelp={() => onOpenHelp(activeMode!)} />
+      <div className="bg-card border border-line rounded-2xl p-7 text-center space-y-4 shadow-sm">
         <span className="text-4xl block">{isDailyLike ? '✅' : '🎉'}</span>
         <h3 className="font-bold text-lg text-slate-900 dark:text-slate-100">
           {isDailyLike ? 'مرور امروز تمام شد' : 'تبریک! تمرین به پایان رسید.'}
@@ -2620,26 +2618,37 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
           بازگشت به مرکز تمرین‌ها
         </button>
       </div>
+      </div>
     );
   }
 
+  /** سربرگ این تمرین را خودِ تمرین می‌سازد (تمرین‌های گرامر در GramPanel، مترادف/متضاد، آزمون کامل) */
+  const headerOwnedByChild = isGramSelfMode(activeMode) && (activeMode === 'synant' || activeMode === 'fullexam' || !!findLeafByMode(activeMode!, vprepTab));
   return (
-    <div ref={topRef} className="relative z-0 space-y-4 text-right max-w-2xl mx-auto pb-10">
+    <HeaderScope>{({ back: hdrBack, print: hdrPrint }) => (
+    <div ref={topRef} className={headerOwnedByChild ? 'relative z-0 max-w-2xl mx-auto' : EXERCISE_PAGE_CLS.replace('space-y-3', 'space-y-4')}>
       {/* نوار چسبان: در منوی تمرین‌ها تب‌های اصلی نمایش داده می‌شود؛ داخل خودِ تمرین فقط نوارهای زیرتب گرامر (بدون ردیف تب‌های اصلی) */}
       {!showMenu
         ? gramStickyBars
         : renderTabHeader(mainTab === 'grammatik' ? gramStickyBars : undefined)}
       {/* تمرین‌های دارای GramPanel سربرگ خودشان را دارند — اینجا دوباره نمایش داده نمی‌شود */}
-      {!(isGramSelfMode(activeMode) && !['nvv', 'fullexam', 'synant'].includes(activeMode) && findLeafByMode(activeMode, vprepTab)) && (
+      {!headerOwnedByChild && (
       <ExerciseHeader
         title={EXERCISE_NAMES[activeMode]?.title}
         {...(isOldGram && gramStarted === activeMode
           // تمرین گرامرِ مبتنی بر واژه: فلش برگشت → صفحهٔ شروع (سطح/تعداد)؛ پرینتر → برگهٔ همین جلسه
           ? { onBack: () => setGramStarted(null), onPrint: queue.length ? () => setOldPrintOpen(true) : undefined }
-          : { onClose: () => onSelectMode(null) })}
+          // فلش‌کارت و مرور آزاد: داخل جلسه فلش برگشت یک صفحه به عقب (تنظیمات شروع) — ✕ فقط در صفحهٔ اول
+          : activeMode === 'flash' && isFlashConfigured
+            ? { onBack: () => setIsFlashConfigured(false) }
+            : activeMode === 'free' && isFreeStarted
+              ? { onBack: () => setIsFreeStarted(false) }
+              // تمرینی که صفحهٔ داخلی دارد (Schreiben، دیکته، دفتر خطاها، …) فلش برگشت و پرینتر را اعلام می‌کند
+              : hdrBack
+                ? { onBack: hdrBack, onPrint: hdrPrint ?? undefined }
+                : { onClose: () => onSelectMode(null), onPrint: hdrPrint ?? undefined })}
         onHelp={() => onOpenHelp(activeMode)}
         tools={<>
-          {activeMode === 'synant' && <span id="wb-synant-tools" className="contents" />}
           {!isSelfContainedMode(qMode) && (
             <IconBtn onClick={handleOpenWordProfile} title="شناسنامه واژه"><BookOpen size={18} className="text-primary-500" /></IconBtn>
           )}
@@ -3496,5 +3505,6 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
       {/* پاپ‌آپ واژهٔ لمس‌شده — مشترک بین همهٔ حالت‌های تمرین */}
       {lookupModal}
     </div>
+    )}</HeaderScope>
   );
 };

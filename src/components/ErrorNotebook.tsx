@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useHeaderSpec } from './ExerciseHeader';
 import { ErrItem, dueErrors, getErrors, gradeError, normSentence, removeError } from '../utils/errorBook';
 import { showToast } from '../utils/feedback';
 import { cardStack as card } from './ui';
@@ -24,6 +25,8 @@ export const ErrorNotebook: React.FC<{ }> = ({ }) => {
     setAll(everything); setQueue(shuffle(pool).map(e => e.id)); setIdx(0); setAnswer(''); setRevealed(false); setAuto(null); setScore({ ok: 0, bad: 0 });
   };
   const cur: ErrItem | undefined = queue ? items.find(e => e.id === queue[idx]) : undefined;
+  // جلسهٔ تمرین باز است → فلش برگشت سربرگ یک صفحه به فهرست دفتر برمی‌گردد
+  useHeaderSpec({ back: queue ? () => { setQueue(null); setVersion(v => v + 1); } : null });
 
   const check = () => {
     if (!cur || !answer.trim()) return;

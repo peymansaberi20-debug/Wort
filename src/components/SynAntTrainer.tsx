@@ -15,6 +15,7 @@ import { SynAntList } from './SynAntList';
 
 import { EyeOn } from './EyeGlyph';
 import { card, chip } from './ui';
+import { ExerciseHeader, HeaderScope, useHeaderSpec } from './ExerciseHeader';
 const toFa = (n: number) => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[+d]);
 
 type Fmt = 'mix' | 'mc' | 'type';
@@ -25,11 +26,14 @@ interface Props {
   focusIds?: string[];
   onRecord?: (wordId: string, grade: number) => void;
   onClose?: () => void;
+  onHelp?: () => void;
 }
 
 const SynAntPractice: React.FC<Props & { bankVer: number }> = ({ words, focusIds, onRecord, bankVer }) => {
   const focus = useMemo(() => (focusIds && focusIds.length ? new Set(focusIds) : null), [focusIds]);
   const [phase, setPhase] = useState<'setup' | 'quiz' | 'done'>('setup');
+  // داخل جلسه/نتیجه: فلش برگشت سربرگ یک صفحه به تنظیمات برمی‌گردد
+  useHeaderSpec({ back: phase !== 'setup' ? () => setPhase('setup') : null });
   const [kinds, setKinds] = useState<Kinds>('both');
   const [fmt, setFmt] = useState<Fmt>('mix');
   const [count, setCount] = useState(10);
@@ -260,7 +264,9 @@ export const SynAntTrainer: React.FC<Props> = (props) => {
   const hasFocus = !!(focusIds && focusIds.length);
   const t = hasFocus ? 'practice' : tab;
   return (
+    <HeaderScope>{({ back, print }) => (
     <div className="space-y-3 text-right max-w-2xl mx-auto" dir="rtl">
+      <ExerciseHeader title="↔️ مترادف و متضاد" {...(back && t === 'practice' ? { onBack: back } : { onClose: props.onClose })} onPrint={print ?? undefined} onHelp={props.onHelp} />
       {!hasFocus && (
         <div className="bg-card border border-line rounded-2xl p-1.5 flex gap-1.5">
           {([['list', '📋 لیست'], ['practice', '✍️ تمرین']] as const).map(([id, label]) => (
@@ -270,7 +276,8 @@ export const SynAntTrainer: React.FC<Props> = (props) => {
       )}
       {/* هر دو تب سوار می‌مانند تا جلسهٔ نیمه‌کارهٔ تمرین با رفتن به لیست از بین نرود */}
       <div className={t === 'practice' ? '' : 'hidden'}><SynAntPractice {...props} bankVer={bankVer} /></div>
-      {!hasFocus && <div className={t === 'list' ? '' : 'hidden'}><SynAntList words={words} /></div>}
+      {!hasFocus && <div className={t === 'list' ? '' : 'hidden'}><SynAntList words={words} active={t === 'list'} /></div>}
     </div>
+    )}</HeaderScope>
   );
 };

@@ -16,6 +16,7 @@ import type { Word } from '../types';
 import { Clock, Volume2, Square, Eye, EyeOff, Lightbulb, PauseCircle, Printer } from 'lucide-react';
 import { lesenDetail } from '../utils/skillDetail';
 import { ExHero, faNum } from './ExUI';
+import { ExerciseHeader } from './ExerciseHeader';
 import { showToast } from '../utils/feedback';
 import { cardBase as card } from './ui';
 
@@ -357,6 +358,20 @@ Return ONLY a valid JSON object (no markdown, no extra text):
 
   return (
     <div className="space-y-4 text-right max-w-2xl mx-auto pb-10" dir="rtl">
+      {/* سربرگ یکسان با بقیهٔ تمرین‌ها: فلش برگشت (یک صفحه به عقب) + پرینتر کنار هم */}
+      {!run && view !== 'menu' && (
+        <ExerciseHeader
+          title={view === 'creator' ? '📖 تنظیمات آزمون Lesen'
+            : view === 'archive_levels' ? '🗂 تمرین‌های ذخیره‌شده — انتخاب سطح'
+            : view === 'archive_exams' ? `🗂 آزمون‌های سطح ${selectedArchiveLevel}`
+            : view === 'wiki' ? '📚 Lesen با متن واقعی (ویکی‌پدیا)'
+            : view === 'luecke' ? '🕳️ جای خالی با جمله‌های واقعی'
+            : view === 'result' ? '🎓 کارنامه رسمی آزمون Lesen'
+            : `📖 ${currentExam?.title || 'Lesen'}`}
+          onBack={() => setView(view === 'archive_exams' ? 'archive_levels' : 'menu')}
+          onPrint={(view === 'exam_active' || view === 'result') && currentExam ? () => { setPrintExam(null); setPrintOpen(true); } : undefined}
+        />
+      )}
       {view === 'menu' && (
         <ExHero icon="📖" title="Lesen" subtitle="ساخت آزمون درک مطلب، آرشیو تمرین‌ها و کتابخانهٔ متن‌های اصیل" chips={[`${faNum(2)} تمرین`]} />
       )}
@@ -401,10 +416,6 @@ Return ONLY a valid JSON object (no markdown, no extra text):
 
       {view === 'creator' && (
         <div className={`${card} rounded-2xl p-4 shadow-sm space-y-4 text-right`}>
-          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-            <h2 className="font-extrabold text-base text-slate-900 dark:text-slate-100">تنظیمات آزمون Lesen</h2>
-            <button onClick={() => setView('menu')} className="px-3 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">بازگشت</button>
-          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold mb-1.5">سازمان برگزاری آزمون:</label>
@@ -444,10 +455,6 @@ Return ONLY a valid JSON object (no markdown, no extra text):
 
       {view === 'archive_levels' && (
         <div className={`${card} rounded-2xl p-4 shadow-sm space-y-4 text-right`}>
-          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-            <h2 className="font-extrabold text-base">🗂 تمرین‌های ذخیره‌شده — انتخاب سطح</h2>
-            <button onClick={() => setView('menu')} className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">بازگشت</button>
-          </div>
           <div className="grid grid-cols-5 gap-1.5">
             {['A1', 'A2', 'B1', 'B2', 'C1'].map(lvl => {
               const n = archiveExams.filter(e => e.level === lvl).length;
@@ -466,10 +473,6 @@ Return ONLY a valid JSON object (no markdown, no extra text):
 
       {view === 'archive_exams' && (
         <div className={`${card} rounded-2xl p-4 shadow-sm space-y-4 text-right`}>
-          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-            <h2 className="font-extrabold text-base">آزمون‌های سطح {selectedArchiveLevel}</h2>
-            <button onClick={() => setView('archive_levels')} className="px-3 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">بازگشت</button>
-          </div>
           <div className="space-y-3">
             {archiveExams.filter(e => e.level === selectedArchiveLevel).length === 0 ? (
               <div className="py-12 text-center text-sm text-muted">هیچ آزمونی در این سطح ذخیره نشده است.</div>
@@ -498,22 +501,11 @@ Return ONLY a valid JSON object (no markdown, no extra text):
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
             <span className="font-extrabold text-sm md:text-base text-primary block">{currentExam?.title}</span>
             <div className="flex items-center gap-2">
-              {currentExam && !run && (
-                <button
-                  onClick={() => { setPrintExam(null); setPrintOpen(true); }}
-                  title="برگهٔ A4 این آزمون — سؤال‌ها و پاسخنامه"
-                  aria-label="برگهٔ A4"
-                  className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-primary flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-700 transition flex-shrink-0"
-                >
-                  <Printer size={15} />
-                </button>
-              )}
               {!isLoading && secondsLeft > 0 && (
                 <span className={`px-3 py-1.5 rounded-xl border text-xs font-mono font-bold flex items-center gap-1.5 ${isTimerPaused ? 'bg-rose-50 dark:bg-rose-950/50 border-rose-300 text-rose-700' : 'bg-amber-50 dark:bg-amber-950/50 border-amber-200 text-amber-800 dark:text-amber-200'}`}>
                   {isTimerPaused ? <PauseCircle size={14} /> : <Clock size={14} />}{formatTime(secondsLeft)}{isTimerPaused && <span className="text-2xs font-sans">(متوقف)</span>}
                 </span>
               )}
-              {!run && <button onClick={() => setView('menu')} className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">انصراف</button>}
             </div>
           </div>
 
@@ -624,17 +616,6 @@ Return ONLY a valid JSON object (no markdown, no extra text):
 
       {view === 'result' && currentExam && (
         <div className={`${card} rounded-2xl p-4 shadow-sm space-y-4 text-right print:bg-white print:text-black`}>
-          <div className="flex items-center justify-between print:hidden">
-            <button onClick={() => setView('menu')} className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">بازگشت به منو</button>
-            <button
-              onClick={() => { setPrintExam(null); setPrintOpen(true); }}
-              title="برگهٔ A4 — سؤال‌ها، پاسخنامه و کارنامهٔ تلاش‌ها"
-              aria-label="برگهٔ A4"
-              className="w-10 h-10 rounded-xl bg-primary-solid text-white flex items-center justify-center hover:bg-primary-strong transition"
-            >
-              <Printer size={16} />
-            </button>
-          </div>
           <div className="text-center space-y-2 border-b border-slate-100 dark:border-slate-800 pb-5">
             <span className="text-4xl block">🎓</span>
             <h3 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">کارنامه رسمی آزمون Lesen</h3>

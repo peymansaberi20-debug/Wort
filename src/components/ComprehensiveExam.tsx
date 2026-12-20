@@ -25,6 +25,7 @@ import { EXTRA_CASEQ, buildAdjItem, randomSpec, adjSources, specToString, type A
 import { allVerbPreps, levelOf, splitEx, VP } from '../data/verbPrep';
 import { isNounPos, isAdjPos } from '../utils/storage';
 import { loadList, saveList } from '../utils/trainerKit';
+import { ExerciseHeader, useHeaderSpec } from './ExerciseHeader';
 import { PrintPreview, prG, prFa, toFa, LevelChips, useConfirm } from './trainerUI';
 import { ArchiveEntry, ComparePanel, ExamArchive, PrintCompare, findPrevious } from './ExamArchive';
 import { Printer, Eye, EyeOff, Timer as TimerIcon } from 'lucide-react';
@@ -325,6 +326,12 @@ export const ComprehensiveExam: React.FC<Props> = ({ words, onExit, embedded }) 
     }
   };
 
+  // فلش برگشت (یک صفحه به عقب) و پرینتر در سربرگ مشترک؛ بیرون از ExamHub دکمهٔ داخلی می‌ماند
+  const hdrShared = useHeaderSpec({
+    back: phase === 'setup' ? null : phase === 'done' ? () => setPhase('setup') : () => { void abort(); },
+    print: phase === 'done' && arch[0] ? () => setPrintOpen(arch[0]) : null,
+  });
+
   /** آزمون دوباره: همان نوع آزمون/سطح/حالت، با سؤال‌های تازه */
   const redo = async (id: string) => {
     const rec = arch.find(x => x.id === id);
@@ -416,14 +423,9 @@ export const ComprehensiveExam: React.FC<Props> = ({ words, onExit, embedded }) 
   /* ───────────────────── SETUP ───────────────────── */
   if (phase === 'setup') {
     return (
-      <div className="space-y-4 text-right max-w-2xl mx-auto" dir="rtl">
+      <div className="space-y-3 text-right max-w-2xl mx-auto" dir="rtl">
+        {!embedded && <ExerciseHeader title="🧪 آزمون واژگان و گرامر" onClose={onExit} />}
         <div className={card + ' space-y-4'}>
-          {!embedded && (
-            <div className="flex items-center justify-between">
-              <h3 className="font-extrabold text-base">🧪 آزمون واژگان و گرامر</h3>
-              <button onClick={onExit} className="px-3 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">↩ بازگشت</button>
-            </div>
-          )}
           <p className="text-xs text-muted leading-7">
             این آزمون از ۵ بخش ساخته می‌شود: جای‌خالی واژه • حرف اضافه + آرتیکل • فعل+حرف اضافه • صرف صفت • آرتیکل.
             هر بخش تایمر جدا دارد و در پایان نمرهٔ کل محاسبه می‌شود. نتیجهٔ هر دفعه زیر همان سطح ذخیره می‌شود و می‌توانی با دفعه‌های قبل مقایسه کنی.
@@ -494,7 +496,7 @@ export const ComprehensiveExam: React.FC<Props> = ({ words, onExit, embedded }) 
             ))}
           </div>
           <div className="mt-4 flex gap-2">
-            <button onClick={() => setPrintOpen(last)} className="flex-1 h-12 rounded-xl bg-primary-solid text-white font-bold text-sm flex items-center justify-center gap-2"><Printer size={16} /> چاپ با پاسخنامه</button>
+            {!hdrShared && <button onClick={() => setPrintOpen(last)} className="flex-1 h-12 rounded-xl bg-primary-solid text-white font-bold text-sm flex items-center justify-center gap-2"><Printer size={16} /> چاپ با پاسخنامه</button>}
             <button onClick={() => setPhase('setup')} className="flex-1 h-12 rounded-xl bg-primary-solid text-white font-bold text-sm">آزمون دوباره</button>
           </div>
         </div>

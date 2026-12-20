@@ -11,7 +11,7 @@
  *   تمرین‌های آیندهٔ گرامر هم فقط با قرار گرفتن در GramPanel همین تب را می‌گیرند.
  */
 import React, { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ExerciseHeader } from './ExerciseHeader';
+import { ExerciseHeader, HeaderCtx, useHeaderSpec, type HeaderSpec } from './ExerciseHeader';
 import { findLeafByMode, type GramLeaf } from '../data/grammarCategories';
 import GrammarGamesModal from './GrammarGamesModal';
 
@@ -26,28 +26,11 @@ const GameTabCtx = createContext<Ctx | null>(null);
  *             اگر ثبت نشده باشد (یعنی روی صفحهٔ شروع هستیم) فلش، کاربر را به لیست اصلی تب گرامر برمی‌گرداند.
  *   • print : وقتی تمرین در حال اجراست → آیکون پرینتر کنار راهنما (به‌جای دکمهٔ چاپِ پایین صفحه).
  * چند کامپوننت می‌توانند هم‌زمان ثبت کنند؛ آخرین ثبتِ فعال برنده است. */
-export interface GramHeaderSpec { back?: (() => void) | null; print?: (() => void) | null }
+export type GramHeaderSpec = HeaderSpec;
+/** همان سازوکار مشترک سربرگ (ExerciseHeader.tsx)؛ نام قدیمی برای سازگاری حفظ شده */
+const GramHeaderCtx = HeaderCtx;
+export const useGramHeader = useHeaderSpec;
 interface HdrCtx { set: (id: string, spec: GramHeaderSpec | null) => void }
-const GramHeaderCtx = createContext<HdrCtx | null>(null);
-
-/** true اگر کامپوننت داخل GramPanel است (یعنی سربرگ مشترک وجود دارد) */
-export function useGramHeader(spec: GramHeaderSpec): boolean {
-  const c = useContext(GramHeaderCtx);
-  const id = useId();
-  const ref = useRef(spec);
-  ref.current = spec;
-  const hasBack = !!spec.back;
-  const hasPrint = !!spec.print;
-  useEffect(() => {
-    if (!c || (!hasBack && !hasPrint)) return;
-    c.set(id, {
-      back: hasBack ? () => ref.current.back?.() : null,
-      print: hasPrint ? () => ref.current.print?.() : null,
-    });
-    return () => c.set(id, null);
-  }, [c, id, hasBack, hasPrint]);
-  return !!c;
-}
 
 const tabCls = (on: boolean) => `py-2.5 rounded-xl text-xs font-bold ${on ? 'bg-primary-solid text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800 text-muted'}`;
 

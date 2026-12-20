@@ -519,7 +519,8 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onClose, o
     <>
       <ExerciseHeader
         title="🔄 خانوادهٔ واژگان"
-        onClose={onClose}
+        {...(phase === 'setup' ? { onClose } : { onBack: () => setPhase('setup') })}
+        onPrint={phase === 'done' || !cur ? (phase === 'setup' ? undefined : () => setPrintAtt(currentAttempt())) : phase === 'review' && review ? () => setPrintAtt(review) : undefined}
         onHelp={onOpenHelp}
         trailing={
           <span className="relative">
@@ -575,8 +576,8 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onClose, o
     return (
       <div className="space-y-3 text-right max-w-2xl mx-auto pb-10" dir="rtl">
         {printNode}
+        {header}
         <div className={card + ' space-y-4'}>
-          {header}
           <p className="text-xs leading-6 text-muted">
             در هر سؤال یکی از سه نقش (فعل، صفت، اسم) به‌صورت تصادفی داده می‌شود و باید معادل آلمانی اعضای دو نقش دیگرِ هم‌خانواده را از روی معنی فارسی‌شان بنویسید. بعد از پاسخ، درخت خانوادهٔ واژگان نمایش داده می‌شود. هر تمرین خودکار در «تمرین‌های ذخیره‌شده» می‌ماند.
           </p>
@@ -656,13 +657,12 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onClose, o
     return (
       <div className="space-y-3 text-right max-w-2xl mx-auto pb-10" dir="rtl">
         {printNode}
+        {header}
         <div className={card + ' space-y-3'}>
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <h2 className="text-base font-extrabold">📋 مرور — خانوادهٔ واژگان</h2>
             <div className="flex gap-1.5">
               <button onClick={() => retake(review)} title="آزمون دوباره (همان سؤال‌ها، بدون پاسخ)" className="px-3 py-1.5 rounded-lg text-xs font-extrabold text-white bg-emerald-600">🔁 آزمون دوباره</button>
-              <button onClick={() => setPrintAtt(review)} title="برگهٔ A4 — سؤال‌ها + پاسخنامه" aria-label="برگهٔ A4" className="w-9 h-9 rounded-lg border border-line text-muted flex items-center justify-center"><Printer size={15} /></button>
-              <button onClick={() => setPhase('setup')} className="px-3 py-1.5 rounded-lg text-xs font-bold border border-line text-muted">تنظیمات</button>
             </div>
           </div>
           <div className="flex items-center gap-4">
@@ -715,8 +715,8 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onClose, o
     return (
       <div className="space-y-3 text-right max-w-2xl mx-auto pb-10" dir="rtl">
         {printNode}
+        {header}
         <div className={card + ' space-y-4'}>
-          {header}
           <div className="text-center space-y-1">
             <div className="text-4xl">{score.bad === 0 ? '🏆' : '🎉'}</div>
             <div className="font-extrabold">{toFa(score.ok)} درست از {toFa(total)} جای‌خالی</div>
@@ -740,7 +740,6 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onClose, o
           <div className="flex gap-2">
             <button onClick={() => retake(currentAttempt())} title="همان سؤال‌ها، بدون پاسخ" className="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold">🔁 آزمون دوباره (همین سؤال‌ها)</button>
             <button onClick={() => { setReview(currentAttempt()); setPhase('review'); }} className="px-4 py-2.5 rounded-xl border border-line text-sm font-bold">📋 مرور</button>
-            <button onClick={() => setPrintAtt(currentAttempt())} title="برگهٔ A4 — سؤال‌ها + پاسخنامه" aria-label="برگهٔ A4" className="w-11 rounded-xl border border-line text-muted flex items-center justify-center"><Printer size={16} /></button>
           </div>
         </div>
       </div>
@@ -760,8 +759,8 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onClose, o
 
   return (
     <div className="space-y-3 text-right max-w-2xl mx-auto pb-10" dir="rtl">
+      {header}
       <div className={card + ' space-y-4'}>
-        {header}
         <div className="space-y-1.5">
           <div className="w-full bg-slate-200 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
             <div className="bg-primary-solid h-full transition-all duration-300" style={{ width: `${pct}%` }} />

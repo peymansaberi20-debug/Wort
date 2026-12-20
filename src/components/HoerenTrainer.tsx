@@ -419,6 +419,7 @@ export const HoerenTrainer: React.FC<{
   const handleBackToMenu = () => {
     stopAllPlayback();
     if (viewMode === 'exercise' && initialView === 'archive') setViewMode('archive');
+    else if (viewMode === 'exercise' && initialView === 'creator') setViewMode('creator');
     else if (initialView === 'menu' && (viewMode === 'creator' || viewMode === 'exercise')) setViewMode('menu');
     else onClose();
   };
@@ -778,8 +779,9 @@ ${numbered}`,
       )}
 
       {viewMode === 'creator' && (
+        <>
+        <ExerciseHeader title="طراحی تمرین جدید شنیداری" {...(initialView === 'menu' ? { onBack: handleBackToMenu } : { onClose: handleBackToMenu })} />
         <div className="bg-card border border-line rounded-2xl p-6 shadow-sm space-y-5 text-right">
-          <ExerciseHeader title="طراحی تمرین جدید شنیداری" onClose={handleBackToMenu} className="pb-3 border-b border-slate-100 dark:border-slate-800" />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
@@ -822,11 +824,13 @@ ${numbered}`,
             {loading ? 'در حال ساخت آزمون و سؤالات...' : 'تولید تمرین و سؤالات هوشمند 🚀'}
           </button>
         </div>
+        </>
       )}
 
       {viewMode === 'archive' && (
+        <>
+        <ExerciseHeader title="🗂 تمرین‌های ذخیره‌شده" {...(initialView === 'menu' ? { onBack: handleBackToMenu } : { onClose: handleBackToMenu })} />
         <div className="bg-card border border-line rounded-2xl p-6 shadow-sm space-y-4 text-right">
-          <ExerciseHeader title="🗂 تمرین‌های ذخیره‌شده" onClose={handleBackToMenu} className="pb-3 border-b border-slate-100 dark:border-slate-800" />
           <div className="space-y-3">
             {savedExercises.length === 0 ? (
               <div className="py-12 text-center text-sm text-muted">هیچ تمرینی ذخیره نشده است.</div>
@@ -852,10 +856,12 @@ ${numbered}`,
             })}
           </div>
         </div>
+        </>
       )}
 
       {viewMode === 'exercise' && exercise && (
         <div className="space-y-6">
+          {!exam && <ExerciseHeader title="🎧 Hörverstehen" onBack={handleBackToMenu} onPrint={() => { setPrintTarget(null); setPrintOpen(true); }} />}
           <div className={box + ' space-y-2'}>
             <div className="flex items-start justify-between gap-2 flex-wrap">
               <div className="min-w-0 flex-1">
@@ -866,7 +872,6 @@ ${numbered}`,
                 {exam && secondsLeft >= 0 && !submitted && (
                   <span className="px-3 py-1 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-mono font-bold whitespace-nowrap">⏱ {fmt(secondsLeft)}</span>
                 )}
-                {!exam && <button onClick={handleBackToMenu} aria-label="بازگشت" className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-sm font-bold">✕</button>}
               </div>
             </div>
           </div>
@@ -1091,19 +1096,6 @@ ${numbered}`,
               </div>
             )}
           </div>
-        </div>
-      )}
-
-       {viewMode === 'exercise' && exercise && (
-        <div className="flex justify-end">
-          <button
-            onClick={() => { setPrintTarget(null); setPrintOpen(true); }}
-            title="برگهٔ A4 — سؤال‌ها + پاسخنامه + Transkript"
-            aria-label="برگهٔ A4"
-            className="w-10 h-10 rounded-xl bg-primary-solid text-white flex items-center justify-center shadow-sm hover:bg-primary-strong transition"
-          >
-            <Printer size={16} />
-          </button>
         </div>
       )}
 

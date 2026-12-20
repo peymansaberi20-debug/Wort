@@ -10,6 +10,7 @@ import { Printer, Trash2, Sparkles } from 'lucide-react';
 import type { Word } from '../types';
 import { useLevel } from './LevelChips';
 import { SynAntFilters, type Kinds } from './SynAntFilters';
+import { useHeaderSpec } from './ExerciseHeader';
 import { PrintPreview, toFa, useConfirm } from './trainerUI';
 import { addUserEntry, removeUserEntry, rowMatches, tableColumns, tableRows, USER_BANK_EVENT, type ColLvl, type TableRow, type TableSrc } from '../utils/synAnt';
 import { buildSynAntEntry } from '../utils/synAntAi';
@@ -69,7 +70,7 @@ const loadSrc = (): TableSrc => {
   return { bank: true, words: true };
 };
 
-export const SynAntList: React.FC<{ words: Word[]; }> = ({ words, }) => {
+export const SynAntList: React.FC<{ words: Word[]; active?: boolean }> = ({ words, active = true }) => {
   const [ver, setVer] = useState(0);
   useEffect(() => {
     const h = () => setVer(v => v + 1);
@@ -83,6 +84,9 @@ export const SynAntList: React.FC<{ words: Word[]; }> = ({ words, }) => {
   const [aiErr, setAiErr] = useState('');
   const [printOpen, setPrintOpen] = useState(false);
   const { ask, dialog } = useConfirm();
+  // پرینتر جدول در سربرگ مشترک (کنار راهنما)؛ فقط وقتی تب «لیست» دیده می‌شود
+  const printHandlerRef = React.useRef<() => void>(() => undefined);
+  useHeaderSpec({ print: active ? () => printHandlerRef.current() : null });
 
   const [src, setSrcState] = useState<TableSrc>(loadSrc);
   const setSrc = (n: TableSrc) => { setSrcState(n); try { localStorage.setItem(SRC_KEY, JSON.stringify(n)); } catch { /* ignore */ } };
@@ -123,6 +127,8 @@ export const SynAntList: React.FC<{ words: Word[]; }> = ({ words, }) => {
     setPrintOpen(true);
   };
 
+  printHandlerRef.current = openPrint;
+
   const buildEntry = async () => {
     const term = q.trim();
     if (!term || busy) return;
@@ -160,7 +166,6 @@ export const SynAntList: React.FC<{ words: Word[]; }> = ({ words, }) => {
 
         <div className="flex items-center justify-between gap-2">
           <span className="text-2xs font-bold text-muted">{toFa(rows.length)} سطر{rows.length !== all.length ? ` از ${toFa(all.length)}` : ''}</span>
-          <button onClick={openPrint} className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold"><Printer size={15} /> چاپ این جدول</button>
         </div>
       </div>
 

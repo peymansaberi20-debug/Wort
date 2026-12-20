@@ -722,13 +722,9 @@ Antworte kurz und klar auf Persisch (Farsi); Fachbegriffe und Beispiele auf Deut
   return (
     <div className="space-y-3 text-right" dir="rtl">
       <ExerciseHeader title="🧱 Komposita — واژه‌های مرکب" onHelp={onOpenHelp}
-        onClose={sheet ? undefined : onClose}
-        tools={sheet ? <IconBtn onClick={() => { setSheet(null); setChatIdx(null); }} title="بازگشت به صفحهٔ شروع"><Undo2 size={18} className="text-red-500" /></IconBtn> : undefined} />
+        {...(sheet ? { onBack: () => { setSheet(null); setChatIdx(null); }, onPrint: () => setPrintSheet(sheet) } : { onClose })} />
       {sheet ? (
         <>
-          <div className="flex items-center justify-end">
-            <ArcBtn icon="print" title="چاپ A4" onClick={() => setPrintSheet(sheet)} />
-          </div>
           {renderSheet(sheet)}
         </>
       ) : renderSetup()}

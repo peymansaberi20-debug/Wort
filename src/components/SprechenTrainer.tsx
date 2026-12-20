@@ -33,6 +33,7 @@ import { DialogTrainer } from './DialogTrainer';
 
 import { EyeOn } from './EyeGlyph';
 import { ExHero, faNum } from './ExUI';
+import { ExerciseHeader } from './ExerciseHeader';
 import { showToast } from '../utils/feedback';
 import { card, chip } from './ui';
 interface SprechenTrainerProps {
@@ -222,13 +223,9 @@ const reportCheck = S.obj({
 });
 
 /* درخواست کاربر ۵: کامپوننت نمایش DialogTrainer داخل SprechenTrainer */
-const DialogSetupScreen: React.FC<{ onBack: () => void; }> = ({ onBack, }) => {
+const DialogSetupScreen: React.FC = () => {
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <h3 className="font-extrabold text-base">🎭 مکالمهٔ سناریویی (Dialog-Simulation)</h3>
-        <button onClick={onBack} className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">↩ بازگشت</button>
-      </div>
       <DialogTrainer />
     </div>
   );
@@ -645,6 +642,20 @@ Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"v
 
   return (
     <div className="space-y-4 text-right max-w-2xl mx-auto pb-10" dir="rtl">
+      {/* سربرگ یکسان با بقیهٔ تمرین‌ها: هر صفحهٔ داخلی فلش برگشت دارد و با هر بار زدن فقط یک صفحه برمی‌گردد */}
+      {!exam && screen !== 'hub' && (
+        <ExerciseHeader
+          title={screen === 'dialog_setup' ? '🎭 مکالمهٔ سناریویی (Dialog-Simulation)'
+            : screen === 'free_setup' ? '💬 موضوع و سطح گفتگو'
+            : screen === 'free' ? `💬 ${topicDe(topic)} · ${prefs.level}`
+            : screen === 'exam_setup' ? '🎓 تنظیمات آزمون شفاهی (آلمان)'
+            : screen === 'exam' ? `🎓 ${examType} ${examLevel}`
+            : '📊 کارنامه ارزیابی مکالمه'}
+          onBack={screen === 'free' ? () => { stopTalking(); goHub(); setScreen('free_setup'); }
+            : screen === 'exam' ? () => { goHub(); setScreen('exam_setup'); }
+            : goHub}
+        />
+      )}
       {screen === 'hub' && (
         <div className="space-y-3">
           <ExHero icon="🗣️" title="Sprechen" subtitle="مکالمهٔ آزاد، شبیه‌ساز آزمون شفاهی و دیالوگ سناریویی با تصحیح معلم" chips={[`${faNum(3)} تمرین`]} />
@@ -669,12 +680,11 @@ Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"v
       )}
 
       {screen === 'dialog_setup' && (
-        <DialogSetupScreen onBack={goHub} />
+        <DialogSetupScreen />
       )}
 
       {screen === 'free_setup' && (
         <div className={card + ' space-y-4'}>
-          <div className="flex items-center justify-between"><h3 className="font-extrabold">موضوع و سطح گفتگو</h3><button onClick={goHub} className="px-3 py-1 rounded-xl bg-slate-100 text-xs font-bold">بازگشت</button></div>
           <select value={topic} onChange={e => setTopic(e.target.value)} className="w-full bg-slate-50 dark:bg-sunken border rounded-xl px-3 py-2.5 text-sm font-bold">{FREE_TOPICS.map(t => <option key={t} value={t}>{t}</option>)}</select>
           <div className="flex gap-1.5">{(['A2', 'B1', 'B2'] as Level[]).map(l => <button key={l} onClick={() => setPrefs({ level: l })} className={chip(prefs.level === l) + ' flex-1'}>{l}</button>)}</div>
           {PersonaPicker}
@@ -685,10 +695,9 @@ Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"v
       {screen === 'free' && (
         <div className={card + ' space-y-3'}>
           <div className="flex items-center justify-between">
-            <b className="text-sm">💬 {topicDe(topic)} · {prefs.level}</b>
+            <span />
             <div className="flex gap-1.5">
               <button onClick={() => void evaluate()} disabled={busy} className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">📊 پایان و ارزیابی</button>
-              <button onClick={goHub} className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">خروج</button>
             </div>
           </div>
           {Chat}
@@ -697,7 +706,6 @@ Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"v
 
       {screen === 'exam_setup' && (
         <div className={card + ' space-y-4'}>
-          <div className="flex items-center justify-between"><h3 className="font-extrabold">تنظیمات آزمون شفاهی (آلمان)</h3><button onClick={goHub} className="px-3 py-1 rounded-xl bg-slate-100 text-xs font-bold">بازگشت</button></div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="text-sm font-bold">فرمت آزمون
               <select value={examType} onChange={e => setExamType(e.target.value as ExamType)} className="mt-1 w-full bg-slate-50 dark:bg-sunken border rounded-xl px-3 py-2.5 text-sm font-bold">
@@ -780,7 +788,6 @@ Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"v
               <p className="font-sans text-sm text-slate-800 dark:text-slate-100 text-left" dir="ltr"><ClickableWords text={report.model_answer_de} onWord={setLookup} /></p>
             </div>
           )}
-          {!exam && <button onClick={goHub} className="w-full bg-primary-solid text-white py-3 rounded-xl font-bold text-sm">بازگشت به منو 🔄</button>}
         </div>
       )}
 

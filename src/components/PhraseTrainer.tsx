@@ -23,6 +23,7 @@ import {
 } from '../utils/phraseStore';
 import { speak } from '../utils/audio';
 import { generateText, hasApiKey, unwrapChatText } from '../utils/aiProvider';
+import { useHeaderSpec } from './ExerciseHeader';
 import { CountChips, LevelChips, PrimaryBtn, PrintPreview, Section, toFa, useConfirm, prG, prFa } from './trainerUI';
 import { PhraseEditor, type PhraseDraft } from './PhraseEditor';
 import { greetFirst } from '../utils/userName';
@@ -390,6 +391,8 @@ export const PhraseTrainer: React.FC<PhraseTrainerProps> = ({ initialKind, initi
   const learnedList = useMemo(() => filtered.filter(learnedOf), [filtered, recs, idSrs]);
   const dueList = useMemo(() => filtered.filter(dueOf), [filtered, recs, idSrs]);
   const displayList = listFilter === 'learned' ? learnedList : listFilter === 'due' ? dueList : filtered;
+  // پرینتر در سربرگ مشترک تمرین (کنار راهنما) می‌نشیند؛ فقط بیرون از آن دکمهٔ داخلی نشان داده می‌شود
+  const hdrShared = useHeaderSpec({ back: view === 'practice' && initialView !== 'practice' ? () => setView('learn') : null, print: view === 'learn' && displayList.length ? () => setPrintOpen(true) : null });
   const gone = deletedCount(userRecs, kind);
 
   /* ── ویرایش / حذف / افزودن ── */
@@ -536,7 +539,7 @@ export const PhraseTrainer: React.FC<PhraseTrainerProps> = ({ initialKind, initi
                   {hideMeaning ? <EyeOff size={14} /> : <Eye size={14} />} معنی
                 </button>
                 <button onClick={() => setEditor({})} title="افزودن عبارت تازه" className="h-9 px-2.5 rounded-lg bg-emerald-600 text-white text-xs font-bold flex items-center gap-1"><Plus size={14} /> افزودن</button>
-                <button onClick={() => setPrintOpen(true)} disabled={!displayList.length} title="برگهٔ A4" className="w-9 h-9 rounded-lg bg-primary-solid text-white flex items-center justify-center disabled:opacity-40"><Printer size={15} /></button>
+                {!hdrShared && <button onClick={() => setPrintOpen(true)} disabled={!displayList.length} title="برگهٔ A4" className="w-9 h-9 rounded-lg bg-primary-solid text-white flex items-center justify-center disabled:opacity-40"><Printer size={15} /></button>}
               </div>
             </div>
             {gone > 0 && (
