@@ -74,10 +74,11 @@ function lazyPreload<T extends React.ComponentType<any>>(loader: () => Promise<{
 }
 const HoerenTrainer = lazyPreload(() => import('../components/HoerenTrainer').then(m => ({ default: m.HoerenTrainer })));
 const SprechenTrainer = lazyPreload(() => import('../components/SprechenTrainer').then(m => ({ default: m.SprechenTrainer })));
+const ShadowingTrainer = lazyPreload(() => import('../components/ShadowingTrainer').then(m => ({ default: m.ShadowingTrainer })));
 const LesenTrainer = lazyPreload(() => import('../components/LesenTrainer').then(m => ({ default: m.LesenTrainer })));
 const ComprehensiveExam = lazyPreload(() => import('../components/ComprehensiveExam').then(m => ({ default: m.ComprehensiveExam })));
 const PhraseTrainer = lazyPreload(() => import('../components/PhraseTrainer').then(m => ({ default: m.PhraseTrainer })));
-const preloadTabChunks = () => { SprechenTrainer.preload(); LesenTrainer.preload(); ComprehensiveExam.preload(); HoerenTrainer.preload(); PhraseTrainer.preload(); };
+const preloadTabChunks = () => { SprechenTrainer.preload(); ShadowingTrainer.preload(); LesenTrainer.preload(); ComprehensiveExam.preload(); HoerenTrainer.preload(); PhraseTrainer.preload(); };
 import { ExamHub } from '../components/ExamHub';
 import { IdiomTrainer } from '../components/IdiomTrainer';
 import { B2GrammarHub } from '../components/B2GrammarHub';
@@ -240,7 +241,7 @@ type GramTab = GramLeaf;
 const GRAMMATIK_CATS: GramCategory[] = GRAM_CATEGORIES;
 const SCHREIBEN_MODES: ExerciseMode[] = ['schreiben', 'schreiben_exam', 'freesent', 'errnb'];
 const HOEREN_MODES: ExerciseMode[] = ['hoeren_new', 'hoeren_archive', 'dict', 'dikt'];
-type MainTab = 'flash' | 'wortschatz' | 'grammatik' | 'phrases' | 'schreiben' | 'hoeren' | 'sprechen' | 'lesen' | 'comp_exam';
+type MainTab = 'flash' | 'wortschatz' | 'grammatik' | 'phrases' | 'schreiben' | 'hoeren' | 'shadowing' | 'sprechen' | 'lesen' | 'comp_exam';
 
 const MAIN_TABS: { id: MainTab; icon: string; label: string }[] = [
   { id: 'flash', icon: '🃏', label: 'Lernkarten' },
@@ -250,6 +251,8 @@ const MAIN_TABS: { id: MainTab; icon: string; label: string }[] = [
   { id: 'phrases', icon: '💬', label: 'Redemittel' },
   { id: 'schreiben', icon: '✍️', label: 'Schreiben' },
   { id: 'hoeren', icon: '🎧', label: 'Hören' },
+  // Shadowing با صدای واقعی (ویدیو/صوت خودِ کاربر) — جمله‌به‌جمله با توقف خودکار؛ کنار Hören و Sprechen
+  { id: 'shadowing', icon: '🎙️', label: 'Shadowing' },
   { id: 'sprechen', icon: '🗣️', label: 'Sprechen' },
   { id: 'lesen', icon: '📖', label: 'Lesen' },
   // درخواست کاربر ۱۳: تب «آزمون جامع» بعد از تب Lesen — آزمون چندبخشی ساخته‌شده از تمرین‌های موجود
@@ -2135,6 +2138,17 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
         {renderTabHeader()}
         <Suspense fallback={<LazyFallback label="در حال بارگذاری Sprechen…" />}>
           <SprechenTrainer onClose={() => setMainTab('flash')} onQuickAddWord={onQuickAddWord} words={allWords} onViewWord={onViewWord} />
+        </Suspense>
+      </div>
+    );
+  }
+
+  if (showMenu && mainTab === 'shadowing') {
+    return (
+      <div ref={topRef} className="relative z-0 space-y-4 text-right max-w-2xl mx-auto pb-10">
+        {renderTabHeader()}
+        <Suspense fallback={<LazyFallback label="در حال بارگذاری Shadowing…" />}>
+          <ShadowingTrainer onClose={() => setMainTab('flash')} words={allWords} />
         </Suspense>
       </div>
     );

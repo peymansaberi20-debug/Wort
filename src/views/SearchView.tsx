@@ -72,6 +72,7 @@ const FEATURES: Feature[] = [
   { icon: '💬', title: 'Redemittel', hint: 'عبارت‌ها، Nomen-Verb، Kollokationen', kw: 'redemittel nomen verb kollokationen عبارت اصطلاح کولوکیشن', to: { k: 'exmain', tab: 'phrases' } },
   { icon: '✍️', title: 'Schreiben', hint: 'تمرین نوشتن', kw: 'schreiben نوشتن نامه ایمیل تصحیح', to: { k: 'exmain', tab: 'schreiben' } },
   { icon: '🎧', title: 'Hören', hint: 'تمرین شنیداری', kw: 'hören hoeren horen شنیداری گوش دادن listening', to: { k: 'exmain', tab: 'hoeren' } },
+  { icon: '🎙️', title: 'Shadowing', hint: 'تکرار جمله‌به‌جمله با صدای واقعی', kw: 'shadowing شدوینگ شدوئینگ تقلید تکرار نشنیدن تلفظ کلیپ ویدیو easy german', to: { k: 'exmain', tab: 'shadowing' } },
   { icon: '🗣️', title: 'Sprechen', hint: 'تمرین صحبت', kw: 'sprechen صحبت گفتار speaking', to: { k: 'exmain', tab: 'sprechen' } },
   { icon: '📖', title: 'Lesen', hint: 'تمرین خواندن', kw: 'lesen خواندن متن reading', to: { k: 'exmain', tab: 'lesen' } },
   { icon: '🏁', title: 'Prüfung', hint: 'آزمون، هدف آزمون، پوشش B2', kw: 'prüfung pruefung آزمون امتحان exam هدف آزمون', to: { k: 'exmain', tab: 'comp_exam' } }

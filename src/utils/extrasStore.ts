@@ -17,7 +17,9 @@ export const EXAM_HISTORY = 'wb_fullexam_history_v1';
 export const PHRASE_SRS = 'wb_phrase_srs_v1';
 export const PHRASE_USER = 'wb_phrase_user_v1';
 export const KOMP_KEYS = ['wb_komp_user_v1', 'wb_komp_extra_v1', 'wb_komp_history_v1'];
-export const EXTRA_KEYS = [ARCHIVE_HOEREN, ARCHIVE_LESEN, RESULTS_LESEN, ERROR_BOOK, EXAM_HISTORY, PHRASE_SRS, PHRASE_USER, ...KOMP_KEYS];
+/** کلیپ‌های تب Shadowing — فقط متادیتا (جمله‌ها، زمان‌ها، پیشرفت)؛ فایل صوتی/ویدیویی در IndexedDB همان دستگاه می‌ماند */
+export const SHADOW_CLIPS = 'wb_shadow_clips_v1';
+export const EXTRA_KEYS = [ARCHIVE_HOEREN, ARCHIVE_LESEN, RESULTS_LESEN, ERROR_BOOK, EXAM_HISTORY, PHRASE_SRS, PHRASE_USER, SHADOW_CLIPS, ...KOMP_KEYS];
 export const EXTRAS_EVENT = 'wb-extras-changed';
 
 export const loadList = <T,>(key: string): T[] => {
