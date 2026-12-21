@@ -31,6 +31,7 @@ import { markTokens, normToken, type MarkResult } from '../utils/shadowScore';
 import { analyzeMedia, probeDuration, type WaveData } from '../utils/shadowWave';
 import { fetchMediaBlob, fetchYouTubeTitle, fileNameFromUrl, fixedWindows, isHttpUrl, kindFromUrlOrType, parseYouTubeId, splitSeg } from '../utils/shadowSource';
 import { htmlDriver, loadYouTubeApi, youTubeDriver, ytErrorMessage, type MediaDriver } from '../utils/shadowDriver';
+import { SubtitleFetcher } from './SubtitleFetcher';
 import { transcribeWithGemini, ShadowAiError } from '../utils/shadowAI';
 import {
   learnedCount, loadClips, mediaDelete, mediaGet, mediaPut, newClipId, packPeaks, saveClips, unpackPeaks, upsertClip,
@@ -474,6 +475,7 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip) => void }> = ({ onCreate
       </div>
       <div className="space-y-1">
         <div className="text-xs font-bold">۲. زیرنویس یا متن (توصیه‌شده)</div>
+        {ytId && <SubtitleFetcher ytId={ytId} hasText={!!text.trim()} onText={setText} />}
         <textarea
           dir="ltr" rows={6} className={`${inp} font-mono text-xs`} value={text} onChange={e => setText(e.target.value)}
           placeholder={'SRT / VTT یا متن کپی‌شده از Show transcript یوتیوب:\n0:04  Entschuldigung, mein Auto steht drin.\n0:07  Könnten Sie mir helfen?\n\nیا فقط جمله‌ها، هر خط یکی (برای فایل/لینک دانلودشده).'}
