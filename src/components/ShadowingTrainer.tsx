@@ -353,6 +353,7 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip) => void }> = ({ onCreate
   const [merge, setMerge] = useState(true);
   const [busy, setBusy] = useState('');
   const ytId = parseYouTubeId(link);
+  const textStep = React.useRef<HTMLDivElement>(null);
 
   const pickText = async (f: File | undefined) => {
     if (!f) return;
@@ -480,7 +481,11 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip) => void }> = ({ onCreate
         </label>
         <div className="text-2xs text-muted leading-5">صدای واقعی انسان بهترین نتیجه را می‌دهد. فایل فقط روی همین دستگاه ذخیره می‌شود و جایی ارسال نمی‌شود.</div>
         <div className="flex items-center gap-2 text-2xs text-subtle"><span className="flex-1 h-px bg-line" />یا لینک<span className="flex-1 h-px bg-line" /></div>
-        <YouTubeSearch onPick={u => { setLink(u); setFile(null); setTitle(''); }} />
+        <YouTubeSearch onPick={u => {
+          setLink(u); setFile(null); setTitle('');
+          // مرحلهٔ بعد: متن/زیرنویس
+          setTimeout(() => textStep.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+        }} />
         <div className="relative">
           <Link2 size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted" />
           <input
@@ -500,7 +505,7 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip) => void }> = ({ onCreate
         <input dir="auto" className={inp} placeholder="عنوان کلیپ (اختیاری)" value={title} onChange={e => setTitle(e.target.value)} />
         <LevelChips value={lvl} onChange={setLvl} levels={LEVEL_LIST} all={false} label="سطح (اختیاری)" extra={[{ value: '', label: 'بدون سطح' }]} />
       </div>
-      <div className="space-y-1">
+      <div ref={textStep} className="space-y-1">
         <div className="text-xs font-bold">۲. زیرنویس یا متن (توصیه‌شده)</div>
         {ytId && <SubtitleFetcher ytId={ytId} hasText={!!text.trim()} onText={setText} />}
         <textarea
