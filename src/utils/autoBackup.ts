@@ -17,6 +17,7 @@
  */
 
 import { AppState } from '../types';
+import { collectExtras } from './extrasStore';
 
 const META_KEY = 'wb_auto_backup_v1';
 const DB_NAME = 'wort_snapshots';
@@ -69,7 +70,8 @@ function saveSnapshotsMeta(list: SnapshotMeta[]): void {
 async function putSnapshotData(id: string, state: AppState): Promise<number> {
   const db = await openDb();
   if (!db) throw new Error('IndexedDB در دسترس نیست');
-  const data = JSON.stringify(state);
+  // فهرست‌های جانبی (تمرین‌های ذخیره‌شده، دفتر خطا، …) هم در snapshot می‌آیند
+  const data = JSON.stringify({ ...state, _extras: collectExtras() });
   return new Promise((resolve, reject) => {
     try {
       const tx = db.transaction(STORE, 'readwrite');
@@ -115,7 +117,8 @@ export async function deleteSnapshot(id: string): Promise<void> {
 /** آیا زمان snapshot جدید رسیده؟ (هر ۷ روز) */
 export function isBackupDue(state: AppState): boolean {
   const list = loadSnapshotsMeta();
-  if (list.length === 0) return false; // اولین snapshot فقط با دستور کاربر ساخته می‌شود
+  // تغییر د: قبلاً بدون ساخت دستیِ اولین snapshot، پشتیبان هفتگی هیچ‌وقت شروع نمی‌شد
+  if (list.length === 0) return !!state?.words?.length;
   const last = list[0];
   return Date.now() - last.ts >= WEEK_MS;
 }

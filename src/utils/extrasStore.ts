@@ -1,0 +1,90 @@
+/**
+ * extrasStore.ts — فهرست‌های ماندگار «جانبی» (تمرین‌های ذخیره‌شده، دفتر خطا، تاریخچهٔ آزمون، Komposita، …)
+ *
+ * قبلاً در trainerKit.ts بود؛ برای اینکه ابر (cloud.ts)، پشتیبان و snapshot هم بتوانند بدون وابستگی
+ * چرخه‌ای از آن استفاده کنند به فایل مستقل منتقل شد. trainerKit همهٔ این نام‌ها را دوباره export می‌کند،
+ * پس هیچ import دیگری عوض نمی‌شود.
+ *
+ * ذخیره‌سازی پشت localStorage به IndexedDB می‌رود (kvStore.ts)؛ سهمیهٔ ۵MB دیگر مشکل نیست.
+ */
+import { STORAGE_ERROR_EVENT } from './kvStore';
+
+export const ARCHIVE_HOEREN = 'hoeren_trainer_archive_list_v3';
+export const ARCHIVE_LESEN = 'wb_lesen_exam_archive_v1';
+export const RESULTS_LESEN = 'wb_lesen_results_v1';
+export const ERROR_BOOK = 'wb_error_book';
+export const EXAM_HISTORY = 'wb_fullexam_history_v1';
+export const PHRASE_SRS = 'wb_phrase_srs_v1';
+export const PHRASE_USER = 'wb_phrase_user_v1';
+export const KOMP_KEYS = ['wb_komp_user_v1', 'wb_komp_extra_v1', 'wb_komp_history_v1'];
+export const EXTRA_KEYS = [ARCHIVE_HOEREN, ARCHIVE_LESEN, RESULTS_LESEN, ERROR_BOOK, EXAM_HISTORY, PHRASE_SRS, PHRASE_USER, ...KOMP_KEYS];
+export const EXTRAS_EVENT = 'wb-extras-changed';
+
+export const loadList = <T,>(key: string): T[] => {
+  try { const a = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; }
+};
+
+/** حافظهٔ مرورگر پر است → صندوق ارسال بانک ابری (فقط کش آفلاین) را به تازه‌ترین موارد کم می‌کند */
+const freeLocalSpace = (): boolean => {
+  try {
+    const k = 'wb_aibank_outbox_v1';
+    const box = JSON.parse(localStorage.getItem(k) || '[]');
+    if (!Array.isArray(box) || box.length <= 12) return false;
+    localStorage.setItem(k, JSON.stringify(box.slice(-12)));
+    return true;
+  } catch { return false; }
+};
+
+const reportSaveFail = () => {
+  try {
+    window.dispatchEvent(new CustomEvent(STORAGE_ERROR_EVENT, {
+      detail: 'ذخیرهٔ این فهرست (تمرین/آرشیو) ناموفق بود: حافظهٔ مرورگر پر است. از تنظیمات ← «فضای ذخیره‌سازی» کش‌ها را پاک کن و یک پشتیبان بگیر.'
+    }));
+  } catch { /* ignore */ }
+};
+
+/** ذخیرهٔ فهرست. شکست دیگر بی‌صدا نیست (رویداد wb-storage-error → پیام به کاربر). */
+export const saveList = (key: string, list: any[], silent = false): void => {
+  const json = JSON.stringify(list);
+  try { localStorage.setItem(key, json); } catch {
+    // پر بودن حافظه: یک‌بار جا باز می‌کنیم و دوباره تلاش می‌کنیم
+    if (!freeLocalSpace()) { reportSaveFail(); return; }
+    try { localStorage.setItem(key, json); } catch { reportSaveFail(); return; }
+  }
+  if (!silent) { try { window.dispatchEvent(new CustomEvent(EXTRAS_EVENT)); } catch { /* ignore */ } }
+};
+
+export const collectExtras = (): Record<string, any[]> => {
+  const o: Record<string, any[]> = {};
+  EXTRA_KEYS.forEach(k => { const l = loadList<any>(k); if (l.length) o[k] = l; });
+  return o;
+};
+
+/** Union by id (local wins). Never deletes local data. */
+export const restoreExtras = (x?: Record<string, any>) => {
+  if (!x) return;
+  EXTRA_KEYS.forEach(k => {
+    const inc = Array.isArray(x[k]) ? x[k] : [];
+    if (!inc.length) return;
+    const cur = loadList<any>(k);
+    const ids = new Set(cur.map(i => i?.id));
+    const add = inc.filter((i: any) => i && i.id && !ids.has(i.id));
+    if (add.length) saveList(k, [...cur, ...add], true);
+  });
+};
+
+/** امضای ارزان (فقط طول رشته‌ها، بدون پارس JSON) برای تشخیص تغییر فهرست‌ها */
+export const extrasSig = (): string => {
+  try { return EXTRA_KEYS.map(k => (localStorage.getItem(k) || '').length).join(','); } catch { return ''; }
+};
+
+/** آیا چیزی در این دستگاه هست که در نسخهٔ ابری نیست؟ (برای تصمیم به آپلود دوباره) */
+export const extrasMissingIn = (cloud?: Record<string, any[]>): boolean => {
+  for (const k of EXTRA_KEYS) {
+    const loc = loadList<any>(k).filter(i => i && i.id);
+    if (!loc.length) continue;
+    const ids = new Set((cloud?.[k] || []).map((i: any) => i?.id));
+    if (loc.some(i => !ids.has(i.id))) return true;
+  }
+  return false;
+};

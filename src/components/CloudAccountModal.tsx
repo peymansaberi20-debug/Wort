@@ -3,10 +3,11 @@ import { AppState } from '../types';
 import { User } from 'firebase/auth';
 import {
   signInWithGoogle, signInWithEmail, registerWithEmail, signOutCloud,
-  uploadStateToCloud, fetchCloudMeta, downloadStateFromCloud, downloadCloudBundle,
+  uploadStateToCloud, fetchCloudMeta, downloadStateFromCloud, downloadCloudBundle, fetchCloudExtras,
   getTombstones, mergeTombstones, type CloudMeta
 } from '../utils/cloud';
 import { mergeStates } from '../utils/cloudSync';
+import { restoreExtras } from '../utils/extrasStore';
 import { IconBtn } from './IconBtn';
 import { Upload, Download, LogOut, HelpCircle, Check, RefreshCw } from 'lucide-react';
 import { SheetWindow } from './SheetWindow';
@@ -126,6 +127,7 @@ export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
       a.download = `wortbuch-backup-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
     } catch { /* backup is best-effort */ }
+    try { restoreExtras(await fetchCloudExtras(user)); } catch { /* ignore */ }
     onApplyState(cloud);
     setConfirmDownload(false);
     setMsg({ text: `⬇️ دریافت کامل شد (${cloud.words.length} واژه). نسخهٔ قبلی به‌صورت فایل پشتیبان ذخیره شد.`, err: false });
@@ -140,6 +142,7 @@ export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
     let merged = stateRef.current;
     if (bundle) {
       mergeTombstones(user.uid, bundle.del);
+      try { restoreExtras(bundle.extras); } catch { /* ignore */ }
       const deletedIds = new Set(Object.keys(getTombstones(user.uid)));
       merged = mergeStates(stateRef.current, bundle.state, { deletedIds });
       onApplyState(merged);

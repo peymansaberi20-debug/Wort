@@ -1,3 +1,5 @@
+// باید اولین import باشد: لایهٔ ذخیره‌سازی بزرگ‌ظرفیت پشت localStorage (kvStore) پیش از هر ماژول دیگر نصب می‌شود
+import './utils/kvStore';
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';

@@ -9,6 +9,7 @@ import { loadNotificationSettings, enableNotifications, disableNotifications, up
 import { ThemeSettingsSection } from '../components/ThemeSettingsSection';
 import { SettingsSectionCard } from '../components/SettingsSectionCard';
 import { MainTabBar } from '../components/MainTabBar';
+import { StorageHealthCard } from '../components/StorageHealthCard';
 import { AboutModal } from '../components/AboutModal';
 import { CategoryMultiSelect } from '../components/CategoryMultiSelect';
 
@@ -838,29 +839,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
 /** کارت اطلاعات فضای ذخیره‌سازی + بازنشانی تنظیمات به حالت پیش‌فرض */
 const StorageInfoAndReset: React.FC<{ onShowToast: (m: string, e?: boolean) => void; onResetSettings: () => void }> = ({ onShowToast, onResetSettings }) => {
-  const [usage, setUsage] = useState<{ bytes: number; percent: number; quotaMB?: number } | null>(null);
-  useEffect(() => {
-    const calc = () => {
-      try {
-        let total = 0;
-        for (let i = 0; i < localStorage.length; i++) {
-          const k = localStorage.key(i);
-          if (k) total += (localStorage.getItem(k) || '').length + k.length;
-        }
-        const bytes = total * 2; // هر کاراکتر UTF-16 ≈ ۲ بایت
-        // تخمین سهمیه: معمولاً ۵MB در iOS Safari، ۱۰MB در Chrome
-        const quotaMB = (navigator as any).storage?.estimate ? undefined : 5;
-        setUsage({ bytes, percent: quotaMB ? Math.min(100, (bytes / (quotaMB * 1024 * 1024)) * 100) : 0, quotaMB });
-      } catch { setUsage(null); }
-    };
-    calc();
-    // اگر navigator.storage.estimate در دسترس باشد، سهمیهٔ واقعی را بگیر
-    if ((navigator as any).storage?.estimate) {
-      (navigator as any).storage.estimate().then((est: any) => {
-        setUsage(prev => prev ? { ...prev, quotaMB: est.quota ? Math.round(est.quota / (1024 * 1024)) : undefined, percent: est.quota ? Math.min(100, (prev.bytes / est.quota) * 100) : 0 } : prev);
-      }).catch(() => { /* ignore */ });
-    }
-  }, []);
   const handleReset = () => {
     if (!window.confirm('⚠️ همهٔ تنظیمات به حالت پیش‌فرض برگردانده شود؟ واژگان و تاریخچه دست‌نخورده می‌مانند، فقط تنظیمات (پوسته، صدا، سهمیه، …) ریست می‌شوند.')) return;
     onResetSettings();
@@ -869,27 +847,8 @@ const StorageInfoAndReset: React.FC<{ onShowToast: (m: string, e?: boolean) => v
   };
   return (
     <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-800">
-      {/* فضای ذخیره‌سازی */}
-      <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-sunken/70 border border-slate-100 dark:border-slate-800">
-        <div className="flex items-center justify-between">
-          <b className="text-xs md:text-sm text-slate-900 dark:text-slate-100">💾 فضای ذخیره‌سازی مرورگر</b>
-          {usage && (
-            <span className="text-2xs text-slate-500 dark:text-slate-400" dir="ltr">
-              {(usage.bytes / 1024).toFixed(1)} KB{usage.quotaMB ? ` / ${usage.quotaMB} MB` : ''}
-            </span>
-          )}
-        </div>
-        {usage && usage.percent > 0 && (
-          <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden mt-2">
-            <div className={`h-full transition-all ${usage.percent > 80 ? 'bg-red-500' : usage.percent > 60 ? 'bg-amber-500' : 'bg-emerald-500'}`} style={{ width: `${usage.percent}%` }} />
-          </div>
-        )}
-        <p className="text-2xs text-slate-400 dark:text-slate-500 mt-1.5 leading-5">
-          {usage && usage.percent > 80
-            ? '⚠️ فضای ذخیره‌سازی نزدیک به پر شده — یک پشتیبان بگیر و تاریخچه‌های قدیمی را پاک کن.'
-            : 'این شامل همهٔ داده‌های localStorage است: واژگان، تاریخچه، تنظیمات، کلیدهای AI.'}
-        </p>
-      </div>
+      {/* فضای ذخیره‌سازی (کارت جدید: حجم واقعی IndexedDB، ذخیرهٔ دائمی، پاک‌کردن کش) */}
+      <StorageHealthCard onShowToast={onShowToast} />
 
       {/* بازنشانی تنظیمات */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/90 dark:border-amber-900/40">

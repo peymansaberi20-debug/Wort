@@ -8,6 +8,8 @@ import { VIP_MAX, VIP_EVENT } from './components/VipStar';
 import { isMidFilled } from './utils/completion';
 import { applyPalette, isDarkOnlyPalette } from './utils/palettes';
 import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
+import { EXTRAS_EVENT, extrasSig, extrasMissingIn, restoreExtras } from './utils/extrasStore';
+import { STORAGE_ERROR_EVENT } from './utils/kvStore';
 import { onCloudUserChanged, uploadStateToCloud, downloadCloudBundle, fetchCloudMeta, deviceId, getTombstones, addTombstones, mergeTombstones } from './utils/cloud';
 import { mergeStates } from './utils/cloudSync';
 import { shrinkImageForStorage } from './utils/image';
@@ -21,6 +23,7 @@ import { AppState, Word, CaseQuestion } from './types';
 import {
   loadState,
   saveState,
+  getLastSaveError,
   getExtData,
   saveExtData,
   sched,
@@ -426,9 +429,16 @@ const [toastIsError, setToastIsError] = useState(false);
   // Sync state to localStorage on state changes
   useEffect(() => {
     if (!saveState(state)) {
-      showToast('ذخیرهٔ خودکار ناموفق بود — حافظهٔ مرورگر پر است یا مرورگر ذخیره را مسدود کرده. همین حالا از تنظیمات ← پشتیبان‌گیری خروجی بگیر.', true);
+      showToast(getLastSaveError() || 'ذخیرهٔ خودکار ناموفق بود — حافظهٔ مرورگر پر است یا مرورگر ذخیره را مسدود کرده. همین حالا از تنظیمات ← پشتیبان‌گیری خروجی بگیر.', true);
     }
   }, [state]);
+
+  // خطاهای ذخیره‌سازی بقیهٔ داده‌ها (تمرین‌های ذخیره‌شده، ابر، IndexedDB) — دیگر بی‌صدا نیستند
+  useEffect(() => {
+    const onErr = (e: Event) => showToast(String((e as CustomEvent).detail || 'ذخیره‌سازی با مشکل روبه‌رو شد.'), true);
+    window.addEventListener(STORAGE_ERROR_EVENT, onErr);
+    return () => window.removeEventListener(STORAGE_ERROR_EVENT, onErr);
+  }, [showToast]);
 
   // مقیاس کلی فونت (تنظیمات ← اندازهٔ فونت) — فقط متغیر --fs-scale را عوض می‌کند
   useEffect(() => {
@@ -1935,7 +1945,14 @@ function AutoCloudSync({ user, state, showToast, onSyncStatusChange, onApplyStat
   const [ready, setReady] = useState(false);
   const uid: string | undefined = user?.uid;
 
-  const sigOf = (s: any) => JSON.stringify([s.words.length, s.hist.length, s.daily, wordsSignature(s.words), s.set]);
+  const sigOf = (s: any) => JSON.stringify([s.words.length, s.hist.length, s.daily, wordsSignature(s.words), s.set, extrasSig()]);
+  // تغییر در فهرست‌های جانبی (تمرین‌ها و …) هم همگام‌سازی را راه می‌اندازد
+  const [xTick, setXTick] = useState(0);
+  useEffect(() => {
+    const h = () => setXTick(t => t + 1);
+    window.addEventListener(EXTRAS_EVENT, h);
+    return () => window.removeEventListener(EXTRAS_EVENT, h);
+  }, []);
 
   const reconcile = async () => {
     const u = userRef.current;
@@ -1946,6 +1963,8 @@ function AutoCloudSync({ user, state, showToast, onSyncStatusChange, onApplyStat
       const bundle = await downloadCloudBundle(u);
       if (bundle) {
         mergeTombstones(u.uid, bundle.del);
+        // فهرست‌های جانبی اول ادغام می‌شوند تا امضای همگام‌سازی پایین روی وضعیت نهایی حساب شود
+        try { restoreExtras(bundle.extras); } catch { /* ignore */ }
         const deletedIds = new Set(Object.keys(getTombstones(u.uid)));
         const base = stateRef.current;
         const merged = mergeStates(base, bundle.state, { deletedIds });
@@ -1954,6 +1973,8 @@ function AutoCloudSync({ user, state, showToast, onSyncStatusChange, onApplyStat
         // ادغام فقط یک‌بار محاسبه می‌شود؛ اگر state بین این دو لحظه عوض شده بود، دوباره روی نسخهٔ تازه
         if (sigMerged !== sigOf(base)) onApplyState(prev => (prev === base ? merged : mergeStates(prev, bundle.state, { deletedIds })));
         lastSeenRef.current = bundle.updatedAt;
+        // فهرست‌های جانبی: اتحاد با ابر (چیزی حذف نمی‌شود)؛ اگر چیزی فقط این‌جاست، آپلود دوباره
+        try { if (extrasMissingIn(bundle.extras)) lastSigRef.current = ''; } catch { /* ignore */ }
       }
       readyRef.current = true;
       setReady(true);
@@ -2071,7 +2092,7 @@ function AutoCloudSync({ user, state, showToast, onSyncStatusChange, onApplyStat
       }
     }, 3000);
     return () => clearTimeout(timerRef.current);
-  }, [state, user, ready]);
+  }, [state, user, ready, xTick]);
 
   return null;
 }

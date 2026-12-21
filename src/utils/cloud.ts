@@ -13,6 +13,7 @@ import {
   getFirestore, doc, getDoc, setDoc, collection, getDocs, writeBatch
 } from 'firebase/firestore';
 import { AppState, Word, HistItem } from '../types';
+import { collectExtras } from './extrasStore';
 
 const firebaseConfig = {
   apiKey: "AIzaSyCIKs70oQ93JdjZawuM78EPYXb1yLwSaqU",
@@ -173,6 +174,72 @@ export function resetUploadCache(uid?: string): void {
   for (const k of Array.from(uploadedChunkCount.keys())) if (k.startsWith(uid + '|')) uploadedChunkCount.delete(k);
 }
 
+
+/* ---------- فهرست‌های جانبی (تمرین‌های ذخیره‌شده، دفتر خطا، تاریخچهٔ آزمون، Komposita، …) ----------
+ * تغییر ج: قبلاً فقط واژه‌ها/تاریخچه/تنظیمات به ابر می‌رفت. حالا زیرمجموعهٔ users/{uid}/extras هم هست.
+ * شکست در این بخش هرگز همگام‌سازی واژه‌ها را خراب نمی‌کند (فقط یک‌بار در هر نشست پیام می‌دهد).
+ * قوانین Firestore باید users/{uid}/extras را هم برای خود کاربر مجاز کنند. */
+const MAX_EXTRA_ITEM = 900_000;
+let extrasWarned = false;
+const warnExtras = (e: any) => {
+  if (extrasWarned) return; extrasWarned = true;
+  try {
+    const perm = String(e?.code || '').includes('permission');
+    window.dispatchEvent(new CustomEvent('wb-storage-error', { detail: perm
+      ? 'همگام‌سازی تمرین‌های ذخیره‌شده با ابر مجاز نیست: در Firebase ← Firestore ← Regeln مسیر users/{uid}/extras را هم مجاز کن (مثل words).'
+      : 'همگام‌سازی تمرین‌های ذخیره‌شده با ابر ناموفق بود؛ بعداً دوباره تلاش می‌شود.' }));
+  } catch { /* ignore */ }
+};
+
+async function uploadExtras(user: User, force: boolean): Promise<void> {
+  try {
+    const db = getFirestore();
+    const ex = collectExtras();
+    const plan: { key: string; items: any[] }[] = [];
+    for (const key of Object.keys(ex)) {
+      const items = (sanitize(ex[key]) as any[]).filter(i => JSON.stringify(i).length < MAX_EXTRA_ITEM);
+      chunkBySize(items).forEach(items => plan.push({ key, items }));
+    }
+    let batch = writeBatch(db); let ops = 0;
+    const add = async (fn: (b: ReturnType<typeof writeBatch>) => void) => {
+      fn(batch); ops++;
+      if (ops >= 400) { await batch.commit(); batch = writeBatch(db); ops = 0; }
+    };
+    const fresh = new Map<string, string>();
+    for (let i = 0; i < plan.length; i++) {
+      const ck = `${user.uid}|extras|e${i}`;
+      const h = chunkHash(JSON.stringify(plan[i]));
+      if (!force && uploadedChunkHash.get(ck) === h) continue;
+      fresh.set(ck, h);
+      await add(b => b.set(doc(db, 'users', user.uid, 'extras', `e${i}`), { i, key: plan[i].key, items: plan[i].items }));
+    }
+    const cnt = `${user.uid}|extras`;
+    const known = uploadedChunkCount.get(cnt);
+    if (force || known === undefined || plan.length < known) {
+      const keep = new Set(plan.map((_, i) => `e${i}`));
+      const snap = await getDocs(collection(db, 'users', user.uid, 'extras'));
+      for (const d of snap.docs) if (!keep.has(d.id)) await add(b => b.delete(d.ref));
+    }
+    if (ops > 0) await batch.commit();
+    uploadedChunkCount.set(cnt, plan.length);
+    fresh.forEach((h, k) => uploadedChunkHash.set(k, h));
+  } catch (e) { warnExtras(e); }
+}
+
+/** فهرست‌های جانبی ابر (کلید → آیتم‌ها). خطا → خالی؛ هرگز همگام‌سازی اصلی را نمی‌شکند. */
+export async function fetchCloudExtras(user: User): Promise<Record<string, any[]>> {
+  const out: Record<string, any[]> = {};
+  try {
+    ensureInit();
+    const snap = await getDocs(collection(getFirestore(), 'users', user.uid, 'extras'));
+    const parts: { i: number; key: string; items: any[] }[] = [];
+    snap.forEach(d => { const v: any = d.data(); if (v?.key && Array.isArray(v.items)) parts.push({ i: +v.i || 0, key: String(v.key), items: v.items }); });
+    parts.sort((a, b) => a.i - b.i);
+    parts.forEach(p => { (out[p.key] = out[p.key] || []).push(...p.items); });
+  } catch (e) { warnExtras(e); }
+  return out;
+}
+
 /**
  * Writes the local state to the cloud mirror — SAFELY:
  *  1) new chunks are written first (old data is never deleted before new data exists),
@@ -237,6 +304,8 @@ export async function uploadStateToCloud(user: User, state: AppState, opts: { fo
   await flush();
   fresh.forEach((h, k) => uploadedChunkHash.set(k, h)); // فقط بعد از موفقیت کامل
 
+  await uploadExtras(user, !!opts.force);
+
   try { window.dispatchEvent(new CustomEvent('wort-cloud-synced')); } catch { /* ignore */ }
   await setDoc(metaRef, sanitize({
     v: state.v, sv: state.sv, set: state.set, daily: state.daily,
@@ -261,7 +330,7 @@ export async function fetchCloudMeta(user: User): Promise<CloudMeta | null> {
   return { words: +d.words || 0, hist: +d.hist || 0, updatedAt: +d.updatedAt || 0, by: d.by || '' };
 }
 
-export interface CloudBundle { state: AppState; del: string[]; updatedAt: number; by: string; }
+export interface CloudBundle { state: AppState; del: string[]; updatedAt: number; by: string; extras?: Record<string, any[]>; }
 
 /** Downloads + validates the cloud mirror (null = empty). Throws if the read looks incomplete. */
 export async function downloadCloudBundle(user: User): Promise<CloudBundle | null> {
@@ -283,6 +352,7 @@ export async function downloadCloudBundle(user: User): Promise<CloudBundle | nul
   const words = (await collect('words')) as Word[];
   const hist = (await collect('hist')) as HistItem[];
   if (words.length < (+meta.words || 0)) throw { friendly: 'دریافت از ابر ناقص بود؛ دوباره تلاش می‌شود.' };
+  const extras = await fetchCloudExtras(user);
   return {
     state: {
       v: meta.v || 1, sv: meta.sv || 1,
@@ -291,7 +361,8 @@ export async function downloadCloudBundle(user: User): Promise<CloudBundle | nul
     } as AppState,
     del: Array.isArray(meta.del) ? meta.del : [],
     updatedAt: +meta.updatedAt || 0,
-    by: meta.by || ''
+    by: meta.by || '',
+    extras
   };
 }
 

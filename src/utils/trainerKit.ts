@@ -41,57 +41,12 @@ export const minutesFor = (level: string, s: Skill): number => (MIN[level] || MI
 export const TOPICS_DE = ['Wohnungssuche und Hausverwaltung', 'Arbeitsplatz und Beruf', 'Gesundheit und Arztbesuch', 'Reisen und Verkehr', 'Einkaufen und Geld', 'Studium und Weiterbildung', 'Freizeit und Sport', 'Umwelt und Nachhaltigkeit', 'Medien und Internet', 'Behörden und Formulare'];
 export const pick = <T,>(a: T[]): T => a[Math.floor(Math.random() * a.length)];
 
-/* ---------------------------- persistent lists ("extras") ---------------------------- */
-export const ARCHIVE_HOEREN = 'hoeren_trainer_archive_list_v3';
-export const ARCHIVE_LESEN = 'wb_lesen_exam_archive_v1';
-export const RESULTS_LESEN = 'wb_lesen_results_v1';
-export const ERROR_BOOK = 'wb_error_book';
-export const EXAM_HISTORY = 'wb_fullexam_history_v1';
-export const PHRASE_SRS = 'wb_phrase_srs_v1';
-export const PHRASE_USER = 'wb_phrase_user_v1';
-export const KOMP_KEYS = ['wb_komp_user_v1', 'wb_komp_extra_v1', 'wb_komp_history_v1'];
-export const EXTRA_KEYS = [ARCHIVE_HOEREN, ARCHIVE_LESEN, RESULTS_LESEN, ERROR_BOOK, EXAM_HISTORY, PHRASE_SRS, PHRASE_USER, ...KOMP_KEYS];
-export const EXTRAS_EVENT = 'wb-extras-changed';
-
-export const loadList = <T,>(key: string): T[] => {
-  try { const a = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; }
-};
-/** حافظهٔ مرورگر پر است → صندوق ارسال بانک ابری (فقط کش آفلاین) را به تازه‌ترین موارد کم می‌کند */
-const freeLocalSpace = (): boolean => {
-  try {
-    const k = 'wb_aibank_outbox_v1';
-    const box = JSON.parse(localStorage.getItem(k) || '[]');
-    if (!Array.isArray(box) || box.length <= 12) return false;
-    localStorage.setItem(k, JSON.stringify(box.slice(-12)));
-    return true;
-  } catch { return false; }
-};
-export const saveList = (key: string, list: any[], silent = false) => {
-  const json = JSON.stringify(list);
-  try { localStorage.setItem(key, json); } catch {
-    // پر بودن حافظه: یک‌بار جا باز می‌کنیم و دوباره تلاش می‌کنیم (قبلاً بی‌صدا گم می‌شد)
-    if (!freeLocalSpace()) return;
-    try { localStorage.setItem(key, json); } catch { return; }
-  }
-  if (!silent) { try { window.dispatchEvent(new CustomEvent(EXTRAS_EVENT)); } catch { /* ignore */ } }
-};
-export const collectExtras = (): Record<string, any[]> => {
-  const o: Record<string, any[]> = {};
-  EXTRA_KEYS.forEach(k => { const l = loadList<any>(k); if (l.length) o[k] = l; });
-  return o;
-};
-/** Union by id (local wins). Never deletes local data. */
-export const restoreExtras = (x?: Record<string, any>) => {
-  if (!x) return;
-  EXTRA_KEYS.forEach(k => {
-    const inc = Array.isArray(x[k]) ? x[k] : [];
-    if (!inc.length) return;
-    const cur = loadList<any>(k);
-    const ids = new Set(cur.map(i => i?.id));
-    const add = inc.filter((i: any) => i && i.id && !ids.has(i.id));
-    if (add.length) saveList(k, [...cur, ...add], true);
-  });
-};
+/* ---------------------------- persistent lists ("extras") ----------------------------
+ * منتقل شد به ./extrasStore (ابر/پشتیبان هم از آن استفاده می‌کنند)؛ نام‌ها از همین‌جا دوباره export می‌شوند. */
+export {
+  ARCHIVE_HOEREN, ARCHIVE_LESEN, RESULTS_LESEN, ERROR_BOOK, EXAM_HISTORY, PHRASE_SRS, PHRASE_USER,
+  KOMP_KEYS, EXTRA_KEYS, EXTRAS_EVENT, loadList, saveList, collectExtras, restoreExtras
+} from './extrasStore';
 
 /* ---------------------------------- helpers ---------------------------------- */
 export const hash = (s: string): string => {

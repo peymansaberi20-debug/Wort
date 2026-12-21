@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { AppState, Word } from '../types';
 import { fullWord, writeRestoredState } from '../utils/storage';
+import { collectExtras, restoreExtras } from '../utils/extrasStore';
 // درخواست کاربر ۱۶: نمایش snapshotهای خودکار هفتگی + restore
 import { loadSnapshotsMeta, loadSnapshotData, deleteSnapshot, createSnapshot, snapshotsSummary, SnapshotMeta } from '../utils/autoBackup';
 // درخواست کاربر ۱۷: اشتراک‌گذاری دستهٔ واژگان
@@ -138,7 +139,8 @@ export const BackupPanel: React.FC<{ state: AppState; words: Word[]; }> = ({ sta
   const days = (state as any)?.set?.bkDays || 0;
   const overdue = !last || (days > 0 && Date.now() - last > days * 86400000);
   const stamp = () => { const t = Date.now(); try { localStorage.setItem(LAST_KEY, String(t)); } catch { /* ignore */ } setLast(t); };
-  const json = () => JSON.stringify(state, null, 2);
+  // فهرست‌های جانبی (تمرین‌های ذخیره‌شده، دفتر خطا، …) هم در پشتیبان کامل می‌آیند
+  const json = () => JSON.stringify({ ...state, _extras: collectExtras() }, null, 2);
   const doJson = () => { downloadFile(`worterbuch_backup_${dateTag()}.json`, json(), 'application/json'); stamp(); showToast('پشتیبان کامل ذخیره شد.'); };
   const doShare = async () => {
     try {
@@ -238,12 +240,12 @@ const SnapshotsSection: React.FC<{ state: AppState; onRestore: (msg: string, isE
       <div className="flex items-center justify-between">
         <div>
           <div className="font-bold text-sm">📸 پشتیبان‌های خودکار هفتگی</div>
-          <div className="text-2xs text-muted">هر ۷ روز یک snapshot کامل از state در IndexedDB ذخیره می‌شود (۴ عدد اخیر نگه داشته می‌شود)</div>
+          <div className="text-2xs text-muted">هر ۷ روز یک snapshot کامل از state و تمرین‌های ذخیره‌شده در IndexedDB ذخیره می‌شود (۴ عدد اخیر نگه داشته می‌شود)</div>
         </div>
         <button onClick={() => void handleCreate()} disabled={busy} className="px-3 py-1.5 rounded-xl bg-primary-solid text-white text-xs font-bold disabled:opacity-40">➕ ساخت دستی</button>
       </div>
       {snaps.length === 0 ? (
-        <p className="text-xs text-muted py-2 text-center">هنوز snapshot خودکاری ساخته نشده — بعد از ۷ روز اولین ساخته می‌شود، یا دکمهٔ «ساخت دستی» را بزن.</p>
+        <p className="text-xs text-muted py-2 text-center">هنوز snapshot خودکاری ساخته نشده — اولین snapshot چند ثانیه بعد از باز کردن برنامه خودکار ساخته می‌شود، یا دکمهٔ «ساخت دستی» را بزن.</p>
       ) : (
         <div className="space-y-1.5">
           {snaps.map(s => (
@@ -358,7 +360,7 @@ export const RestorePanel: React.FC<{ state: AppState; onRestore: (s: AppState) 
       setPending(parsed); setName(f.name); setAck(false);
     } catch (err: any) { setPending(null); showToast(err?.message || 'فایل نامعتبر است.', true); }
   };
-  const saveCurrent = () => { downloadFile(`worterbuch_backup_before_restore_${dateTag()}.json`, JSON.stringify(state, null, 2), 'application/json'); try { localStorage.setItem(LAST_KEY, String(Date.now())); } catch { /* ignore */ } showToast('نسخهٔ فعلی ذخیره شد.'); };
+  const saveCurrent = () => { downloadFile(`worterbuch_backup_before_restore_${dateTag()}.json`, JSON.stringify({ ...state, _extras: collectExtras() }, null, 2), 'application/json'); try { localStorage.setItem(LAST_KEY, String(Date.now())); } catch { /* ignore */ } showToast('نسخهٔ فعلی ذخیره شد.'); };
   const cur: any = state;
   return (
     <div className="space-y-4 text-right">
@@ -388,7 +390,7 @@ export const RestorePanel: React.FC<{ state: AppState; onRestore: (s: AppState) 
             <input type="checkbox" checked={ack} onChange={e => setAck(e.target.checked)} className="w-5 h-5 accent-primary" />
             <span>می‌دانم که داده‌های فعلی جایگزین می‌شود</span>
           </label>
-          <button disabled={!ack} onClick={() => onRestore(pending)} className="w-full h-12 rounded-xl bg-primary-solid text-white font-bold text-sm disabled:opacity-40">♻️ بازیابی کامل</button>
+          <button disabled={!ack} onClick={() => { const { _extras, ...rest } = pending; try { restoreExtras(_extras); } catch { /* ignore */ } onRestore(rest as AppState); }} className="w-full h-12 rounded-xl bg-primary-solid text-white font-bold text-sm disabled:opacity-40">♻️ بازیابی کامل</button>
         </div>
       )}
     </div>

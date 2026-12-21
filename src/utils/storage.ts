@@ -5,6 +5,8 @@ import { parseStatus, suggestStatus } from './wordStatus';
 import { imgDbBroken, imgPutMany } from './imageStore';
 import { stripHeadAnnotation, hasHeadAnnotation, annotatedHeadword } from '../data/verbPrep';
 import { migrateState, logMigration, CURRENT_SCHEMA_VERSION } from './migrations';
+import { initKv, requestPersistent } from './kvStore';
+import { restoreExtras } from './extrasStore';
 
 export const KEY = 'deutschlab_pro_fa_v1';
 export const EXT_KEY = 'wb_ext';
@@ -143,6 +145,7 @@ export function loadState(): AppState {
     const raw = pickRaw();
     if (raw) {
       const o = JSON.parse(raw);
+      loadedT = +o?._t || 0;
       if (o && Array.isArray(o.words)) {
         // درخواست کاربر ۱۱: مهاجرت schema با نسخه‌بندی — state ذخیره‌شده از نسخهٔ قدیمی به CURRENT ارتقا می‌یابد
         const migrationResult = migrateState(o);
@@ -198,7 +201,17 @@ export function trimHist(h: AppState['hist']): AppState['hist'] {
   return h.slice(-Math.max(1500, recent));
 }
 
+/** علت آخرین شکست saveState (برای پیام به کاربر) */
+export let lastSaveError = '';
+export const getLastSaveError = (): string => lastSaveError;
+/** بالاتر از این حجم (کاراکتر) کپی کامل state در localStorage نوشته نمی‌شود */
+const LS_STATE_MAX = 900_000;
+
 export function saveState(st: AppState): boolean {
+  if (loadUncertain) {
+    lastSaveError = 'خواندن ذخیرهٔ اصلی از مرورگر کامل نشد؛ برای جلوگیری از بازنویسی داده‌های واقعی، ذخیره متوقف شد. صفحه را ببند و دوباره باز کن (چیزی از دست نرفته).';
+    return false;
+  }
   try {
     const imgs: Record<string, string> = {};
     st.words.forEach(w => {
@@ -215,16 +228,23 @@ export function saveState(st: AppState): boolean {
     const idbOk = typeof indexedDB !== 'undefined';
     if (idbOk) queueIdbWrite(fullJson);
 
-    // کپی سریع → localStorage (اختیاری؛ اگر جا نبود مهم نیست)
+    // کپی سریع → localStorage (فقط یک «آینه»؛ ذخیره‌گاه اصلی IndexedDB است).
+    // تغییر ب: کپی بزرگ دیگر سهمیهٔ ۵MB را نمی‌خورد — برای state بزرگ فقط یک نشانک کوچک نوشته می‌شود
+    // تا جا برای تمرین‌ها و بقیهٔ داده‌ها بماند. (با IndexedDB خراب، کپی کامل همچنان تلاش می‌شود.)
     let lsOk = false;
-    try {
-      localStorage.setItem(KEY, fullJson);
-      lsOk = true;
-    } catch {
+    const keepFullCopy = fullJson.length <= LS_STATE_MAX || !idbOk || stateIdbFailed;
+    if (keepFullCopy) {
       try {
-        localStorage.setItem(KEY, JSON.stringify({ ...st, words, hist: hist.slice(-300), _t }));
+        localStorage.setItem(KEY, fullJson);
         lsOk = true;
-      } catch { /* localStorage پر است؛ IndexedDB نگه می‌دارد */ }
+      } catch {
+        try {
+          localStorage.setItem(KEY, JSON.stringify({ ...st, words, hist: hist.slice(-300), _t }));
+          lsOk = true;
+        } catch { /* localStorage پر است؛ IndexedDB نگه می‌دارد */ }
+      }
+    } else {
+      try { localStorage.setItem(KEY, JSON.stringify({ _stub: 1, n: words.length, _t })); lsOk = true; } catch { /* ignore */ }
     }
 
     // عکس‌ها → IndexedDB (فقط موارد جدید)
@@ -234,9 +254,12 @@ export function saveState(st: AppState): boolean {
         .catch(e => console.warn('image save failed:', e));
     }
 
-    return lsOk || (idbOk && !stateIdbFailed);
+    const ok = lsOk || (idbOk && !stateIdbFailed);
+    lastSaveError = ok ? '' : 'ذخیرهٔ خودکار ناموفق بود — حافظهٔ مرورگر/دستگاه پر است یا مرورگر ذخیره را مسدود کرده. همین حالا از تنظیمات ← پشتیبان‌گیری خروجی بگیر.';
+    return ok;
   } catch (e) {
     console.error('Failed to save state:', e);
+    lastSaveError = 'ذخیرهٔ خودکار ناموفق بود (خطای غیرمنتظره). از تنظیمات ← پشتیبان‌گیری خروجی بگیر.';
     return false;
   }
 }
@@ -1059,10 +1082,14 @@ async function stateIdbGet(): Promise<string | null> {
 }
 
 async function stateIdbPut(json: string): Promise<void> {
+  return stateIdbPutKey(STATE_REC, json);
+}
+
+async function stateIdbPutKey(rec: string, json: string): Promise<void> {
   const db = await openStateDb();
   return new Promise((res, rej) => {
     const tx = db.transaction(STATE_STORE, 'readwrite');
-    tx.objectStore(STATE_STORE).put(json, STATE_REC);
+    tx.objectStore(STATE_STORE).put(json, rec);
     tx.oncomplete = () => { db.close(); res(); };
     tx.onerror = () => { db.close(); rej(tx.error); };
     tx.onabort = () => { db.close(); rej(tx.error); };
@@ -1079,6 +1106,14 @@ function queueIdbWrite(json: string): void {
       while (idbPending !== null) {
         const j = idbPending;
         idbPending = null;
+        if (staleRisk && !conflictSaved) {
+          // قبل از اولین بازنویسی: اگر IndexedDB نسخهٔ تازه‌تری از آنچه بارگذاری شد دارد، یک کپی کنار بگذار
+          conflictSaved = true;
+          try {
+            const old = await stateIdbGet();
+            if (old && tsOf(old) > loadedT) await stateIdbPutKey('main_conflict_backup', old);
+          } catch { /* ignore */ }
+        }
         await stateIdbPut(j);
         stateIdbCache = j;
       }
@@ -1092,15 +1127,43 @@ function queueIdbWrite(json: string): void {
   })();
 }
 
+/** state بارگذاری‌شده از نسخهٔ قدیمی localStorage است و IndexedDB بعداً تازه‌تر از آن درآمد؟ (تغییر و) */
+let staleRisk = false;
+let loadedT = 0;
+let conflictSaved = false;
+/** IndexedDB خوانده نشد ولی نشانک می‌گوید داده‌ای هست → هیچ‌چیز را بازنویسی نکن */
+let loadUncertain = false;
+
+const lsRaw = (): string | null => { try { return localStorage.getItem(KEY); } catch { return null; } };
+const isStub = (raw: string | null): boolean => !!raw && raw.length < 200 && raw.includes('"_stub"');
+
 /** باید یک‌بار قبل از رندر اپ await شود (main.tsx) */
 export async function initStorage(): Promise<void> {
-  try {
-    stateIdbCache = await Promise.race([
-      stateIdbGet(),
-      new Promise<null>(r => setTimeout(() => r(null), 3000))
-    ]);
-  } catch { stateIdbCache = null; }
-  try { void navigator.storage?.persist?.(); } catch { /* ignore */ }
+  // ذخیره‌گاه بزرگ پشت localStorage (تغییر الف) — بدون خطا؛ در بدترین حالت رفتار قبلی
+  try { await Promise.race([initKv(), new Promise<void>(r => setTimeout(r, 6000))]); } catch { /* ignore */ }
+
+  // تغییر و: قبلاً بعد از ۳ ثانیه بی‌صدا با نسخهٔ احتمالاً قدیمی‌ترِ localStorage بالا می‌آمد.
+  // حالا تا ۳ بار با مهلت‌های بلندتر تلاش می‌کند.
+  stateIdbCache = null;
+  let got = false;
+  for (const ms of [3000, 6000, 12000]) {
+    try {
+      stateIdbCache = await Promise.race([
+        stateIdbGet(),
+        new Promise<string | null>((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))
+      ]);
+      got = true;
+      break;
+    } catch (e: any) {
+      if (e?.message !== 'timeout') break; // خطای واقعی (نه کندی) → تکرار فایده ندارد
+    }
+  }
+  const ls = lsRaw();
+  if (!got) {
+    if (isStub(ls)) loadUncertain = true; // فقط نشانک هست و ذخیرهٔ اصلی خوانده نشد
+    else if (ls) staleRisk = true;        // نسخهٔ کامل localStorage هست ولی ممکن است قدیمی‌تر باشد
+  }
+  try { void requestPersistent(); } catch { /* ignore */ }
 }
 
 const tsOf = (raw: string): number => {
@@ -1116,6 +1179,7 @@ function pickRaw(): string | null {
   let ls: string | null = null;
   try { ls = localStorage.getItem(KEY); } catch { /* ignore */ }
   const ix = stateIdbCache;
+  if (isStub(ls)) ls = null; // نشانک کوچک، دادهٔ واقعی نیست
   if (!ls) return ix;
   if (!ix) return ls;
   return tsOf(ix) >= tsOf(ls) ? ix : ls;
@@ -1130,6 +1194,8 @@ const lastImgSaved = new Map<string, string>();
  * pickRaw با مهر زمانی تازه‌تر تصمیم می‌گیرد؛ این تابع هر دو را هم‌زمان به‌روز می‌کند)
  */
 export async function writeRestoredState(data: any): Promise<void> {
+  // فهرست‌های جانبی (تمرین‌های ذخیره‌شده و …) اگر در پشتیبان بود، ادغام می‌شوند؛ چیزی حذف نمی‌شود
+  if (data && data._extras) { try { restoreExtras(data._extras); } catch { /* ignore */ } data = { ...data }; delete data._extras; }
   const imgs: Record<string, string> = {};
   const words = (Array.isArray(data?.words) ? data.words : []).map((w: any) => {
     if (w && typeof w.img === 'string' && w.img) {
