@@ -201,9 +201,9 @@ const MediaStage: React.FC<StageProps> = ({ clip, src, onDriver, onEnded, onErro
 };
 
 /* ───────────────────────── صفحهٔ اصلی ───────────────────────── */
-interface Props { onClose?: () => void; words?: Word[] }
+interface Props { onClose?: () => void; onBack?: () => void; words?: Word[] }
 
-export const ShadowingTrainer: React.FC<Props> = ({ onClose, words = [] }) => {
+export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [] }) => {
   const [view, setView] = useState<View>('library');
   const [clips, setClips] = useState<ShadowClip[]>(() => loadClips());
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -222,7 +222,7 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, words = [] }) => {
       <ExerciseHeader
         title={titles[view]}
         onClose={view === 'library' ? onClose : undefined}
-        onBack={view === 'library' ? undefined : back}
+        onBack={view === 'library' ? onBack : back}
         onHelp={() => setHelpOpen(h => !h)}
       />
       {helpOpen && (

@@ -49,10 +49,11 @@ import { PageOverlay } from '../components/PageOverlay';
 import { today } from '../utils/dates';
 import { statusOf, STATUS_BADGE } from '../utils/wordStatus';
 import { ShadowingModal } from '../components/ShadowingModal';
+import { YouGlishModal } from '../components/YouGlishPlayer';
 import { IconBtn } from '../components/IconBtn';
 import { ExerciseHeader, HeaderScope, EXERCISE_PAGE_CLS, useHeaderSpec } from '../components/ExerciseHeader';
 import { OldGramPrint, type OldGramRow } from '../components/OldGramPrint';
-import { X, MessageCircle, BookOpen, PencilLine, HelpCircle, Timer as TimerIcon, Mic, Sparkles, MessageSquarePlus, Network } from 'lucide-react';
+import { X, MessageCircle, BookOpen, PencilLine, HelpCircle, Timer as TimerIcon, Mic, CirclePlay, Sparkles, MessageSquarePlus, Network } from 'lucide-react';
 import { ConjugatedForm } from '../components/ConjugatedForm';
 import { AIP, aiToIMP, buildSinglePromptDepth, generateWithGemini, parseAI } from '../utils/ai';
 import { mergeCompletion } from '../utils/vocabMerge';
@@ -74,11 +75,11 @@ function lazyPreload<T extends React.ComponentType<any>>(loader: () => Promise<{
 }
 const HoerenTrainer = lazyPreload(() => import('../components/HoerenTrainer').then(m => ({ default: m.HoerenTrainer })));
 const SprechenTrainer = lazyPreload(() => import('../components/SprechenTrainer').then(m => ({ default: m.SprechenTrainer })));
-const ShadowingTrainer = lazyPreload(() => import('../components/ShadowingTrainer').then(m => ({ default: m.ShadowingTrainer })));
+const ShadowingHub = lazyPreload(() => import('../components/ShadowingHub').then(m => ({ default: m.ShadowingHub })));
 const LesenTrainer = lazyPreload(() => import('../components/LesenTrainer').then(m => ({ default: m.LesenTrainer })));
 const ComprehensiveExam = lazyPreload(() => import('../components/ComprehensiveExam').then(m => ({ default: m.ComprehensiveExam })));
 const PhraseTrainer = lazyPreload(() => import('../components/PhraseTrainer').then(m => ({ default: m.PhraseTrainer })));
-const preloadTabChunks = () => { SprechenTrainer.preload(); ShadowingTrainer.preload(); LesenTrainer.preload(); ComprehensiveExam.preload(); HoerenTrainer.preload(); PhraseTrainer.preload(); };
+const preloadTabChunks = () => { SprechenTrainer.preload(); ShadowingHub.preload(); LesenTrainer.preload(); ComprehensiveExam.preload(); HoerenTrainer.preload(); PhraseTrainer.preload(); };
 import { ExamHub } from '../components/ExamHub';
 import { IdiomTrainer } from '../components/IdiomTrainer';
 import { B2GrammarHub } from '../components/B2GrammarHub';
@@ -1043,11 +1044,12 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   const [profileModalWord, setProfileModalWord] = useState<Word | null>(null);
   const [sentenceModalWord, setSentenceModalWord] = useState<Word | null>(null);
   const [shadowWord, setShadowWord] = useState<Word | null>(null);
+  const [youglishWord, setYouglishWord] = useState<Word | null>(null);
   /** واژهٔ لمس‌شده در متن‌های تمرین (کلیک روی هر واژهٔ آلمانی) + سطح/دستهٔ همان تمرین */
   const [lookupWord, setLookupWord] = useState<{ w: string; lvl: string; cat: string } | null>(null);
   const openWordLookup = (w: string, lvl = '', cat = '') => { const t = (w || '').trim(); if (t.length >= 2) setLookupWord({ w: t, lvl, cat }); };
   // درخواست کاربر: ثانیه‌شمار تمرین هنگام باز بودن مودال تلفظ (و سایر مودال‌ها) متوقف بماند
-  pausedRef.current = !!paused || !!profileModalWord || !!sentenceModalWord || !!shadowWord || !!lookupWord || !!chatWord;
+  pausedRef.current = !!paused || !!profileModalWord || !!sentenceModalWord || !!shadowWord || !!youglishWord || !!lookupWord || !!chatWord;
     
   const [timeLeft, setTimeLeft] = useState<number | null>(null);
   const [timerPopupOpen, setTimerPopupOpen] = useState(false);
@@ -2148,7 +2150,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
       <div ref={topRef} className="relative z-0 space-y-4 text-right max-w-2xl mx-auto pb-10">
         {renderTabHeader()}
         <Suspense fallback={<LazyFallback label="در حال بارگذاری Shadowing…" />}>
-          <ShadowingTrainer onClose={() => setMainTab('flash')} words={allWords} />
+          <ShadowingHub onClose={() => setMainTab('flash')} words={allWords} />
         </Suspense>
       </div>
     );
@@ -2698,6 +2700,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
           onClose={() => setOldPrintOpen(false)}
         />
       )}
+      {youglishWord && <YouGlishModal query={youglishWord.de} onClose={() => setYouglishWord(null)} />}
       {shadowWord && (
         <ShadowingModal word={shadowWord} onClose={() => setShadowWord(null)} />
       )}
@@ -2826,6 +2829,10 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                         <button onClick={speakWord} className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-sm flex items-center justify-center">🔊</button>
                         <button onClick={(e) => { e.stopPropagation(); setShadowWord(w); }} title="تمرین تلفظ" className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center transition active:scale-90"><Mic size={16} className="text-rose-600" /></button>
                       </div>
+                    )}
+
+                    {isCardRevealed && (
+                      <button type="button" onClick={(e) => { e.stopPropagation(); setYouglishWord(w); }} title="در ویدیو بشنو" aria-label="در ویدیو بشنو" className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center flex-shrink-0 transition active:scale-90"><CirclePlay size={18} className="text-primary" /></button>
                     )}
 
                     {/* چت با معلم دربارهٔ همین واژه — ایکون گوشهٔ بالا-راست پشت کارت؛ با لمس پاپ‌آپ باز می‌شود */}

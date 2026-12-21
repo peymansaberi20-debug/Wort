@@ -11,12 +11,13 @@ import { isLeech, isVerbPos, leechRecoveryProgress } from '../utils/storage';
 import { IconBtn } from './IconBtn';
 import { WordChatPopup } from './WordChatPopup';
 import { ShadowingModal } from './ShadowingModal';
+import { YouGlishModal } from './YouGlishPlayer';
 import { ImageCropper } from './ImageCropper';
 import { VerbPhrase, headVPFor } from './VerbPhrase';
 import { WiktRektionCheck } from './WiktRektionCheck';
 import { hasHeadAnnotation, stripHeadAnnotation } from '../data/verbPrep';
 import { splitList } from '../utils/synAnt';
-import { X, Pencil, Trash2, Mic, MessageCircle, Sparkles, Volume2, Eye, EyeOff, Camera, Network, ExternalLink } from 'lucide-react';
+import { X, Pencil, Trash2, Mic, CirclePlay, MessageCircle, Sparkles, Volume2, Eye, EyeOff, Camera, Network, ExternalLink } from 'lucide-react';
 import { VerbTable } from './VerbTable';
 import { EyeOn } from './EyeGlyph';
 import { MoreExamplesBtn } from './MoreExamples';
@@ -78,6 +79,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
 
   const [showFa, setShowFa] = useState(false);
   const [shadowOpen, setShadowOpen] = useState(false);
+  const [youglishOpen, setYouglishOpen] = useState(false);
 
   /* درخواست فاز ۴ #۲: عنوان طولانی هیرو خودکار کوچک می‌شود تا در یک خط جا شود */
   const heroWordRef = useRef<HTMLSpanElement>(null);
@@ -396,6 +398,7 @@ const seg = pluralSegments2();
       className="bg-black/60 flex items-center justify-center p-3 md:p-6 overflow-y-auto"
       onClose={() => handleClose()}
     >
+      {youglishOpen && <YouGlishModal query={word.de} onClose={() => setYouglishOpen(false)} />}
       {shadowOpen && <ShadowingModal word={word} onClose={() => setShadowOpen(false)} />}
       {chatOpen && <WordChatPopup word={word} onClose={() => setChatOpen(false)} />}
       {pendingImg && (
@@ -565,6 +568,7 @@ const seg = pluralSegments2();
                 <Camera size={18} className="text-slate-500 dark:text-slate-300" />
               </IconBtn>
               <IconBtn onClick={() => setShadowOpen(true)} title="تمرین تلفظ"><Mic size={18} className="text-rose-600" /></IconBtn>
+              <IconBtn onClick={() => setYouglishOpen(true)} title="در ویدیو بشنو"><CirclePlay size={18} className="text-primary" /></IconBtn>
               <IconBtn onClick={() => setChatOpen(true)} active={chatOpen} title="چت با معلم دربارهٔ این واژه"><MessageCircle size={18} className="text-primary" /></IconBtn>
               <IconBtn
                 onClick={() => setSettingsOpen(true)}
