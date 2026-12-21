@@ -148,6 +148,7 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean }> = ({ 
         </p>
       )}
       <div ref={box} dir="ltr" className="w-full min-h-[200px]" />
+      {ready && caption && <p dir="ltr" lang="de" className="text-center text-xl font-bold leading-8 font-sans">{caption}</p>}
       {ready && (
         <div className="flex items-center gap-2" dir="rtl">
           <button type="button" onClick={() => { lsSet(FA_KEY, showFa ? '0' : '1'); setShowFa(!showFa); }}
