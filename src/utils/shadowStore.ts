@@ -13,6 +13,11 @@ export const SHADOW_KEY = SHADOW_CLIPS;
 
 export type ShadowRating = 'very-hard' | 'hard' | 'medium' | 'easy';
 export interface ShadowProg { learned?: boolean; best?: number; tries?: number }
+/** منبع کلیپ: فایل محلی (پیش‌فرض) | لینک مستقیم (دانلودشده یا stream) | یوتیوب (پخش‌کنندهٔ رسمی، بدون فایل) */
+export type ShadowSource =
+  | { type: 'youtube'; id: string; url: string }
+  | { type: 'url'; url: string; stream?: boolean };
+
 export interface ShadowClip {
   id: string;
   title: string;
@@ -28,6 +33,7 @@ export interface ShadowClip {
   peaks?: string;
   rating?: ShadowRating;
   doneCount?: number;
+  source?: ShadowSource;
 }
 
 export const loadClips = (): ShadowClip[] =>

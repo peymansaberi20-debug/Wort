@@ -75,11 +75,12 @@ export async function analyzeMedia(blob: Blob, peakCount = 240): Promise<WaveDat
 }
 
 /** مدت رسانه را بدون رمزگشایی کامل از metadata می‌خواند */
-export function probeDuration(blob: Blob, kind: 'audio' | 'video'): Promise<number> {
+export function probeDuration(src: Blob | string, kind: 'audio' | 'video'): Promise<number> {
   return new Promise(resolve => {
-    const url = URL.createObjectURL(blob);
+    const isBlob = typeof src !== 'string';
+    const url = isBlob ? URL.createObjectURL(src as Blob) : (src as string);
     const el = document.createElement(kind === 'video' ? 'video' : 'audio');
-    const done = (d: number) => { URL.revokeObjectURL(url); resolve(Number.isFinite(d) ? d : 0); };
+    const done = (d: number) => { if (isBlob) URL.revokeObjectURL(url); resolve(Number.isFinite(d) ? d : 0); };
     el.preload = 'metadata';
     el.onloadedmetadata = () => done(el.duration);
     el.onerror = () => done(0);

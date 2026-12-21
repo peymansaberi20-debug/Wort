@@ -136,3 +136,58 @@ test('packPeaks/unpackPeaks: رفت‌وبرگشت با خطای کمتر از �
   back.forEach((v, i) => assert.ok(Math.abs(v - src[i]) < 0.03, `${i}`));
   assert.deepEqual(unpackPeaks(undefined), []);
 });
+
+import { parseYouTubeId, splitSeg, fixedWindows, isHttpUrl, kindFromUrlOrType, fileNameFromUrl } from '../utils/shadowSource';
+import { linesFromAiJson } from '../utils/shadowAI';
+import { parseTranscript as parseT } from '../utils/shadowSubtitles';
+
+test('parseYouTubeId: انواع لینک', () => {
+  const id = 'dQw4w9WgXcQ';
+  assert.equal(parseYouTubeId(`https://www.youtube.com/watch?v=${id}&t=30s`), id);
+  assert.equal(parseYouTubeId(`https://youtu.be/${id}?si=abc`), id);
+  assert.equal(parseYouTubeId(`https://m.youtube.com/shorts/${id}`), id);
+  assert.equal(parseYouTubeId(`https://www.youtube.com/embed/${id}`), id);
+  assert.equal(parseYouTubeId(`youtube.com/watch?v=${id}`), id);
+  assert.equal(parseYouTubeId('https://example.com/a.mp3'), null);
+  assert.equal(parseYouTubeId('https://www.youtube.com/watch?v=short'), null);
+  assert.equal(parseYouTubeId(''), null);
+});
+
+test('لینک مستقیم: نوع و نام فایل', () => {
+  assert.ok(isHttpUrl('https://x.org/a.mp3'));
+  assert.ok(!isHttpUrl('ftp://x.org/a.mp3'));
+  assert.equal(kindFromUrlOrType('https://x.org/a.mp4?x=1'), 'video');
+  assert.equal(kindFromUrlOrType('https://x.org/a.mp3'), 'audio');
+  assert.equal(kindFromUrlOrType('https://x.org/stream', 'video/mp4'), 'video');
+  assert.equal(fileNameFromUrl('https://x.org/dir/Mein%20Auto.mp3'), 'Mein Auto.mp3');
+});
+
+test('splitSeg: زمان و متن نصف می‌شود و قابل تکرار است', () => {
+  const [a, b] = splitSeg({ start: 10, end: 20, de: 'Ich habe aber mein Geldbeutel vergessen und möchte bitte zahlen' });
+  assert.equal(a.end, 15); assert.equal(b.start, 15); assert.equal(b.end, 20);
+  assert.equal(`${a.de} ${b.de}`, 'Ich habe aber mein Geldbeutel vergessen und möchte bitte zahlen');
+  assert.ok(a.de.length > 10 && b.de.length > 10);
+  const [c, d] = splitSeg(a);
+  assert.equal(c.end, d.start);
+  const [e, f] = splitSeg({ start: 0, end: 2, de: '' });
+  assert.equal(e.de, ''); assert.equal(f.de, ''); assert.equal(f.start, 1);
+  const [g, h] = splitSeg({ start: 0, end: 2, de: 'Hallo' });
+  assert.equal(g.de, 'Hallo'); assert.equal(h.de, '');
+});
+
+test('fixedWindows', () => {
+  const w = fixedWindows(20, 8);
+  assert.deepEqual(w.map(s => [s.start, s.end]), [[0, 8], [8, 16], [16, 20]]);
+  assert.deepEqual(fixedWindows(0), []);
+});
+
+test('linesFromAiJson: JSON مدل → خطوط زمان‌دار که پارسر می‌فهمد', () => {
+  const raw = '```json\n[{"t":"0:04","text":"Entschuldigung, mein Auto steht drin."},{"t":"0:07","text":"Können Sie helfen?"},{"t":"0:05","text":"خارج از ترتیب"},{"t":"","text":"بی‌زمان"}]\n```';
+  const out = linesFromAiJson(raw);
+  assert.equal(out, '0:04 Entschuldigung, mein Auto steht drin.\n0:07 Können Sie helfen?');
+  const p = parseT(out);
+  assert.equal(p.kind, 'timed');
+  assert.throws(() => linesFromAiJson('not json'));
+  assert.throws(() => linesFromAiJson('[]'));
+  assert.equal(linesFromAiJson('[{"t":65,"text":"Hallo"}]'), '1:05 Hallo');
+});
