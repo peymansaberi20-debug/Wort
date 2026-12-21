@@ -1,8 +1,0 @@
-// این بلوک را داخل match /databases/{database}/documents { ... } اضافه کن (قوانین قبلی را پاک نکن)
-match /shadowLibrary/{clipId} {
-  allow read: if true;
-  allow create: if request.auth != null && request.resource.data.owner == request.auth.uid;
-  allow update: if request.auth != null && resource.data.owner == request.auth.uid
-                && request.resource.data.owner == request.auth.uid;
-  allow delete: if false;
-}
