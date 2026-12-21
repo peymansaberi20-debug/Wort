@@ -6,7 +6,7 @@
  *  • خودِ فایل صوتی/ویدیویی (حجیم) → IndexedDB همین دستگاه؛ در پشتیبان/ابر نمی‌رود.
  *    اگر کلیپ روی دستگاه دیگری ساخته شده باشد، متن و پیشرفتش هست و فقط باید فایل دوباره انتخاب شود.
  */
-import { loadList, saveList, SHADOW_CLIPS } from './extrasStore';
+import { loadList, saveList, SHADOW_CLIPS, SHADOW_DELETED } from './extrasStore';
 import type { Seg } from './shadowSubtitles';
 
 export const SHADOW_KEY = SHADOW_CLIPS;
@@ -26,6 +26,8 @@ export interface ShadowClip {
   mime: string;
   size: number;
   duration: number;
+  updatedAt?: number;
+  libId?: string;             // اضافه‌شده از کتابخانهٔ عمومی
   createdAt: number;
   segs: Seg[];
   prog: Record<string, ShadowProg>;
@@ -37,7 +39,14 @@ export interface ShadowClip {
 }
 
 export const loadClips = (): ShadowClip[] =>
-  loadList<ShadowClip>(SHADOW_KEY).filter(c => c && c.id && Array.isArray(c.segs));
+  {
+  const gone = new Set(loadList<{ id: string }>(SHADOW_DELETED).map(d => d.id));
+  return loadList<ShadowClip>(SHADOW_KEY).filter(c => c && c.id && !gone.has(c.id) && Array.isArray(c.segs));
+};
+
+/** حذف فقط از فهرست خود کاربر (همراه همگام‌سازی، تا از ابر برنگردد) */
+export const removeClipId = (id: string): void =>
+  saveList(SHADOW_DELETED, [...loadList<{ id: string }>(SHADOW_DELETED), { id }]);
 
 export const saveClips = (clips: ShadowClip[]): void => saveList(SHADOW_KEY, clips);
 

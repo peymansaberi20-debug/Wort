@@ -19,7 +19,8 @@ export const PHRASE_USER = 'wb_phrase_user_v1';
 export const KOMP_KEYS = ['wb_komp_user_v1', 'wb_komp_extra_v1', 'wb_komp_history_v1'];
 /** کلیپ‌های تب Shadowing — فقط متادیتا (جمله‌ها، زمان‌ها، پیشرفت)؛ فایل صوتی/ویدیویی در IndexedDB همان دستگاه می‌ماند */
 export const SHADOW_CLIPS = 'wb_shadow_clips_v1';
-export const EXTRA_KEYS = [ARCHIVE_HOEREN, ARCHIVE_LESEN, RESULTS_LESEN, ERROR_BOOK, EXAM_HISTORY, PHRASE_SRS, PHRASE_USER, SHADOW_CLIPS, ...KOMP_KEYS];
+export const SHADOW_DELETED = 'wb_shadow_deleted_v1';
+export const EXTRA_KEYS = [ARCHIVE_HOEREN, ARCHIVE_LESEN, RESULTS_LESEN, ERROR_BOOK, EXAM_HISTORY, PHRASE_SRS, PHRASE_USER, SHADOW_CLIPS, SHADOW_DELETED, ...KOMP_KEYS];
 export const EXTRAS_EVENT = 'wb-extras-changed';
 
 export const loadList = <T,>(key: string): T[] => {
@@ -71,13 +72,21 @@ export const restoreExtras = (x?: Record<string, any>) => {
     const cur = loadList<any>(k);
     const ids = new Set(cur.map(i => i?.id));
     const add = inc.filter((i: any) => i && i.id && !ids.has(i.id));
-    if (add.length) saveList(k, [...cur, ...add], true);
+    // نسخهٔ ویرایش‌شدهٔ تازه‌تر جایگزین نسخهٔ قدیمی محلی می‌شود
+    const byId = new Map(inc.map((i: any) => [i?.id, i]));
+    let changed = false;
+    const next = cur.map(i => {
+      const r: any = byId.get(i?.id);
+      if (r && (r.updatedAt || 0) > (i?.updatedAt || 0)) { changed = true; return r; }
+      return i;
+    });
+    if (add.length || changed) saveList(k, [...next, ...add], true);
   });
 };
 
 /** امضای ارزان (فقط طول رشته‌ها، بدون پارس JSON) برای تشخیص تغییر فهرست‌ها */
 export const extrasSig = (): string => {
-  try { return EXTRA_KEYS.map(k => (localStorage.getItem(k) || '').length).join(','); } catch { return ''; }
+  try { return EXTRA_KEYS.map(k => { const r = localStorage.getItem(k) || ''; return `${r.length}:${(r.match(/"updatedAt":\d+/g) || []).sort().pop() || ''}`; }).join(','); } catch { return ''; }
 };
 
 /** آیا چیزی در این دستگاه هست که در نسخهٔ ابری نیست؟ (برای تصمیم به آپلود دوباره) */
@@ -85,8 +94,8 @@ export const extrasMissingIn = (cloud?: Record<string, any[]>): boolean => {
   for (const k of EXTRA_KEYS) {
     const loc = loadList<any>(k).filter(i => i && i.id);
     if (!loc.length) continue;
-    const ids = new Set((cloud?.[k] || []).map((i: any) => i?.id));
-    if (loc.some(i => !ids.has(i.id))) return true;
+    const at = new Map((cloud?.[k] || []).map((i: any) => [i?.id, i?.updatedAt || 0]));
+    if (loc.some(i => !at.has(i.id) || (i.updatedAt || 0) > (at.get(i.id) as number))) return true;
   }
   return false;
 };

@@ -31,6 +31,11 @@ import { markTokens, normToken, type MarkResult } from '../utils/shadowScore';
 import { analyzeMedia, probeDuration, type WaveData } from '../utils/shadowWave';
 import { fetchMediaBlob, fetchYouTubeTitle, fileNameFromUrl, fixedWindows, isHttpUrl, kindFromUrlOrType, parseYouTubeId, splitSeg } from '../utils/shadowSource';
 import { htmlDriver, loadYouTubeApi, youTubeDriver, ytErrorMessage, type MediaDriver } from '../utils/shadowDriver';
+import { YouTubeSearch } from './YouTubeSearch';
+import { PublicLibrary } from './PublicLibrary';
+import { publishClip } from '../utils/shadowLibrary';
+import { removeClipId } from '../utils/shadowStore';
+import { AddSubtitle } from './AddSubtitle';
 import { SubtitleFetcher } from './SubtitleFetcher';
 import { transcribeWithGemini, ShadowAiError } from '../utils/shadowAI';
 import {
@@ -208,6 +213,12 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [] 
   const [clips, setClips] = useState<ShadowClip[]>(() => loadClips());
   const [activeId, setActiveId] = useState<string | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [pub, setPub] = useState(false);
+  /** کلیپ‌های لینک‌دار خودکار به کتابخانهٔ عمومی می‌روند */
+  const share = (c: ShadowClip) => { publishClip(c).then(r => {
+    if (r === 'login') showToast('برای آمدن در کتابخانهٔ عمومی وارد حساب شو', true);
+    if (r === 'error') showToast('در کتابخانهٔ عمومی ثبت نشد', true);
+  }); };
   const active = clips.find(c => c.id === activeId) || null;
 
   const refresh = useCallback(() => setClips(loadClips()), []);
@@ -232,10 +243,23 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [] 
           <p><b>منبع صدا:</b> فایل از گوشی، لینک مستقیم فایل صوتی/ویدیویی (mp3، mp4، …) یا لینک یوتیوب. تب Shadowing از متنِ تنها صدا نمی‌سازد، چون صدای مصنوعی برای تقلید مناسب نیست.</p>
           <p><b>یوتیوب:</b> ویدیو با پخش‌کنندهٔ رسمی خود یوتیوب پخش می‌شود (دانلود نمی‌شود)، پس جمله‌ها باید از متن زمان‌دار بیایند: «Show transcript» یوتیوب را کپی کن، یا دکمهٔ «گرفتن متن با هوش مصنوعی» را بزن.</p>
           <p><b>زیرنویس:</b> SRT/VTT یا متن زمان‌دار → جمله‌های دقیق. فقط متن ساده (هر خط یک جمله) هم می‌شود؛ مرز جمله‌ها از مکث‌های صدا پیدا می‌شود (برای فایل/لینک دانلودشده).</p>
-          <p><b>ذخیره:</b> فایل رسانه فقط روی همین دستگاه می‌ماند؛ متن‌ها، لینک‌ها و پیشرفت در پشتیبان و ابر هم هستند.</p>
+          <p><b>ذخیره:</b> فایل رسانه فقط روی همین دستگاه می‌ماند؛ متن‌ها، لینک‌ها و پیشرفت در پشتیبان و ابر هم هستند. کلیپ‌های لینک‌دار (عنوان، لینک، جمله‌ها) در کتابخانهٔ عمومی برای همه دیده می‌شوند.</p>
         </div>
       )}
       {view === 'library' && (
+        <div className="flex gap-2">
+          {[false, true].map(v => (
+            <button key={String(v)} type="button" aria-pressed={pub === v} onClick={() => setPub(v)}
+              className={`flex-1 rounded-xl border py-2 text-xs font-bold ${pub === v ? 'border-primary text-primary' : 'border-line text-muted'}`}>
+              {v ? 'کتابخانهٔ عمومی' : 'تمرین‌های من'}
+            </button>
+          ))}
+        </div>
+      )}
+      {view === 'library' && pub && (
+        <PublicLibrary mine={clips} onAdd={c => { persist(c); showToast('به تمرین‌های من اضافه شد'); }} />
+      )}
+      {view === 'library' && !pub && (
         <Library
           clips={clips}
           onOpen={id => { setActiveId(id); setView('play'); }}
@@ -246,16 +270,17 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [] 
             if (!c) return;
             if (!(await askConfirm('حذف کلیپ', `«${c.title}» حذف شود؟`, 'حذف'))) return;
             await mediaDelete(id);
+            removeClipId(id);
             saveClips(clips.filter(x => x.id !== id));
             refresh();
           }}
         />
       )}
       {view === 'import' && (
-        <ImportView onCreated={clip => { persist(clip); setActiveId(clip.id); setView('edit'); }} />
+        <ImportView onCreated={clip => { persist(clip); share(clip); setActiveId(clip.id); setView('edit'); }} />
       )}
       {view === 'edit' && active && (
-        <EditView clip={active} onSave={c => { persist(c); showToast('ذخیره شد'); setView('play'); }} />
+        <EditView clip={active} onSave={c => { persist(c); share(c); showToast('ذخیره شد'); setView('play'); }} />
       )}
       {view === 'play' && active && (
         <PlayView clip={active} words={words} onChange={persist} onFinish={() => setView('done')} onEdit={() => setView('edit')} />
@@ -454,6 +479,7 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip) => void }> = ({ onCreate
         </label>
         <div className="text-2xs text-muted leading-5">صدای واقعی انسان بهترین نتیجه را می‌دهد. فایل فقط روی همین دستگاه ذخیره می‌شود و جایی ارسال نمی‌شود.</div>
         <div className="flex items-center gap-2 text-2xs text-subtle"><span className="flex-1 h-px bg-line" />یا لینک<span className="flex-1 h-px bg-line" /></div>
+        <YouTubeSearch onPick={u => { setLink(u); setFile(null); setTitle(''); }} />
         <div className="relative">
           <Link2 size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted" />
           <input
@@ -562,7 +588,7 @@ const EditView: React.FC<{ clip: ShadowClip; onSave: (c: ShadowClip) => void }> 
     const clean = segs.filter(s => s.end - s.start >= 0.2).sort((a, b) => a.start - b.start);
     if (!clean.length) { showToast('دست‌کم یک جمله لازم است', true); return; }
     const same = JSON.stringify(clean.map(s => [s.start, s.end, s.de])) === JSON.stringify(clip.segs.map(s => [s.start, s.end, s.de]));
-    onSave({ ...clip, title: title.trim() || clip.title, lvl, segs: clean, prog: same ? clip.prog : {} });
+    onSave({ ...clip, title: title.trim() || clip.title, lvl, segs: clean, prog: same ? clip.prog : {}, updatedAt: Date.now() });
   };
 
   if (state === 'missing') return <MissingMedia clip={clip} onAttached={reload} />;
@@ -574,6 +600,8 @@ const EditView: React.FC<{ clip: ShadowClip; onSave: (c: ShadowClip) => void }> 
         <input dir="auto" className={inp} value={title} onChange={e => setTitle(e.target.value)} placeholder="عنوان" />
         <LevelChips value={lvl} onChange={setLvl} all={false} label={false} extra={[{ value: '', label: 'بدون سطح' }]} />
       </div>
+
+      <AddSubtitle ytId={clip.source?.type === 'youtube' ? clip.source.id : ''} duration={clip.duration} segs={segs} onApply={s => { setSegs(s); setOpen(true); }} />
 
       <button
         type="button" onClick={() => setOpen(o => !o)} aria-expanded={open}
