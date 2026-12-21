@@ -25,8 +25,9 @@ import { card, cardStack, chip, inp, btnPrimary } from './ui';
 import { askConfirm, showToast } from '../utils/feedback';
 import { recognizeOnce } from '../utils/pronunciationScore';
 import { recordPractice } from '../utils/practiceTracker';
-import { fixSegs, mergeCues, parseTranscript, titleFromFileName, type ParsedTranscript, type Seg } from '../utils/shadowSubtitles';
+import { fixSegs, parseTranscript, titleFromFileName, type ParsedTranscript, type Seg } from '../utils/shadowSubtitles';
 import { alignLines, segIndexAt, segmentBySilence } from '../utils/shadowSegmenter';
+import { chunkSegs, chunkText } from '../utils/shadowChunk';
 import { markTokens, normToken, type MarkResult } from '../utils/shadowScore';
 import { analyzeMedia, probeDuration, type WaveData } from '../utils/shadowWave';
 import { fetchMediaBlob, fetchYouTubeTitle, fileNameFromUrl, fixedWindows, isHttpUrl, kindFromUrlOrType, parseYouTubeId, splitSeg } from '../utils/shadowSource';
@@ -117,7 +118,7 @@ const Wave: React.FC<{
   return (
     <canvas
       ref={ref}
-      className="w-full h-16 rounded-lg"
+      className="w-full h-9 rounded-lg"
       onPointerDown={e => {
         const r = e.currentTarget.getBoundingClientRect();
         onSeek(((e.clientX - r.left) / r.width) * (duration || 1));
@@ -372,11 +373,11 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip) => void }> = ({ onCreate
 
   /** مرز جمله‌ها: زیرنویس زمان‌دار ← مکث‌های صدا (+ خطوط متن) ← تقسیم مساوی (با تأیید) */
   const makeSegs = async (parsed: ParsedTranscript, wave: WaveData | null, duration: number): Promise<{ segs: Seg[]; note: string } | null> => {
-    if (parsed.kind === 'timed') return { segs: fixSegs(merge ? mergeCues(parsed.segs) : parsed.segs, duration), note: '' };
+    if (parsed.kind === 'timed') return { segs: fixSegs(merge ? chunkSegs(parsed.segs) : parsed.segs, duration), note: '' };
     if (wave) {
-      const auto = segmentBySilence(wave.frames, wave.frameSec, duration);
+      const auto = segmentBySilence(wave.frames, wave.frameSec, duration, merge ? { minSilence: 0.35, maxSeg: 7 } : {});
       if (parsed.kind === 'plain') {
-        const r = alignLines(auto, parsed.lines);
+        const r = alignLines(auto, merge ? parsed.lines.flatMap(chunkText) : parsed.lines);
         return { segs: r.segs, note: r.exact ? '' : 'تعداد جمله‌ها با مکث‌های صدا نخواند؛ مرزها را در صفحهٔ بعد بازبینی کن.' };
       }
       return { segs: auto, note: '' };
@@ -385,7 +386,7 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip) => void }> = ({ onCreate
       const ok = await askConfirm('تقسیم مساوی', 'برای این منبع تشخیص مرز جمله‌ها از روی صدا ممکن نیست. جمله‌ها به بازه‌های ۸ ثانیه‌ای تقسیم شوند؟ بعداً با ویرایش و دکمهٔ + اصلاحشان کن.', 'تقسیم کن', 'primary');
       if (!ok) return null;
       let segs = fixedWindows(duration);
-      if (parsed.kind === 'plain') segs = alignLines(segs, parsed.lines).segs;
+      if (parsed.kind === 'plain') segs = alignLines(segs, merge ? parsed.lines.flatMap(chunkText) : parsed.lines).segs;
       return { segs, note: 'مرزها تقریبی‌اند؛ در صفحهٔ بعد اصلاح کن.' };
     }
     showToast('مرز جمله‌ها قابل تشخیص نبود؛ زیرنویس زمان‌دار لازم است.', true);
@@ -435,7 +436,7 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip) => void }> = ({ onCreate
     if (parsed.kind !== 'timed') return;
     setBusy('در حال آماده‌سازی…');
     const t = title.trim() || (await fetchYouTubeTitle(url)) || 'ویدیوی یوتیوب';
-    const segs = fixSegs(merge ? mergeCues(parsed.segs) : parsed.segs, 0);
+    const segs = fixSegs(merge ? chunkSegs(parsed.segs) : parsed.segs, 0);
     if (!segs.length) { showToast('جمله‌ای پیدا نشد؛ متن زمان‌دار را بررسی کن', true); return; }
     finish({
       id: newClipId(), title: t, lvl, kind: 'video', mime: '', size: 0, duration: 0, createdAt: Date.now(),
@@ -518,7 +519,7 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip) => void }> = ({ onCreate
           )}
           <label className="text-2xs flex items-center gap-1.5 mr-auto">
             <input type="checkbox" checked={merge} onChange={e => setMerge(e.target.checked)} />
-            تکه‌های زیرنویس را به جملهٔ کامل تبدیل کن
+            جمله‌ها را کوتاه و مناسب شدوئینگ کن
           </label>
         </div>
       </div>
@@ -600,6 +601,16 @@ const EditView: React.FC<{ clip: ShadowClip; onSave: (c: ShadowClip) => void }> 
         <input dir="auto" className={inp} value={title} onChange={e => setTitle(e.target.value)} placeholder="عنوان" />
         <LevelChips value={lvl} onChange={setLvl} all={false} label={false} extra={[{ value: '', label: 'بدون سطح' }]} />
       </div>
+
+      <button
+        type="button" className="w-full rounded-xl py-2 text-xs font-bold border border-primary text-primary"
+        onClick={() => {
+          const next = chunkSegs(segs);
+          if (next.length === segs.length) { showToast('جمله‌ها همین حالا کوتاه‌اند'); return; }
+          setSegs(next); setOpen(true);
+          showToast('جمله‌ها کوتاه شدند؛ بررسی کن و «ذخیره» را بزن');
+        }}
+      >✂️ کوتاه‌کردن جمله‌ها</button>
 
       <AddSubtitle ytId={clip.source?.type === 'youtube' ? clip.source.id : ''} duration={clip.duration} segs={segs} onApply={s => { setSegs(s); setOpen(true); }} />
 
@@ -829,7 +840,7 @@ const PlayView: React.FC<{
   };
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-1.5">
       <MediaStage
         clip={clip} src={src} onDriver={handleDriver}
         onEnded={() => { setPlaying(false); setStopped(true); }}
@@ -842,30 +853,30 @@ const PlayView: React.FC<{
         <button type="button" onClick={onEdit} className="text-primary font-bold underline">ویرایش مرز و متن جمله‌ها</button>
       </div>
 
-      <div className="rounded-2xl bg-slate-900 p-3 space-y-2" dir="ltr">
+      <div className="rounded-xl bg-slate-900 p-1.5 space-y-1" dir="ltr">
         <Wave peaks={peaks} segs={segs} cur={idx} t={t} duration={dur} onSeek={time => { const i = segIndexAt(segs, time); if (i >= 0) playSeg(i); }} />
         <div className="flex items-center justify-center gap-4 text-white">
-          <button type="button" aria-label="جملهٔ قبل" onClick={goPrev} disabled={idx === 0} className="p-2 disabled:opacity-30"><SkipBack size={20} /></button>
-          <button type="button" aria-label="پخش دوباره" onClick={() => playSeg(idx)} disabled={!ready} className="p-2 disabled:opacity-30"><RotateCcw size={20} /></button>
-          <button type="button" aria-label={playing ? 'توقف' : 'پخش'} onClick={toggle} disabled={!ready} className="w-12 h-12 rounded-full bg-violet-600 flex items-center justify-center disabled:opacity-40">
-            {playing ? <Pause size={22} /> : <Play size={22} />}
+          <button type="button" aria-label="جملهٔ قبل" onClick={goPrev} disabled={idx === 0} className="p-1 disabled:opacity-30"><SkipBack size={17} /></button>
+          <button type="button" aria-label="پخش دوباره" onClick={() => playSeg(idx)} disabled={!ready} className="p-1 disabled:opacity-30"><RotateCcw size={17} /></button>
+          <button type="button" aria-label={playing ? 'توقف' : 'پخش'} onClick={toggle} disabled={!ready} className="w-9 h-9 rounded-full bg-violet-600 flex items-center justify-center disabled:opacity-40">
+            {playing ? <Pause size={17} /> : <Play size={17} />}
           </button>
-          <button type="button" aria-label="تکرار خودکار" onClick={() => setLoop(l => !l)} className={`p-2 rounded-lg ${loop ? 'bg-violet-600' : ''}`}><Repeat size={20} /></button>
-          <button type="button" aria-label="جملهٔ بعد" onClick={() => goNext()} className="p-2"><SkipForward size={20} /></button>
+          <button type="button" aria-label="تکرار خودکار" onClick={() => setLoop(l => !l)} className={`p-1 rounded-lg ${loop ? 'bg-violet-600' : ''}`}><Repeat size={17} /></button>
+          <button type="button" aria-label="جملهٔ بعد" onClick={() => goNext()} className="p-1"><SkipForward size={17} /></button>
         </div>
         {!ready && !stageErr && <div className="text-center text-2xs text-slate-400" dir="rtl">در حال آماده‌سازی پخش‌کننده…</div>}
       </div>
 
-      <div className="flex items-center gap-2 flex-wrap justify-center">
+      <div className="flex items-center gap-1.5 flex-wrap justify-center">
         {RATES.map(r => (
-          <button key={r} type="button" onClick={() => setRate(r)} className={chip(rate === r)} dir="ltr">{r}×</button>
+          <button key={r} type="button" onClick={() => setRate(r)} className={`${chip(rate === r)} !py-0.5 !text-2xs`} dir="ltr">{r}×</button>
         ))}
-        <button type="button" onClick={() => setWatchOnly(w => !w)} className={chip(watchOnly)}>فقط تماشا (بدون توقف)</button>
+        <button type="button" onClick={() => setWatchOnly(w => !w)} className={`${chip(watchOnly)} !py-0.5 !text-2xs`}>فقط تماشا (بدون توقف)</button>
       </div>
 
       <div className="flex items-center gap-3 justify-center text-2xs text-muted flex-wrap">
         <label className="flex items-center gap-1.5">نمایش متن
-          <select className="bg-card border border-line rounded-lg px-2 py-1 text-2xs" value={show} onChange={e => { const v = e.target.value as ShowMode; setShow(v); lsSet(SHOW_KEY, v); }}>
+          <select className="bg-card border border-line rounded-lg px-2 py-0.5 text-2xs" value={show} onChange={e => { const v = e.target.value as ShowMode; setShow(v); lsSet(SHOW_KEY, v); }}>
             <option value="always">همیشه</option>
             <option value="after">بعد از پایان جمله</option>
             <option value="hidden">پنهان</option>
@@ -883,24 +894,24 @@ const PlayView: React.FC<{
         <div className="text-center text-xs font-bold text-amber-600">جمله تمام شد: آن را با صدای بلند تکرار کن (دکمهٔ میکروفون) یا رد شو.</div>
       )}
 
-      <div className={`${card} text-center`}>
+      <div className={`${card} !p-2 text-center`}>
         {hasText ? (
           showText
-            ? <div dir="ltr" className="text-xl sm:text-2xl font-bold leading-10">{renderDe()}</div>
-            : <div className="text-sm text-muted py-3">متن پنهان است؛ گوش بده و تکرار کن.</div>
+            ? <div dir="ltr" className="text-base sm:text-lg font-bold leading-7">{renderDe()}</div>
+            : <div className="text-xs text-muted py-1">متن پنهان است؛ گوش بده و تکرار کن.</div>
         ) : (
-          <div className="text-sm text-muted py-2">برای این جمله متنی ثبت نشده؛ بشنو، تکرار کن و صدای خودت را با گوینده مقایسه کن.</div>
+          <div className="text-xs text-muted py-1">برای این جمله متنی ثبت نشده؛ بشنو، تکرار کن و صدای خودت را با گوینده مقایسه کن.</div>
         )}
         {showText && hasText && (
-          <div className="text-2xs text-muted mt-2 leading-5">زیر واژه‌های خط‌چین = در کتابخانهٔ تو نیست · رنگ نارنجی‌قرمز = واژهٔ سخت تو · روی هر واژه بزن تا معنی‌اش را ببینی.</div>
+          <div className="text-2xs text-muted mt-1 leading-4">زیر واژه‌های خط‌چین = در کتابخانهٔ تو نیست · رنگ نارنجی‌قرمز = واژهٔ سخت تو · روی هر واژه بزن تا معنی‌اش را ببینی.</div>
         )}
       </div>
 
       {/* میکروفون همیشه نمایش داده می‌شود: با متن → ارزیابی تلفظ؛ بدون متن → ضبط و پخش صدای خودت */}
-      <div className="flex flex-col items-center gap-2">
+      <div className="flex flex-col items-center gap-1">
         {hasText && res && (
-          <div className="w-full space-y-1.5 text-center">
-            <div className={`w-16 h-16 mx-auto rounded-full border-2 flex items-center justify-center text-2xl ${passed ? 'border-emerald-400 text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30' : 'border-rose-300 text-rose-500 bg-rose-50 dark:bg-rose-950/30'}`}>{passed ? '✓' : '✕'}</div>
+          <div className="w-full space-y-1 text-center">
+            <div className={`w-9 h-9 mx-auto rounded-full border-2 flex items-center justify-center text-base ${passed ? 'border-emerald-400 text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30' : 'border-rose-300 text-rose-500 bg-rose-50 dark:bg-rose-950/30'}`}>{passed ? '✓' : '✕'}</div>
             <div className="text-xs text-muted">{passed ? 'عالی؛ می‌توانی بروی جملهٔ بعد.' : 'می‌توانی دوباره امتحان کنی یا بروی جملهٔ بعد.'}</div>
             <div className="h-2 rounded-full bg-sunken overflow-hidden max-w-xs mx-auto"><div className={`h-full ${passed ? 'bg-emerald-500' : 'bg-rose-400'}`} style={{ width: `${res.score}%` }} /></div>
             <div className="text-2xs text-muted">میزان تطابق: <b className={passed ? 'text-emerald-600' : 'text-rose-500'}>{faNum(res.score)}٪</b> · نیاز: {faNum(strict)}٪</div>
@@ -909,33 +920,33 @@ const PlayView: React.FC<{
         )}
         {err && <div className="text-xs text-danger text-center leading-5">{err}</div>}
         {hasText ? (
-          <button type="button" onClick={speak} disabled={listening} className={`${btnPrimary} flex items-center gap-2 px-6 py-3 ${listening ? 'animate-pulse' : ''}`}>
-            <Mic size={18} /> {listening ? 'در حال گوش دادن…' : res ? 'دوباره بگو' : 'تکرار با میکروفون'}
+          <button type="button" onClick={speak} disabled={listening} className={`${btnPrimary} flex items-center gap-2 px-5 !py-1.5 ${listening ? 'animate-pulse' : ''}`}>
+            <Mic size={15} /> {listening ? 'در حال گوش دادن…' : res ? 'دوباره بگو' : 'تکرار با میکروفون'}
           </button>
         ) : (
           <div className="flex items-center gap-2 flex-wrap justify-center">
             {rec !== 'rec'
-              ? <button type="button" onClick={startRec} className={`${btnPrimary} flex items-center gap-2 px-6 py-3`}><Mic size={18} /> {rec === 'ready' ? 'ضبط دوباره' : 'ضبط صدای من'}</button>
-              : <button type="button" onClick={stopRec} className={`${btnPrimary} flex items-center gap-2 px-6 py-3 animate-pulse !bg-rose-600`}><Square size={16} /> توقف ضبط</button>}
+              ? <button type="button" onClick={startRec} className={`${btnPrimary} flex items-center gap-2 px-5 !py-1.5`}><Mic size={15} /> {rec === 'ready' ? 'ضبط دوباره' : 'ضبط صدای من'}</button>
+              : <button type="button" onClick={stopRec} className={`${btnPrimary} flex items-center gap-2 px-5 !py-1.5 animate-pulse !bg-rose-600`}><Square size={16} /> توقف ضبط</button>}
             {rec === 'ready' && (
-              <button type="button" onClick={playMine} className="rounded-xl px-4 py-3 text-xs font-bold border border-primary text-primary flex items-center gap-1.5"><Play size={14} /> پخش صدای من</button>
+              <button type="button" onClick={playMine} className="rounded-xl px-4 py-1.5 text-xs font-bold border border-primary text-primary flex items-center gap-1.5"><Play size={14} /> پخش صدای من</button>
             )}
           </div>
         )}
       </div>
 
-      <div className="grid grid-cols-3 gap-2">
-        <button type="button" onClick={retry} disabled={!ready} className="rounded-xl py-3 px-1 text-2xs sm:text-xs font-bold bg-card border border-line text-ink flex items-center justify-center gap-1 disabled:opacity-40"><RotateCcw size={13} /> تلاش دوباره</button>
-        <button type="button" onClick={() => goNext(false)} className="rounded-xl py-3 px-1 text-2xs sm:text-xs font-bold bg-danger-soft text-danger border border-red-200 dark:border-red-900">نتونستم بگم، بعدی</button>
-        <button type="button" onClick={() => goNext(true)} className="rounded-xl py-3 px-1 text-2xs sm:text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-300 dark:border-emerald-900">یاد گرفتم، بعدی</button>
+      <div className="grid grid-cols-3 gap-1.5">
+        <button type="button" onClick={retry} disabled={!ready} className="rounded-xl py-1.5 px-1 text-2xs sm:text-xs font-bold bg-card border border-line text-ink flex items-center justify-center gap-1 disabled:opacity-40"><RotateCcw size={13} /> تلاش دوباره</button>
+        <button type="button" onClick={() => goNext(false)} className="rounded-xl py-1.5 px-1 text-2xs sm:text-xs font-bold bg-danger-soft text-danger border border-red-200 dark:border-red-900">نتونستم بگم، بعدی</button>
+        <button type="button" onClick={() => goNext(true)} className="rounded-xl py-1.5 px-1 text-2xs sm:text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-300 dark:border-emerald-900">یاد گرفتم، بعدی</button>
       </div>
 
       {hasText && (
-        <div className={`${card} space-y-1`}>
-          <div className="flex items-center justify-between text-xs font-bold"><span>سخت‌گیری تشخیص تلفظ</span><span className="text-primary" dir="ltr">{faNum(strict)}٪</span></div>
+        <div className={`${card} !p-2 space-y-0.5`}>
+          <div className="flex items-center justify-between text-2xs font-bold"><span>سخت‌گیری تشخیص تلفظ</span><span className="text-primary" dir="ltr">{faNum(strict)}٪</span></div>
           <input type="range" min={50} max={100} step={5} value={strict} onChange={e => { const v = Number(e.target.value); setStrict(v); lsSet(STRICT_KEY, String(v)); }} className="w-full accent-[var(--color-primary,#7c3aed)]" dir="ltr" />
           <div className="flex justify-between text-2xs text-subtle"><span>آسان</span><span>سخت</span></div>
-          <div className="text-2xs text-subtle leading-5">تشخیص گفتار مرورگر کامل نیست؛ اگر درست گفته‌ای ولی رد شد، آستانه را کمتر کن یا «یاد گرفتم» بزن.</div>
+          <div className="text-2xs text-subtle leading-4">تشخیص گفتار مرورگر کامل نیست؛ اگر درست گفته‌ای ولی رد شد، آستانه را کمتر کن یا «یاد گرفتم» بزن.</div>
         </div>
       )}
       {trans && <PhraseTranslatePopup text={seg.de} onClose={() => setTrans(false)} />}

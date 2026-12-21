@@ -2,8 +2,9 @@
 import React, { useState } from 'react';
 import { btnPrimary, card, inp } from './ui';
 import { SubtitleFetcher } from './SubtitleFetcher';
-import { fixSegs, mergeCues, parseTranscript, type Seg } from '../utils/shadowSubtitles';
+import { fixSegs, parseTranscript, type Seg } from '../utils/shadowSubtitles';
 import { alignLines } from '../utils/shadowSegmenter';
+import { chunkSegs, chunkText } from '../utils/shadowChunk';
 
 type Props = { ytId: string; duration: number; segs: Seg[]; onApply: (s: Seg[]) => void };
 
@@ -14,8 +15,8 @@ export const AddSubtitle: React.FC<Props> = ({ ytId, duration, segs, onApply }) 
 
   const apply = () => {
     const p = parseTranscript(text);
-    const next = p.kind === 'timed' ? fixSegs(mergeCues(p.segs), duration)
-      : p.kind === 'plain' ? alignLines(segs, p.lines).segs : [];
+    const next = p.kind === 'timed' ? fixSegs(chunkSegs(p.segs), duration)
+      : p.kind === 'plain' ? alignLines(segs, p.lines.flatMap(chunkText)).segs : [];
     if (!next.length) { setMsg('متنی پیدا نشد.'); return; }
     onApply(next); setText('');
     setMsg(p.kind === 'timed' ? 'زیرنویس اعمال شد؛ «ذخیره» را بزن.' : 'متن بدون زمان روی جمله‌ها پخش شد؛ بازبینی و ذخیره کن.');
