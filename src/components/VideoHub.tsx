@@ -5,7 +5,9 @@ import { Cue, VideoHit, parseSubs, searchMediathek, searchYouTube, ytKey } from 
 
 type Filter = 'all' | 'mediathek' | 'youtube';
 
-const Player: React.FC<{ hit: VideoHit; onBack: () => void }> = ({ hit, onBack }) => {
+type Practice = (hit: VideoHit, cues: Cue[]) => void;
+
+const Player: React.FC<{ hit: VideoHit; onBack: () => void; onPractice: Practice }> = ({ hit, onBack, onPractice }) => {
   const video = useRef<HTMLVideoElement>(null);
   const [cues, setCues] = useState<Cue[]>([]);
   const [now, setNow] = useState(0);
@@ -35,6 +37,9 @@ const Player: React.FC<{ hit: VideoHit; onBack: () => void }> = ({ hit, onBack }
       )}
       <p dir="ltr" className="text-sm font-bold text-left">{hit.title}</p>
       <a className="text-2xs text-primary underline" href={hit.page} target="_blank" rel="noreferrer">منبع اصلی: {hit.by}</a>
+      {(hit.src === 'youtube' || cues.length > 0) && (
+        <button type="button" className={`${btnPrimary} w-full py-3`} onClick={() => onPractice(hit, cues)}>🎙️ ساخت تمرین شدوئینگ</button>
+      )}
       {note && <p className="text-2xs text-muted">{note}</p>}
       {cues.length > 0 && (
         <>
@@ -54,7 +59,8 @@ const Player: React.FC<{ hit: VideoHit; onBack: () => void }> = ({ hit, onBack }
   );
 };
 
-export const VideoHub: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+/** داخل «افزودن کلیپ» نمایش داده می‌شود؛ سربرگ را صفحهٔ میزبان دارد */
+export const VideoHub: React.FC<{ onPractice: Practice }> = ({ onPractice }) => {
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [hits, setHits] = useState<VideoHit[]>([]);
@@ -73,22 +79,22 @@ export const VideoHub: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     setMsg(res.some(r => r.status === 'rejected') ? 'یکی از منبع‌ها پاسخ نداد.' : mix.length ? '' : 'نتیجه‌ای پیدا نشد.');
     setBusy(false);
   };
-  if (sel) return <Player hit={sel} onBack={() => setSel(null)} />;
+  if (sel) return <Player hit={sel} onBack={() => setSel(null)} onPractice={onPractice} />;
   const shown = hits.filter(h => filter === 'all' || h.src === filter);
   const filters: [Filter, string][] = [['all', 'همه'], ['mediathek', 'تلویزیون آلمان'], ['youtube', 'YouTube']];
   return (
     <div className="space-y-3 text-right" dir="rtl">
-      <ExerciseHeader title="ویدیو با زیرنویس" onClose={onBack} />
+      <p className="text-2xs text-muted">تلویزیون آلمان و یوتیوب در یک جستجو</p>
       <div className="flex gap-2">
         <input className={`${inp} flex-1`} dir="ltr" value={q} placeholder="z. B. Wohnen, Arbeit" onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === 'Enter' && run()} />
         <button type="button" className={btnPrimary} onClick={run} disabled={busy}>{busy ? '…' : 'جستجو'}</button>
       </div>
       <div className="flex gap-2">
         {filters.map(([id, label]) => (
-          <button key={id} type="button" className={`${chip} ${filter === id ? 'bg-primary-soft font-bold' : ''}`} onClick={() => setFilter(id)}>{label}</button>
+          <button key={id} type="button" className={chip(filter === id)} onClick={() => setFilter(id)}>{label}</button>
         ))}
       </div>
-      {!ytKey() && <p className="text-2xs text-muted">برای نتایج یوتیوب، کلید API را یک بار در جستجوی یوتیوبِ «تمرین کامل شدوئینگ» وارد کن.</p>}
+      {!ytKey() && <p className="text-2xs text-muted">برای نتایج یوتیوب، کلید API را یک بار در بخش «یوتیوب (ساخت تمرین)» وارد کن.</p>}
       {msg && <p className="text-xs text-muted">{msg}</p>}
       {shown.map(h => (
         <button key={h.src + h.id} type="button" onClick={() => setSel(h)} className={`${card} w-full p-2.5 text-left`} dir="ltr">
@@ -97,7 +103,7 @@ export const VideoHub: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         </button>
       ))}
       <p className="text-2xs leading-5 text-muted">
-        ویدیوها و زیرنویس‌ها مستقیم از سرور ناشر پخش می‌شوند و در WORT ذخیره یا کپی نمی‌شوند. همهٔ حقوق متعلق به ناشر است؛ فقط برای یادگیری شخصی. فهرست تلویزیون: MediathekViewWeb.
+        ویدیوها مستقیم از سرور ناشر پخش می‌شوند و دانلود نمی‌شوند. با «ساخت تمرین» فقط لینک و متن جمله‌ها در تمرین‌های خودت ذخیره می‌شود. همهٔ حقوق متعلق به ناشر است؛ فقط برای یادگیری شخصی. فهرست تلویزیون: MediathekViewWeb.
         یوتیوب: <a className="underline" href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">شرایط استفاده</a> · <a className="underline" href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">حریم  خصوصی Google</a>
       </p>
     </div>
