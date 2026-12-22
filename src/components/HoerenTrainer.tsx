@@ -5,7 +5,7 @@
 
 import { PodcastPicker } from './PodcastPicker';
 import { findTranscript, inRange, markDone, type Episode, type Range } from '../utils/podcasts';
-import { transcribe } from '../utils/whisper';
+import { transcribe, aiRange } from '../utils/whisper';
 import { parseTranscript } from '../utils/shadowSubtitles';
 import { showToast } from '../utils/feedback';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
@@ -435,7 +435,8 @@ export const HoerenTrainer: React.FC<{
     archiveId.current = item.id; setExercise(item.exercise); setTranscript(item.transcript);
     setAnswers({}); setSubmitted(false); setResult(null); setError(''); setWarningMsg('');
     setHistoryAttempts(item.historyAttempts || []);
-    setSrcAudio(item.srcAudio || ''); setSrcInput(item.srcAudio || ''); srcRef.current = item.srcAudio || '';
+    const saved = /^https?:/.test(item.srcAudio || '') ? item.srcAudio! : ''; // لینک‌های blob قدیمی دیگر وجود ندارند
+    setSrcAudio(saved); setSrcInput(saved); srcRef.current = saved;
     setTrans(item.trans || null); setShowTr(false); setTrErr('');
     playsRef.current = 0; setPlays(0);
     setAudioUrl(null); setShowTranscript(false); setShowFa({}); setViewMode('exercise');
@@ -609,14 +610,14 @@ Ausgabe NUR als JSON: {"results":[{"id":"gap-0","points":1,"feedback":"Begründu
       setPodBusy('در حال پیدا کردن متن ناشر…');
       const found = await findTranscript(ep);
       if (signal.aborted) return;
-      let audioUrl = ep.url;
+      let clip = range.from || range.to ? { from: range.from, to: range.to } : null; // دقیقه
       let text = found?.text || '';
       if (!found) {
         setPodBusy('ناشر متن ندارد؛ در حال متن‌کردن با Whisper (چند ده ثانیه)…');
         const ai = await transcribe(ep, range, signal);
         if (signal.aborted) return;
         text = ai.srt;
-        audioUrl = URL.createObjectURL(ai.audio);
+        clip = aiRange(range); // همان بازه‌ای که Whisper متن کرده
         range = { from: 0, to: 0 }; // زمان‌ها از قبل نسبت به همین بازه‌اند
       }
       const parsed = parseTranscript(text);
@@ -628,7 +629,7 @@ Ausgabe NUR als JSON: {"results":[{"id":"gap-0","points":1,"feedback":"Begründu
       const words = all.split(/\s+/);
       const head = words.slice(0, 900).join(' ');
       const plain = words.length > 900 ? head.replace(/([.!?])[^.!?]*$/, '$1') : head;
-      setTranscript(plain); setSrcInput(audioUrl); setTopic(ep.title); setPodOpen(false);
+      setTranscript(plain); setSrcInput(ep.url + (clip ? `#t=${clip.from * 60}${clip.to ? `,${clip.to * 60}` : ''}` : '')); setTopic(ep.title); setPodOpen(false);
       showToast(!found ? 'ناشر متنی نگذاشته؛ متن را خودت در کادر متن بچسبان'
         : words.length > 900 ? 'متن بخش اول آماده شد؛ حالا تمرین را بساز' : 'متن آماده شد؛ حالا تمرین را بساز', !found);
     } catch (e: any) { if (!signal.aborted) setError(e?.message || 'گرفتن متن پادکست ناموفق بود'); }
@@ -711,14 +712,17 @@ ${numbered}`,
 
   /** Counts a "play" each time the audio starts from the beginning; pause/resume is free. */
   const playsLeft = Math.max(0, MAX_PLAYS - plays);
-  const midPlay = !!audioRef.current && !audioRef.current.ended && audioRef.current.currentTime >= 0.3;
+  const [, clipA, clipB] = playUrl?.match(/#t=(\d+)(?:,(\d+))?$/) || [];
+  const clipStart = Number(clipA || 0), clipEnd = Number(clipB || Infinity);
+  const atStart = (a: HTMLAudioElement) => a.ended || a.currentTime < clipStart + 0.3 || a.currentTime >= clipEnd - 0.3;
+  const midPlay = !!audioRef.current && !atStart(audioRef.current);
   const playLocked = limited && !isPlayingAudio && playsLeft === 0 && !midPlay;
   const togglePlayPauseAudio = () => {
     const a = audioRef.current; if (!a) return;
     if (!a.paused) { a.pause(); setIsPlayingAudio(false); return; }
-    const fresh = a.ended || a.currentTime < 0.3;
+    const fresh = atStart(a);
     if (fresh && limited && playsRef.current >= MAX_PLAYS) return;
-    if (fresh) { playsRef.current++; setPlays(playsRef.current); }
+    if (fresh) { playsRef.current++; setPlays(playsRef.current); if (clipStart || clipB) a.currentTime = clipStart; }
     stopSpeaking(); bTok.current++; setBrowserPlaying(false);
     a.playbackRate = limited ? 1 : rate;
     a.play().then(() => setIsPlayingAudio(true)).catch(() => setIsPlayingAudio(false));

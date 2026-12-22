@@ -23,7 +23,7 @@ import type { Word } from '../types';
 import { ExerciseHeader } from './ExerciseHeader';
 import { IconBtn } from './IconBtn';
 import { LevelChips, LEVEL_LIST, useLevel } from './LevelChips';
-import { GenreChips, genreLabel } from './GenreChips';
+import { GenreChips, genreLabel, normGenre } from './GenreChips';
 import { PitchCompare } from './PitchCompare';
 import { SkillQuestTimer } from './SkillQuestTimer';
 import { card, cardStack, chip, inp, btnPrimary } from './ui';
@@ -359,14 +359,14 @@ const Library: React.FC<{
   const [q, setQ] = useState('');
   const [genreRaw, setGenre] = useLevel('wb_shadow_genre');
   const genre = genreRaw as ShadowGenre | '';
-  const shown = clips.filter(c => (!lvl || c.lvl === lvl) && (!genre || c.genre === genre) && c.title.toLowerCase().includes(q.trim().toLowerCase()));
+  const shown = clips.filter(c => (!lvl || c.lvl === lvl) && (!genre || normGenre(c.genre) === normGenre(genre)) && c.title.toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <div className="space-y-3">
       <input dir="auto" type="search" className={inp} value={q} onChange={e => setQ(e.target.value)} placeholder="جستجو در تمرین‌ها" />
       {clips.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
           <LevelChips value={lvl} onChange={setLvl} all label={false} />
-          <GenreChips value={genre} onChange={setGenre} />
+          <GenreChips value={genre} onChange={setGenre} all />
         </div>
       )}
       {clips.length > 0 && !shown.length && <div className="text-xs text-muted text-center py-4">تمرینی با این فیلتر نیست. با دکمهٔ ✏️ می‌توانی نوع و سطح هر کلیپ را تعیین کنی.</div>}
@@ -621,7 +621,7 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
     <div className={cardStack}>
       <div className="space-y-2">
         <div className="text-xs font-bold">۱. منبع صدا را انتخاب کن</div>
-        <div className="grid grid-cols-4 gap-1.5">
+        <div className="grid grid-cols-5 gap-1">
           {SOURCE_TABS.map(([id, icon, label]) => (
             <button key={id} type="button" aria-pressed={tab === id} onClick={() => switchTab(id)}
               className={`rounded-xl border py-2 text-2xs font-bold leading-5 ${tab === id ? 'border-primary bg-primary-soft text-primary' : 'border-line text-muted'}`}>

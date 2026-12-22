@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { btnPrimary, card, inp } from './ui';
 import { fromLibrary, listLibrary, type LibraryItem } from '../utils/shadowLibrary';
-import { GenreChips, genreLabel } from './GenreChips';
+import { GenreChips, genreLabel, normGenre } from './GenreChips';
 import { LevelChips } from './LevelChips';
 import { ClipThumb } from './ClipThumb';
 import { PublicClipPreview } from './PublicClipPreview';
@@ -27,14 +27,14 @@ export const PublicLibrary: React.FC<{ mine: ShadowClip[]; onAdd: (c: ShadowClip
   }, [max]);
 
   const have = new Set(mine.flatMap(c => [c.id, c.libId]));
-  const shown = (items || []).filter(i => (!lvl || i.lvl === lvl) && (!genre || i.genre === genre) && i.title.toLowerCase().includes(q.trim().toLowerCase()));
+  const shown = (items || []).filter(i => (!lvl || i.lvl === lvl) && (!genre || normGenre(i.genre) === normGenre(genre)) && i.title.toLowerCase().includes(q.trim().toLowerCase()));
 
   return (
     <div className="space-y-2">
       <input dir="auto" className={inp} value={q} onChange={e => setQ(e.target.value)} placeholder="جستجو در عنوان‌ها" />
       <div className="flex flex-wrap items-center gap-1.5">
         <LevelChips value={lvl} onChange={setLvl} all label={false} />
-        <GenreChips value={genre} onChange={setGenre} />
+        <GenreChips value={genre} onChange={setGenre} all />
       </div>
       {err && <div className="text-xs text-danger">{err}</div>}
       {!items && !err && <div className="text-xs text-muted">در حال بارگیری…</div>}
