@@ -20,6 +20,7 @@ import type { Word } from '../types';
 import { ExerciseHeader } from './ExerciseHeader';
 import { IconBtn } from './IconBtn';
 import { LevelChips, LEVEL_LIST, useLevel } from './LevelChips';
+import { GenreChips, genreLabel } from './GenreChips';
 import { SkillQuestTimer } from './SkillQuestTimer';
 import { card, cardStack, chip, inp, btnPrimary } from './ui';
 import { askConfirm, showToast } from '../utils/feedback';
@@ -46,7 +47,7 @@ import { fetchSubs, getSubKey } from '../utils/shadowFetchSubs';
 import { transcribeWithGemini, ShadowAiError } from '../utils/shadowAI';
 import {
   learnedCount, loadClips, mediaDelete, mediaGet, mediaPut, newClipId, packPeaks, saveClips, unpackPeaks, upsertClip,
-  type ShadowClip, type ShadowRating, type ShadowSource
+  type ShadowClip, type ShadowGenre, type ShadowRating, type ShadowSource
 } from '../utils/shadowStore';
 
 type View = 'library' | 'import' | 'edit' | 'play' | 'done' | 'review';
@@ -352,11 +353,19 @@ const Library: React.FC<{
 }> = ({ clips, onOpen, onEdit, onNew, onDelete }) => {
   const [lvl, setLvl] = useLevel('wb_shadow_lvl');
   const [q, setQ] = useState('');
-  const shown = clips.filter(c => (!lvl || c.lvl === lvl) && c.title.toLowerCase().includes(q.trim().toLowerCase()));
+  const [genreRaw, setGenre] = useLevel('wb_shadow_genre');
+  const genre = genreRaw as ShadowGenre | '';
+  const shown = clips.filter(c => (!lvl || c.lvl === lvl) && (!genre || c.genre === genre) && c.title.toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <div className="space-y-3">
       <input dir="auto" type="search" className={inp} value={q} onChange={e => setQ(e.target.value)} placeholder="جستجو در تمرین‌ها" />
-      {clips.length > 0 && <LevelChips value={lvl} onChange={setLvl} all label={false} />}
+      {clips.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <LevelChips value={lvl} onChange={setLvl} all label={false} />
+          <GenreChips value={genre} onChange={setGenre} />
+        </div>
+      )}
+      {clips.length > 0 && !shown.length && <div className="text-xs text-muted text-center py-4">تمرینی با این فیلتر نیست. با دکمهٔ ✏️ می‌توانی نوع و سطح هر کلیپ را تعیین کنی.</div>}
       {clips.length === 0 && (
         <div className={`${card} text-center text-sm text-muted space-y-1 py-8`}>
           <div className="text-3xl">🎙️</div>
@@ -375,7 +384,7 @@ const Library: React.FC<{
               <span className="min-w-0 flex-1">
                 <span className="block font-bold text-sm truncate" dir="auto">{c.title}</span>
                 <span className="block text-2xs text-muted mt-0.5">
-                  {c.lvl && <b className="text-primary ml-1.5">{c.lvl}</b>}{faNum(done)} از {faNum(c.segs.length)} جمله{c.duration ? ` · ${fmt(c.duration)}` : ''}
+                  {c.lvl && <b className="text-primary ml-1.5">{c.lvl}</b>}{c.genre && <span className="ml-1.5">{genreLabel(c.genre)}</span>}{faNum(done)} از {faNum(c.segs.length)} جمله{c.duration ? ` · ${fmt(c.duration)}` : ''}
                 </span>
                 <span className="block h-1.5 rounded-full bg-sunken overflow-hidden mt-1"><span className="block h-full bg-emerald-500" style={{ width: `${c.segs.length ? (done / c.segs.length) * 100 : 0}%` }} /></span>
               </span>
@@ -400,6 +409,7 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
   const [link, setLink] = useState(initialLink);
   const [title, setTitle] = useState('');
   const [lvl, setLvl] = useState('');
+  const [genre, setGenre] = useState<ShadowGenre | ''>('');
   const [text, setText] = useState('');
   const [faText, setFaText] = useState('');
   const [merge, setMerge] = useState(true);
@@ -468,7 +478,7 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
     setBusy('در حال ذخیره فایل…');
     if (!(await mediaPut(id, blob))) { showToast('ذخیرهٔ فایل در مرورگر ممکن نشد (حافظه یا حالت خصوصی).', true); return; }
     finish({
-      id, title: title.trim() || titleFromFileName(name), lvl, kind, mime: blob.type || '', size: blob.size,
+      id, title: title.trim() || titleFromFileName(name), lvl, genre, kind, mime: blob.type || '', size: blob.size,
       duration, createdAt: Date.now(), segs: r.segs, prog: {}, peaks: wave ? packPeaks(wave.peaks) : undefined, source,
     }, r.note);
   };
@@ -488,7 +498,7 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
     const r = await makeSegs(parsed, null, duration);
     if (!r) return;
     finish({
-      id: newClipId(), title: title.trim() || titleFromFileName(fileNameFromUrl(url)) || 'کلیپ لینک', lvl, kind, mime: '', size: 0,
+      id: newClipId(), title: title.trim() || titleFromFileName(fileNameFromUrl(url)) || 'کلیپ لینک', lvl, genre, kind, mime: '', size: 0,
       duration, createdAt: Date.now(), segs: r.segs, prog: {}, source: { type: 'url', url, stream: true },
     }, 'سرور این لینک دانلود را مجاز نکرده؛ مستقیم پخش می‌شود (بدون نمودار موج). ' + r.note);
   };
@@ -500,7 +510,7 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
     const segs = fixSegs(merge ? chunkSegs(parsed.segs) : parsed.segs, 0);
     if (!segs.length) { showToast('جمله‌ای پیدا نشد؛ متن زمان‌دار را بررسی کن', true); return; }
     finish({
-      id: newClipId(), title: t, lvl, kind: 'video', mime: '', size: 0, duration: 0, createdAt: Date.now(),
+      id: newClipId(), title: t, lvl, genre, kind: 'video', mime: '', size: 0, duration: 0, createdAt: Date.now(),
       segs, prog: {}, source: { type: 'youtube', id, url },
     }, '');
   };
@@ -518,7 +528,7 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
     const segs = fixSegs(chunkSegs(raw), 0);
     if (!segs.length || !hit.video) { showToast('جمله‌ای در زیرنویس پیدا نشد', true); return; }
     onCreated({
-      id: newClipId(), title: hit.title, lvl, kind: 'video', mime: '', size: 0, duration: 0, createdAt: Date.now(),
+      id: newClipId(), title: hit.title, lvl, genre, kind: 'video', mime: '', size: 0, duration: 0, createdAt: Date.now(),
       segs, prog: {}, source: { type: 'url', url: hit.video, stream: true, tv: true },
     }, true);
   };
@@ -616,6 +626,8 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
       <div className="grid grid-cols-1 gap-2">
         <input dir="auto" className={inp} placeholder="عنوان کلیپ (اختیاری)" value={title} onChange={e => setTitle(e.target.value)} />
         <LevelChips value={lvl} onChange={setLvl} levels={LEVEL_LIST} all={false} label="سطح (اختیاری)" extra={[{ value: '', label: 'بدون سطح' }]} />
+        <div className="text-2xs font-bold text-muted">نوع (اختیاری)</div>
+        <GenreChips value={genre} onChange={setGenre} />
       </div>
       <div ref={textStep} className="space-y-1">
         <div className="text-xs font-bold">۲. زیرنویس یا متن (توصیه‌شده)</div>
@@ -682,6 +694,7 @@ const EditView: React.FC<{ clip: ShadowClip; onSave: (c: ShadowClip) => void }> 
   const [segs, setSegs] = useState<Seg[]>(clip.segs);
   const [title, setTitle] = useState(clip.title);
   const [lvl, setLvl] = useState(clip.lvl);
+  const [genre, setGenre] = useState<ShadowGenre | ''>(clip.genre || '');
   const [open, setOpen] = useState(false);
   const [stageErr, setStageErr] = useState('');
   const { src, state, reload } = useMediaSource(clip);
@@ -708,7 +721,7 @@ const EditView: React.FC<{ clip: ShadowClip; onSave: (c: ShadowClip) => void }> 
     const clean = segs.filter(s => s.end - s.start >= 0.2).sort((a, b) => a.start - b.start);
     if (!clean.length) { showToast('دست‌کم یک جمله لازم است', true); return; }
     const same = JSON.stringify(clean.map(s => [s.start, s.end, s.de])) === JSON.stringify(clip.segs.map(s => [s.start, s.end, s.de]));
-    onSave({ ...clip, title: title.trim() || clip.title, lvl, segs: clean, prog: same ? clip.prog : {}, updatedAt: Date.now() });
+    onSave({ ...clip, title: title.trim() || clip.title, lvl, genre, segs: clean, prog: same ? clip.prog : {}, updatedAt: Date.now() });
   };
 
   if (state === 'missing') return <MissingMedia clip={clip} onAttached={reload} />;
@@ -718,6 +731,7 @@ const EditView: React.FC<{ clip: ShadowClip; onSave: (c: ShadowClip) => void }> 
       <div className={cardStack}>
         <input dir="auto" className={inp} value={title} onChange={e => setTitle(e.target.value)} placeholder="عنوان" />
         <LevelChips value={lvl} onChange={setLvl} all={false} label={false} extra={[{ value: '', label: 'بدون سطح' }]} />
+        <GenreChips value={genre} onChange={setGenre} />
       </div>
 
       <button

@@ -18,10 +18,13 @@ export type ShadowSource =
   | { type: 'youtube'; id: string; url: string }
   | { type: 'url'; url: string; stream?: boolean; tv?: boolean };
 
+export type ShadowGenre = 'film' | 'anim';
+
 export interface ShadowClip {
   id: string;
   title: string;
   lvl: string;                 // A1..C2 یا ''
+  genre?: ShadowGenre | '';    // فیلم / انیمیشن (اختیاری، جدا از سطح)
   kind: 'audio' | 'video';
   mime: string;
   size: number;

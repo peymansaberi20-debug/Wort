@@ -5,7 +5,7 @@ import { ensureFirebase } from './cloud';
 import { newClipId, type ShadowClip } from './shadowStore';
 
 const COL = 'shadowLibrary';
-export type LibraryItem = Pick<ShadowClip, 'id' | 'title' | 'lvl' | 'kind' | 'duration' | 'source' | 'segs' | 'createdAt'>;
+export type LibraryItem = Pick<ShadowClip, 'id' | 'title' | 'lvl' | 'genre' | 'kind' | 'duration' | 'source' | 'segs' | 'createdAt'>;
 
 /** فقط کلیپ لینک‌دارِ خود کاربر؛ پیشرفت، امتیاز و فایل منتشر نمی‌شود */
 export async function publishClip(c: ShadowClip): Promise<'ok' | 'skip' | 'login' | 'error'> {
@@ -15,7 +15,7 @@ export async function publishClip(c: ShadowClip): Promise<'ok' | 'skip' | 'login
     const user = getAuth().currentUser;
     if (!user) return 'login';
     const source = c.source.type === 'url' ? { ...c.source, stream: true } : c.source;
-    const data = { id: c.id, owner: user.uid, title: c.title, lvl: c.lvl, kind: c.kind, duration: c.duration, source, segs: c.segs, createdAt: c.createdAt };
+    const data = { id: c.id, owner: user.uid, title: c.title, lvl: c.lvl, genre: c.genre || '', kind: c.kind, duration: c.duration, source, segs: c.segs, createdAt: c.createdAt };
     await setDoc(doc(getFirestore(), COL, c.id), JSON.parse(JSON.stringify(data)));
     return 'ok';
   } catch { return 'error'; }
@@ -28,6 +28,6 @@ export async function listLibrary(max: number): Promise<LibraryItem[]> {
 }
 
 export const fromLibrary = (i: LibraryItem): ShadowClip => ({
-  id: newClipId(), libId: i.id, title: i.title, lvl: i.lvl, kind: i.kind, mime: '', size: 0,
+  id: newClipId(), libId: i.id, title: i.title, lvl: i.lvl, genre: i.genre || '', kind: i.kind, mime: '', size: 0,
   duration: i.duration, source: i.source, segs: i.segs, prog: {}, createdAt: Date.now(),
 });

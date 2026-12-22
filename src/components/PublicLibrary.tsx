@@ -2,12 +2,16 @@
 import React, { useEffect, useState } from 'react';
 import { btnPrimary, card, inp } from './ui';
 import { fromLibrary, listLibrary, type LibraryItem } from '../utils/shadowLibrary';
-import type { ShadowClip } from '../utils/shadowStore';
+import { GenreChips, genreLabel } from './GenreChips';
+import { LevelChips } from './LevelChips';
+import type { ShadowClip, ShadowGenre } from '../utils/shadowStore';
 
 export const PublicLibrary: React.FC<{ mine: ShadowClip[]; onAdd: (c: ShadowClip) => void }> = ({ mine, onAdd }) => {
   const [items, setItems] = useState<LibraryItem[] | null>(null);
   const [max, setMax] = useState(30);
   const [q, setQ] = useState('');
+  const [lvl, setLvl] = useState('');
+  const [genre, setGenre] = useState<ShadowGenre | ''>('');
   const [err, setErr] = useState('');
 
   useEffect(() => {
@@ -20,11 +24,15 @@ export const PublicLibrary: React.FC<{ mine: ShadowClip[]; onAdd: (c: ShadowClip
   }, [max]);
 
   const have = new Set(mine.flatMap(c => [c.id, c.libId]));
-  const shown = (items || []).filter(i => i.title.toLowerCase().includes(q.trim().toLowerCase()));
+  const shown = (items || []).filter(i => (!lvl || i.lvl === lvl) && (!genre || i.genre === genre) && i.title.toLowerCase().includes(q.trim().toLowerCase()));
 
   return (
     <div className="space-y-2">
       <input dir="auto" className={inp} value={q} onChange={e => setQ(e.target.value)} placeholder="جستجو در عنوان‌ها" />
+      <div className="flex flex-wrap items-center gap-1.5">
+        <LevelChips value={lvl} onChange={setLvl} all label={false} />
+        <GenreChips value={genre} onChange={setGenre} />
+      </div>
       {err && <div className="text-xs text-danger">{err}</div>}
       {!items && !err && <div className="text-xs text-muted">در حال بارگیری…</div>}
       {items && !shown.length && <div className="text-xs text-muted">کلیپی پیدا نشد.</div>}
@@ -32,7 +40,7 @@ export const PublicLibrary: React.FC<{ mine: ShadowClip[]; onAdd: (c: ShadowClip
         <div key={i.id} className={`${card} flex items-center gap-2`}>
           <div className="min-w-0 flex-1">
             <div dir="auto" className="text-sm font-bold truncate">{i.title}</div>
-            <div className="text-2xs text-muted">{i.lvl || 'بدون سطح'} · {i.segs.length.toLocaleString('fa')} جمله · {i.segs.some(s => s.de) ? 'با متن' : 'بدون متن'}</div>
+            <div className="text-2xs text-muted">{i.lvl || 'بدون سطح'} · {i.genre ? `${genreLabel(i.genre)} · ` : ''} {i.segs.length.toLocaleString('fa')} جمله · {i.segs.some(s => s.de) ? 'با متن' : 'بدون متن'}</div>
           </div>
           <button type="button" className={btnPrimary} disabled={have.has(i.id)} onClick={() => onAdd(fromLibrary(i))}>
             {have.has(i.id) ? 'اضافه شده' : 'افزودن'}
