@@ -13,6 +13,7 @@
 import { withFa } from '../utils/shadowFa';
 import { PodcastPicker } from './PodcastPicker';
 import { findTranscript, inRange, markDone, rangeLabel, type Episode, type Range } from '../utils/podcasts';
+import { aiName, transcribe } from '../utils/whisper';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Pause, Play, Repeat, RotateCcw, SkipBack, SkipForward, Mic, Square, Trash2, Pencil, Plus, 
@@ -524,10 +525,18 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
     try {
       const name = ep.title + rangeLabel(range);
       // اگر قبلاً ساخته شده، همان کلیپ با پیشرفتش باز می‌شود
-      const old = loadClips().find(c => c.source?.type === 'url' && c.source.url === ep.url && c.title === name);
+      const old = loadClips().find(c => (c.source?.type === 'url' && c.source.url === ep.url && c.title === name) || c.title === aiName(ep, range));
       if (old) { markDone(ep); onCreated(old, true); return; }
       setBusy('در حال پیدا کردن متن ناشر…');
       const found = await findTranscript(ep);
+      if (!found) { // فقط وقتی ناشر هیچ متنی ندارد
+        setBusy('ناشر متن ندارد؛ در حال متن‌کردن با Whisper (چند ده ثانیه)…');
+        const ai = await transcribe(ep, range);
+        const title = aiName(ep, range).replace(/\./g, ' ');
+        await buildFromBlob(ai.audio, `${title}.mp3`, undefined, parseTranscript(ai.srt));
+        markDone(ep);
+        return;
+      }
       if (found?.timed) {
         const parsed = parseTranscript(found.text);
         if (parsed.kind !== 'timed') return;

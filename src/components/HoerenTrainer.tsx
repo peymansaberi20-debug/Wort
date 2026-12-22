@@ -5,6 +5,7 @@
 
 import { PodcastPicker } from './PodcastPicker';
 import { findTranscript, inRange, markDone, type Episode, type Range } from '../utils/podcasts';
+import { transcribe } from '../utils/whisper';
 import { parseTranscript } from '../utils/shadowSubtitles';
 import { showToast } from '../utils/feedback';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
@@ -604,7 +605,16 @@ Ausgabe NUR als JSON: {"results":[{"id":"gap-0","points":1,"feedback":"Begründu
     try {
       setPodBusy('در حال پیدا کردن متن ناشر…');
       const found = await findTranscript(ep);
-      const parsed = parseTranscript(found?.text || '');
+      let audioUrl = ep.url;
+      let text = found?.text || '';
+      if (!found) {
+        setPodBusy('ناشر متن ندارد؛ در حال متن‌کردن با Whisper (چند ده ثانیه)…');
+        const ai = await transcribe(ep, range);
+        text = ai.srt;
+        audioUrl = URL.createObjectURL(ai.audio);
+        range = { from: 0, to: 0 }; // زمان‌ها از قبل نسبت به همین بازه‌اند
+      }
+      const parsed = parseTranscript(text);
       const all = parsed.kind === 'timed' ? inRange(parsed.segs, range).map(x => x.de).join(' ')
         : parsed.kind === 'plain' ? parsed.lines.join(' ') : '';
       if (found && !all) { setError('در این بازه متنی نیست؛ دقیقه‌ها را تغییر بده'); return; }
@@ -613,7 +623,7 @@ Ausgabe NUR als JSON: {"results":[{"id":"gap-0","points":1,"feedback":"Begründu
       const words = all.split(/\s+/);
       const head = words.slice(0, 900).join(' ');
       const plain = words.length > 900 ? head.replace(/([.!?])[^.!?]*$/, '$1') : head;
-      setTranscript(plain); setSrcInput(ep.url); setTopic(ep.title); setPodOpen(false);
+      setTranscript(plain); setSrcInput(audioUrl); setTopic(ep.title); setPodOpen(false);
       showToast(!found ? 'ناشر متنی نگذاشته؛ متن را خودت در کادر متن بچسبان'
         : words.length > 900 ? 'متن بخش اول آماده شد؛ حالا تمرین را بساز' : 'متن آماده شد؛ حالا تمرین را بساز', !found);
     } catch (e: any) { setError(e?.message || 'گرفتن متن پادکست ناموفق بود'); }

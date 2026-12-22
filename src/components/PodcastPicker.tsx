@@ -80,7 +80,7 @@ export const PodcastPicker: React.FC<{ action: string; busy?: string; onPick: (e
         <span>تا</span>
         <input inputMode="numeric" value={to} onChange={e => setTo(e.target.value.replace(/\D/g, ''))} placeholder="آخر" className="w-12 bg-card border border-line rounded-lg px-2 py-1 text-center" />
       </div>
-      <div className="text-2xs text-muted">بازه فقط روی «متن زمان‌دار» اثر دارد.</div>
+      <div className="text-2xs text-muted">بازه روی «متن زمان‌دار» و متن‌سازی Whisper (قسمت بی‌متن: خالی = ۵ دقیقهٔ اول، حداکثر ۱۰) اثر دارد.</div>
       {(busy || msg) && <div className="text-xs text-primary font-bold">{busy || msg}</div>}
       {!open && section('🆕 قسمت‌های تازه از ستاره‌دارها', fresh)}
       {!open && section('🕘 تمرین‌شده‌ها', history)}
