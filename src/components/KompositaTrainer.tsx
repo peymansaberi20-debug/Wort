@@ -17,6 +17,8 @@ import { Undo2, Lightbulb, MessageCircle, Eye, Sparkles, X as XIcon, SendHorizon
 import { ArchivePanel, ArchiveRow, ArcBtn, CountChips, LevelChips, MiniChip, PrimaryBtn, PrintPreview, Section, TopicInput, faDate, prFa, prG, toFa, useConfirm } from './trainerUI';
 import { card, chip, inp } from './ui';
 import { showToast } from '../utils/feedback';
+import { FbScoreBar } from './FeedbackKit';
+import { fbSummaryFrom } from '../utils/feedbackKit';
 import { describeAiError, generateText, hasApiKey, unwrapChatText } from '../utils/aiProvider';
 import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank, aiBankTrimOutbox } from '../utils/aiBank';
 import type { Word } from '../types';
@@ -97,7 +99,7 @@ const finalize = (rows: Row[]): { checked: boolean; score?: number } => {
   const done = rows.length > 0 && rows.every(r => r.verdict);
   return { checked: done, score: done ? rows.reduce((n, r) => n + scoreOf(r.verdict, r.hinted), 0) : undefined };
 };
-const QUICK_QS = ['چرا این آرتیکل؟', 'یک مثال دیگر بده', 'معنی این ترکیب چیست؟'];
+const QUICK_QS = ['چرا این آرتیکل؟', 'یک مثال', 'معنی ترکیب؟'];
 
 const verdictCls = (v?: KVerdict): string =>
   v === 'ok' || v === 'close' ? 'border-emerald-400 bg-emerald-50 dark:bg-emerald-950/30'
@@ -423,7 +425,7 @@ export const KompositaTrainer: React.FC<Props> = ({ onClose, onOpenHelp, words }
 Vorgegeben: ${gl}. Mögliche richtige Lösungen: ${r.sols.slice(0, 6).map(x => `${x.art} ${x.word}`).join(', ')}.
 Der Lerner schrieb: Artikel „${r.art || '—'}“, Wort „${r.typed || '—'}“${r.full ? ` → „${cap(r.full)}“` : ''}.
 ${convo.length ? 'Bisheriges Gespräch:\n' + convo.map(m => (m.role === 'user' ? 'Lerner: ' : 'Lehrer: ') + m.text).join('\n') + '\n' : ''}Frage des Lerners: ${q}
-Antworte kurz und klar auf Persisch (Farsi); Fachbegriffe und Beispiele auf Deutsch. Nur Text, kein JSON.`;
+Antworte auf Persisch (Farsi), höchstens 2 kurze Sätze (kein Aufsatz); Beispiele auf Deutsch. Nur Text, kein JSON.`;
   };
   const sendChat = async (i: number, text: string) => {
     if (!sheet || chatBusy) return;
@@ -490,9 +492,8 @@ Antworte kurz und klar auf Persisch (Farsi); Fachbegriffe und Beispiele auf Deut
       <div className="space-y-3">
         {s.checked && (
           <div className={`${card} text-center space-y-2`}>
-            <div className="text-3xl">{(s.score ?? 0) >= n * 0.8 ? '🎉' : (s.score ?? 0) >= n * 0.5 ? '👍' : '💪'}</div>
-            <div className="text-lg font-extrabold">{fmt(s.score ?? 0)} از {toFa(n)}</div>
-            <p className="text-xs text-muted">نیم‌نمره: واژه درست ولی آرتیکل غلط/خالی، غلط تایپی، یا استفاده از سرنخ.</p>
+            <FbScoreBar summary={fbSummaryFrom(s.score ?? 0, n)} />
+            <p className="text-2xs text-muted">نیم‌نمره: آرتیکل غلط، غلط تایپی یا سرنخ.</p>
             <div className="flex flex-wrap justify-center gap-2 pt-1">
               <button onClick={() => retake(s)} className={chip(false)}>🔁 دوباره همین برگه</button>
               <button onClick={() => setSheet(null)} className={chip(true)}>🧱 برگهٔ جدید</button>
@@ -506,7 +507,7 @@ Antworte kurz und klar auf Persisch (Farsi); Fachbegriffe und Beispiele auf Deut
             {s.ai && <MiniChip tone="blue">🤖 AI</MiniChip>}
           </div>
           <div className="text-xs text-muted" dir="ltr">Beispiel: {s.example}</div>
-          <div className="text-2xs text-muted">آرتیکل را انتخاب کن، بخش جا‌افتاده را بنویس و جلوی همان ردیف «بررسی» را بزن. پاسخ‌های درستِ متعدد ممکن است؛ هر واژهٔ مرکبِ معتبر قبول است.</div>
+          <div className="text-2xs text-muted">آرتیکل + بخش جاافتاده را بنویس، «بررسی» بزن. هر ترکیب معتبر قبول است.</div>
         </div>
 
         {s.rows.map((r, i) => {
@@ -586,7 +587,7 @@ Antworte kurz und klar auf Persisch (Farsi); Fachbegriffe und Beispiele auf Deut
                     <button onClick={() => setChatIdx(null)} aria-label="بستن" className="w-6 h-6 rounded-lg bg-card/70 dark:bg-sunken flex items-center justify-center"><XIcon size={14} aria-hidden="true" /></button>
                   </div>
                   <div className="max-h-56 overflow-y-auto space-y-2">
-                    {(r.chat || []).length === 0 && <p className="text-2xs text-muted">هر سؤالی دربارهٔ همین ردیف داری بپرس.</p>}
+                    {(r.chat || []).length === 0 && <p className="text-2xs text-muted">سؤالت را بنویس.</p>}
                     {(r.chat || []).map((m, k) => (
                       <div key={k} className={`text-xs leading-6 rounded-lg px-2.5 py-1.5 max-w-[88%] ${m.role === 'user' ? 'bg-primary-solid text-white ml-auto' : 'bg-card dark:bg-sunken border border-line'}`} style={{ whiteSpace: 'pre-wrap' }}>{m.text}</div>
                     ))}

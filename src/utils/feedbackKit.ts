@@ -115,6 +115,12 @@ export function fbScore(items: FbItem[]): FbSummary {
   return { total, ok, close, bad, empty, points, pct, band: fbBand(pct) };
 }
 
+/** خلاصهٔ نمره از روی عدد خام (برای تمرین‌هایی که آیتم‌به‌آیتم ثبت نمی‌کنند) */
+export function fbSummaryFrom(ok: number, total: number): FbSummary {
+  const pct = total ? Math.round((ok / total) * 100) : 0;
+  return { total, ok, close: 0, bad: Math.max(0, total - ok), empty: 0, points: ok, pct, band: fbBand(pct) };
+}
+
 /** عملکرد به تفکیک دستهٔ گرامری؛ ضعیف‌ترین اول */
 export function fbTagStats(items: FbItem[]): { tag: string; ok: number; n: number }[] {
   const m = new Map<string, { ok: number; n: number }>();

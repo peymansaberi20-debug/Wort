@@ -169,7 +169,7 @@ export const FbMistakeCard: React.FC<{ item: FbItem; index?: number; chatHint?: 
 };
 
 /* ───────────── بازخورد فوریِ یک سؤال (حالت «سؤال به سؤال») ───────────── */
-export const FbInstant: React.FC<{ item: FbItem; chatHint?: string; children?: React.ReactNode }> = ({ item, chatHint, children }) => {
+export const FbInstant: React.FC<{ item: FbItem; chatHint?: string; noChat?: boolean; children?: React.ReactNode }> = ({ item, chatHint, noChat, children }) => {
   const ok = fbIsOk(item);
   const close = item.verdict === 'close';
   const hint = (item.verdict === 'bad' && item.near) || fbLocalHint(item);
@@ -188,7 +188,7 @@ export const FbInstant: React.FC<{ item: FbItem; chatHint?: string; children?: R
         <div className="text-xs leading-6 bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-lg">📋 {item.tag && <b>[{item.tag}] </b>}{item.rule}</div>
       )}
       {item.fa && <div className="text-xs text-muted leading-6">ترجمه: {item.fa}</div>}
-      <FbWhy item={item} chatHint={chatHint} />
+      <FbWhy item={item} chatHint={chatHint} noChat={noChat} />
       {children}
     </div>
   );

@@ -3,6 +3,8 @@ import { Word } from '../types';
 import { LEVELS, PREPS, VERB_PREPS, VP, blankEx, daForm, answerForm, questionForm, deleteVerbPrep, levelOf, loadVPrepDeleted, loadVPrepEdits, makeId, parseVP, removeVPrepEdit, restoreVerbPrep, splitEx, upsertVPrepEdit, woForm } from '../data/verbPrep';
 import { exFaStatic } from '../data/verbPrepExFa';
 import { speak } from '../utils/audio';
+import { FbScoreBar } from './FeedbackKit';
+import { fbSummaryFrom } from '../utils/feedbackKit';
 import { addErrors } from '../utils/errorBook';
 import { generateWithGemini, parseAI } from '../utils/ai';
 import { generateText, hasApiKey, describeAiError } from '../utils/aiProvider';
@@ -118,8 +120,8 @@ function parseJSONLoose<T>(raw: string): T {
 }
 
 interface ChatMsg { role: 'user' | 'ai'; text: string; }
-const QUICK_QS = ['چرا این حرف اضافه؟', 'فرق Akkusativ و Dativ این‌جا؟', 'یک مثال دیگر بده', 'چطور یادش بگیرم؟'];
-const QUICK_QS_GEN = ['چرا Genitiv و بدون حرف اضافه؟', 'در گفتار روزمره چطور می‌گویند؟', 'یک مثال دیگر بده', 'چطور یادش بگیرم؟'];
+const QUICK_QS = ['چرا این حرف اضافه؟', 'Akkusativ یا Dativ؟', 'یک مثال', 'چطور یادش بگیرم؟'];
+const QUICK_QS_GEN = ['چرا Genitiv؟', 'در گفتار چطور؟', 'یک مثال', 'چطور یادش بگیرم؟'];
 const quickFor = (v: VP): string[] => (v.prep ? QUICK_QS : QUICK_QS_GEN);
 /** گزینهٔ «بدون حرف اضافه» در تمرین کلاسیک */
 const OHNE = '— ohne';
@@ -487,9 +489,9 @@ export const VerbPrep: React.FC<{ onQuickAddWord?: (w: Partial<Word>) => boolean
     if (saved) { setAiExpl(m => ({ ...m, [v.id]: saved })); setWhyBusy(null); return; }
     if (!aiReadyFn()) { setWhyBusy(null); showToast('هوش مصنوعی در تنظیمات برنامه فعال نیست — از صفحهٔ تنظیمات فعالش کن.', true); return; }
     const prompt = !v.prep ? `تو معلم آلمانی برای فارسی‌زبانان هستی. فعل «${v.verb}» بدون حرف اضافه، مفعول Genitiv می‌گیرد. جملهٔ مثال: «${v.ex}» (معنی: ${v.fa}).
-در حداکثر ۴ جملهٔ فارسی توضیح بده: چرا مفعول Genitiv است، پرسش آن با Wessen? و پاسخ با dessen/deren چگونه است (از wo- و da- استفاده نکن)، و اگر در گفتار روزمره شکل رایج‌تری دارد آن را بگو.
+در حداکثر ۲ جملهٔ کوتاه فارسی (چندکلمه‌ای، نه انشا) توضیح بده: چرا مفعول Genitiv است، پرسش آن با Wessen? و پاسخ با dessen/deren چگونه است (از wo- و da- استفاده نکن)، و اگر در گفتار روزمره شکل رایج‌تری دارد آن را بگو.
 بدون Markdown و بدون سرصفحه؛ فقط متن پاسخ.` : `تو معلم آلمانی برای فارسی‌زبانان هستی. در تمرین «فعل + حرف اضافه» دانش‌آموز فعل «${v.verb} ___» را اشتباه جواب داده؛ پاسخ درست: «${v.verb} ${v.prep} + ${kName(v.kase)}». جملهٔ مثال: «${v.ex}» (معنی: ${v.fa}).
-در حداکثر ۴ جملهٔ فارسی توضیح بده:
+در حداکثر ۲ جملهٔ کوتاه فارسی (چندکلمه‌ای، نه انشا) توضیح بده:
 ۱) چرا حرف اضافهٔ «${v.prep}» با این فعل می‌آید؛
 ۲) چرا حالت «${kName(v.kase)}» است — با منطق پرسش ${woForm(v.prep)}? / پاسخ ${daForm(v.prep)}?;
 ۳) اگر مفید است یک مثال کوتاه آلمانی دیگر با ترجمه.
@@ -520,7 +522,7 @@ export const VerbPrep: React.FC<{ onQuickAddWord?: (w: Partial<Word>) => boolean
       const sys = `تو معلم صبور آلمانی برای فارسی‌زبانان هستی؛ در تمرین «فعل + حرف اضافه (Verben mit Präpositionen)».
 فعل مورد بحث: «${head(v)} + ${kName(v.kase)}» (${v.fa}) — مثال: «${v.ex}» — سطح: ${levelOf(v)}.
 منطق پرسش/پاسخ: ${questionForm(v.prep)}? → ${answerForm(v.prep)}${v.prep ? '?' : ' (فعل گنتیو و بدون حرف اضافه است؛ از wo- و da- استفاده نکن)'}
-پاسخ‌ها: فارسی، کوتاه (۲–۵ جمله)، با مثال آلمانی وقتی کمک می‌کند.`;
+پاسخ‌ها: فارسی، خیلی کوتاه (حداکثر ۲ جملهٔ چندکلمه‌ای، نه انشا)، با یک مثال آلمانی.`;
       const convo = shared ? '' : hist.map(m => (m.role === 'user' ? 'دانش‌آموز: ' : 'معلم: ') + m.text).join('\n');
       const saved = shared ? await getExplain('vpq', parts) : null;
       if (!saved && !aiReadyFn()) throw new Error('هوش مصنوعی در تنظیمات برنامه فعال نیست.');
@@ -736,8 +738,7 @@ export const VerbPrep: React.FC<{ onQuickAddWord?: (w: Partial<Word>) => boolean
         );
         return (
           <div className={card}>
-            <div className="text-center"><div className="text-4xl">🎉</div><div className="font-extrabold">جلسه تمام شد</div>
-              <div className="text-sm mt-1">درست: <b className="text-emerald-600">{toFa(sess.ok)}</b> — غلط: <b className="text-rose-600">{toFa(sess.bad)}</b></div></div>
+            <FbScoreBar summary={fbSummaryFrom(sess.ok, sess.ok + sess.bad)} />
             <div className="grid grid-cols-2 gap-2.5 items-start">
               {Col('✅ درست‌ها', right, 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300')}
               {Col('❌ غلط‌ها', wrong, 'bg-rose-100 text-rose-800 dark:bg-rose-950/50 dark:text-rose-300')}
@@ -792,12 +793,10 @@ export const VerbPrep: React.FC<{ onQuickAddWord?: (w: Partial<Word>) => boolean
                       <div className="space-y-1.5">
                         {(aiExpl[cur.id] || whyBusy === cur.id) ? (
                           <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-line px-3 md:px-4 py-2 md:py-2.5 text-xs md:text-sm leading-6 md:leading-7 text-ink whitespace-pre-wrap">
-                            {whyBusy === cur.id ? '🤖 معلم در حال توضیح…' : aiExpl[cur.id]}
+                            {whyBusy === cur.id ? '⏳ …' : aiExpl[cur.id]}
                           </div>
                         ) : (
-                          <button onClick={() => askWhy(cur)} disabled={whyBusy !== null} className="w-full h-10 rounded-xl border border-primary/40 text-primary text-xs font-bold disabled:opacity-50">
-                            🤖 چرا؟ توضیح معلم
-                          </button>
+                          <button onClick={() => askWhy(cur)} disabled={whyBusy !== null} className="w-full rounded-xl border border-line bg-card dark:bg-sunken px-3 py-1.5 text-center disabled:opacity-50"><span className="block text-xs font-bold text-primary">🧠 چرا؟</span><span className="block text-2xs text-muted">توضیح کوتاه</span></button>
                         )}
                       </div>
                     )}
@@ -805,7 +804,7 @@ export const VerbPrep: React.FC<{ onQuickAddWord?: (w: Partial<Word>) => boolean
                     <div dir="ltr" className="text-xs text-muted text-center">Frage: <b>{questionForm(cur.prep)}</b> …? — Antwort: <b>{answerForm(cur.prep)}</b> …</div>
                     <div className="grid grid-cols-3 gap-2">
                       <button onClick={() => speak(cur.ex)} className="h-11 rounded-xl border border-slate-300 dark:border-slate-600 font-bold text-sm">🔊 بشنو</button>
-                      <button onClick={() => setChatId(cur.id)} className="h-11 rounded-xl border border-primary/40 text-primary font-bold text-sm">💬 معلم{(chats[cur.id] || []).length ? ` (${toFa((chats[cur.id] || []).length)})` : ''}</button>
+                      <button onClick={() => setChatId(cur.id)} className="h-11 rounded-xl border border-line bg-card dark:bg-sunken leading-tight"><span className="block text-xs font-bold text-primary">💬 چت{(chats[cur.id] || []).length ? ` (${toFa((chats[cur.id] || []).length)})` : ''}</span><span className="block text-2xs text-muted">سؤال خودت</span></button>
                       <button onClick={next} className="h-11 rounded-xl bg-primary-solid text-white font-bold text-sm">بعدی ←</button>
                     </div>
                   </div>
@@ -853,12 +852,10 @@ export const VerbPrep: React.FC<{ onQuickAddWord?: (w: Partial<Word>) => boolean
                       <div className="space-y-1.5">
                         {(aiExpl[cur.id] || whyBusy === cur.id) ? (
                           <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-line px-3 md:px-4 py-2 md:py-2.5 text-xs md:text-sm leading-6 md:leading-7 text-ink whitespace-pre-wrap">
-                            {whyBusy === cur.id ? '🤖 معلم در حال توضیح…' : aiExpl[cur.id]}
+                            {whyBusy === cur.id ? '⏳ …' : aiExpl[cur.id]}
                           </div>
                         ) : (
-                          <button onClick={() => askWhy(cur)} disabled={whyBusy !== null} className="w-full h-10 rounded-xl border border-primary/40 text-primary text-xs font-bold disabled:opacity-50">
-                            🤖 چرا؟ توضیح معلم
-                          </button>
+                          <button onClick={() => askWhy(cur)} disabled={whyBusy !== null} className="w-full rounded-xl border border-line bg-card dark:bg-sunken px-3 py-1.5 text-center disabled:opacity-50"><span className="block text-xs font-bold text-primary">🧠 چرا؟</span><span className="block text-2xs text-muted">توضیح کوتاه</span></button>
                         )}
                       </div>
                     )}
@@ -866,7 +863,7 @@ export const VerbPrep: React.FC<{ onQuickAddWord?: (w: Partial<Word>) => boolean
                     <div dir="ltr" className="text-xs text-muted text-center">Frage: <b>{questionForm(cur.prep)}</b> …? — Antwort: <b>{answerForm(cur.prep)}</b> …</div>
                     <div className="grid grid-cols-3 gap-2">
                       <button onClick={() => speak(cur.ex)} className="h-11 rounded-xl border border-slate-300 dark:border-slate-600 font-bold text-sm">🔊 بشنو</button>
-                      <button onClick={() => setChatId(cur.id)} className="h-11 rounded-xl border border-primary/40 text-primary font-bold text-sm">💬 معلم{(chats[cur.id] || []).length ? ` (${toFa((chats[cur.id] || []).length)})` : ''}</button>
+                      <button onClick={() => setChatId(cur.id)} className="h-11 rounded-xl border border-line bg-card dark:bg-sunken leading-tight"><span className="block text-xs font-bold text-primary">💬 چت{(chats[cur.id] || []).length ? ` (${toFa((chats[cur.id] || []).length)})` : ''}</span><span className="block text-2xs text-muted">سؤال خودت</span></button>
                       <button onClick={next} className="h-11 rounded-xl bg-primary-solid text-white font-bold text-sm">بعدی ←</button>
                     </div>
                   </div>

@@ -34,6 +34,8 @@ import { useVocabGate } from '../components/VocabDecisionDialog';
 import { pushAiBank, fetchAiBank, aiBankMarkSeen, aiBankSeenIds, mergeAiBank } from '../utils/aiBank';
 import { greetFirst } from '../utils/userName';
 import { showToast } from '../utils/feedback';
+import { FbMistakeCard, FbScoreBar } from '../components/FeedbackKit';
+import { fbMake, fbScore, type FbItem } from '../utils/feedbackKit';
 
 import { ModalBackdrop } from '../components/ModalBackdrop';
 /* ─────────────────────────── پل هوش مصنوعی برنامه ───────────────────────────
@@ -136,7 +138,7 @@ const toBank = (a: Attempt): Partial<Attempt> => ({
 });
 const TENSE_ORDER: Tense[] = ['prs', 'prt', 'perf', 'pq', 'f1', 'f2', 'mix'];
 const TOPIC_CHIPS = ['Alltag', 'Reise', 'Arbeit', 'Umwelt', 'Technik', 'Medien', 'Gesundheit'];
-const QUICK_QS = ['چرا این شکل درست است؟', 'زمان را ساده توضیح بده', 'یک مثال مشابه بده', 'با فعل دیگری هم می‌شود؟'];
+const QUICK_QS = ['چرا این شکل؟', 'زمان را ساده بگو', 'یک مثال', 'فعل دیگر؟'];
 const WORD_RE = /[A-Za-zÄÖÜäöüß]+(?:-[A-Za-zÄÖÜäöüß]+)*/g;
 
 const loadHist = (): Attempt[] => {
@@ -221,6 +223,7 @@ const buildCorrectPrompt = (ex: Exercise, answers: Record<number, string>): stri
 - اگر پاسخ خالی یا کاملاً بی‌ربط: ok=false و توضیح از پایه.
 - اگر درست: correct = همان پاسخ؛ grammar کوتاه تأییدکننده؛ thinking یک نکتهٔ آموزنده؛ tip خالی.
 - هر خطا یک بار توضیح داده شود؛ فارسی فشرده، بدون تکرار؛ tip فقط برای اشتباه‌ها.
+- grammar/meaning/thinking/tip هرکدام حداکثر ۱۰ کلمه (نه جمله‌ی بلند، نه انشا).
 
 ورودی موارد:
 ${JSON.stringify(items, null, 0)}
@@ -240,7 +243,7 @@ const buildChatSystem = (ex: Exercise, g: Extract<Seg, { t: 'gap' }>, sent: stri
 جای خالی شمارهٔ ${g.no}: فعل ${g.inf} (${g.kind}) — جمله: «${sent}»
 پاسخ دانش‌آموز: «${given || '(خالی)'}»
 ${res ? `نتیجهٔ تصحیح: ${res.ok ? 'درست' : 'نادرست — شکل درست: ' + res.correct || g.ans}${res.grammar ? ' | ' + res.grammar : ''}` : 'هنوز تصحیح نشده.'}
-پاسخ‌ها: فارسی، کوتاه (۲–۵ جمله)، با مثال آلمانی وقتی کمک می‌کند؛ اگر پرسش معنایی بود، تفاوت ظریف را با مثال نشان بده.`;
+پاسخ‌ها: فارسی، خیلی کوتاه (حداکثر ۲ جملهٔ چندکلمه‌ای، نه انشا)، با یک مثال آلمانی.`;
 
 /* ─────────────────────────── کمکی‌های رندر ─────────────────────────── */
 
@@ -577,6 +580,15 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
   }, [ex]);
 
   /* ── چت با معلم برای یک جای خالی ── */
+  /** هر جای خالی در قالب واحد FeedbackKit */
+  const fbOf = (g: Extract<Seg, { t: 'gap' }>, r: GapResult): FbItem => fbMake({
+    id: g.no, prompt: ex ? sentOf(ex.segs, g.no) : '', given: (r.given || '').trim(), correct: [r.correct || g.ans],
+    verdict: r.ok ? 'ok' : (r.given || '').trim() && !r.revealed ? 'bad' : 'empty',
+    tag: ex ? TENSE_INFO[ex.tense].fa : undefined,
+    rule: r.grammar || r.tip || explainBlank({ inf: g.inf, ans: g.ans, kind: g.kind, tense: g.tense }, !!VERBS[g.inf]),
+    errType: 'زمان فعل', src: 'Tense Story',
+  });
+
   const sendChat = async (override?: string) => {
     if (!ex || chatGap === null || chatBusy) return;
     const q0 = (override || chatDraft).trim();
@@ -948,19 +960,14 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
         </div>
 
         {/* نوار پیشرفت */}
-        <div className="rounded-xl border border-line bg-card dark:bg-sunken px-3 py-2 flex items-center justify-between text-sm">
-          <span className="text-muted dark:text-subtle font-bold">
-            {checked && score ? `نتیجه: ${score.ok} از ${score.total} درست ${score.ok === score.total ? '🎉' : ''}` : `پاسخ داده‌شده: ${answered} از ${gaps.length}`}
-          </span>
-          {!checked && (
+        {checked && score ? (
+          <FbScoreBar summary={fbScore(gaps.filter(g => results[g.no]).map(g => fbOf(g, results[g.no])))} />
+        ) : (
+          <div className="rounded-xl border border-line bg-card dark:bg-sunken px-3 py-2 flex items-center justify-between text-sm">
+            <span className="text-muted dark:text-subtle font-bold">{`پاسخ داده‌شده: ${answered} از ${gaps.length}`}</span>
             <span className="text-xs text-muted dark:text-subtle">فعل مصدر داخل پرانتز است؛ شکل درست زمان را بنویس</span>
-          )}
-          {checked && score && (
-            <div className="h-2 w-28 rounded-full bg-slate-100 dark:bg-page overflow-hidden">
-              <div className="h-full rounded-full bg-emerald-500" style={{ width: `${Math.round((score.ok / Math.max(1, score.total)) * 100)}%` }} />
-            </div>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* متن داستان — آلمانی: چپ‌به‌راست (درخواست کاربر، تصویر ۵) */}
         <div className="rounded-2xl border border-line bg-card dark:bg-sunken px-4 py-4 shadow-sm" dir="ltr" style={{ textAlign: 'left' }}>
@@ -1045,49 +1052,28 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
           </button>
         </div>
 
-        {/* کارت‌های تصحیح */}
+        {/* ایرادها: قالب واحد (پاسخ پایه ← «چرا؟»)؛ چت ذخیره‌شدهٔ هر جای خالی با دکمهٔ «چت» */}
         {checked && (
           <div className="space-y-2">
-            {gaps.map(g => {
+            {gaps.filter(g => results[g.no] && !results[g.no].ok).map(g => {
               const r = results[g.no];
-              if (!r) return null;
-              const shown = r.correct || g.ans;
               const chatCount = (chats[g.no] || []).length;
               return (
-                <div
-                  key={g.no}
-                  className={`rounded-xl border px-3 md:px-4 py-2.5 md:py-3 ${r.ok ? 'border-emerald-200 dark:border-emerald-900 bg-emerald-50/60 dark:bg-emerald-950/30' : 'border-red-200 dark:border-red-900 bg-red-50/60 dark:bg-red-950/30'}`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="text-sm md:text-sm font-bold flex items-center gap-1.5 flex-wrap">
-                      <span className={r.ok ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-700 dark:text-red-300'}>{r.ok ? '✓' : '✗'} جای خالی {g.no}</span>
-                      <span dir="ltr" className="font-extrabold text-ink">{g.inf}</span>
-                      <span className="text-muted dark:text-subtle font-medium">→</span>
-                      <span dir="ltr" className="font-extrabold text-primary">{shown}</span>
-                      {!r.ok && r.given && <span className="text-2xs md:text-xs text-danger dark:text-red-400">(پاسخ تو: {r.given})</span>}
-                    </div>
-                    <button
-                      onClick={() => { setChatGap(g.no); }}
-                      className="px-3 py-1.5 rounded-lg text-xs font-bold border border-primary/30 text-primary bg-card dark:bg-sunken shrink-0"
-                    >
-                      💬 معلم{chatCount ? ` (${chatCount})` : ''}
-                    </button>
-                  </div>
-                  {!r.ok && (r.grammar || r.meaning || r.thinking || r.tip) && (
-                    <div className="mt-1.5 space-y-1 text-xs leading-6">
-                      {r.grammar && <p className="text-ink"><b className="text-primary">گرامر:</b> {r.grammar}</p>}
-                      {r.meaning && <p className="text-ink"><b className="text-primary">معنا:</b> {r.meaning}</p>}
-                      {r.thinking && <p className="text-ink"><b className="text-primary">تفکر آلمانی:</b> {r.thinking}</p>}
-                      {r.tip && <p className="text-muted dark:text-subtle"><b>💡</b> {r.tip}</p>}
-                      {r.offline && <p className="text-xs text-muted dark:text-subtle">تصحیح آفلاین (بانک داستان) — برای توضیح کامل، با معلم گفتگو کن یا تصحیح هوشمند را فعال کن.</p>}
-                    </div>
+                <div key={g.no} className="space-y-1.5">
+                  <FbMistakeCard item={fbOf(g, r)} noChat />
+                  {(r.meaning || r.thinking) && (
+                    <details className="rounded-lg border border-line px-2.5 py-1.5">
+                      <summary className="text-xs font-bold text-primary cursor-pointer select-none">جزئیات</summary>
+                      <div className="mt-1.5 space-y-1 text-xs leading-6">
+                        {r.meaning && <p className="text-ink"><b className="text-primary">معنا:</b> {r.meaning}</p>}
+                        {r.thinking && <p className="text-ink"><b className="text-primary">تفکر آلمانی:</b> {r.thinking}</p>}
+                      </div>
+                    </details>
                   )}
-                  {r.ok && r.thinking && (
-                    <p className="mt-1 text-xs leading-6 text-ink"><b className="text-primary">تفکر آلمانی:</b> {r.thinking}</p>
-                  )}
-                  {!r.ok && !r.offline && !r.grammar && !r.tip && (
-                    <button onClick={() => setChatGap(g.no)} className="mt-1 text-xs font-bold text-primary">چرا نادرست بود؟ از معلم بپرس 💬</button>
-                  )}
+                  <button onClick={() => setChatGap(g.no)} className="w-full rounded-xl border border-line bg-card dark:bg-sunken px-3 py-1.5 text-center">
+                    <span className="block text-xs font-bold text-primary">💬 چت{chatCount ? ` (${chatCount})` : ''}</span>
+                    <span className="block text-2xs text-muted">سؤال خودت</span>
+                  </button>
                 </div>
               );
             })}
@@ -1113,16 +1099,8 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
           </div>
         </div>
 
-        <div className="rounded-2xl border border-line bg-card dark:bg-sunken px-4 py-4 flex items-center gap-4">
-          <div className="w-16 h-16 rounded-full flex items-center justify-center text-lg font-extrabold text-white bg-primary-solid shrink-0">
-            {Math.round((okN / Math.max(1, tot)) * 100)}٪
-          </div>
-          <div className="text-xs leading-6">
-            <p className="font-extrabold text-ink">{okN} از {tot} جای خالی درست</p>
-            <p className="text-muted dark:text-subtle">{ex.lvl} · {TENSE_INFO[ex.tense].de} ({TENSE_INFO[ex.tense].fa}){ex.topic ? ` · ${ex.topic}` : ''}</p>
-            <p className="text-muted dark:text-subtle">{okN === tot ? 'بی‌نقص! 🎉' : okN >= tot * 0.7 ? 'خوب بود — موارد قرمز را با معلم مرور کن.' : 'با حوصله موارد قرمز را بخوان و دوباره تمرین کن.'}</p>
-          </div>
-        </div>
+        <FbScoreBar summary={fbScore(gaps.map(g => fbOf(g, results[g.no] || { ok: false, given: '', revealed: false })))} />
+        <p className="text-2xs text-muted dark:text-subtle">{ex.lvl} · {TENSE_INFO[ex.tense].de} ({TENSE_INFO[ex.tense].fa}){ex.topic ? ` · ${ex.topic}` : ''}</p>
 
         <div className="space-y-2">
           {gaps.map(g => {

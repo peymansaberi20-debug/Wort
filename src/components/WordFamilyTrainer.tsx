@@ -25,6 +25,8 @@ import type { AppSettings, Word } from '../types';
 import { buildWordFamilies, type FamilyMember, type WordFamily } from '../utils/wordFamily';
 import { judgeTyped, type Verdict } from '../utils/synAnt';
 import { fullWord, getTimerCfg } from '../utils/storage';
+import { FbScoreBar, FbWhy } from './FeedbackKit';
+import { fbMake, fbSummaryFrom } from '../utils/feedbackKit';
 import { IconBtn } from './IconBtn';
 import { ExerciseHeader } from './ExerciseHeader';
 import { Timer as TimerIcon, Printer } from 'lucide-react';
@@ -718,8 +720,7 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onClose, o
         {header}
         <div className={card + ' space-y-4'}>
           <div className="text-center space-y-1">
-            <div className="text-4xl">{score.bad === 0 ? '🏆' : '🎉'}</div>
-            <div className="font-extrabold">{toFa(score.ok)} درست از {toFa(total)} جای‌خالی</div>
+            <FbScoreBar summary={fbSummaryFrom(score.ok, total)} label="جای‌خالی درست" />
             <div className="text-2xs text-muted">این تمرین در «تمرین‌های ذخیره‌شده» ذخیره شد.</div>
           </div>
           {missed.length > 0 && (
@@ -825,6 +826,9 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onClose, o
                             </div>
                             {res.note && <div className="text-sm text-amber-700 dark:text-amber-300" dir="rtl">{res.note}</div>}
                           </div>
+                        )}
+                        {res && res.verdict !== 'ok' && (
+                          <FbWhy item={fbMake({ id: `${cur.givenDe}-${s.key}`, prompt: `${cur.givenDe} (${cur.givenFa}) ← ${s.fa} (${ROLE_SHORT[s.role]})`, given: (inputs[s.key] || '').trim(), correct: [s.shown], verdict: res.verdict === 'close' ? 'close' : (inputs[s.key] || '').trim() ? 'bad' : 'empty', tag: 'خانوادهٔ واژگان' })} />
                         )}
                       </div>
                     );

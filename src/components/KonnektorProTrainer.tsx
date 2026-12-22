@@ -22,6 +22,8 @@ import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { AppSettings, Word } from '../types';
 import { speak } from '../utils/audio';
 import { Lvl, Kat, KAT_LABEL, LVL_ORDER, KonnektorItem, KONNEKTOREN, connectorsFor, findKonnektor } from '../data/konnektorenData';
+import { FbScoreBar } from './FeedbackKit';
+import { fbMake, fbScore } from '../utils/feedbackKit';
 import { SYS_AI, buildExercisePrompt, buildCorrectionPrompt, buildWordPrompt, buildChatPrompt, ChatCtx } from '../utils/konnektorPrompts';
 import { generateText, hasApiKey, describeAiError } from '../utils/aiProvider';
 import { ArchivePanel, ArchiveRow, CountChips, LevelChips, MiniChip, PrimaryBtn, PrintPreview, Section, ArcBtn, TopicInput, faDate, prFa, prG, toFa, useConfirm } from './trainerUI';
@@ -65,7 +67,7 @@ function parseJSONLoose<T>(raw: string): T {
 
 const HKEY = 'konnektor_pro_history_v1';
 const WORD_RE = /[A-Za-zÄÖÜäöüß]+(?:-[A-Za-zÄÖÜäöüß]+)*/g;
-const QUICK_QS = ['چرا این‌طور درست است؟', 'یک مثال مشابه بده', 'ساده‌تر چطور بگویم؟', 'با حرف ربط دیگری هم می‌شود؟', 'قاعدهٔ جایگاه فعل را بگو'];
+const QUICK_QS = ['چرا این‌طور؟', 'یک مثال', 'ساده‌تر؟', 'حرف ربط دیگر؟', 'جایگاه فعل؟'];
 const TOPIC_CHIPS = ['Alltag', 'Reise', 'Arbeit', 'Umwelt', 'Technik', 'Medien', 'Gesundheit'];
 
 interface KItem { no: number; connector: string; first: string; hint?: string; /** ادامهٔ نمونهٔ خوب (بدون تکرار حرف ربط) — از ادغام تمرین «تکمیل جمله» */ model?: string; /** ترجمهٔ فارسی کل جملهٔ نمونه */ fa?: string; }
@@ -885,12 +887,31 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
                     {c.corrected && (
                       <div dir="ltr" className="text-sm md:text-base leading-7 md:leading-8 font-sans font-bold text-emerald-900 dark:text-emerald-200" style={{ textAlign: 'left' }}><ClickableWords text={c.corrected} onWord={t => tapTok(t, c.corrected || '')} /></div>
                     )}
-                    {/* برداشت یک آلمانی از جملهٔ کاربر — ادغام از «تکمیل جمله» */}
-                    {c.understanding && (
+                    {c.grammar && (
                       <div className="text-xs leading-6 rounded-lg bg-card/70 dark:bg-sunken border border-line p-2.5">
-                        <b className="text-primary">🧠 برداشت یک آلمانی از این جمله:</b> {c.understanding}
+                        <b className="text-primary">📐 گرامری:</b> {c.grammar}
                       </div>
                     )}
+                    {/* باکس قرمز: ایرادها آیتم‌به‌آیتم — ادغام از «تکمیل جمله» */}
+                    {(c.errors?.length || 0) > 0 && (
+                      <div className="rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 p-3 space-y-2">
+                        <div className="text-xs font-bold text-red-800 dark:text-red-200">❌ ایرادها</div>
+                        {c.errors!.map((er, i) => (
+                          <div key={i} className="text-xs leading-6 text-red-900 dark:text-red-100">
+                            <div>
+                              <b className="text-red-600 dark:text-red-300">✗</b>{' '}
+                              {er.bad && <b dir="ltr" className="font-sans line-through"><ClickableWords text={er.bad} onWord={t => tapTok(t, er.bad)} /></b>}
+                              {er.bad && er.fix ? <span> → </span> : null}
+                              {er.fix && <b dir="ltr" className="font-sans text-emerald-700 dark:text-emerald-300"><ClickableWords text={er.fix} onWord={t => tapTok(t, er.fix)} /></b>}
+                            </div>
+                            {er.why && <div className="text-red-800/90 dark:text-red-200/90">{er.why}</div>}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <details className="rounded-lg border border-line px-2.5 py-1.5">
+                      <summary className="text-xs font-bold text-primary cursor-pointer select-none">جزئیات</summary>
+                      <div className="space-y-2 mt-2">
                     {/* ترجمهٔ جملهٔ کاربر — اول از همه (درخواست کاربر) */}
                     {c.userFa && (
                       <div className="text-xs leading-6 rounded-lg bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-900 p-2.5">
@@ -903,9 +924,10 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
                         <b className="text-sky-700 dark:text-sky-300">🇮🇷 ترجمهٔ جملهٔ اصلاح‌شده:</b> {c.fa}
                       </div>
                     )}
-                    {c.grammar && (
+                    {/* برداشت یک آلمانی از جملهٔ کاربر — ادغام از «تکمیل جمله» */}
+                    {c.understanding && (
                       <div className="text-xs leading-6 rounded-lg bg-card/70 dark:bg-sunken border border-line p-2.5">
-                        <b className="text-primary">📐 گرامری:</b> {c.grammar}
+                        <b className="text-primary">🧠 برداشت یک آلمانی از این جمله:</b> {c.understanding}
                       </div>
                     )}
                     {c.meaning && (
@@ -929,24 +951,8 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
                         ))}
                       </div>
                     )}
-                    {/* باکس قرمز: ایرادها آیتم‌به‌آیتم — ادغام از «تکمیل جمله» */}
-                    {(c.errors?.length || 0) > 0 && (
-                      <div className="rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 p-3 space-y-2">
-                        <div className="text-xs font-bold text-red-800 dark:text-red-200">❌ ایرادها</div>
-                        {c.errors!.map((er, i) => (
-                          <div key={i} className="text-xs leading-6 text-red-900 dark:text-red-100">
-                            <div>
-                              <b className="text-red-600 dark:text-red-300">✗</b>{' '}
-                              {er.bad && <b dir="ltr" className="font-sans line-through"><ClickableWords text={er.bad} onWord={t => tapTok(t, er.bad)} /></b>}
-                              {er.bad && er.fix ? <span> → </span> : null}
-                              {er.fix && <b dir="ltr" className="font-sans text-emerald-700 dark:text-emerald-300"><ClickableWords text={er.fix} onWord={t => tapTok(t, er.fix)} /></b>}
-                            </div>
-                            {er.why && <div className="text-red-800/90 dark:text-red-200/90">{er.why}</div>}
-                          </div>
-                        ))}
                       </div>
-                    )}
-                    <p className="text-2xs text-muted">سؤال داری؟ با 💬 همین‌جا از معلم بپرس، بعد «بعدی» را بزن.</p>
+                    </details>
                   </div>
                 )}
                 {/* خودارزیابی وقتی معلم در دسترس نیست — ادغام از «تکمیل جمله» */}
@@ -1026,13 +1032,8 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
       {screen === 'review' && ex && Object.keys(ex.corrections).length > 0 && (
         <div className="space-y-3">
           <div className="bg-card border border-line rounded-2xl p-5 text-center shadow-sm">
-            <div className="text-4xl">{okCount === checkedCount && checkedCount === ex.items.length ? '🏆' : okCount >= ex.items.length * 0.7 ? '🎉' : '💪'}</div>
-            <div className="text-2xl font-extrabold mt-2">{okCount} / {checkedCount} قابل قبول</div>
-            <p className="text-xs text-muted mt-1">
-              {uncheckedCount > 0 && <>{uncheckedCount} جمله بررسی‌نشده ماند. </>}
-              زیر هر جمله: تصحیح معلم + سه لایهٔ بازخورد (گرامری / مفهومی / تفکر آلمانی).
-              با 💬 دربارهٔ هر جمله سؤال بپرس — معلم با همان تصحیح در گفتگو جواب می‌دهد.
-            </p>
+            <FbScoreBar summary={fbScore(ex.items.filter(it => ex.corrections[it.no]).map(it => fbMake({ id: it.no, prompt: it.first, given: ex.answers[it.no] || '', correct: [ex.corrections[it.no].corrected || it.first], verdict: ex.corrections[it.no].ok ? 'ok' : 'bad' })))} label="قابل قبول" />
+            {uncheckedCount > 0 && <p className="text-xs text-muted mt-2">{toFa(uncheckedCount)} جمله بررسی‌نشده ماند.</p>}
             <div className="grid grid-cols-2 gap-2 mt-4">
               <button onClick={generate} disabled={generating} className="bg-primary-solid text-white py-2.5 rounded-xl text-xs font-bold disabled:opacity-60">
                 {generating ? '⏳ …' : '✨ تمرین جدید (همین سطح)'}
@@ -1101,50 +1102,9 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
                     </div>
                   )}
 
-                  {c.userFa && (
-                    <div className="text-xs leading-6 rounded-lg bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-900 p-2.5">
-                      <b className="text-sky-700 dark:text-sky-300">🇮🇷 ترجمهٔ جملهٔ تو:</b> {c.userFa}
-                    </div>
-                  )}
-
-                  {c.fa && (
-                    <div className="text-xs leading-6 rounded-lg bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-900 p-2.5">
-                      <b className="text-sky-700 dark:text-sky-300">🇮🇷 ترجمهٔ جملهٔ اصلاح‌شده:</b> {c.fa}
-                    </div>
-                  )}
-
-                  {/* برداشت یک آلمانی از جملهٔ کاربر — ادغام از «تکمیل جمله» */}
-                  {c.understanding && (
-                    <div className="text-xs leading-6 rounded-lg border border-line p-2.5">
-                      <b className="text-primary">🧠 برداشت یک آلمانی از این جمله:</b> {c.understanding}
-                    </div>
-                  )}
-
                   {c.grammar && (
                     <div className="text-xs leading-6 rounded-lg border border-line p-2.5">
                       <b className="text-primary">📐 گرامری:</b> {c.grammar}
-                    </div>
-                  )}
-                  {c.meaning && (
-                    <div className="text-xs leading-6 rounded-lg border border-line p-2.5">
-                      <b className="text-primary">🧭 مفهومی:</b> {c.meaning}
-                    </div>
-                  )}
-                  {c.thinking && (
-                    <div className="text-xs leading-6 rounded-lg border border-line p-2.5">
-                      <b className="text-primary">🇩🇪 تفکر آلمانی:</b> {c.thinking}
-                    </div>
-                  )}
-
-                  {/* باکس سبز: چیزهایی که درست نوشتی — ادغام از «تکمیل جمله» */}
-                  {(c.good?.length || 0) > 0 && (
-                    <div className="rounded-xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/40 p-3 space-y-1.5">
-                      <div className="text-xs font-bold text-emerald-800 dark:text-emerald-200">✅ چیزهایی که درست نوشتی</div>
-                      {c.good!.map((g, i) => (
-                        <div key={i} className="text-xs leading-6 text-emerald-900 dark:text-emerald-100">
-                          <b>✓</b>{' '}{g.text && <b dir="ltr" className="font-sans"><ClickableWords text={g.text} onWord={t => tapTok(t, g.text)} /></b>}{g.text && g.why ? ' — ' : ''}{g.why}
-                        </div>
-                      ))}
                     </div>
                   )}
                   {/* باکس قرمز: ایرادها آیتم‌به‌آیتم — ادغام از «تکمیل جمله» */}
@@ -1164,6 +1124,48 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
                       ))}
                     </div>
                   )}
+                  <details className="rounded-lg border border-line px-2.5 py-1.5">
+                    <summary className="text-xs font-bold text-primary cursor-pointer select-none">جزئیات</summary>
+                    <div className="space-y-2 mt-2">
+                  {c.userFa && (
+                    <div className="text-xs leading-6 rounded-lg bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-900 p-2.5">
+                      <b className="text-sky-700 dark:text-sky-300">🇮🇷 ترجمهٔ جملهٔ تو:</b> {c.userFa}
+                    </div>
+                  )}
+                  {c.fa && (
+                    <div className="text-xs leading-6 rounded-lg bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-900 p-2.5">
+                      <b className="text-sky-700 dark:text-sky-300">🇮🇷 ترجمهٔ جملهٔ اصلاح‌شده:</b> {c.fa}
+                    </div>
+                  )}
+                  {/* برداشت یک آلمانی از جملهٔ کاربر — ادغام از «تکمیل جمله» */}
+                  {c.understanding && (
+                    <div className="text-xs leading-6 rounded-lg border border-line p-2.5">
+                      <b className="text-primary">🧠 برداشت یک آلمانی از این جمله:</b> {c.understanding}
+                    </div>
+                  )}
+                  {c.meaning && (
+                    <div className="text-xs leading-6 rounded-lg border border-line p-2.5">
+                      <b className="text-primary">🧭 مفهومی:</b> {c.meaning}
+                    </div>
+                  )}
+                  {c.thinking && (
+                    <div className="text-xs leading-6 rounded-lg border border-line p-2.5">
+                      <b className="text-primary">🇩🇪 تفکر آلمانی:</b> {c.thinking}
+                    </div>
+                  )}
+                  {/* باکس سبز: چیزهایی که درست نوشتی — ادغام از «تکمیل جمله» */}
+                  {(c.good?.length || 0) > 0 && (
+                    <div className="rounded-xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/40 p-3 space-y-1.5">
+                      <div className="text-xs font-bold text-emerald-800 dark:text-emerald-200">✅ چیزهایی که درست نوشتی</div>
+                      {c.good!.map((g, i) => (
+                        <div key={i} className="text-xs leading-6 text-emerald-900 dark:text-emerald-100">
+                          <b>✓</b>{' '}{g.text && <b dir="ltr" className="font-sans"><ClickableWords text={g.text} onWord={t => tapTok(t, g.text)} /></b>}{g.text && g.why ? ' — ' : ''}{g.why}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                    </div>
+                  </details>
 
                   {chatOpen === it.no && renderChatBox(it.no)}
                 </div>

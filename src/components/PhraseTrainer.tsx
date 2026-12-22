@@ -22,6 +22,9 @@ import {
   deletedCount, isCustom, isEditedBase, type UserRec
 } from '../utils/phraseStore';
 import { speak } from '../utils/audio';
+import { InlineTeacherChat } from './InlineTeacherChat';
+import { FbScoreBar, FbWhy } from './FeedbackKit';
+import { fbMake, fbSummaryFrom } from '../utils/feedbackKit';
 import { generateText, hasApiKey, unwrapChatText } from '../utils/aiProvider';
 import { useHeaderSpec } from './ExerciseHeader';
 import { CountChips, LevelChips, PrimaryBtn, PrintPreview, Section, toFa, useConfirm, prG, prFa } from './trainerUI';
@@ -141,8 +144,7 @@ const PhrasePractice: React.FC<{
           <button onClick={onBack} className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">بازگشت</button></div>
       ) : !cur ? (
         <div className="text-center space-y-3 py-4">
-          <div className="text-4xl">🎉</div>
-          <div className="font-bold">جلسه تمام شد: {sess.ok} درست · {sess.bad} اشتباه</div>
+          <FbScoreBar summary={fbSummaryFrom(sess.ok, sess.ok + sess.bad)} />
           <div className="flex gap-2 justify-center"><button onClick={restart} className="px-4 py-2 rounded-xl bg-primary-solid text-white text-sm font-bold">ده کارت دیگر</button><button onClick={onBack} className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">بازگشت</button></div>
         </div>
       ) : (
@@ -175,6 +177,7 @@ const PhrasePractice: React.FC<{
                 {cur.ex && <div className="mt-1 text-left text-xs font-normal text-muted" dir="ltr">„{cur.ex}“</div>}
                 {cur.exFa && <div className="mt-1 text-xs font-normal text-muted">{cur.exFa}</div>}
               </div>
+              <FbWhy item={fbMake({ id: cur.id, prompt: cur.fa, given: input.trim(), correct: [full || !cloze ? plain(cur.de) : cloze.answer], verdict: verdict === 'ok' ? 'ok' : verdict === 'close' ? 'close' : 'bad', fa: cur.exFa })} />
               <div className="flex gap-2"><button onClick={() => say(cur.de)} className="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">🔊</button><button onClick={next} className="flex-1 py-2.5 rounded-xl bg-primary-solid text-white text-sm font-bold">بعدی ▶</button></div>
             </div>
           ) : (
@@ -310,6 +313,7 @@ const IdiomPractice: React.FC<{
               </div>
               {cur.ex && <div dir="ltr" className="text-sm leading-7 font-sans bg-slate-50 dark:bg-sunken p-2 rounded-xl">{cur.ex}</div>}
               {cur.exFa && <div className="text-xs text-muted">{cur.exFa}</div>}
+              <FbWhy item={fbMake({ id: cur.id, prompt: `معنی «${cur.de}»؟`, given: (pMode === 'mc' ? mcPick : typed).trim(), correct: [cur.fa], verdict: good ? 'ok' : 'bad', tag: 'اصطلاح' })} />
               <button onClick={nextQ} className="w-full h-11 rounded-xl bg-primary-solid text-white font-bold text-sm">{idx + 1 >= queue.length ? 'پایان' : 'بعدی ←'}</button>
             </div>
           )}
@@ -363,9 +367,6 @@ export const PhraseTrainer: React.FC<PhraseTrainerProps> = ({ initialKind, initi
 
   // چت با معلم
   const [chatId, setChatId] = useState<string | null>(null);
-  const [chatMsgs, setChatMsgs] = useState<ChatMsg[]>([]);
-  const [chatDraft, setChatDraft] = useState('');
-  const [chatBusy, setChatBusy] = useState(false);
 
   const isIdiom = kind === 'idiom';
   const kindItems = useMemo(() => phrases.filter(p => p.kind === kind), [phrases, kind]);
@@ -422,22 +423,6 @@ export const PhraseTrainer: React.FC<PhraseTrainerProps> = ({ initialKind, initi
 
   /* ── چت با معلم ── */
   const chatPhrase = chatId ? phrases.find(p => p.id === chatId) : undefined;
-  const sendChat = async () => {
-    if (!chatPhrase || chatBusy) return;
-    const q = chatDraft.trim();
-    if (!q) return;
-    if (!hasApiKey()) { toast('هوش مصنوعی در تنظیمات فعال نیست.', true); return; }
-    setChatMsgs(m => [...m, { role: 'user', text: q }]);
-    setChatDraft(''); setChatBusy(true);
-    try {
-      const sys = `تو معلم آلمانی هستی. دربارهٔ ${KIND_LABEL[chatPhrase.kind]} «${plain(chatPhrase.de)}» (به‌معنی: ${chatPhrase.fa}) که در آزمون B2/C1 مهم است، توضیح بده. پاسخ فارسی، کوتاه (۲–۵ جمله)، با مثال آلمانی.`;
-      const out = await generateText(`${sys}\n\nپرسش: ${q}`, { json: false, timeoutMs: 60000, retries: 1 });
-      setChatMsgs(m => [...m, { role: 'ai', text: greetFirst(unwrapChatText(out), chatMsgs) }]);
-    } catch (e: any) {
-      setChatMsgs(m => [...m, { role: 'ai', text: 'خطا: ' + (e?.message || 'پاسخ دریافت نشد.') }]);
-    } finally { setChatBusy(false); }
-  };
-
   /* ── برگهٔ A4 (همان PrintPreview برنامه) ── */
   const printTitle = `${KIND_LABEL[kind]} — ${cat === 'all' ? 'همهٔ دسته‌ها' : (CATS[kind] || []).find(c => c.id === cat)?.label || cat}${isIdiom && lvl ? ` (${lvl})` : ''}`;
   const printQuestions = isIdiom ? (
@@ -583,7 +568,7 @@ export const PhraseTrainer: React.FC<PhraseTrainerProps> = ({ initialKind, initi
                         </button>
                       )}
                       <button onClick={() => say(p.de)} aria-label="پخش" className={smallBtn}>🔊</button>
-                      <button onClick={() => { setChatId(p.id); setChatMsgs([]); setChatDraft(''); }} aria-label="چت با معلم" className={smallBtn}>💬</button>
+                      <button onClick={() => setChatId(p.id)} aria-label="چت با معلم" className={smallBtn}>💬</button>
                       <button onClick={() => setEditor({ phrase: p })} aria-label="ویرایش" className={smallBtn}><Pencil size={14} /></button>
                       <button onClick={() => void remove(p)} aria-label="حذف" className={smallBtn + ' text-red-600'}><Trash2 size={14} /></button>
                       {edited && <button onClick={() => restoreOne(p)} aria-label="بازگشت به اصل" title="بازگشت به حالت اصلی" className={smallBtn + ' text-2xs font-bold'}>↩</button>}
@@ -627,14 +612,8 @@ export const PhraseTrainer: React.FC<PhraseTrainerProps> = ({ initialKind, initi
               <b className="text-sm" dir="ltr">💬 {plain(chatPhrase.de)}</b>
               <button onClick={() => setChatId(null)} className="text-red-500" aria-label="بستن"><X size={18} /></button>
             </div>
-            <div className="flex-1 overflow-y-auto p-3 space-y-2 text-sm">
-              {chatMsgs.length === 0 && <p className="text-xs text-muted">پرسشت را دربارهٔ این عبارت بنویس — معلم تو پاسخ می‌دهد.</p>}
-              {chatMsgs.map((m, i) => <div key={i} className={`p-2 rounded-xl text-xs leading-6 ${m.role === 'user' ? 'bg-primary-solid text-white' : 'bg-slate-100 dark:bg-slate-800'}`}>{m.text}</div>)}
-              {chatBusy && <div className="text-xs text-muted">🤖 در حال پاسخ…</div>}
-            </div>
-            <div className="p-3 border-t border-line flex gap-2">
-              <input dir="rtl" value={chatDraft} onChange={e => setChatDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void sendChat(); }} placeholder="پرسش…" className={inp + ' flex-1'} />
-              <button onClick={() => void sendChat()} disabled={chatBusy || !chatDraft.trim()} className="px-4 rounded-xl bg-primary-solid text-white text-sm font-bold disabled:opacity-40">ارسال</button>
+            <div className="flex-1 overflow-y-auto p-3">
+              <InlineTeacherChat hint="سؤالت را بنویس" context={`دربارهٔ ${KIND_LABEL[chatPhrase.kind]} «${plain(chatPhrase.de)}» (به‌معنی: ${chatPhrase.fa}) که در آزمون B2/C1 مهم است.`} />
             </div>
           </div>
         </ModalBackdrop>

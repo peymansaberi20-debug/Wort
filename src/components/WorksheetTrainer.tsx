@@ -26,6 +26,8 @@ import { useGramHeader } from './GameTab';
 import type { Word } from '../types';
 import { greetFirst } from '../utils/userName';
 import { showToast } from '../utils/feedback';
+import { FbInstant, FbResults } from './FeedbackKit';
+import { fbMake, type FbItem } from '../utils/feedbackKit';
 
 /* ───────────── مدل برگه ───────────── */
 
@@ -315,10 +317,10 @@ const buildChatPrompt = (level: string, it: WshEntry, q: string, convo: ChatMsg[
   const ctx = `Lückensatz: "${itemFull(it)}" (Lösung: ${it.answers.join(' + ')})`;
   return `Du bist ein geduldiger Deutschlehrer. Niveau: ${level}. Kontext vom Arbeitsblatt: ${ctx}
 ${convo.length ? 'Bisheriges Gespräch:\n' + convo.map((m) => (m.role === 'user' ? 'Lerner: ' : 'Lehrer: ') + m.text).join('\n') + '\n' : ''}Frage des Lerners: ${q}
-Antworte kurz und klar auf Persisch (Farsi); Fachbegriffe und Beispiele auf Deutsch.`;
+Antworte auf Persisch (Farsi), höchstens 2 kurze Sätze (kein Aufsatz); Beispiele auf Deutsch.`;
 };
 
-const QUICK_QS = ['چرا این‌طور درست است؟', 'یک مثال مشابه بده', 'ساده‌تر چطور بگویم؟', 'قاعدهٔ جایگاه فعل را بگو'];
+const QUICK_QS = ['چرا این‌طور؟', 'یک مثال', 'ساده‌تر؟', 'جایگاه فعل؟'];
 
 const KIND_INFO: Record<Kind, { title: string; icon: string }> = {
   prep: { title: 'جای‌خالی فعل + حرف اضافه (AI)', icon: '📄' },
@@ -347,7 +349,8 @@ export const WorksheetTrainer: React.FC<{
   const [checked, setChecked] = useState<boolean[] | null>(null);
   const [itemOk, setItemOk] = useState<boolean | null>(null);
   const [hint, setHint] = useState(false);
-  const [why, setWhy] = useState<{ busy: boolean; text: string; err: string; idx: number }>({ busy: false, text: '', err: '', idx: -1 });
+  const [fbRes, setFbRes] = useState<FbItem[]>([]);
+  const [curFb, setCurFb] = useState<FbItem | null>(null);
   const [chatIdx, setChatIdx] = useState<number | null>(null);
   const [chatDraft, setChatDraft] = useState('');
   const [chatBusy, setChatBusy] = useState(false);
@@ -408,8 +411,7 @@ export const WorksheetTrainer: React.FC<{
   }, [sess, kind]);
 
   const resetItem = (): void => {
-    setChecked(null); setItemOk(null); setHint(false);
-    setWhy({ busy: false, text: '', err: '', idx: -1 });
+    setChecked(null); setItemOk(null); setHint(false); setCurFb(null);
   };
 
   const runSheet = (items: WshEntry[], meta: { id: string; ts: number; level: string; topic: string; chats?: Record<number, ChatMsg[]>; score?: { ok: number; total: number } }): void => {
@@ -420,6 +422,7 @@ export const WorksheetTrainer: React.FC<{
     });
     setInputs(new Array(items[0]?.answers.length || 0).fill(''));
     resetItem();
+    setFbRes([]);
     setChatIdx(null);
     setPhase('run');
   };
@@ -464,18 +467,27 @@ export const WorksheetTrainer: React.FC<{
     runSheet(a.items, { id: a.id, ts: a.ts, level: a.level, topic: a.topic, chats: a.chats, score: a.score });
   };
 
+  const mkFb = (cur: WshItem, given: string[], ok: boolean): FbItem => fbMake({
+    id: itemFull(cur), prompt: itemFull(cur), given: given.map(x => (x || '').trim()).filter(Boolean).join(' + '),
+    correct: [cur.answers.join(' + ')], verdict: ok ? 'ok' : given.some(x => (x || '').trim()) ? 'bad' : 'empty',
+    rule: cur.note, fa: cur.fa, tag: 'فعل + حرف اضافه', errType: 'فعل + حرف اضافه', src: 'Präpositionen-Arbeitsblatt',
+  });
+
   const check = (): void => {
     if (!sess || checked) return;
     const cur = sess.items[sess.order[sess.idx]];
     const res = cur.answers.map((_, g) => gapGood(cur, g, inputs[g] || ''));
     setChecked(res);
-    setItemOk(res.every(Boolean));
+    const allOk = res.every(Boolean);
+    setItemOk(allOk);
+    setCurFb(mkFb(cur, inputs, allOk));
   };
 
   const next = (): void => {
     if (!sess) return;
     if (!checked) return;
     const good = itemOk === true;
+    if (curFb) setFbRes(r => [...r, curFb]);
     const itemIdx = sess.order[sess.idx];
     const ok = sess.ok + (good ? 1 : 0);
     const wrong = good ? sess.wrong : [...sess.wrong, itemIdx];
@@ -497,6 +509,7 @@ export const WorksheetTrainer: React.FC<{
     if (checked) return;
     const itemIdx = sess.order[sess.idx];
     const ok = sess.ok;
+    setFbRes(r => [...r, mkFb(sess.items[itemIdx], [], false)]);
     const wrong = [...sess.wrong, itemIdx];
     if (sess.idx + 1 >= sess.order.length) {
       setSess({ ...sess, idx: sess.idx + 1, ok, wrong, score: { ok, total: sess.order.length } });
@@ -508,25 +521,6 @@ export const WorksheetTrainer: React.FC<{
     setSess({ ...sess, idx: sess.idx + 1, ok, wrong });
     setInputs(new Array(nItem.answers.length).fill(''));
     resetItem();
-  };
-
-  const askWhy = async (it: WshItem): Promise<void> => {
-    if (!sess) return;
-    setWhy({ busy: true, text: '', err: '', idx: sess.idx });
-    try {
-      const parts = [itemFull(it), it.answers.join(' + ')];
-      const saved = await getExplain('wshwhy', parts);
-      if (saved) { setWhy({ busy: false, text: saved, err: '', idx: sess.idx }); return; }
-      const prompt =
-        `Du bist ein geduldiger Deutschlehrer. Erkläre KURZ auf Persisch (Farsi), warum im folgenden Satz ` +
-        `die Präposition(en) "${it.answers.join(' + ')}" richtig ist/sind:\n"${itemFull(it)}"\n` +
-        `Nenne: das Verb / die Wendung, die Präposition(en) und den Kasus. Maximal 3 kurze Sätze.`;
-      const t = await askChat(prompt);
-      saveExplain('wshwhy', parts, t.trim());
-      setWhy({ busy: false, text: t.trim(), err: '', idx: sess.idx });
-    } catch (e) {
-      setWhy({ busy: false, text: '', err: aiErr(e), idx: sess.idx });
-    }
   };
 
   const sendChat = async (itemIdx: number, text: string): Promise<void> => {
@@ -570,7 +564,7 @@ export const WorksheetTrainer: React.FC<{
           <button onClick={() => setChatIdx(null)} className="w-6 h-6 rounded-lg bg-card/70 dark:bg-sunken flex items-center justify-center">✕</button>
         </div>
         <div ref={chatEndRef} className="max-h-56 overflow-y-auto space-y-2">
-          {msgs.length === 0 && <p className="text-2xs text-muted">هر سؤالی دربارهٔ همین مورد داری بپرس — معلم با پاسخ درست و قاعده‌اش جواب می‌دهد.</p>}
+          {msgs.length === 0 && <p className="text-2xs text-muted">سؤالت را بنویس.</p>}
           {msgs.map((m, i) => (
             <div
               key={i}
@@ -752,40 +746,15 @@ export const WorksheetTrainer: React.FC<{
     const good = sess.ok === total;
     return (
       <div dir="rtl" className="space-y-3">
-        <div className="bg-card border border-line rounded-2xl p-5 space-y-4 text-center">
-          <div>
-            <div className="text-4xl">{good ? '🏆' : sess.ok >= total * 0.7 ? '👍' : '💪'}</div>
-            <div className="text-2xl font-extrabold">{toFa(sess.ok)} / {toFa(total)}</div>
-            <div className="text-sm text-muted">
-              {good ? 'همه درست! فوق‌العاده بود.' : sess.ok >= total * 0.7 ? 'خیلی خوب بود — چند مورد را دوباره مرور کن.' : 'اشکالی ندارد؛ تمرین یعنی همین — غلط‌ها را تکرار کن.'}
-              <span className="block text-xs mt-1">برگه در آرشیو ذخیره شد (سطح {sess.level}{sess.topic ? ` • ${sess.topic}` : ''}).</span>
-            </div>
-          </div>
-          {sess.wrong.length > 0 && (
-            <div className="space-y-2 text-right">
-              <div className="text-sm font-bold">مورد نادرست ({toFa(sess.wrong.length)}):</div>
-              {sess.wrong.map((wi) => {
-                const w = sess.items[wi];
-                return (
-                  <div key={wi} className="rounded-xl border border-line p-3 space-y-1">
-                    <div className="text-xs text-muted">جملهٔ {toFa(wi + 1)}</div>
-                    <div dir="ltr" className="font-sans text-sm leading-7">
-                      {w.seg.map((s, i) => (
-                        <React.Fragment key={i}>
-                          <span className="whitespace-pre-wrap"><ClickableWords text={s} onWord={setLookup} /></span>
-                          {i < w.answers.length && <b className="text-emerald-600 dark:text-emerald-400 mx-0.5"><ClickableWords text={w.answers[i]} onWord={setLookup} /></b>}
-                        </React.Fragment>
-                      ))}
-                    </div>
-                    <div className="text-xs text-muted">💡 {w.note}</div>
-                  </div>
-                );
-              })}
+        <div className="bg-card border border-line rounded-2xl p-4 space-y-3 text-right">
+          <FbResults items={fbRes} src="Präpositionen-Arbeitsblatt" saveButton={false} noChat>
+            <p className="text-2xs text-muted text-center">برگه در آرشیو ذخیره شد (سطح {sess.level}{sess.topic ? ` • ${sess.topic}` : ''})</p>
+            {sess.wrong.length > 0 && (
               <button onClick={() => { runSheet(sess.items, { id: sess.id, ts: sess.ts, level: sess.level, topic: sess.topic, chats: sess.chats, score: sess.score }); setSess((s) => s ? { ...s, order: sess.wrong } : s); }} className="w-full py-2 rounded-xl bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300 text-sm font-bold">
                 تکرار همین {toFa(sess.wrong.length)} مورد غلط
               </button>
-            </div>
-          )}
+            )}
+          </FbResults>
         </div>
         <div className="grid grid-cols-1 gap-2">
           <button onClick={() => generate(sess.level, sess.items.length)} disabled={busy} className="py-2.5 rounded-xl bg-primary-solid text-white text-sm font-bold disabled:opacity-60">
@@ -874,24 +843,7 @@ export const WorksheetTrainer: React.FC<{
               </div>
             )}
 
-            {checked && (
-              <div className={`rounded-xl px-3 md:px-4 py-2 md:py-2.5 text-sm md:text-base space-y-1 ${itemOk ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200' : 'bg-red-50 text-red-800 dark:bg-red-950/40 dark:text-red-200'}`}>
-                <div>{itemOk ? '✅ درست بود!' : <>❌ نادرست — پاسخ درست: <b dir="ltr"><ClickableWords text={it.answers.join(' + ')} onWord={setLookup} /></b></>}</div>
-                <div>💡 {it.note}</div>
-              </div>
-            )}
-
-            {/* ترجمهٔ فارسی — فقط بعد از بررسی */}
-            {checked && it.fa && (
-              <div className="rounded-xl px-3 md:px-4 py-2 md:py-2.5 text-sm md:text-base bg-sky-50 text-sky-900 dark:bg-sky-950/40 dark:text-sky-200 leading-7 md:leading-8">
-                🇮🇷 ترجمهٔ فارسی: {it.fa}
-              </div>
-            )}
-
-            {why.err && <div className="rounded-xl px-3 md:px-4 py-2 md:py-2.5 text-sm md:text-base bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">{why.err}</div>}
-            {why.text && why.idx === sess.idx && (
-              <div className="rounded-xl px-3 py-2 text-sm bg-page leading-7 whitespace-pre-wrap">{why.text}</div>
-            )}
+            {checked && curFb && <FbInstant item={curFb} noChat />}
 
             {chatIdx === curIdx && renderChatBox(curIdx)}
             <div className="flex flex-wrap gap-2">
@@ -904,9 +856,6 @@ export const WorksheetTrainer: React.FC<{
                 <>
                   <button onClick={next} className="px-4 py-2 rounded-xl bg-primary-solid text-white text-sm font-bold">
                     {last ? 'دیدن نتیجه' : 'جملهٔ بعدی ←'} (Enter)
-                  </button>
-                  <button onClick={() => askWhy(it)} disabled={why.busy} className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold disabled:opacity-60">
-                    {why.busy ? 'در حال توضیح…' : '🤖 چرا این جواب؟'}
                   </button>
                 </>
               )}

@@ -69,20 +69,20 @@ Aufgaben und Antworten des Lerners (JSON):
 ${JSON.stringify(payload, null, 1)}
 
 Prüfe für jede Antwort DREI Dinge und antworte pro Aufgabe:
-1) „grammar“ (auf Persisch, 1–2 Sätze): Konnektor richtig gesetzt und an richtiger Position? Wortstellung: Verb am Ende im Nebensatz, Position 2 im Hauptsatz? Kommas? Zeitformen stimmig? Nenne den Fachbegriff und zeige die Berichtigung kurz (deutsch).
-2) „meaning“ (auf Persisch, 1–2 Sätze): Passt der Inhalt logisch zum ersten Teilsatz? Ist die Ergänzung sinnvoll oder widersprüchlich?
-3) „thinking“ (auf Persisch, 1–2 Sätze): „Deutsches Denken“ — wie würde ein/e Muttersprachler/in das natürlich formulieren? Gib gern eine idiomatischere Alternative (deutsch). Wenn die Antwort schon natürlich ist: sage das und gib einen kleinen Zusatz-Tipp.
+1) „grammar“ (auf Persisch, MAXIMAL 1 kurzer Satz, höchstens 12 Wörter): Konnektor richtig gesetzt und an richtiger Position? Wortstellung: Verb am Ende im Nebensatz, Position 2 im Hauptsatz? Kommas? Zeitformen stimmig? Nenne den Fachbegriff und zeige die Berichtigung kurz (deutsch).
+2) „meaning“ (auf Persisch, MAXIMAL 1 kurzer Satz, höchstens 12 Wörter): Passt der Inhalt logisch zum ersten Teilsatz? Ist die Ergänzung sinnvoll oder widersprüchlich?
+3) „thinking“ (auf Persisch, MAXIMAL 1 kurzer Satz, höchstens 12 Wörter): „Deutsches Denken“ — wie würde ein/e Muttersprachler/in das natürlich formulieren? Gib gern eine idiomatischere Alternative (deutsch). Wenn die Antwort schon natürlich ist: sage das und gib einen kleinen Zusatz-Tipp.
 4) „userFa“ (auf Persisch): die Übersetzung des Satzes DES LERNERS — erster Teilsatz + Konnektor + seine Ergänzung, GENAU so wie er geschrieben ist (auch wenn er fehlerhaft ist) — nur der Übersetzungstext, ohne Erklärung.
 5) „fa“ (auf Persisch): die Übersetzung des GESAMTEN korrigierten Satzes („corrected“) ins Persische — nur der Übersetzungstext, ohne Erklärung.
-6) „understanding“ (auf Persisch, 1–2 Sätze): was ein/e Muttersprachler/in beim Lesen DES LERNERSATZES tatsächlich versteht (auch wenn er fehlerhaft ist).
-7) „good“: die Dinge, die der Lerner RICHTIG gemacht hat (Konnektorwahl, Wortstellung/Jahresposition des Verbs, Kasus, Komma, Zeitform, Wortschatz …) — Liste von Objekten: „text“ = das korrekte Stück (auf Deutsch), „why“ = kurze Erklärung (auf Persisch). Wenn nichts: leeres Array.
-8) „errors“: die Fehler EINS NACH DEM ANDEREN — Liste von Objekten: „bad“ = das Falsche (auf Deutsch), „fix“ = die Korrektur (auf Deutsch), „why“ = kurze Erklärung (auf Persisch). Wenn es keinen Fehler gibt: leeres Array.
+6) „understanding“ (auf Persisch, MAXIMAL 1 kurzer Satz, höchstens 12 Wörter): was ein/e Muttersprachler/in beim Lesen DES LERNERSATZES tatsächlich versteht (auch wenn er fehlerhaft ist).
+7) „good“: die Dinge, die der Lerner RICHTIG gemacht hat (Konnektorwahl, Wortstellung/Jahresposition des Verbs, Kasus, Komma, Zeitform, Wortschatz …) — Liste von Objekten: „text“ = das korrekte Stück (auf Deutsch), „why“ = Erklärung in höchstens 8 Wörtern (auf Persisch). Wenn nichts: leeres Array.
+8) „errors“: die Fehler EINS NACH DEM ANDEREN — Liste von Objekten: „bad“ = das Falsche (auf Deutsch), „fix“ = die Korrektur (auf Deutsch), „why“ = Erklärung in höchstens 8 Wörtern (auf Persisch). Wenn es keinen Fehler gibt: leeres Array.
 
 Regeln:
 - „corrected“: der komplett korrigierte GESAMTSATZ (erster Teilsatz + korrigierte Ergänzung) auf Deutsch. Wenn die Antwort schon perfekt ist: exakt der Satz des Lerners.
 - „ok“: true nur, wenn Ergänzung inhaltlich und grammatisch akzeptabel ist (kleine Rechtschreibfehler: noch ok=true, aber im „grammar“ erwähnen).
 - Wenn die Antwort leer ist: ok=false, corrected="", userFa="", fa="", understanding="", good=[], errors=[], grammar="پاسخ ندادی", meaning="", thinking="گزینهٔ نمونه در فیلد corrected خالی است؛ در چت بخواه تا نمونه بدهم."
-- Antworte auf Persisch, deutsche Beispiele auf Deutsch.
+- Antworte auf Persisch, deutsche Beispiele auf Deutsch. Alle persischen Texte sehr kurz — kein Aufsatz.
 - Antworte NUR mit JSON-Array:
 [{"no":1,"ok":true,"corrected":"…","userFa":"…","fa":"…","grammar":"…","meaning":"…","thinking":"…","understanding":"…","good":[{"text":"…","why":"…"}],"errors":[{"bad":"…","fix":"…","why":"…"}]}]`;
 }
@@ -136,8 +136,8 @@ ${hist}
 
 قواعد پاسخ:
 - فارسی جواب بده، مثال‌های آلمانی را آلمانی بنویس.
-- کوتاه و مفید (حدود ۶۰–۱۲۰ کلمه مگر اینکه دانش‌آموز توضیح بیشتر بخواهد).
+- خیلی کوتاه: حداکثر ۲ جملهٔ چندکلمه‌ای، نه انشا (فقط اگر دانش‌آموز صریحاً توضیح بیشتر خواست، بیشتر).
 - اگر گرامر یا جایگاه فعل مطرح است، مثال متضاد (غلط/درست) بده.
 - اگر می‌شود با حرف ربط دیگری هم جمله ساخت، یکی دو جایگزین طبیعی پیشنهاد بده و فرق معنایی را بگو.
-- انگیزه‌بخش باشد، نه موعظه.`;
+- بدون تعارف و موعظه.`;
 }

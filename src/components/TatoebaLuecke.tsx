@@ -17,6 +17,8 @@ import { TatoebaMeta } from './TatoebaMeta';
 import { LueckeItem, buildLueckeItems, loadTatoebaPack, pickTatoeba, sameAnswer } from '../utils/tatoebaPack';
 import { showToast } from '../utils/feedback';
 import { cardBase as card } from './ui';
+import { FbScoreBar, FbWhy } from './FeedbackKit';
+import { fbMake, fbSummaryFrom } from '../utils/feedbackKit';
 
 interface TatoebaLueckeProps {
   words: Word[];
@@ -41,6 +43,7 @@ export const TatoebaLuecke: React.FC<TatoebaLueckeProps> = ({ words, onViewWord,
   const [res, setRes] = useState<null | boolean>(null);
   const [hint, setHint] = useState(0);
   const [score, setScore] = useState(0);
+  const [fbOk, setFbOk] = useState<boolean>(false);
   const [faMap, setFaMap] = useState<Record<number, string>>({});
 
   const start = async () => {
@@ -73,11 +76,11 @@ export const TatoebaLuecke: React.FC<TatoebaLueckeProps> = ({ words, onViewWord,
     if (!cur || res === true) return;
     const ok = sameAnswer(typed, cur.answer);
     setRes(ok);
-    if (ok) setScore(s => s + 1);
+    if (ok) { setScore(s => s + 1); setFbOk(true); }
   };
   const next = () => {
     if (idx + 1 >= items.length) { setScreen('done'); return; }
-    setIdx(idx + 1); setTyped(''); setRes(null); setHint(0);
+    setIdx(idx + 1); setTyped(''); setRes(null); setHint(0); setFbOk(false);
   };
   const say = () => cur && speak(cur.text, { onErr: m => showToast(m, true) });
 
@@ -133,8 +136,7 @@ export const TatoebaLuecke: React.FC<TatoebaLueckeProps> = ({ words, onViewWord,
     const total = items.length;
     return (
       <div className={`${card} rounded-2xl p-6 shadow-sm space-y-4 text-center`}>
-        <div className="text-5xl">{score / total >= 0.8 ? '🏆' : score / total >= 0.5 ? '👍' : '💪'}</div>
-        <div className="font-extrabold text-lg" dir="ltr">{toFa(score)} / {toFa(total)}</div>
+        <FbScoreBar summary={fbSummaryFrom(score, total)} />
         <div className="grid grid-cols-2 gap-2">
           <button onClick={onBack} className="h-12 rounded-xl border border-slate-300 dark:border-slate-600 text-sm font-bold">بازگشت</button>
           <button onClick={() => void start()} className="h-12 rounded-xl bg-primary-solid text-white font-bold text-sm">🔄 یک دور دیگر</button>
@@ -201,9 +203,9 @@ export const TatoebaLuecke: React.FC<TatoebaLueckeProps> = ({ words, onViewWord,
             <div className="grid grid-cols-3 gap-2">
               <button onClick={() => setHint(h => Math.min(cur.answer.length - 1, h + 1))} className="h-11 rounded-xl border border-slate-300 dark:border-slate-600 text-xs font-bold">💡 حرف بعدی</button>
               <button onClick={check} disabled={!typed.trim()} className="h-11 rounded-xl bg-emerald-600 text-white font-bold text-xs disabled:opacity-40">✅ دوباره</button>
-              <button onClick={() => { setRes(true); }} className="h-11 rounded-xl border border-slate-300 dark:border-slate-600 text-xs font-bold">نمایش پاسخ</button>
+              <button onClick={() => { setFbOk(false); setRes(true); }} className="h-11 rounded-xl border border-slate-300 dark:border-slate-600 text-xs font-bold">نمایش پاسخ</button>
             </div>
-            <button onClick={() => { setScore(s => s + 1); setRes(true); showToast('پاسخ تو برای همین جمله درست حساب شد ✓'); }}
+            <button onClick={() => { setScore(s => s + 1); setFbOk(true); setRes(true); showToast('پاسخ تو برای همین جمله درست حساب شد ✓'); }}
               className="w-full h-10 rounded-xl bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700 text-xs font-bold">
               ✓ پاسخ من هم درست است
             </button>
@@ -218,6 +220,10 @@ export const TatoebaLuecke: React.FC<TatoebaLueckeProps> = ({ words, onViewWord,
               fa={faMap[cur.id]}
               onTranslated={fa => setFaMap(m => ({ ...m, [cur.id]: fa }))}
             />
+            <FbWhy item={fbMake({
+              id: cur.id, prompt: `${cur.before}___${cur.after}`, given: typed.trim(), correct: [cur.answer],
+              verdict: fbOk ? 'ok' : 'bad', fa: faMap[cur.id],
+            })} />
             <div className="flex gap-2">
               <button onClick={say} className="px-4 h-11 rounded-xl bg-primary-solid text-white text-sm font-bold" aria-label="پخش جمله">🔊</button>
               {cur.word && onViewWord && (

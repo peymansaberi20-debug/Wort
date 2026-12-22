@@ -62,7 +62,7 @@ const toVP = (e: PrepEntry): VP => ({ id: `${e.prep}|prep`, verb: e.prep, prep: 
 const aiReady = (): boolean => { try { return !!hasApiKey(); } catch { return false; } };
 
 interface ChatMsg { role: 'user' | 'ai'; text: string }
-const QUICK_QS = ['چرا این حالت؟', 'یک مثال دیگر بده', 'تفاوت با حرف اضافهٔ هم‌معنی؟', 'چطور یادش بگیرم؟'];
+const QUICK_QS = ['چرا این حالت؟', 'یک مثال', 'فرق با هم‌معنی؟', 'چطور یادش بگیرم؟'];
 
 interface EditForm { prep: string; kase: PrepKase; lvl: string; fa: string; ex: string; exFa: string; ex2: string; ex2Fa: string; note: string }
 const emptyForm = (lvl = 'B1'): EditForm => ({ prep: '', kase: 'A', lvl, fa: '', ex: '', exFa: '', ex2: '', ex2Fa: '', note: '' });
@@ -278,7 +278,7 @@ export const PrepCaseTable: React.FC<{ }> = ({ }) => {
     try {
       const sys = `تو معلم صبور آلمانی برای فارسی‌زبانان هستی؛ موضوع: «حروف اضافه و حالت دستوری (Präpositionen und Kasus)».
 حرف اضافهٔ مورد بحث: «${e.prep} + ${kaseName(e.kase)}» (${e.fa}) — مثال: «${e.ex}» — سطح: ${e.lvl}.${e.kase === 'A/D' ? '\nقاعده: Wohin? (حرکت) → Akkusativ · Wo? (مکان/وضعیت) → Dativ.' : ''}
-پاسخ‌ها: فارسی، کوتاه (۲–۵ جمله)، با مثال آلمانی وقتی کمک می‌کند.`;
+پاسخ‌ها: فارسی، خیلی کوتاه (حداکثر ۲ جملهٔ چندکلمه‌ای، نه انشا)، با یک مثال آلمانی.`;
       const convo = shared ? '' : hist.map(m => (m.role === 'user' ? 'دانش‌آموز: ' : 'معلم: ') + m.text).join('\n');
       const saved = shared ? await getExplain('pcq', parts) : null;
       if (!saved && !aiReady()) throw new Error('هوش مصنوعی در تنظیمات برنامه فعال نیست.');

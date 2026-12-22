@@ -16,6 +16,8 @@ import { SynAntList } from './SynAntList';
 import { EyeOn } from './EyeGlyph';
 import { card, chip } from './ui';
 import { ExerciseHeader, HeaderScope, useHeaderSpec } from './ExerciseHeader';
+import { FbScoreBar, FbWhy } from './FeedbackKit';
+import { fbMake, fbSummaryFrom } from '../utils/feedbackKit';
 const toFa = (n: number) => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[+d]);
 
 type Fmt = 'mix' | 'mc' | 'type';
@@ -161,8 +163,7 @@ const SynAntPractice: React.FC<Props & { bankVer: number }> = ({ words, focusIds
       <div className="space-y-3 text-right max-w-2xl mx-auto pb-10" dir="rtl">
         <div className={card + ' space-y-4'}>
           {header}
-          <div className="text-center space-y-1"><div className="text-4xl">{score.bad === 0 ? '🏆' : '🎉'}</div>
-            <div className="font-extrabold">{toFa(score.ok)} درست از {toFa(total)} پاسخ</div></div>
+          <FbScoreBar summary={fbSummaryFrom(score.ok, total)} />
           {wrong.length > 0 && (
             <div className="space-y-1.5"><div className="text-xs font-bold">برای مرور:</div>
               {wrong.map(w => (
@@ -243,6 +244,12 @@ const SynAntPractice: React.FC<Props & { bankVer: number }> = ({ words, focusIds
               </div>
               {cur.answersFa && <div className="text-xs mt-0.5 text-muted">{cur.answersFa}</div>}
             </div>
+            <FbWhy item={fbMake({
+              id: cur.id, prompt: `${isAnt ? 'متضاد' : 'مترادف'}: ${cur.prompt}`,
+              given: (qMode === 'mc' ? picked || '' : typed).trim(), correct: cur.answers,
+              verdict: verdict === 'ok' ? 'ok' : verdict === 'close' ? 'close' : 'bad',
+              tag: isAnt ? 'متضاد' : 'مترادف', fa: cur.answersFa,
+            })} />
             <button onClick={next} className="w-full py-2.5 rounded-xl bg-primary-solid text-white text-sm font-bold">{idx + 1 >= queue.length ? 'پایان' : 'بعدی ▶'}</button>
           </div>
         )}

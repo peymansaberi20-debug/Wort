@@ -29,6 +29,8 @@ import { IrrLearnGuide } from '../components/IrrLearnGuide';
 
 import { EyeOn } from '../components/EyeGlyph';
 import { showToast } from '../utils/feedback';
+import { FbScoreBar } from '../components/FeedbackKit';
+import { fbSummaryFrom } from '../utils/feedbackKit';
 import { SearchInput } from '../components/SearchInput';
 import { searchIrrVerbs } from '../utils/irrSearch';
 import { QuickTranslatePopup } from '../components/QuickTranslatePopup';
@@ -644,15 +646,10 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ se
       <>
         {irrPrintPreview}
         <div className="space-y-4">
-        <div className="bg-card border border-line rounded-2xl p-4 text-center space-y-1.5">
-          <div className="text-3xl">{pct >= 90 ? '🏆' : pct >= 60 ? '👏' : '💪'}</div>
-          <p className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
-            {toFa(score)} از {toFa(max)} امتیاز — {toFa(pct)}٪
-          </p>
-          <p className="text-xs text-muted">
-            {reviewMode ? 'مرور اشتباه‌ها' : lvlText} • بهترین زنجیره: {toFa(bestStreak)} • {mistakes.length ? `${toFa(mistakes.length)} فعل برای تکرار` : 'بدون اشتباه!'}
-          </p>
-        </div>
+        <FbScoreBar summary={fbSummaryFrom(score, max)} label="امتیاز" />
+        <p className="text-xs text-muted text-center">
+          {reviewMode ? 'مرور اشتباه‌ها' : lvlText} • بهترین زنجیره: {toFa(bestStreak)} • {mistakes.length ? `${toFa(mistakes.length)} فعل برای تکرار` : 'بدون اشتباه!'}
+        </p>
 
         {mistakesVerbs.length > 0 && (
           <div className="space-y-1.5">
@@ -830,8 +827,8 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ se
         {verdict && !verdict.ok && verdict.note !== 'aux' && (
           <p className="text-2xs text-muted px-1 leading-5">
             {step === 'prt'
-              ? 'در Präteritum، ریشهٔ فعل (حروف صدادار) عوض می‌شود — قسمت قرمز را ببین.'
-              : 'در Perfekt، فعل کمکی (آبی ist / نارنجی hat) + Partizip II (معمولاً با ge- و پایان -en) می‌آید — قسمت‌های قرمز را ببین.'}
+              ? 'ریشهٔ فعل (صدادار) عوض می‌شود — قرمز را ببین.'
+              : 'کمکی (ist/hat) + Partizip II — قرمز را ببین.'}
           </p>
         )}
         {verdict && (

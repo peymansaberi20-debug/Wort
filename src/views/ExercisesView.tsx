@@ -84,6 +84,8 @@ import { ExamHub } from '../components/ExamHub';
 import { IdiomTrainer } from '../components/IdiomTrainer';
 import { B2GrammarHub } from '../components/B2GrammarHub';
 import { WordChatPopup } from '../components/WordChatPopup';
+import { FbWhy } from '../components/FeedbackKit';
+import { fbMake } from '../utils/feedbackKit';
 import { KIND_LABEL as PHRASE_KIND_LABEL, type PhraseKind } from '../data/phrasebank';
 import { ADJ_TOPICS, ADJ_MODES, isAdjMode, type AdjMode } from '../data/adjektivData';
 import { PRAEP_TOPICS, PRAEP_MODES, isPraepMode, type PraepMode } from '../data/praepData';
@@ -699,9 +701,10 @@ const VmcQuestion: React.FC<{
         </div>
       ) : (
         <div className="space-y-3 pt-1 max-w-md mx-auto">
-          <div className={`p-3 rounded-xl text-base font-bold ${ok ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}`}>
-            {ok ? '✔ درست است! آفرین.' : `✘ پاسخ درست: ${w.fa}`}
+          <div className={`p-3 rounded-xl text-sm font-bold leading-7 ${ok ? 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300' : 'bg-rose-50 dark:bg-rose-950/30 text-rose-800 dark:text-rose-300'}`}>
+            {ok ? '✅ درست!' : `❌ پاسخ درست: ${w.fa}`}
           </div>
+          <FbWhy item={fbMake({ id: `vmc-${w.de}`, prompt: `معنی «${w.de}»؟`, given: chosen || '', correct: [w.fa], verdict: ok ? 'ok' : 'bad', tag: 'معنی واژه' })} />
           {w.ex && (
             <div className="p-2.5 bg-slate-50 dark:bg-sunken rounded-xl text-sm space-y-1">
               <p dir="ltr" className="font-sans font-semibold text-slate-800 dark:text-slate-200">{onWord ? <ClickableWords text={w.ex} onWord={onWord} /> : w.ex}</p>
@@ -1038,7 +1041,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   const [caseArtInput, setCaseArtInput] = useState<string>('');
   const [caseResult, setCaseResult] = useState<{ prepOk: boolean; artOk: boolean } | null>(null);
 
-  const [answerResult, setAnswerResult] = useState<{ ok: number; exp: string; msg?: string; cands?: string[] } | null>(null);
+  const [answerResult, setAnswerResult] = useState<{ ok: number; exp: string; msg?: string; cands?: string[]; given?: string } | null>(null);
   const [hintLevel, setHintLevel] = useState<number>(0);
 
   const [profileModalWord, setProfileModalWord] = useState<Word | null>(null);
@@ -1716,10 +1719,23 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     setAnswerResult({
       ok: ok ? 1 : 0,
       exp: `${w.art} ${w.de}`,
-      msg: ok ? undefined : `آرتیکل درست: ${w.art}`
+      msg: ok ? undefined : `آرتیکل درست: ${w.art}`,
+      given: art,
     });
     record(w, 'art', ok ? (faShown ? 1 : 2) : 0);
   };
+
+
+  /** بنر نتیجه و «چرا؟/چت» واحد برای حالت‌های درون‌صفحه‌ای (قالب FeedbackKit) */
+  const fbBanner = (ok: boolean) => `p-3 rounded-xl text-sm font-bold leading-7 ${ok ? 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300' : 'bg-rose-50 dark:bg-rose-950/30 text-rose-800 dark:text-rose-300'}`;
+  const MODE_FB: Record<string, string> = { art: 'آرتیکل', plural: 'جمع', adjdecl: 'صرف صفت', tense: 'Präteritum/Perfekt', synant: 'مترادف/متضاد', conj: 'صرف فعل', n2v: 'خانوادهٔ واژه', v2n: 'خانوادهٔ واژه', case: 'حرف اضافه + آرتیکل' };
+  const fbWhyFor = (w: Word) => answerResult ? (
+    <FbWhy item={fbMake({
+      id: `${qMode}-${w.de}`, prompt: `[${MODE_FB[qMode || ''] || qMode}] ${w.art ? w.art + ' ' : ''}${w.de} — ${w.fa}`,
+      given: (answerResult.given ?? userInput ?? '').trim(), correct: [answerResult.exp, ...(answerResult.cands || [])].filter(Boolean),
+      verdict: answerResult.ok ? 'ok' : 'bad', tag: MODE_FB[qMode || ''],
+    })} />
+  ) : null;
 
   timeUpRef.current = () => {
     if (!currentItem) return;
@@ -2978,11 +2994,10 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                 </div>
               ) : (
                 <div className="space-y-3 pt-2">
-                  <div className={`p-3 md:p-4 rounded-xl text-base md:text-lg font-bold leading-relaxed md:leading-8 ${
-                    answerResult.ok ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'
-                  }`}>
-                    {answerResult.ok ? '✔ آفرین! درست بود.' : `✘ ${answerResult.msg}`}
+                  <div className={fbBanner(!!answerResult.ok)}>
+                    {answerResult.ok ? '✅ درست!' : `❌ ${answerResult.msg}`}
                   </div>
+                  {fbWhyFor(w)}
                   {renderUnifiedWordCard(w)}
                   <button
                     onClick={advanceQuestion}
@@ -3100,9 +3115,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                 </div>
               ) : (
                 <div className="space-y-3 pt-2">
-                  <div className={`p-3 rounded-xl text-base font-bold leading-relaxed ${
-                    answerResult.ok ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'
-                  }`}>
+                  <div className={fbBanner(!!answerResult.ok)}>
                     {answerResult.msg}
                   </div>
                   {caseResult && !caseResult.prepOk && (
@@ -3116,6 +3129,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                     <p dir="ltr" className="font-semibold text-slate-800 dark:text-slate-200"><ClickableWords text={q.ex} onWord={t => openWordLookup(t, '', 'حرف اضافه + آرتیکل')} /></p>
                     <p className="text-muted">{q.exFa}</p>
                   </div>
+                  <FbWhy item={fbMake({ id: `case-${q.n}`, prompt: `[حرف اضافه + آرتیکل] ${q.n}`, given: `${casePrepInput} ${caseArtInput}`.trim(), correct: [`${q.prepAns} ${q.artAns}`], verdict: answerResult.ok ? 'ok' : 'bad', rule: q.r, tag: 'حرف اضافه + آرتیکل' })} />
                   <button
                     onClick={advanceQuestion}
                     className="bg-primary-solid text-white px-6 py-2.5 rounded-xl text-sm font-bold shadow-sm"
@@ -3411,10 +3425,8 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                 </div>
               ) : (
                 <div className="space-y-3 pt-2">
-                  <div className={`p-3 md:p-4 rounded-xl text-base md:text-lg font-bold leading-relaxed md:leading-8 ${
-                    answerResult.ok ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'
-                  }`}>
-                    {answerResult.ok ? '✔ درست است! آفرین.' : `✘ ${answerResult.msg || 'پاسخ نادرست است.'}`}
+                  <div className={fbBanner(!!answerResult.ok)}>
+                    {answerResult.ok ? '✅ درست!' : `❌ ${answerResult.msg || 'پاسخ نادرست است.'}`}
                   </div>
 
                   {qMode === 'adjdecl' && adjInfo && (
@@ -3430,6 +3442,8 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                       expected={answerResult.cands && answerResult.cands.length > 0 ? answerResult.cands : answerResult.exp}
                     />
                   )}
+
+                  {fbWhyFor(w)}
 
                   {renderUnifiedWordCard(w, { hideConj: qMode === 'conj' })}
 
