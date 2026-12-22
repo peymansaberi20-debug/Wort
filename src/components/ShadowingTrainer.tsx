@@ -36,6 +36,7 @@ import { PublicLibrary } from './PublicLibrary';
 import { publishClip } from '../utils/shadowLibrary';
 import { removeClipId } from '../utils/shadowStore';
 import { FullScreen } from './FullScreen';
+import { ModalBackdrop } from './ModalBackdrop';
 import { aiFa, subsFa } from '../utils/shadowFa';
 import { AddSubtitle } from './AddSubtitle';
 import { SubtitleFetcher } from './SubtitleFetcher';
@@ -264,7 +265,7 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [],
         onClose={view === 'library' ? onClose : undefined}
         onBack={view === 'library' ? onBack : back}
         onHelp={() => setHelpOpen(h => !h)}
-        tools={(view === 'play' || view === 'review') && <IconBtn title="تنظیمات" onClick={() => setGear(g => !g)}><span aria-hidden>⚙️</span></IconBtn>}
+        tools={(view === 'play' || view === 'review') && <IconBtn title="تنظیمات" onClick={() => setGear(true)}><span aria-hidden>⚙️</span></IconBtn>}
         className={view === 'play' || view === 'review' ? 'w-full !my-0 [&_h3]:truncate' : ''}
       />
       </div>
@@ -300,7 +301,7 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [],
             <span>{faNum(qi + 1)} از {faNum(queue.length)} · {qClip.title}</span>
             <button type="button" onClick={nextReview} className="text-primary font-bold">رد کردن</button>
           </div>
-          <PlayView gear={gear} key={`${qClip.id}-${item.i}`} only={item.i} clip={qClip} words={words} onChange={persist} onFinish={nextReview} onEdit={() => { setActiveId(qClip.id); setView('edit'); }} />
+          <PlayView gear={gear} onGearClose={() => setGear(false)} key={`${qClip.id}-${item.i}`} only={item.i} clip={qClip} words={words} onChange={persist} onFinish={nextReview} onEdit={() => { setActiveId(qClip.id); setView('edit'); }} />
         </>
       )}
       {view === 'library' && !pub && (
@@ -327,7 +328,7 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [],
         <EditView clip={active} onSave={c => { persist(c); share(c); showToast('ذخیره شد'); setView('play'); }} />
       )}
       {view === 'play' && active && (
-        <PlayView gear={gear} clip={active} words={words} onChange={persist} onFinish={() => setView('done')} onEdit={() => setView('edit')} />
+        <PlayView gear={gear} onGearClose={() => setGear(false)} clip={active} words={words} onChange={persist} onFinish={() => setView('done')} onEdit={() => setView('edit')} />
       )}
       {view === 'done' && active && (
         <DoneView
@@ -740,8 +741,8 @@ const EditView: React.FC<{ clip: ShadowClip; onSave: (c: ShadowClip) => void }> 
 
 /* ───────────────────────── تمرین جمله‌به‌جمله ───────────────────────── */
 const PlayView: React.FC<{
-  clip: ShadowClip; words: Word[]; onChange: (c: ShadowClip) => void; onFinish: () => void; onEdit: () => void; only?: number; gear: boolean;
-}> = ({ clip, words, onChange, onFinish, onEdit, only, gear }) => {
+  clip: ShadowClip; words: Word[]; onChange: (c: ShadowClip) => void; onFinish: () => void; onEdit: () => void; only?: number; gear: boolean; onGearClose: () => void;
+}> = ({ clip, words, onChange, onFinish, onEdit, only, gear, onGearClose }) => {
   const { src, state, reload } = useMediaSource(clip);
   const dRef = useRef<MediaDriver | null>(null);
   const [ready, setReady] = useState(false);
@@ -1056,42 +1057,6 @@ const PlayView: React.FC<{
         <button type="button" onClick={() => playSeg(resume)} disabled={!ready} className={`${btnPrimary} w-full !py-1.5`}>ادامه از جملهٔ {faNum(resume + 1)}</button>
       )}
 
-      {gear && (<div className={`${card} !p-2 space-y-2`}>
-      <div className="flex items-center gap-1.5 flex-wrap justify-center">
-        {RATES.map(r => (
-          <button key={r} type="button" onClick={() => setRate(r)} className={`${chip(rate === r)} !py-0.5 !text-2xs`} dir="ltr">{r}×</button>
-        ))}
-        <button type="button" onClick={() => setWatchOnly(w => !w)} className={`${chip(watchOnly)} !py-0.5 !text-2xs`}>فقط تماشا (بدون توقف)</button>
-      </div>
-
-      <div className="flex items-center gap-3 justify-center text-2xs text-muted flex-wrap">
-        <label className="flex items-center gap-1.5">نمایش متن
-          <select className="bg-card border border-line rounded-lg px-2 py-0.5 text-2xs" value={show} onChange={e => { const v = e.target.value as ShowMode; setShow(v); lsSet(SHOW_KEY, v); }}>
-            <option value="always">همیشه</option>
-            <option value="after">بعد از پایان جمله</option>
-            <option value="hidden">پنهان</option>
-          </select>
-        </label>
-        {show !== 'always' && hasText && (
-          <button type="button" onClick={() => setPeek(p => !p)} className="flex items-center gap-1 text-primary font-bold">
-            {peek ? <EyeOff size={14} /> : <Eye size={14} />} {peek ? 'پنهان' : 'نمایش این جمله'}
-          </button>
-        )}
-      </div>
-
-      <div className="flex items-center gap-1.5 flex-wrap justify-center text-2xs text-muted">
-        <span>تکرار:</span>
-        {[1, 3, 5].map(n => <button key={n} type="button" onClick={() => { clearAuto(); setReps(n); lsSet('wb_shadow_reps_v1', String(n)); }} className={chip(reps === n)}>{faNum(n)} بار</button>)}
-        <span>مکث و بعدیِ خودکار:</span>
-        {[0, 1, 1.3, 1.5].map(g => <button key={g} type="button" onClick={() => { clearAuto(); setGap(g); lsSet('wb_shadow_gap_v1', String(g)); }} className={chip(gap === g)}>{g ? `${faNum(g)}×` : 'خاموش'}</button>)}
-      </div>
-      <div className="flex items-center gap-2 justify-center text-2xs">
-        <button type="button" onClick={() => shift(-0.25)} className={chip(false)}>زیرنویس زودتر</button>
-        <span dir="ltr">{off > 0 ? '+' : ''}{off}s</span>
-        <button type="button" onClick={() => shift(0.25)} className={chip(false)}>زیرنویس دیرتر</button>
-      </div>
-      <button type="button" onClick={onEdit} className="block mx-auto text-2xs text-primary font-bold underline">ویرایش مرز و متن جمله‌ها</button>
-      </div>)}
 
       <div className="space-y-1.5">
         {segs.map((x, i) => only !== undefined && i !== only ? null : i === idx ? (
@@ -1160,14 +1125,104 @@ const PlayView: React.FC<{
         ))}
       </div>
 
-      {gear && hasText && (
-        <div className={`${card} !p-2 space-y-0.5`}>
-          <div className="flex items-center justify-between text-2xs font-bold"><span>سخت‌گیری تشخیص تلفظ</span><span className="text-primary" dir="ltr">{faNum(strict)}٪</span></div>
-          <input type="range" min={50} max={100} step={5} value={strict} onChange={e => { const v = Number(e.target.value); setStrict(v); lsSet(STRICT_KEY, String(v)); }} className="w-full accent-[var(--color-primary,#7c3aed)]" dir="ltr" />
-          <div className="flex justify-between text-2xs text-subtle"><span>آسان</span><span>سخت</span></div>
-          <div className="text-2xs text-subtle leading-4">تشخیص گفتار مرورگر کامل نیست؛ اگر درست گفته‌ای ولی رد شد، آستانه را کمتر کن یا «یاد گرفتم» بزن.</div>
-        </div>
-      )}
+      {/* تنظیمات: پنجرهٔ وسط صفحه، مستقل از جای اسکرول */}
+      {gear && (() => {
+        const box = 'rounded-xl border border-line p-3 space-y-3';
+        const head = 'text-sm font-extrabold text-primary';
+        const label = 'text-xs font-bold';
+        const hint = 'text-2xs text-subtle leading-5';
+        const opt = (on: boolean) => `${chip(on)} !shrink !px-1 !py-2 w-full`;
+        return (
+        <ModalBackdrop onClose={onGearClose} className="bg-black/50 flex items-center justify-center p-4 font-sans">
+          <div className="bg-card border border-line rounded-2xl shadow-xl w-full max-w-md max-h-[85dvh] flex flex-col text-ink text-right">
+            <div className="flex items-center justify-between px-3 py-2 border-b border-line">
+              <span className="font-extrabold text-base">تنظیمات تمرین</span>
+              <IconBtn title="بستن" onClick={onGearClose}><span aria-hidden>✕</span></IconBtn>
+            </div>
+
+            <div className="overflow-y-auto overscroll-contain p-3 space-y-3">
+              <section className={box}>
+                <h4 className={head}>🔊 پخش صدا</h4>
+                <div className="space-y-1.5">
+                  <div className={label}>سرعت</div>
+                  <div className="grid grid-cols-4 gap-1.5" dir="ltr">
+                    {RATES.map(r => <button key={r} type="button" aria-pressed={rate === r} onClick={() => setRate(r)} className={opt(rate === r)}>{r}×</button>)}
+                  </div>
+                </div>
+                <label className="flex items-center justify-between gap-3 cursor-pointer">
+                  <span>
+                    <span className={`${label} block`}>فقط تماشا</span>
+                    <span className={hint}>ویدیو پشت سر هم پخش می‌شود و بعد از جمله‌ها نمی‌ایستد.</span>
+                  </span>
+                  <input type="checkbox" checked={watchOnly} onChange={() => setWatchOnly(w => !w)} className="w-5 h-5 shrink-0 accent-[var(--color-primary,#7c3aed)]" />
+                </label>
+              </section>
+
+              <section className={`${box} ${watchOnly ? 'opacity-50' : ''}`}>
+                <h4 className={head}>🔁 تکرار و جملهٔ بعد</h4>
+                {watchOnly && <p className={hint}>در حالت «فقط تماشا» این بخش غیرفعال است.</p>}
+                <div className="space-y-1.5">
+                  <div className={label}>هر جمله چند بار پخش شود؟</div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {[1, 3, 5].map(n => <button key={n} type="button" disabled={watchOnly} aria-pressed={reps === n} onClick={() => { clearAuto(); setReps(n); lsSet('wb_shadow_reps_v1', String(n)); }} className={opt(reps === n)}>{faNum(n)} بار</button>)}
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <div className={label}>رفتن خودکار به جملهٔ بعد</div>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {[0, 1, 1.3, 1.5].map(g => <button key={g} type="button" disabled={watchOnly} aria-pressed={gap === g} onClick={() => { clearAuto(); setGap(g); lsSet('wb_shadow_gap_v1', String(g)); }} className={opt(gap === g)}>{g ? `${faNum(g)}×` : 'خاموش'}</button>)}
+                  </div>
+                  <p className={hint}>عدد یعنی مدت مکث برای تکرار تو، نسبت به طول جمله.</p>
+                </div>
+              </section>
+
+              <section className={box}>
+                <h4 className={head}>📝 متن و زیرنویس</h4>
+                <div className="space-y-1.5">
+                  <div className={label}>متن جمله کی دیده شود؟</div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {([['always', 'همیشه'], ['after', 'بعد از جمله'], ['hidden', 'پنهان']] as [ShowMode, string][]).map(([v, t]) => (
+                      <button key={v} type="button" aria-pressed={show === v} onClick={() => { setShow(v); lsSet(SHOW_KEY, v); }} className={opt(show === v)}>{t}</button>
+                    ))}
+                  </div>
+                  {show !== 'always' && hasText && (
+                    <button type="button" onClick={() => setPeek(p => !p)} className="flex items-center gap-1 text-xs text-primary font-bold">
+                      {peek ? <EyeOff size={14} /> : <Eye size={14} />} {peek ? 'پنهان‌کردن این جمله' : 'نمایش این جمله'}
+                    </button>
+                  )}
+                </div>
+                <div className="space-y-1.5">
+                  <div className={label}>هماهنگ‌کردن زیرنویس با صدا</div>
+                  <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+                    <button type="button" onClick={() => shift(-0.25)} className={opt(false)}>زودتر</button>
+                    <span className="text-xs font-bold min-w-14 text-center" dir="ltr">{off > 0 ? '+' : ''}{off}s</span>
+                    <button type="button" onClick={() => shift(0.25)} className={opt(false)}>دیرتر</button>
+                  </div>
+                </div>
+                <button type="button" onClick={() => { onGearClose(); onEdit(); }} className="w-full rounded-lg border border-line py-2 text-xs font-bold text-primary">✏️ ویرایش مرز و متن جمله‌ها</button>
+              </section>
+
+              {hasText && (
+                <section className={box}>
+                  <h4 className={head}>🎤 تلفظ تو</h4>
+                  <div className="flex items-center justify-between">
+                    <span className={label}>سخت‌گیری تشخیص تلفظ</span>
+                    <span className="text-xs font-bold text-primary" dir="ltr">{faNum(strict)}٪</span>
+                  </div>
+                  <input type="range" min={50} max={100} step={5} value={strict} onChange={e => { const v = Number(e.target.value); setStrict(v); lsSet(STRICT_KEY, String(v)); }} className="w-full accent-[var(--color-primary,#7c3aed)]" dir="ltr" />
+                  <div className="flex justify-between text-2xs text-subtle" dir="ltr"><span>آسان</span><span>سخت</span></div>
+                  <p className={hint}>تشخیص گفتار مرورگر کامل نیست؛ اگر درست گفته‌ای ولی رد شد، عدد را کمتر کن یا «یاد گرفتم» بزن.</p>
+                </section>
+              )}
+            </div>
+
+            <div className="p-3 border-t border-line">
+              <button type="button" onClick={onGearClose} className={`${btnPrimary} w-full !py-2.5`}>تمام</button>
+            </div>
+          </div>
+        </ModalBackdrop>
+        );
+      })()}
       <div className="sticky bottom-0 z-20 grid grid-cols-3 gap-2 bg-card border-t border-line pt-2" style={{ paddingBottom: 'calc(0.5rem + env(safe-area-inset-bottom, 0px))' }}>
         <button type="button" onClick={() => playSeg(idx)} disabled={!ready} className="rounded-2xl border border-line py-3 text-xs font-bold flex flex-col items-center gap-1 disabled:opacity-40"><RotateCcw size={22} /> تکرار</button>
         <button type="button" onClick={mic} disabled={listening} className={`${btnPrimary} !rounded-2xl !py-3 flex flex-col items-center gap-1 ${rec === 'rec' ? 'animate-pulse !bg-rose-600' : ''}`}>
