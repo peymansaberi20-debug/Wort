@@ -47,6 +47,7 @@ import { ModalBackdrop } from './ModalBackdrop';
 import { aiFa, subsFa } from '../utils/shadowFa';
 import { AddSubtitle } from './AddSubtitle';
 import { SubtitleFetcher } from './SubtitleFetcher';
+import { PersianSubtitleTools } from './PersianSubtitleTools';
 import { fetchSubs, getSubKey } from '../utils/shadowFetchSubs';
 import { transcribeWithGemini, ShadowAiError } from '../utils/shadowAI';
 import {
@@ -683,6 +684,7 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
           dir="ltr" rows={6} className={`${inp} font-mono text-xs`} value={text} onChange={e => setText(e.target.value)}
           placeholder={'SRT / VTT یا متن کپی‌شده از Show transcript یوتیوب:\n0:04  Entschuldigung, mein Auto steht drin.\n0:07  Könnten Sie mir helfen?\n\nیا فقط جمله‌ها، هر خط یکی (برای فایل/لینک دانلودشده).'}
         />
+        <PersianSubtitleTools ytId={ytId || ''} de={text} onText={setFaText} />
         <textarea dir="rtl" rows={4} className={`${inp} text-xs`} value={faText} onChange={e => setFaText(e.target.value)} placeholder="زیرنویس فارسی (اختیاری): SRT یا هر خط یک جمله" />
         <div className="flex items-center gap-2 flex-wrap">
           <label className="text-2xs text-primary font-bold underline cursor-pointer">
