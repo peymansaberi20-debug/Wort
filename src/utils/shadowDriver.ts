@@ -11,6 +11,7 @@ export interface MediaDriver {
   setRate(r: number): void;
   duration(): number;
   ended(): boolean;
+  setMuted(m: boolean): void;
 }
 
 export function htmlDriver(m: HTMLMediaElement): MediaDriver {
@@ -30,6 +31,7 @@ export function htmlDriver(m: HTMLMediaElement): MediaDriver {
     },
     duration: () => (Number.isFinite(m.duration) ? m.duration : 0),
     ended: () => m.ended,
+    setMuted: v => { m.muted = v; },
   };
 }
 
@@ -75,6 +77,7 @@ export function youTubeDriver(p: any): MediaDriver {
     },
     setRate: r => { try { p.setPlaybackRate(r); } catch { /* ignore */ } },
     duration: () => { try { return Number(p.getDuration()) || 0; } catch { return 0; } },
+    setMuted: v => { try { v ? p.mute() : p.unMute(); } catch { /* ignore */ } },
     ended: () => { try { return p.getPlayerState() === 0; } catch { return false; } },
   };
 }

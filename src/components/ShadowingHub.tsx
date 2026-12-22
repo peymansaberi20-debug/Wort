@@ -5,6 +5,7 @@ import type { Word } from '../types';
 import { ShadowingTrainer } from './ShadowingTrainer';
 import { ExerciseHeader } from './ExerciseHeader';
 import { YouGlishPlayer } from './YouGlishPlayer';
+import { ModalBackdrop } from './ModalBackdrop';
 import { card, chip, inp, btnPrimary } from './ui';
 import { youglishQuery, YG_RECENT_KEY } from '../utils/youglish';
 
@@ -48,7 +49,7 @@ const PhraseShadow: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   );
 };
 
-export const ShadowingHub: React.FC<Props> = ({ onClose, words }) => {
+const Hub: React.FC<Props> = ({ onClose, words }) => {
   const [mode, setMode] = useState<'menu' | 'full' | 'phrase'>('menu');
   if (mode === 'full') return <ShadowingTrainer onBack={() => setMode('menu')} words={words} />;
   if (mode === 'phrase') return <PhraseShadow onBack={() => setMode('menu')} />;
@@ -72,3 +73,10 @@ export const ShadowingHub: React.FC<Props> = ({ onClose, words }) => {
     </div>
   );
 };
+
+/** تمام‌صفحه، تا هدرهای اصلی برنامه در شدوئینگ دیده نشوند */
+export const ShadowingHub: React.FC<Props> = props => (
+  <ModalBackdrop onClose={props.onClose || (() => undefined)} closeOnBackdrop={false} role="presentation" className="overflow-y-auto bg-page text-ink font-sans">
+    <div className="max-w-2xl mx-auto px-3 pb-4" style={{ paddingTop: 'calc(0.5rem + env(safe-area-inset-top, 0px))' }}><Hub {...props} /></div>
+  </ModalBackdrop>
+);

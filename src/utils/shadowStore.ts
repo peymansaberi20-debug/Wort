@@ -33,6 +33,8 @@ export interface ShadowClip {
   prog: Record<string, ShadowProg>;
   /** نمودار موج فشرده: هر نویسه یک ستون با ارتفاع 0..35 (base36) — کم‌حجم برای همگام‌سازی */
   peaks?: string;
+  /** جابه‌جایی زمان زیرنویس کل کلیپ (ثانیه) */
+  offset?: number;
   rating?: ShadowRating;
   doneCount?: number;
   source?: ShadowSource;
