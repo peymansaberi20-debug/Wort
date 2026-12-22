@@ -23,10 +23,18 @@ const lsSet = (k: string, v: string) => { try { localStorage.setItem(k, v); } ca
 /** علامت‌های ٪ و کدگذاری داخل زیرنویس YouGlish را پاک می‌کند (۵۰٪ واقعی می‌ماند) */
 const cleanCaption = (raw: string) => raw
   .replace(/(%[0-9A-F]{2})+/g, m => { try { return decodeURIComponent(m); } catch { return ' '; } })
-  .replace(/<[^>]*>|\[\[\[|\]\]\]/g, '')
+  .replace(/<[^>]*>/g, '')
   .replace(/(?<!\d\s?)[%٪]+/g, ' ')
   .replace(/\s+/g, ' ')
   .trim();
+/** [[[…]]] = عبارت جستجوشده (علامت‌گذاری خود YouGlish) */
+const plainCaption = (s: string) => s.replace(/\[\[\[|\]\]\]/g, '').replace(/\s+/g, ' ').trim();
+/** تکه‌های زیرنویس؛ اندیس‌های فرد هایلایت می‌شوند. اگر علامت نبود، خودِ عبارت جستجو پیدا می‌شود. */
+const captionParts = (marked: string, q: string): string[] => {
+  if (marked.includes('[[[')) return marked.split(/\[\[\[|\]\]\]/);
+  const esc = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return marked.split(new RegExp(`(?<![\\p{L}\\p{N}])(${esc})(?![\\p{L}\\p{N}])`, 'iu'));
+};
 const faNum = (n: number) => n.toLocaleString('fa-IR');
 
 export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean }> = ({ query, shadow = false }) => {
@@ -35,7 +43,8 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean }> = ({ 
   const [retry, setRetry] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [autoStop, setAutoStop] = useState(shadow);
-  const [caption, setCaption] = useState('');
+  const [marked, setMarked] = useState('');
+  const caption = plainCaption(marked);
   const [heard, setHeard] = useState<(MarkResult & { heard: string }) | null>(null);
   const [listening, setListening] = useState(false);
   const [micErr, setMicErr] = useState('');
@@ -56,7 +65,7 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean }> = ({ 
   useEffect(() => {
     if (!ok || !q) return;
     let dead = false;
-    setStatus('loading'); setTotal(0); setNum(0); setCaption(''); setHeard(null); setMicErr('');
+    setStatus('loading'); setTotal(0); setNum(0); setMarked(''); setHeard(null); setMicErr('');
     loadYouGlish().then(YG => {
       if (dead || !box.current) return;
       const host = document.createElement('div');
@@ -70,12 +79,13 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean }> = ({ 
         captionSize: 16,
         events: {
           onFetchDone: (e: any) => { if (!dead) { setTotal(e.totalResult || 0); setStatus(e.totalResult === 0 ? 'empty' : 'ready'); } },
-          onVideoChange: (e: any) => { if (!dead) { video.current = String(e?.video || ''); lines.current = []; setNum(Number(e?.trackNumber) || 0); setCaption(''); setHeard(null); } },
+          onVideoChange: (e: any) => { if (!dead) { video.current = String(e?.video || ''); lines.current = []; setNum(Number(e?.trackNumber) || 0); setMarked(''); setHeard(null); } },
           onCaptionChange: (e: any) => {
             if (dead) return;
             const c = cleanCaption(String(e.caption || ''));
-            if (c && !lines.current.includes(c)) lines.current.push(c);
-            setCaption(c);
+            const plain = plainCaption(c);
+            if (plain && !lines.current.includes(plain)) lines.current.push(plain);
+            setMarked(c);
             setHeard(null);
           },
           onCaptionConsumed: () => { if (!dead && stopRef.current) widget.current?.pause(); },
@@ -162,7 +172,11 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean }> = ({ 
         </p>
       )}
       <div ref={box} dir="ltr" className="w-full min-h-[200px]" />
-      {ready && caption && <p dir="ltr" lang="de" className="text-center text-sm font-semibold leading-6 font-sans">{caption}</p>}
+      {ready && caption && <p dir="ltr" lang="de" className="text-center text-sm font-semibold leading-6 font-sans">
+        {captionParts(marked, q).map((part, i) => (i % 2
+          ? <mark key={i} className="rounded px-0.5 bg-amber-200 text-slate-900 font-extrabold">{part}</mark>
+          : <React.Fragment key={i}>{part}</React.Fragment>))}
+      </p>}
       {ready && (
         <div className="flex items-center gap-2" dir="rtl">
           <button type="button" onClick={() => { lsSet(FA_KEY, showFa ? '0' : '1'); setShowFa(!showFa); }}

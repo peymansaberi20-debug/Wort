@@ -394,6 +394,14 @@ const seg = pluralSegments2();
     );
   };
 
+  const youglishBtn = (
+    <button type="button" title="در ویدیو بشنو" aria-label="در ویدیو بشنو" data-no-lookup
+      onClick={e => { e.stopPropagation(); setYouglishOpen(true); }}
+      className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-primary hover:bg-primary-50 dark:hover:bg-primary-950/40 flex-shrink-0">
+      <CirclePlay size={18} />
+    </button>
+  );
+
   return (<ModalBackdrop
       className="bg-black/60 flex items-center justify-center p-3 md:p-6 overflow-y-auto"
       onClose={() => handleClose()}
@@ -781,13 +789,16 @@ const seg = pluralSegments2();
             </div>
           )}
           {!(word.ex || word.ex2) && (
-            <div className="flex justify-end"><MoreExamplesBtn wordId={word.id} /></div>
+            <div className="flex justify-end gap-1">{youglishBtn}<MoreExamplesBtn wordId={word.id} /></div>
           )}
           {(word.ex || word.ex2) && (
             <div className="bg-slate-50 dark:bg-sunken border border-line rounded-2xl p-4 text-right">
               <div className="flex items-center justify-between gap-2 mb-3">
                 <h4 className="font-bold text-sm text-muted">📖 Bedeutung & Praxisbeispiel — تعریف آلمانی، بعد مثال کاربردی:</h4>
-                <MoreExamplesBtn wordId={word.id} />
+                <div className="flex items-center gap-1 flex-shrink-0">
+                  {youglishBtn}
+                  <MoreExamplesBtn wordId={word.id} />
+                </div>
               </div>
               <div className="space-y-4">
                                 {word.ex && (
