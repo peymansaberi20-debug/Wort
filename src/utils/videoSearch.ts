@@ -5,10 +5,10 @@ export interface Cue { start: number; end: number; text: string }
 
 export const ytKey = () => { try { return localStorage.getItem('shadow_yt_key') || ''; } catch { return ''; } };
 
-export async function searchMediathek(q: string): Promise<VideoHit[]> {
+export async function searchMediathek(q: string, channel?: string): Promise<VideoHit[]> {
   const r = await fetch('https://mediathekviewweb.de/api/query', {
     method: 'POST', headers: { 'Content-Type': 'text/plain' },
-    body: JSON.stringify({ queries: [{ fields: ['title', 'topic'], query: q }], sortBy: 'timestamp', sortOrder: 'desc', future: false, offset: 0, size: 40 }),
+    body: JSON.stringify({ queries: [{ fields: ['title', 'topic'], query: q }, ...(channel ? [{ fields: ['channel'], query: channel }] : [])], sortBy: 'timestamp', sortOrder: 'desc', future: false, offset: 0, size: 40 }),
   });
   if (!r.ok) throw new Error('mediathek');
   const list: any[] = (await r.json())?.result?.results || [];

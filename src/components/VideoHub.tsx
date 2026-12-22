@@ -3,8 +3,9 @@ import { ExerciseHeader } from './ExerciseHeader';
 import { card, chip, inp, btnPrimary } from './ui';
 import { Cue, VideoHit, parseSubs, searchMediathek, searchYouTube, ytKey } from '../utils/videoSearch';
 
-type Filter = 'all' | 'mediathek' | 'youtube';
+type Filter = 'all' | 'orf' | 'mediathek' | 'youtube';
 
+let cache = { q: '', filter: 'all' as Filter, hits: [] as VideoHit[] }; // تا بستن برنامه
 type Practice = (hit: VideoHit, cues: Cue[]) => void;
 
 const Player: React.FC<{ hit: VideoHit; onBack: () => void; onPractice: Practice }> = ({ hit, onBack, onPractice }) => {
@@ -61,32 +62,37 @@ const Player: React.FC<{ hit: VideoHit; onBack: () => void; onPractice: Practice
 
 /** داخل «افزودن کلیپ» نمایش داده می‌شود؛ سربرگ را صفحهٔ میزبان دارد */
 export const VideoHub: React.FC<{ onPractice: Practice }> = ({ onPractice }) => {
-  const [q, setQ] = useState('');
-  const [filter, setFilter] = useState<Filter>('all');
-  const [hits, setHits] = useState<VideoHit[]>([]);
+  const [q, setQ] = useState(cache.q);
+  const [filter, setFilter] = useState<Filter>(cache.filter);
+  const [hits, setHits] = useState<VideoHit[]>(cache.hits);
+  useEffect(() => { cache = { q, filter, hits }; }, [q, filter, hits]);
+  const [key, setKey] = useState(ytKey);
+  const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [sel, setSel] = useState<VideoHit | null>(null);
   const run = async () => {
     if (!q.trim() || busy) return;
     setBusy(true); setMsg('');
-    const res = await Promise.allSettled([searchMediathek(q.trim()), ytKey() ? searchYouTube(q.trim()) : Promise.resolve([])]);
-    const [m, y] = res.map(r => (r.status === 'fulfilled' ? r.value : []));
+    const res = await Promise.allSettled([searchMediathek(q.trim()), ytKey() ? searchYouTube(q.trim()) : Promise.resolve([]), searchMediathek(q.trim(), 'ORF')]);
+    const [m, y, at] = res.map(r => (r.status === 'fulfilled' ? r.value : []));
     m.sort((a, b) => Number(!!b.subs) - Number(!!a.subs));
     const mix: VideoHit[] = [];
     for (let k = 0; k < Math.max(m.length, y.length); k++) { if (m[k]) mix.push(m[k]); if (y[k]) mix.push(y[k]); }
+    mix.push(...at.filter(a => !mix.some(x => x.id === a.id)));
     setHits(mix);
     setMsg(res.some(r => r.status === 'rejected') ? 'یکی از منبع‌ها پاسخ نداد.' : mix.length ? '' : 'نتیجه‌ای پیدا نشد.');
     setBusy(false);
   };
   if (sel) return <Player hit={sel} onBack={() => setSel(null)} onPractice={onPractice} />;
-  const shown = hits.filter(h => filter === 'all' || h.src === filter);
-  const filters: [Filter, string][] = [['all', 'همه'], ['mediathek', 'تلویزیون آلمان'], ['youtube', 'YouTube']];
+  const shown = hits.filter(h => filter === 'all' || (filter === 'orf' ? h.by.startsWith('ORF') : filter === 'mediathek' ? h.src === 'mediathek' && !h.by.startsWith('ORF') : h.src === filter));
+  const filters: [Filter, string][] = [['all', 'همه'], ['mediathek', 'تلویزیون آلمان'], ['orf', 'تلویزیون اتریش'], ['youtube', 'YouTube']];
   return (
     <div className="space-y-3 text-right" dir="rtl">
       <p className="text-2xs text-muted">تلویزیون آلمان و یوتیوب در یک جستجو</p>
       <div className="flex gap-2">
         <input className={`${inp} flex-1`} dir="ltr" value={q} placeholder="z. B. Wohnen, Arbeit" onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === 'Enter' && run()} />
+        {q && <button type="button" aria-label="پاک کردن" onClick={() => { setQ(''); setHits([]); setMsg(''); }}>✕</button>}
         <button type="button" className={btnPrimary} onClick={run} disabled={busy}>{busy ? '…' : 'جستجو'}</button>
       </div>
       <div className="flex gap-2">
@@ -94,18 +100,19 @@ export const VideoHub: React.FC<{ onPractice: Practice }> = ({ onPractice }) => 
           <button key={id} type="button" className={chip(filter === id)} onClick={() => setFilter(id)}>{label}</button>
         ))}
       </div>
-      {!ytKey() && <p className="text-2xs text-muted">برای نتایج یوتیوب، کلید API را یک بار در بخش «یوتیوب (ساخت تمرین)» وارد کن.</p>}
+      {key ? <button type="button" className="text-2xs underline text-muted" onClick={() => { localStorage.removeItem('shadow_yt_key'); setKey(''); }}>تغییر کلید یوتیوب</button> : (
+        <div className="flex gap-2"><input dir="ltr" type="password" className={inp} value={draft} onChange={e => setDraft(e.target.value)} placeholder="YouTube API key" />
+          <button type="button" className={btnPrimary} onClick={() => { localStorage.setItem('shadow_yt_key', draft.trim()); setKey(draft.trim()); }}>ذخیره</button></div>
+      )}
       {msg && <p className="text-xs text-muted">{msg}</p>}
+      <div className="max-h-[55dvh] overflow-y-auto overscroll-contain space-y-2">
       {shown.map(h => (
-        <button key={h.src + h.id} type="button" onClick={() => setSel(h)} className={`${card} w-full p-2.5 text-left`} dir="ltr">
-          <span className="block text-sm font-bold">{h.title}</span>
-          <span className="block text-2xs text-muted">{h.by}{h.subs ? ' · CC ✓ (لمس کلمه)' : h.src === 'youtube' ? ' · CC' : ''}</span>
+        <button key={h.src + h.id} type="button" onClick={() => setSel(h)} className={`${card} w-full p-2 text-left flex gap-2 items-center`} dir="ltr">
+          {h.src === 'youtube' ? <img src={`https://i.ytimg.com/vi/${h.id}/default.jpg`} alt="" loading="lazy" className="w-20 aspect-video rounded object-cover" /> : <span className="w-20 aspect-video rounded bg-sunken flex items-center justify-center shrink-0">📺</span>}
+          <span className="min-w-0"><span className="block text-sm font-bold">{h.title}</span><span className="block text-2xs text-muted">{h.by}{h.subs ? ' · CC ✓' : ''}</span></span>
         </button>
       ))}
-      <p className="text-2xs leading-5 text-muted">
-        ویدیوها مستقیم از سرور ناشر پخش می‌شوند و دانلود نمی‌شوند. با «ساخت تمرین» فقط لینک و متن جمله‌ها در تمرین‌های خودت ذخیره می‌شود. همهٔ حقوق متعلق به ناشر است؛ فقط برای یادگیری شخصی. فهرست تلویزیون: MediathekViewWeb.
-        یوتیوب: <a className="underline" href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">شرایط استفاده</a> · <a className="underline" href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">حریم  خصوصی Google</a>
-      </p>
+      </div>
     </div>
   );
 };

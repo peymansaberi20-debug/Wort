@@ -52,11 +52,13 @@ const PhraseShadow: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 };
 
 export const ShadowingHub: React.FC<Props> = ({ onClose, words }) => {
-  const [mode, setMode] = useState<'menu' | 'full' | 'phrase'>('menu');
+  const [mode, setMode] = useState<'menu' | 'full' | 'phrase' | 'add'>('menu');
   if (mode === 'full') return <ShadowingTrainer onBack={() => setMode('menu')} words={words} />;
+  if (mode === 'add') return <ShadowingTrainer startImport onBack={() => setMode('menu')} words={words} />;
   if (mode === 'phrase') return <PhraseShadow onBack={() => setMode('menu')} />;
   const items = [
-    { id: 'full' as const, icon: '🎙️', title: 'تمرین کامل شدوئینگ', desc: 'فایل، لینک، یوتیوب یا جستجوی ویدیو؛ جمله‌به‌جمله تکرار کن' },
+    { id: 'add' as const, icon: '➕', title: 'افزودن کلیپ', desc: 'فایل، لینک، یوتیوب، جستجو' },
+    { id: 'full' as const, icon: '🎙️', title: 'لیست تمرینهای آماده شدوئینگ', desc: 'فایل، لینک، یوتیوب یا جستجوی ویدیو؛ جمله‌به‌جمله تکرار کن' },
     { id: 'phrase' as const, icon: '🔎', title: 'شدوئینگ جمله و عبارت', desc: 'جستجو کن و در ویدیوهای واقعی بشنو و تکرار کن' },
   ];
   return (

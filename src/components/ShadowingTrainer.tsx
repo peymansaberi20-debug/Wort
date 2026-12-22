@@ -10,6 +10,7 @@
  *  • تکرار با میکروفون → درصد تطابق و رنگ هر واژه؛ برای کلیپ بدون متن: ضبط و پخش صدای خودت
  *  • لمس هر واژهٔ آلمانی ترجمه می‌دهد و به کتابخانه اضافه می‌کند (لایهٔ سراسری برنامه)
  */
+import { withFa } from '../utils/shadowFa';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Pause, Play, Repeat, RotateCcw, SkipBack, SkipForward, Mic, Square, Trash2, Pencil, Plus, 
@@ -31,7 +32,6 @@ import { markTokens, normToken, type MarkResult } from '../utils/shadowScore';
 import { analyzeMedia, probeDuration, type WaveData } from '../utils/shadowWave';
 import { fetchMediaBlob, fetchYouTubeTitle, fileNameFromUrl, fixedWindows, isHttpUrl, kindFromUrlOrType, parseYouTubeId, splitSeg } from '../utils/shadowSource';
 import { htmlDriver, loadYouTubeApi, youTubeDriver, ytErrorMessage, type MediaDriver } from '../utils/shadowDriver';
-import { YouTubeSearch } from './YouTubeSearch';
 import { VideoHub } from './VideoHub';
 import type { Cue, VideoHit } from '../utils/videoSearch';
 import { PublicLibrary } from './PublicLibrary';
@@ -213,15 +213,15 @@ const MediaStage: React.FC<StageProps> = ({ clip, src, onDriver, onEnded, onErro
 };
 
 /* ───────────────────────── صفحهٔ اصلی ───────────────────────── */
-interface Props { onClose?: () => void; onBack?: () => void; words?: Word[]; initialLink?: string }
+interface Props { onClose?: () => void; onBack?: () => void; words?: Word[]; initialLink?: string; startImport?: boolean }
 
-export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [], initialLink = '' }) => {
+export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [], initialLink = '', startImport }) => {
   /** ویدیویی که قبلاً اضافه شده، دوباره ساخته نمی‌شود */
   const [existing] = useState(() => {
     const id = parseYouTubeId(initialLink);
     return id ? loadClips().find(c => c.source?.type === 'youtube' && c.source.id === id)?.id || null : null;
   });
-  const [view, setView] = useState<View>(existing ? 'play' : initialLink ? 'import' : 'library');
+  const [view, setView] = useState<View>(existing ? 'play' : initialLink || startImport ? 'import' : 'library');
   const [clips, setClips] = useState<ShadowClip[]>(() => loadClips());
   const [activeId, setActiveId] = useState<string | null>(existing);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -249,7 +249,9 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [],
   const refresh = useCallback(() => setClips(loadClips()), []);
   const persist = useCallback((clip: ShadowClip) => { setClips(upsertClip(clip)); }, []);
 
+  const [info, setInfo] = useState(false);
   const back = () => {
+    if (startImport && view === 'import' && onBack) { onBack(); return; }
     // از YouGlish آمده‌ایم: فلشِ صفحهٔ ورود مستقیم به همان‌جا برمی‌گردد
     if (initialLink && onClose && (view === 'import' || (view === 'play' && activeId === existing))) { onClose(); return; }
     setView(view === 'done' ? 'play' : 'library');
@@ -268,35 +270,32 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [],
         onBack={view === 'library' ? onBack : back}
         onHelp={() => setHelpOpen(h => !h)}
         tools={(view === 'play' || view === 'review') && <IconBtn title="تنظیمات" onClick={() => setGear(true)}><span aria-hidden>⚙️</span></IconBtn>}
+        trailing={view === 'import' && <IconBtn title="اطلاعات منابع" onClick={() => setInfo(true)}><b className="text-primary">!</b></IconBtn>}
         className={view === 'play' || view === 'review' ? 'w-full !my-0 [&_h3]:truncate' : ''}
       />
       </div>
+      {info && <ModalBackdrop onClose={() => setInfo(false)} className="bg-black/50 flex items-center justify-center p-4"><div className={`${card} max-w-md text-xs leading-6 text-ink`} dir="rtl">ویدیوها مستقیم از سرور ناشر پخش می‌شوند و دانلود نمی‌شوند. با «ساخت تمرین» فقط لینک و متن جمله‌ها در تمرین‌های خودت ذخیره می‌شود. همهٔ حقوق متعلق به ناشر است؛ فقط برای یادگیری شخصی. فهرست تلویزیون: MediathekViewWeb. یوتیوب: <a className="underline" href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">شرایط استفاده</a> · <a className="underline" href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">حریم خصوصی Google</a></div></ModalBackdrop>}
       {helpOpen && (
-        <div className={`${card} text-xs leading-6 space-y-1.5`}>
+        <ModalBackdrop onClose={() => setHelpOpen(false)} className="bg-black/50 flex items-center justify-center p-4"><div className={`${card} text-xs leading-6 space-y-1.5 max-w-md max-h-[85dvh] overflow-y-auto text-ink`} dir="rtl">
+          <p><b>کلید یوتیوب (جستجو):</b> در console.cloud.google.com پروژه بساز، YouTube Data API v3 را Enable کن، از Credentials یک API key بساز و در تب «جستجو» ذخیره کن.</p>
+          <p><b>کلید زیرنویس (از جمله فارسی):</b> در supadata.ai ثبت‌نام کن و کلید رایگان را در بخش زیرنویس ذخیره کن. اگر ویدیو زیرنویس فارسی نداشت، دستی وارد کن یا ترجمهٔ هوش مصنوعی را تأیید کن.</p>
           <div className="font-extrabold text-sm">Shadowing چیست و چطور کار می‌کند؟</div>
           <p>جمله را از صدای یک گوینده می‌شنوی، پخش خودکار در پایان جمله می‌ایستد و تو همان را با همان ریتم و لحن تکرار می‌کنی.</p>
           <p><b>منبع صدا:</b> فایل از گوشی، لینک مستقیم فایل صوتی/ویدیویی (mp3، mp4، …) یا لینک یوتیوب. تب Shadowing از متنِ تنها صدا نمی‌سازد، چون صدای مصنوعی برای تقلید مناسب نیست.</p>
           <p><b>یوتیوب:</b> ویدیو با پخش‌کنندهٔ رسمی خود یوتیوب پخش می‌شود (دانلود نمی‌شود)، پس جمله‌ها باید از متن زمان‌دار بیایند: «Show transcript» یوتیوب را کپی کن، یا دکمهٔ «گرفتن متن با هوش مصنوعی» را بزن.</p>
           <p><b>زیرنویس:</b> SRT/VTT یا متن زمان‌دار → جمله‌های دقیق. فقط متن ساده (هر خط یک جمله) هم می‌شود؛ مرز جمله‌ها از مکث‌های صدا پیدا می‌شود (برای فایل/لینک دانلودشده).</p>
           <p><b>ذخیره:</b> فایل رسانه فقط روی همین دستگاه می‌ماند؛ متن‌ها، لینک‌ها و پیشرفت در پشتیبان و ابر هم هستند. کلیپ‌های لینک‌دار (عنوان، لینک، جمله‌ها) در کتابخانهٔ عمومی برای همه دیده می‌شوند.</p>
-        </div>
+        </div></ModalBackdrop>
       )}
-      {view === 'library' && (
-        <div className="flex gap-2">
+      {view === 'library' && (<>
+        <div className="grid grid-cols-3 gap-1.5">
           {[false, true].map(v => (
-            <button key={String(v)} type="button" aria-pressed={pub === v} onClick={() => setPub(v)}
-              className={`flex-1 rounded-xl border py-2 text-xs font-bold ${pub === v ? 'border-primary text-primary' : 'border-line text-muted'}`}>
-              {v ? 'کتابخانهٔ عمومی' : 'تمرین‌های من'}
-            </button>
+            <button key={String(v)} type="button" aria-pressed={pub === v} onClick={() => setPub(v)} className={`rounded-xl border py-2 text-2xs font-bold ${pub === v ? 'border-primary text-primary' : 'border-line text-muted'}`}>{v ? 'کتابخانهٔ عمومی' : 'تمرین‌های من'}</button>
           ))}
+          <button type="button" disabled={!hardItems.length} onClick={() => { setQueue(hardItems); setQi(0); setView('review'); }} className="rounded-xl border border-line py-2 text-2xs font-bold text-primary disabled:opacity-40">مرور جملات سخت ({faNum(hardItems.length)})</button>
         </div>
-      )}
-      {view === 'library' && pub && (
-        <PublicLibrary mine={clips} onAdd={c => { persist(c); showToast('به تمرین‌های من اضافه شد'); }} />
-      )}
-      {view === 'library' && !pub && hardItems.length > 0 && (
-        <button type="button" onClick={() => { setQueue(hardItems); setQi(0); setView('review'); }} className={`${card} w-full text-sm font-bold text-primary`}>مرور {faNum(hardItems.length)} جملهٔ سخت</button>
-      )}
+      </>)}
+      {view === 'library' && pub && <PublicLibrary mine={clips} onAdd={c => { persist(c); showToast('به تمرین‌های من اضافه شد'); }} />}
       {view === 'review' && qClip && (
         <>
           <div className="text-2xs text-muted flex justify-between">
@@ -352,12 +351,11 @@ const Library: React.FC<{
   clips: ShadowClip[]; onOpen: (id: string) => void; onEdit: (id: string) => void; onNew: () => void; onDelete: (id: string) => void;
 }> = ({ clips, onOpen, onEdit, onNew, onDelete }) => {
   const [lvl, setLvl] = useLevel('wb_shadow_lvl');
-  const shown = clips.filter(c => !lvl || c.lvl === lvl);
+  const [q, setQ] = useState('');
+  const shown = clips.filter(c => (!lvl || c.lvl === lvl) && c.title.toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <div className="space-y-3">
-      <button type="button" onClick={onNew} className={`${btnPrimary} w-full flex items-center justify-center gap-2 py-3`}>
-        <Plus size={16} /> افزودن کلیپ (فایل، لینک، یوتیوب، جستجو)
-      </button>
+      <input dir="auto" type="search" className={inp} value={q} onChange={e => setQ(e.target.value)} placeholder="جستجو در تمرین‌ها" />
       {clips.length > 0 && <LevelChips value={lvl} onChange={setLvl} all label={false} />}
       {clips.length === 0 && (
         <div className={`${card} text-center text-sm text-muted space-y-1 py-8`}>
@@ -403,11 +401,11 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
   const [title, setTitle] = useState('');
   const [lvl, setLvl] = useState('');
   const [text, setText] = useState('');
+  const [faText, setFaText] = useState('');
   const [merge, setMerge] = useState(true);
   const [busy, setBusy] = useState('');
   const ytId = parseYouTubeId(link);
   const [tab, setTab] = useState<SourceTab>(() => (parseYouTubeId(initialLink) ? 'youtube' : initialLink ? 'url' : 'file'));
-  const [finder, setFinder] = useState<'youtube' | 'video'>('youtube');
   /** هر منبع جداست؛ با عوض کردن تب، فایل/لینک تب قبلی پنهان باقی نمی‌ماند */
   const switchTab = (t: SourceTab) => { if (t === tab) return; setTab(t); setFile(null); setLink(''); };
   const changeLink = (v: string) => {
@@ -456,7 +454,7 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
   };
 
   const oneStep = useRef(false);
-  const finish = (clip: ShadowClip, note: string) => { onCreated(clip, oneStep.current); if (note) showToast(note); };
+  const finish = (clip: ShadowClip, note: string) => { onCreated({ ...clip, segs: withFa(clip.segs, faText) }, oneStep.current); if (note) showToast(note); };
 
   const buildFromBlob = async (blob: Blob, name: string, source: ShadowSource | undefined, parsed: ParsedTranscript) => {
     const kind = kindFromUrlOrType(name, blob.type);
@@ -576,8 +574,7 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
           ))}
         </div>
         {tab === 'file' && <>
-        <label className={`block rounded-2xl border-2 border-dashed p-4 text-center cursor-pointer transition-colors ${file ? 'border-primary bg-primary-soft' : 'border-primary/50 hover:bg-primary-soft'}`}>
-          <FolderOpen size={26} className="mx-auto text-primary mb-1.5" />
+        <label className={`block rounded-2xl border-2 border-dashed p-2 text-center cursor-pointer transition-colors ${file ? 'border-primary bg-primary-soft' : 'border-primary/50 hover:bg-primary-soft'}`}>
           {file
             ? <><div className="text-sm font-extrabold text-primary break-all" dir="auto">{file.name}</div><div className="text-2xs text-muted mt-0.5">برای تغییر فایل دوباره بزن</div></>
             : <><div className="text-sm font-extrabold text-primary">برای انتخاب فایل صوتی یا ویدیویی اینجا بزن</div><div className="text-2xs text-muted mt-0.5">mp3 · m4a · mp4 · mov · wav …</div></>}
@@ -587,7 +584,7 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
             onChange={e => { const f = e.target.files?.[0] || null; setFile(f); if (f) { setLink(''); if (!title) setTitle(titleFromFileName(f.name)); } }}
           />
         </label>
-        <div className="text-2xs text-muted leading-5">صدای واقعی انسان بهترین نتیجه را می‌دهد. فایل فقط روی همین دستگاه ذخیره می‌شود و جایی ارسال نمی‌شود.</div>
+        <div className="text-2xs text-muted leading-5">فایل فقط روی همین دستگاه ذخیره می‌شود و جایی ارسال نمی‌شود.</div>
         </>}
         {(tab === 'url' || tab === 'youtube') && (
           <div className="relative">
@@ -612,19 +609,7 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
         )}
         </>}
         {tab === 'search' && <>
-          <div className="flex gap-2">
-            {([['youtube', 'یوتیوب (ساخت تمرین)'], ['video', 'ویدیو با زیرنویس']] as const).map(([id, label]) => (
-              <button key={id} type="button" aria-pressed={finder === id} onClick={() => setFinder(id)}
-                className={`flex-1 rounded-xl border py-2 text-xs font-bold ${finder === id ? 'border-primary text-primary' : 'border-line text-muted'}`}>{label}</button>
-            ))}
-          </div>
-          {finder === 'youtube' ? (
-            <YouTubeSearch onPick={u => {
-              setTab('youtube'); setLink(u); setFile(null); setTitle('');
-              // مرحلهٔ بعد: متن/زیرنویس
-              setTimeout(() => textStep.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
-            }} />
-          ) : <VideoHub onPractice={buildFromHit} />}
+          <VideoHub onPractice={buildFromHit} />
         </>}
       </div>
       {tab !== 'search' && <>
@@ -639,6 +624,7 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
           dir="ltr" rows={6} className={`${inp} font-mono text-xs`} value={text} onChange={e => setText(e.target.value)}
           placeholder={'SRT / VTT یا متن کپی‌شده از Show transcript یوتیوب:\n0:04  Entschuldigung, mein Auto steht drin.\n0:07  Könnten Sie mir helfen?\n\nیا فقط جمله‌ها، هر خط یکی (برای فایل/لینک دانلودشده).'}
         />
+        <textarea dir="rtl" rows={4} className={`${inp} text-xs`} value={faText} onChange={e => setFaText(e.target.value)} placeholder="زیرنویس فارسی (اختیاری): SRT یا هر خط یک جمله" />
         <div className="flex items-center gap-2 flex-wrap">
           <label className="text-2xs text-primary font-bold underline cursor-pointer">
             انتخاب فایل زیرنویس (.srt .vtt .txt)
@@ -729,7 +715,6 @@ const EditView: React.FC<{ clip: ShadowClip; onSave: (c: ShadowClip) => void }> 
 
   return (
     <div className="space-y-3">
-      <button type="button" className={`${btnPrimary} w-full py-3`} onClick={save}>ذخیره و شروع تمرین</button>
       <div className={cardStack}>
         <input dir="auto" className={inp} value={title} onChange={e => setTitle(e.target.value)} placeholder="عنوان" />
         <LevelChips value={lvl} onChange={setLvl} all={false} label={false} extra={[{ value: '', label: 'بدون سطح' }]} />
@@ -760,6 +745,7 @@ const EditView: React.FC<{ clip: ShadowClip; onSave: (c: ShadowClip) => void }> 
           <MediaStage clip={clip} src={src} onDriver={d => { dRef.current = d; }} onEnded={() => undefined} onError={setStageErr} />
           {stageErr && <div className="text-xs text-danger">{stageErr}</div>}
           <div className="text-2xs text-muted leading-5">▶ همان بازه را پخش می‌کند. اگر ابتدا یا انتهای جمله بریده می‌شود، شروع/پایان را کمی تغییر بده. دکمهٔ + زیر هر جمله آن را (هم زمان، هم متن) به دو نیم می‌شکند؛ هر چندبار که لازم باشد.</div>
+          <div className="max-h-[55dvh] overflow-y-auto overscroll-contain space-y-2">
           {segs.map((s, i) => (
             <React.Fragment key={i}>
               <div className={`${card} space-y-2`}>
@@ -790,8 +776,10 @@ const EditView: React.FC<{ clip: ShadowClip; onSave: (c: ShadowClip) => void }> 
               </div>
             </React.Fragment>
           ))}
+          </div>
         </div>
       )}
+      <button type="button" className={`${btnPrimary} w-full py-3`} onClick={save} >ذخیره و شروع تمرین ←</button>
     </div>
   );
 };
@@ -1000,7 +988,8 @@ const PlayView: React.FC<{
   };
   const goPrev = () => { if (idx > 0) playSeg(idx - 1); };
   const curRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (idx > 0) curRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, [idx]);
+  const topRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { const el = curRef.current; if (idx > 0 && el) { el.style.scrollMarginTop = `${(topRef.current?.offsetHeight || 0) + 64}px`; el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }, [idx]);
 
   const speak = async () => {
     clearAuto(); dRef.current?.pause(); setPlaying(false);
@@ -1079,7 +1068,7 @@ const PlayView: React.FC<{
 
   return (
     <div className="space-y-1.5">
-      <div className="sticky top-14 z-20 bg-page pb-1">
+      <div ref={topRef} className="sticky top-14 z-20 bg-page pb-1">
       <MediaStage
         clip={clip} src={src} onDriver={handleDriver}
         onEnded={() => { setPlaying(false); segEndRef.current(); }}

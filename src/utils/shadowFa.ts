@@ -33,3 +33,13 @@ export async function aiFa(rest: Seg[]): Promise<Map<string, string>> {
   }
   return out;
 }
+
+/** ترجمهٔ دستی کاربر: زمان‌دار بر اساس زمان، ساده بر اساس شمارهٔ خط */
+export function withFa(segs: Seg[], text: string): Seg[] {
+  if (!text.trim()) return segs;
+  const p = parseTranscript(text);
+  return segs.map((s, i) => {
+    const fa = p.kind === 'timed' ? p.segs.filter(x => { const m = (x.start + x.end) / 2; return m >= s.start && m < s.end; }).map(x => x.de).join(' ') : p.kind === 'plain' ? p.lines[i] : '';
+    return fa ? { ...s, fa } : s;
+  });
+}
