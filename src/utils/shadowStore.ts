@@ -16,7 +16,7 @@ export interface ShadowProg { learned?: boolean; best?: number; tries?: number }
 /** منبع کلیپ: فایل محلی (پیش‌فرض) | لینک مستقیم (دانلودشده یا stream) | یوتیوب (پخش‌کنندهٔ رسمی، بدون فایل) */
 export type ShadowSource =
   | { type: 'youtube'; id: string; url: string }
-  | { type: 'url'; url: string; stream?: boolean };
+  | { type: 'url'; url: string; stream?: boolean; tv?: boolean };
 
 export interface ShadowClip {
   id: string;
