@@ -12,14 +12,13 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Pause, Play, Repeat, RotateCcw, SkipBack, SkipForward, Mic, Square, Trash2, Pencil, Plus, Languages,
+  Pause, Play, Repeat, RotateCcw, SkipBack, SkipForward, Mic, Square, Trash2, Pencil, Plus, 
   Eye, EyeOff, Merge, ChevronDown, FolderOpen, Sparkles, Link2
 } from 'lucide-react';
 import type { Word } from '../types';
 import { ExerciseHeader } from './ExerciseHeader';
 import { IconBtn } from './IconBtn';
 import { LevelChips, LEVEL_LIST, useLevel } from './LevelChips';
-import { PhraseTranslatePopup } from './PhraseTranslatePopup';
 import { SkillQuestTimer } from './SkillQuestTimer';
 import { card, cardStack, chip, inp, btnPrimary } from './ui';
 import { askConfirm, showToast } from '../utils/feedback';
@@ -36,6 +35,8 @@ import { YouTubeSearch } from './YouTubeSearch';
 import { PublicLibrary } from './PublicLibrary';
 import { publishClip } from '../utils/shadowLibrary';
 import { removeClipId } from '../utils/shadowStore';
+import { FullScreen } from './FullScreen';
+import { fillFa } from '../utils/shadowFa';
 import { AddSubtitle } from './AddSubtitle';
 import { SubtitleFetcher } from './SubtitleFetcher';
 import { fetchSubs, getSubKey } from '../utils/shadowFetchSubs';
@@ -229,6 +230,7 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [],
   }); };
   const active = clips.find(c => c.id === activeId) || null;
 
+  const [gear, setGear] = useState(false);
   const [queue, setQueue] = useState<{ id: string; i: number }[]>([]);
   const [qi, setQi] = useState(0);
   const hardItems = clips.flatMap(c => c.segs.map((_, i) => ({ id: c.id, i })).filter(({ i }) => {
@@ -248,6 +250,7 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [],
   const titles: Record<View, string> = { library: 'Shadowing', import: 'کلیپ جدید', edit: 'ویرایش جمله‌ها', play: active?.title || 'Shadowing', done: 'پایان تمرین', review: 'مرور جمله‌های سخت' };
 
   return (
+    <FullScreen on={view === 'play' || view === 'review'} onClose={back}>
     <div className="space-y-3 text-right" dir="rtl">
       <SkillQuestTimer kind="speaking" />
       <ExerciseHeader
@@ -255,6 +258,7 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [],
         onClose={view === 'library' ? onClose : undefined}
         onBack={view === 'library' ? onBack : back}
         onHelp={() => setHelpOpen(h => !h)}
+        tools={(view === 'play' || view === 'review') && <IconBtn title="تنظیمات" onClick={() => setGear(g => !g)}><span aria-hidden>⚙️</span></IconBtn>}
       />
       {helpOpen && (
         <div className={`${card} text-xs leading-6 space-y-1.5`}>
@@ -288,7 +292,7 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [],
             <span>{faNum(qi + 1)} از {faNum(queue.length)} · {qClip.title}</span>
             <button type="button" onClick={nextReview} className="text-primary font-bold">رد کردن</button>
           </div>
-          <PlayView key={`${qClip.id}-${item.i}`} only={item.i} clip={qClip} words={words} onChange={persist} onFinish={nextReview} onEdit={() => { setActiveId(qClip.id); setView('edit'); }} />
+          <PlayView gear={gear} key={`${qClip.id}-${item.i}`} only={item.i} clip={qClip} words={words} onChange={persist} onFinish={nextReview} onEdit={() => { setActiveId(qClip.id); setView('edit'); }} />
         </>
       )}
       {view === 'library' && !pub && (
@@ -315,7 +319,7 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [],
         <EditView clip={active} onSave={c => { persist(c); share(c); showToast('ذخیره شد'); setView('play'); }} />
       )}
       {view === 'play' && active && (
-        <PlayView clip={active} words={words} onChange={persist} onFinish={() => setView('done')} onEdit={() => setView('edit')} />
+        <PlayView gear={gear} clip={active} words={words} onChange={persist} onFinish={() => setView('done')} onEdit={() => setView('edit')} />
       )}
       {view === 'done' && active && (
         <DoneView
@@ -326,6 +330,7 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [],
         />
       )}
     </div>
+    </FullScreen>
   );
 };
 
@@ -735,8 +740,8 @@ const EditView: React.FC<{ clip: ShadowClip; onSave: (c: ShadowClip) => void }> 
 
 /* ───────────────────────── تمرین جمله‌به‌جمله ───────────────────────── */
 const PlayView: React.FC<{
-  clip: ShadowClip; words: Word[]; onChange: (c: ShadowClip) => void; onFinish: () => void; onEdit: () => void; only?: number;
-}> = ({ clip, words, onChange, onFinish, onEdit, only }) => {
+  clip: ShadowClip; words: Word[]; onChange: (c: ShadowClip) => void; onFinish: () => void; onEdit: () => void; only?: number; gear: boolean;
+}> = ({ clip, words, onChange, onFinish, onEdit, only, gear }) => {
   const { src, state, reload } = useMediaSource(clip);
   const dRef = useRef<MediaDriver | null>(null);
   const [ready, setReady] = useState(false);
@@ -757,11 +762,12 @@ const PlayView: React.FC<{
   const [listening, setListening] = useState(false);
   const [err, setErr] = useState('');
   const [peek, setPeek] = useState(false);
-  const [trans, setTrans] = useState(false);
+  const [showFa, setShowFa] = useState(false);
+  const [faState, setFaState] = useState<'idle' | 'busy' | 'error'>('idle');
+  const recFails = useRef(0);
   const [rec, setRec] = useState<'idle' | 'rec'>('idle');
   const [reps, setReps] = useState(() => Number(lsGet('wb_shadow_reps_v1', '1')) || 1);
   const [gap, setGap] = useState(() => Number(lsGet('wb_shadow_gap_v1', '0')) || 0);
-  const [gear, setGear] = useState(false);
   const [round, setRound] = useState(0);
   const posKey = `wb_shadow_pos_${clip.id}`;
   const [resume, setResume] = useState(() => Number(lsGet(posKey, '0')) || 0);
@@ -810,7 +816,7 @@ const PlayView: React.FC<{
     const d = dRef.current;
     const s = segsRef.current[i];
     st.current.idx = i; setResume(0);
-    setIdx(i); setStopped(false); setRes(null); setErr(''); setPeek(false); setTrans(false); setTyped('');
+    setIdx(i); setStopped(false); setRes(null); setErr(''); setPeek(false); setShowFa(false); setTyped('');
     if (!d || !s) return;
     try {
       d.seek(Math.max(0, s.start)); setT(s.start);
@@ -839,6 +845,18 @@ const PlayView: React.FC<{
     }, role && !g ? 400 : ((s.end - s.start) / rt) * (g || 1) * 1000);
   };
   const segEndRef = useRef(segEnd); segEndRef.current = segEnd;
+
+  const loadFa = async () => {
+    const c = clipRef.current;
+    if (!c.segs.some(x => x.de.trim() && !x.fa)) return;
+    setFaState('busy');
+    try {
+      const map = await fillFa(c.segs, c.source?.type === 'youtube' ? c.source.id : undefined);
+      onChange({ ...clipRef.current, segs: clipRef.current.segs.map(x => map.has(x.de) ? { ...x, fa: map.get(x.de) } : x) });
+      setFaState('idle');
+    } catch { setFaState('error'); }
+  };
+  useEffect(() => { void loadFa(); }, [clip.id]);
 
   // حلقهٔ پخش: توقف دقیق در پایان جمله (rAF دقیق‌تر از timeupdate است)
   useEffect(() => {
@@ -901,15 +919,16 @@ const PlayView: React.FC<{
   useEffect(() => { if (idx > 0) curRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, [idx]);
 
   const speak = async () => {
-    pause();
+    clearAuto(); dRef.current?.pause(); setPlaying(false);
     setListening(true); setErr(''); setRes(null);
     try {
       const heard = await recognizeOnce({ lang: 'de-DE', maxSec: Math.min(14, Math.round(seg.end - seg.start) + 6) });
       const r = markTokens(seg.de, heard);
+      recFails.current = 0;
       setRes({ ...r, heard });
       const prev = clip.prog?.[idx];
       setProg(idx, { best: Math.max(prev?.best || 0, r.score), tries: (prev?.tries || 0) + 1, ...(r.score >= strict ? { learned: true } : {}) });
-    } catch (e: any) { setErr(e?.message || 'تشخیص گفتار انجام نشد'); }
+    } catch (e: any) { recFails.current++; setErr(e?.message || 'تشخیص گفتار انجام نشد'); }
     finally { setListening(false); }
   };
 
@@ -938,6 +957,12 @@ const PlayView: React.FC<{
     } catch (e: any) {
       setErr(e?.message === 'unsupported' ? 'این مرورگر ضبط صدا را پشتیبانی نمی‌کند.' : 'دسترسی به میکروفون داده نشد؛ در تنظیمات مرورگر اجازه بده.');
     }
+  };
+  const mic = async () => {
+    if (!hasText) { if (rec === 'rec') stopRec(); else await startRec(); return; }
+    const record = recFails.current < 2;
+    if (record) await startRec(); else pause();
+    try { await speak(); } finally { stopRec(); }
   };
   const compare = () => { playSeg(idx, 0, true); abRef.current = true; };
   const shift = (d: number) => { pause(); onChange({ ...clip, offset: r2(off + d) }); };
@@ -971,30 +996,20 @@ const PlayView: React.FC<{
 
   return (
     <div className="space-y-1.5">
-      <div className="sticky top-0 z-20 bg-card rounded-xl">
+      <div className="sticky top-0 z-20 bg-page pb-1">
       <MediaStage
         clip={clip} src={src} onDriver={handleDriver}
         onEnded={() => { setPlaying(false); segEndRef.current(); }}
         onError={m => { setStageErr(m); setPlaying(false); }}
       />
-      </div>
-      {stageErr && <div className="text-xs text-danger text-center leading-5">{stageErr}</div>}
-
-      <div className="text-2xs text-muted flex items-center justify-between">
-        <span dir="ltr">{faNum(idx + 1)}/{faNum(segs.length)}</span>
-        {reps > 1 && <span>تکرار {faNum(round + 1)} از {faNum(reps)}</span>}
-        <button type="button" aria-label="تنظیمات" aria-expanded={gear} onClick={() => setGear(g => !g)} className="text-base px-2">⚙️</button>
-      </div>
-      <div className="flex gap-1.5 justify-center flex-wrap">
+      <div className="flex items-center gap-1.5 justify-center flex-wrap py-1">
+        <span className="text-2xs text-muted" dir="ltr">{faNum(idx + 1)}/{faNum(segs.length)}</span>
+        {reps > 1 && <span className="text-2xs text-muted">تکرار {faNum(round + 1)}/{faNum(reps)}</span>}
         {([['shadow', 'شدوئینگ'], ['dict', 'دیکته'], ['role', 'نقش‌بازی']] as const).map(([m, label]) => (
           <button key={m} type="button" onClick={() => { pause(); setRes(null); setMode(m); dRef.current?.setMuted(false); }} className={chip(mode === m)}>{label}</button>
         ))}
         {mode === 'role' && <button type="button" onClick={() => setSide(v => 1 - v)} className={chip(false)}>نقش من: جمله‌های {side ? 'زوج' : 'فرد'}</button>}
       </div>
-      {only === undefined && resume > 0 && resume < segs.length && (
-        <button type="button" onClick={() => playSeg(resume)} disabled={!ready} className={`${btnPrimary} w-full !py-1.5`}>ادامه از جملهٔ {faNum(resume + 1)}</button>
-      )}
-
       <div className="rounded-xl bg-sunken p-1.5 space-y-1" dir="ltr">
         <Wave peaks={peaks} segs={segs} cur={idx} t={t} duration={dur} onSeek={time => { const i = segIndexAt(segs, time); if (i >= 0) playSeg(i); }} />
         <div className="flex items-center justify-center gap-4 text-ink">
@@ -1008,6 +1023,13 @@ const PlayView: React.FC<{
         </div>
         {!ready && !stageErr && <div className="text-center text-2xs text-slate-400" dir="rtl">در حال آماده‌سازی پخش‌کننده…</div>}
       </div>
+
+      </div>
+      {stageErr && <div className="text-xs text-danger text-center leading-5">{stageErr}</div>}
+
+      {only === undefined && resume > 0 && resume < segs.length && (
+        <button type="button" onClick={() => playSeg(resume)} disabled={!ready} className={`${btnPrimary} w-full !py-1.5`}>ادامه از جملهٔ {faNum(resume + 1)}</button>
+      )}
 
       {gear && (<div className={`${card} !p-2 space-y-2`}>
       <div className="flex items-center gap-1.5 flex-wrap justify-center">
@@ -1030,7 +1052,6 @@ const PlayView: React.FC<{
             {peek ? <EyeOff size={14} /> : <Eye size={14} />} {peek ? 'پنهان' : 'نمایش این جمله'}
           </button>
         )}
-        {hasText && <button type="button" onClick={() => setTrans(true)} className="flex items-center gap-1 text-primary font-bold"><Languages size={14} /> ترجمه</button>}
       </div>
 
       <div className="flex items-center gap-1.5 flex-wrap justify-center text-2xs text-muted">
@@ -1051,7 +1072,7 @@ const PlayView: React.FC<{
         {segs.map((x, i) => only !== undefined && i !== only ? null : i === idx ? (
           <div key={i} ref={curRef} aria-current="true" className="rounded-xl border-2 border-primary p-1.5 space-y-1.5">
       {stopped && !res && !watchOnly && (
-        <div className="text-center text-xs font-bold text-amber-600">جمله تمام شد: آن را با صدای بلند تکرار کن (ضبط یا ارزیابی) یا رد شو.</div>
+        <div className="text-center text-xs font-bold text-amber-600">جمله تمام شد: آن را با صدای بلند تکرار کن (دکمهٔ میکروفون) یا رد شو.</div>
       )}
 
       {myLine && <div className="text-center text-xs font-bold text-primary">نوبت توست: این جمله را بگو</div>}
@@ -1069,8 +1090,13 @@ const PlayView: React.FC<{
         ) : (
           <div className="text-xs text-muted py-1">برای این جمله متنی ثبت نشده؛ بشنو، تکرار کن و صدای خودت را با گوینده مقایسه کن.</div>
         )}
-        {showText && hasText && (
-          <div className="text-2xs text-muted mt-1 leading-4">زیر واژه‌های خط‌چین = در کتابخانهٔ تو نیست · رنگ نارنجی‌قرمز = واژهٔ سخت تو · روی هر واژه بزن تا معنی‌اش را ببینی.</div>
+        {hasText && (
+          <>
+            <button type="button" aria-label="ترجمهٔ فارسی" aria-expanded={showFa} onClick={() => { setShowFa(v => !v); if (!seg.fa && faState !== 'busy') void loadFa(); }} className="mt-1 p-1 text-primary">
+              {showFa ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
+            {showFa && <div dir="rtl" className="text-sm leading-7">{seg.fa || (faState === 'error' ? 'ترجمه دریافت نشد؛ دوباره بزن.' : 'در حال ترجمه…')}</div>}
+          </>
         )}
       </div>
 
@@ -1090,11 +1116,6 @@ const PlayView: React.FC<{
           <button type="button" onClick={compare} disabled={!ready || !mine.current.has(idx)} className={`${chip(false)} disabled:opacity-40`}>پشت سر هم</button>
           <button type="button" onClick={() => { pause(); playMine(); }} disabled={!mine.current.has(idx)} className={`${chip(false)} disabled:opacity-40`}>من</button>
           <button type="button" onClick={() => playSeg(idx, 0, true)} disabled={!ready} className={`${chip(false)} disabled:opacity-40`}>گوینده</button>
-        </div>
-        <div className="flex gap-2 flex-wrap justify-center">
-          {hasText && (
-            <button type="button" onClick={speak} disabled={listening || rec === 'rec'} className={`${chip(listening)} disabled:opacity-40`}>{listening ? 'در حال گوش دادن…' : 'ارزیابی تلفظ'}</button>
-          )}
         </div>
       </div>
 
@@ -1123,12 +1144,11 @@ const PlayView: React.FC<{
       )}
       <div className="sticky bottom-0 z-20 grid grid-cols-3 gap-2 bg-card border-t border-line pt-2" style={{ paddingBottom: 'calc(0.5rem + env(safe-area-inset-bottom, 0px))' }}>
         <button type="button" onClick={() => playSeg(idx)} disabled={!ready} className="rounded-2xl border border-line py-3 text-xs font-bold flex flex-col items-center gap-1 disabled:opacity-40"><RotateCcw size={22} /> تکرار</button>
-        <button type="button" onClick={rec === 'rec' ? stopRec : startRec} disabled={listening} className={`${btnPrimary} !rounded-2xl !py-3 flex flex-col items-center gap-1 ${rec === 'rec' ? 'animate-pulse !bg-rose-600' : ''}`}>
-          {rec === 'rec' ? <><Square size={22} /> توقف</> : <><Mic size={22} /> میکروفون</>}
+        <button type="button" onClick={mic} disabled={listening} className={`${btnPrimary} !rounded-2xl !py-3 flex flex-col items-center gap-1 ${rec === 'rec' ? 'animate-pulse !bg-rose-600' : ''}`}>
+          {listening ? <><Mic size={22} /> گوش می‌دهم…</> : rec === 'rec' ? <><Square size={22} /> توقف</> : <><Mic size={22} /> میکروفون</>}
         </button>
         <button type="button" onClick={() => goNext()} className="rounded-2xl border border-line py-3 text-xs font-bold flex flex-col items-center gap-1"><SkipForward size={22} /> بعدی</button>
       </div>
-      {trans && <PhraseTranslatePopup text={seg.de} onClose={() => setTrans(false)} />}
     </div>
   );
 };

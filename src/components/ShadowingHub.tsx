@@ -5,7 +5,7 @@ import type { Word } from '../types';
 import { ShadowingTrainer } from './ShadowingTrainer';
 import { ExerciseHeader } from './ExerciseHeader';
 import { YouGlishPlayer } from './YouGlishPlayer';
-import { ModalBackdrop } from './ModalBackdrop';
+import { FullScreen } from './FullScreen';
 import { card, chip, inp, btnPrimary } from './ui';
 import { youglishQuery, YG_RECENT_KEY } from '../utils/youglish';
 
@@ -28,8 +28,9 @@ const PhraseShadow: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     try { localStorage.setItem(YG_RECENT_KEY, JSON.stringify(next)); } catch { /* ignore */ }
   };
   return (
+    <FullScreen on={!!query} onClose={() => setQuery('')}>
     <div className="space-y-3 text-right" dir="rtl">
-      <ExerciseHeader title="شدوئینگ جمله و عبارت" onBack={onBack} />
+      <ExerciseHeader title="شدوئینگ جمله و عبارت" onBack={query ? () => setQuery('') : onBack} />
       <div className="flex gap-2" dir="ltr">
         <input dir="ltr" value={text} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') run(text); }}
           enterKeyHint="search" placeholder="Wort, Ausdruck oder Satz" className={`${inp} flex-1 min-w-0 text-left`} />
@@ -46,10 +47,11 @@ const PhraseShadow: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         ? <YouGlishPlayer query={query} shadow />
         : <p className={`${card} text-sm text-muted leading-7`}>هر کلمه، عبارت یا جملهٔ آلمانی را بنویس تا آن را از زبان گویندگان واقعی بشنوی و تکرار کنی.</p>}
     </div>
+    </FullScreen>
   );
 };
 
-const Hub: React.FC<Props> = ({ onClose, words }) => {
+export const ShadowingHub: React.FC<Props> = ({ onClose, words }) => {
   const [mode, setMode] = useState<'menu' | 'full' | 'phrase'>('menu');
   if (mode === 'full') return <ShadowingTrainer onBack={() => setMode('menu')} words={words} />;
   if (mode === 'phrase') return <PhraseShadow onBack={() => setMode('menu')} />;
@@ -73,10 +75,3 @@ const Hub: React.FC<Props> = ({ onClose, words }) => {
     </div>
   );
 };
-
-/** تمام‌صفحه، تا هدرهای اصلی برنامه در شدوئینگ دیده نشوند */
-export const ShadowingHub: React.FC<Props> = props => (
-  <ModalBackdrop onClose={props.onClose || (() => undefined)} closeOnBackdrop={false} role="presentation" className="overflow-y-auto bg-page text-ink font-sans">
-    <div className="max-w-2xl mx-auto px-3 pb-4" style={{ paddingTop: 'calc(0.5rem + env(safe-area-inset-top, 0px))' }}><Hub {...props} /></div>
-  </ModalBackdrop>
-);

@@ -41,11 +41,11 @@ async function call(url: string, key: string): Promise<{ status: number; data: a
   } finally { clearTimeout(t); }
 }
 
-export async function fetchSubs(id: string): Promise<Subs> {
+export async function fetchSubs(id: string, want = 'de'): Promise<Subs> {
   // هر ویدیو فقط یک بار از سهمیه کم می‌کند
-  try { const c = localStorage.getItem(CACHE + id); if (c) return JSON.parse(c); } catch { /* ignore */ }
+  try { const c = localStorage.getItem(CACHE + id + (want === 'de' ? '' : `_${want}`)); if (c) return JSON.parse(c); } catch { /* ignore */ }
   const key = getSubKey();
-  const q = new URLSearchParams({ url: `https://www.youtube.com/watch?v=${id}`, lang: 'de', mode: 'native' });
+  const q = new URLSearchParams({ url: `https://www.youtube.com/watch?v=${id}`, lang: want, mode: 'native' });
   let { status, data } = await call(`${API}?${q}`, key);
   if (status === 202) {
     const job = data.jobId;
@@ -58,6 +58,6 @@ export async function fetchSubs(id: string): Promise<Subs> {
   if (!Array.isArray(data?.content)) throw new Error('زیرنویسی دریافت نشد.');
   const out: Subs = { srt: toSrt(data.content), lang: data.lang || '' };
   if (!out.srt) throw new Error('زیرنویس خالی بود.');
-  if (out.lang.startsWith('de')) { try { localStorage.setItem(CACHE + id, JSON.stringify(out)); } catch { /* ignore */ } }
+  if (out.lang.startsWith(want)) { try { localStorage.setItem(CACHE + id + (want === 'de' ? '' : `_${want}`), JSON.stringify(out)); } catch { /* ignore */ } }
   return out;
 }
