@@ -470,27 +470,29 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
   const oneStep = useRef(false);
   const finish = (clip: ShadowClip, note: string) => { onCreated({ ...clip, segs: withFa(clip.segs, faText) }, oneStep.current); if (note) showToast(note); };
 
-  const buildFromBlob = async (blob: Blob, name: string, source: ShadowSource | undefined, parsed: ParsedTranscript) => {
+  const buildFromBlob = async (blob: Blob, name: string, source: ShadowSource | undefined, parsed: ParsedTranscript, sig?: AbortSignal) => {
     const kind = kindFromUrlOrType(name, blob.type);
     setBusy('در حال تحلیل صدا…');
     const wave = await analyzeMedia(blob);
     const duration = wave?.duration || await probeDuration(blob, kind);
     const r = await makeSegs(parsed, wave, duration);
-    if (!r) return;
+    if (!r || sig?.aborted) return;
     if (!r.segs.length) { showToast('جمله‌ای پیدا نشد؛ زیرنویس را بررسی کن', true); return; }
     const id = newClipId();
     setBusy('در حال ذخیره فایل…');
     if (!(await mediaPut(id, blob))) { showToast('ذخیرهٔ فایل در مرورگر ممکن نشد (حافظه یا حالت خصوصی).', true); return; }
+    if (sig?.aborted) return; // کلیپ لغوشده باز نشود
     finish({
       id, title: title.trim() || titleFromFileName(name), lvl, genre, kind, mime: blob.type || '', size: blob.size,
       duration, createdAt: Date.now(), segs: r.segs, prog: {}, peaks: wave ? packPeaks(wave.peaks) : undefined, source,
     }, r.note);
   };
 
-  const buildFromUrl = async (url: string, parsed: ParsedTranscript, name = '') => {
+  const buildFromUrl = async (url: string, parsed: ParsedTranscript, name = '', sig?: AbortSignal) => {
     setBusy('در حال دریافت فایل از لینک…');
-    const got = await fetchMediaBlob(url, p => setBusy(p == null ? 'در حال دریافت فایل از لینک…' : `در حال دریافت فایل… ${faNum(p)}٪`));
-    if (got.ok) { await buildFromBlob(got.blob, name ? `${name.replace(/\./g, ' ')}.mp3` : fileNameFromUrl(url) || url, { type: 'url', url }, parsed); return; }
+    const got = await fetchMediaBlob(url, p => !sig?.aborted && setBusy(p == null ? 'در حال دریافت فایل از لینک…' : `در حال دریافت فایل… ${faNum(p)}٪`));
+    if (sig?.aborted) return;
+    if (got.ok) { await buildFromBlob(got.blob, name ? `${name.replace(/\./g, ' ')}.mp3` : fileNameFromUrl(url) || url, { type: 'url', url }, parsed, sig); return; }
     if (got.reason === 'size') throw new Error('فایل بزرگ‌تر از ۲۰۰ مگابایت است.');
     if (got.reason === 'type') throw new Error('این لینک فایل صوتی/ویدیویی نیست (صفحهٔ وب است). لینک مستقیم فایل را بگذار، مثلاً آدرسی که به .mp3 یا .mp4 ختم می‌شود.');
     if (got.reason === 'http') throw new Error(`لینک باز نشد (کد ${got.status}).`);
@@ -500,7 +502,7 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
     const duration = await probeDuration(url, kind);
     if (!duration) throw new Error('این لینک قابل پخش نیست. لینک مستقیم فایل mp3/mp4 لازم است (نه صفحهٔ وب)، و باید با https شروع شود.');
     const r = await makeSegs(parsed, null, duration);
-    if (!r) return;
+    if (!r || sig?.aborted) return;
     finish({
       id: newClipId(), title: title.trim() || name || titleFromFileName(fileNameFromUrl(url)) || 'کلیپ لینک', lvl, genre, kind, mime: '', size: 0,
       duration, createdAt: Date.now(), segs: r.segs, prog: {}, source: { type: 'url', url, stream: true },
@@ -521,7 +523,10 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
 
   /** ویدیوی تلویزیون: پخش مستقیم از ناشر + جمله‌ها از زیرنویس خودش؛ یوتیوب: مسیر معمول یوتیوب */
   /** پادکست: فقط متن خود ناشر؛ با زمان → ساخت مستقیم، بی‌زمان یا نبودن متن → مرحلهٔ ۲ */
+  const job = useRef<AbortController | null>(null);
+  const cancelEpisode = () => { job.current?.abort(); setBusy(''); };
   const buildFromEpisode = async (ep: Episode, range: Range) => {
+    const { signal } = (job.current = new AbortController());
     try {
       const name = ep.title + rangeLabel(range);
       // اگر قبلاً ساخته شده، همان کلیپ با پیشرفتش باز می‌شود
@@ -529,12 +534,14 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
       if (old) { markDone(ep); onCreated(old, true); return; }
       setBusy('در حال پیدا کردن متن ناشر…');
       const found = await findTranscript(ep);
+      if (signal.aborted) return;
       if (!found) { // فقط وقتی ناشر هیچ متنی ندارد
         setBusy('ناشر متن ندارد؛ در حال متن‌کردن با Whisper (چند ده ثانیه)…');
-        const ai = await transcribe(ep, range);
+        const ai = await transcribe(ep, range, signal);
+        if (signal.aborted) return;
         const title = aiName(ep, range).replace(/\./g, ' ');
-        await buildFromBlob(ai.audio, `${title}.mp3`, undefined, parseTranscript(ai.srt));
-        markDone(ep);
+        await buildFromBlob(ai.audio, `${title}.mp3`, undefined, parseTranscript(ai.srt), signal);
+        if (!signal.aborted) markDone(ep);
         return;
       }
       if (found?.timed) {
@@ -542,8 +549,8 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
         if (parsed.kind !== 'timed') return;
         const segs = inRange(parsed.segs, range);
         if (!segs.length) { showToast('در این بازه جمله‌ای نیست؛ دقیقه‌ها را تغییر بده', true); return; }
-        await buildFromUrl(ep.url, { kind: 'timed', segs }, name);
-        markDone(ep);
+        await buildFromUrl(ep.url, { kind: 'timed', segs }, name, signal);
+        if (!signal.aborted) markDone(ep);
         return;
       }
       setTab('url'); setFile(null); setLink(ep.url); setTitle(name); setText(found?.text || '');
@@ -551,8 +558,8 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
         ? 'متن پیدا شد (بدون زمان). بخش‌های اضافه را پاک کن و «ساخت جمله‌ها» را بزن'
         : 'ناشر متنی نگذاشته؛ اگر متن را داری در مرحلهٔ ۲ بچسبان', !found);
       setTimeout(() => textStep.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
-    } catch (e: any) { showToast(e?.message || 'افزودن پادکست ناموفق بود', true); }
-    finally { setBusy(''); }
+    } catch (e: any) { if (!signal.aborted) showToast(e?.message || 'افزودن پادکست ناموفق بود', true); }
+    finally { if (!signal.aborted) setBusy(''); }
   };
 
   const buildFromHit = (hit: VideoHit, cues: Cue[]) => {
@@ -657,7 +664,7 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
           </div>
         )}
         </>}
-        {tab === 'podcast' && <PodcastPicker action="🎤 تمرین Shadowing" busy={busy} onPick={buildFromEpisode} />}
+        {tab === 'podcast' && <PodcastPicker action="🎤 تمرین Shadowing" busy={busy} onPick={buildFromEpisode} onCancel={cancelEpisode} />}
         {tab === 'search' && <>
           <VideoHub onPractice={buildFromHit} />
         </>}

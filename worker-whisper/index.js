@@ -89,7 +89,7 @@ export class Quota {
     const used = d.ip[ip] || 0;
     if (min > 0 && (d.all + min > ALL_MIN || used + min > IP_MIN)) return new Response('', { status: 429 });
     d.all += min; d.ip[ip] = used + min; await this.s.put('d', d);
-    return new Response('ok');
+    return Response.json({ left: Math.max(0, Math.min(IP_MIN - (d.ip[ip] || 0), ALL_MIN - d.all)), max: IP_MIN });
   }
 }
 
@@ -101,12 +101,14 @@ export default {
     let charged;
     try {
       if (!ORIGIN.test(origin)) return json('مبدأ مجاز نیست.', 403);
-      const q = new URL(req.url).searchParams, u = new URL(q.get('url') || '');
-      const from = Math.max(0, +q.get('from') || 0), dur = Math.min(600, Math.max(30, +q.get('dur') || 300));
-      if (u.protocol !== 'https:' || /^[\d.]+$|^\[|localhost|\.local$/.test(u.hostname)) return json('لینک نامعتبر است.', 400);
+      const q = new URL(req.url).searchParams;
       const quota = env.QUOTA.get(env.QUOTA.idFromName('global'));
       const ip = req.headers.get('CF-Connecting-IP') || '?';
       const count = min => quota.fetch('https://q/', { method: 'POST', body: JSON.stringify({ ip, min }) });
+      if (q.has('quota')) return Response.json(await (await count(0)).json(), { headers: { ...cors, 'Cache-Control': 'no-store' } });
+      const u = new URL(q.get('url') || '');
+      const from = Math.max(0, +q.get('from') || 0), dur = Math.min(600, Math.max(30, +q.get('dur') || 300));
+      if (u.protocol !== 'https:' || /^[\d.]+$|^\[|localhost|\.local$/.test(u.hostname)) return json('لینک نامعتبر است.', 400);
       const min = Math.ceil(dur / 60);
       if (!(await count(min)).ok) return json(QUOTA, 429);
       charged = () => count(-min);

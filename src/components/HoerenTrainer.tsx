@@ -600,16 +600,21 @@ Ausgabe NUR als JSON: {"results":[{"id":"gap-0","points":1,"feedback":"Begründu
 
   const [podOpen, setPodOpen] = useState(false);
   const [podBusy, setPodBusy] = useState('');
+  const podJob = useRef<AbortController | null>(null);
+  const cancelPodcast = () => { podJob.current?.abort(); setPodBusy(''); };
   const usePodcast = async (ep: Episode, range: Range) => {
+    const { signal } = (podJob.current = new AbortController());
     setError('');
     try {
       setPodBusy('در حال پیدا کردن متن ناشر…');
       const found = await findTranscript(ep);
+      if (signal.aborted) return;
       let audioUrl = ep.url;
       let text = found?.text || '';
       if (!found) {
         setPodBusy('ناشر متن ندارد؛ در حال متن‌کردن با Whisper (چند ده ثانیه)…');
-        const ai = await transcribe(ep, range);
+        const ai = await transcribe(ep, range, signal);
+        if (signal.aborted) return;
         text = ai.srt;
         audioUrl = URL.createObjectURL(ai.audio);
         range = { from: 0, to: 0 }; // زمان‌ها از قبل نسبت به همین بازه‌اند
@@ -626,8 +631,8 @@ Ausgabe NUR als JSON: {"results":[{"id":"gap-0","points":1,"feedback":"Begründu
       setTranscript(plain); setSrcInput(audioUrl); setTopic(ep.title); setPodOpen(false);
       showToast(!found ? 'ناشر متنی نگذاشته؛ متن را خودت در کادر متن بچسبان'
         : words.length > 900 ? 'متن بخش اول آماده شد؛ حالا تمرین را بساز' : 'متن آماده شد؛ حالا تمرین را بساز', !found);
-    } catch (e: any) { setError(e?.message || 'گرفتن متن پادکست ناموفق بود'); }
-    finally { setPodBusy(''); }
+    } catch (e: any) { if (!signal.aborted) setError(e?.message || 'گرفتن متن پادکست ناموفق بود'); }
+    finally { if (!signal.aborted) setPodBusy(''); }
   };
 
   const handleGenerateText = async () => {
@@ -834,7 +839,7 @@ ${numbered}`,
           </div>
 
           <button type="button" onClick={() => setPodOpen(o => !o)} className="w-full p-2.5 rounded-xl border border-line text-sm font-bold">🎙 ساخت از پادکست {podOpen ? '▴' : '▾'}</button>
-          {podOpen && <PodcastPicker action="🎧 ساخت تمرین Hören" busy={podBusy} onPick={usePodcast} />}
+          {podOpen && <PodcastPicker action="🎧 ساخت تمرین Hören" busy={podBusy} onPick={usePodcast} onCancel={cancelPodcast} />}
 
           <div className="p-3 rounded-2xl bg-primary-50/70 dark:bg-primary-950/30 border border-primary-200 dark:border-primary-900 space-y-2">
             <div className="text-xs font-bold">✨ متن ندارید؟ موضوع بدهید تا برایتان بسازد (با سطح بالا):</div>

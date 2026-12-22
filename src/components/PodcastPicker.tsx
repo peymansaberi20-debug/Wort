@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { getQuota } from '../utils/whisper';
 import { Episode, Range, Show, TextKind, doneEpisodes, episodes, favShows, freshEpisodes, searchShows, textKinds, toggleFav } from '../utils/podcasts';
 
 /** سطح‌ها تقریبی‌اند؛ وضعیت متن هر قسمت با نشان 📄 دیده می‌شود */
@@ -11,7 +12,10 @@ const IDEAS: [string, string[]][] = [
 const BADGE: Record<TextKind, string> = { timed: '📄 متن زمان‌دار', text: '📄 متن دارد', none: 'بدون متن' };
 const chip = 'px-2.5 py-1 rounded-full border border-line text-2xs font-bold';
 
-export const PodcastPicker: React.FC<{ action: string; busy?: string; onPick: (e: Episode, r: Range) => void }> = ({ action, busy, onPick }) => {
+export const PodcastPicker: React.FC<{ action: string; busy?: string; onPick: (e: Episode, r: Range) => void; onCancel: () => void }> = ({ action, busy, onPick, onCancel }) => {
+  const [asking, setAsking] = useState<number | null>(null);
+  const [quota, setQuota] = useState<{ left: number; max: number } | null>(null);
+  useEffect(() => { let on = true; if (!busy) getQuota().then(x => on && setQuota(x)); return () => { on = false; }; }, [busy]);
   const [q, setQ] = useState('');
   const [shows, setShows] = useState<Show[]>([]);
   const [favs, setFavs] = useState(favShows);
@@ -40,12 +44,34 @@ export const PodcastPicker: React.FC<{ action: string; busy?: string; onPick: (e
   const checking = !!eps.length && !Object.keys(kinds).length;
   const done = new Set(history.map(h => h.id));
 
+  const rangeInputs = (
+    <div className="flex items-center gap-1.5 text-2xs">
+    <span className="font-bold">بازهٔ تمرین، از دقیقه</span>
+    <input inputMode="numeric" value={from} onChange={e => setFrom(e.target.value.replace(/\D/g, ''))} placeholder="0" className="w-12 bg-card border border-line rounded-lg px-2 py-1 text-center" />
+    <span>تا</span>
+    <input inputMode="numeric" value={to} onChange={e => setTo(e.target.value.replace(/\D/g, ''))} placeholder="آخر" className="w-12 bg-card border border-line rounded-lg px-2 py-1 text-center" />
+  </div>
+  );
+
   const card = (e: Episode) => (
     <div key={e.id} className="p-2 rounded-xl border border-line bg-card space-y-1.5">
       <div dir="ltr" className="text-xs font-bold text-left">{e.title}</div>
       <div className="text-2xs text-muted">{done.has(e.id) && '✓ تمرین شده · '}{e.date}{e.mins ? ` · ${e.mins} دقیقه` : ''}{kinds[e.id] ? ` · ${BADGE[kinds[e.id]]}` : ''}</div>
       <audio controls preload="none" src={e.url} className="w-full h-8" />
-      <button type="button" disabled={!!busy} onClick={() => pick(e)} className={`${chip} text-primary disabled:opacity-40`}>{action}</button>
+      {asking !== e.id ? (
+        <button type="button" disabled={!!busy} onClick={() => setAsking(e.id)} className={`${chip} text-primary disabled:opacity-40`}>{action}</button>
+      ) : busy ? (
+        <div className="flex items-center gap-2 text-2xs font-bold text-primary"><span className="flex-1">{busy}</span><button type="button" onClick={onCancel} className={chip}>✕ لغو</button></div>
+      ) : (
+        <div className="space-y-1.5 text-2xs">
+          {rangeInputs}
+          <div className="text-muted">{kinds[e.id] === 'none' ? 'بدون متن: خالی = ۵ دقیقهٔ اول، حداکثر ۱۰ دقیقه؛ از سهمیه کم می‌شود.' : 'خالی = کل قسمت. اگر ناشر متن نداشته باشد: ۵ دقیقهٔ اول، حداکثر ۱۰.'}</div>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => pick(e)} className={`${chip} text-primary`}>▶ شروع ساخت</button>
+            <button type="button" onClick={() => setAsking(null)} className={chip}>انصراف</button>
+          </div>
+        </div>
+      )}
     </div>
   );
   const section = (title: string, list: Episode[]) => !!list.length && (
@@ -74,13 +100,12 @@ export const PodcastPicker: React.FC<{ action: string; busy?: string; onPick: (e
           {list.map(i => <button type="button" key={i} onClick={() => search(i)} className={chip}>{i}</button>)}
         </div>
       ))}
-      <div className="flex items-center gap-1.5 text-2xs">
-        <span className="font-bold">بازهٔ تمرین، از دقیقه</span>
-        <input inputMode="numeric" value={from} onChange={e => setFrom(e.target.value.replace(/\D/g, ''))} placeholder="0" className="w-12 bg-card border border-line rounded-lg px-2 py-1 text-center" />
-        <span>تا</span>
-        <input inputMode="numeric" value={to} onChange={e => setTo(e.target.value.replace(/\D/g, ''))} placeholder="آخر" className="w-12 bg-card border border-line rounded-lg px-2 py-1 text-center" />
-      </div>
+      {rangeInputs}
       <div className="text-2xs text-muted">بازه روی «متن زمان‌دار» و متن‌سازی Whisper (قسمت بی‌متن: خالی = ۵ دقیقهٔ اول، حداکثر ۱۰) اثر دارد.</div>
+      {quota && (
+        <div className="text-2xs font-bold text-muted">⏳ سهمیهٔ متن‌سازی امروز: حدود {quota.left.toLocaleString('fa')} دقیقه از {quota.max.toLocaleString('fa')} باقی مانده (≈ {Math.round(quota.left * 46.63).toLocaleString('fa')} neuron)</div>
+      )}
+      {busy && <button type="button" onClick={onCancel} className={chip}>✕ لغو ساخت</button>}
       {(busy || msg) && <div className="text-xs text-primary font-bold">{busy || msg}</div>}
       {!open && section('🆕 قسمت‌های تازه از ستاره‌دارها', fresh)}
       {!open && section('🕘 تمرین‌شده‌ها', history)}
