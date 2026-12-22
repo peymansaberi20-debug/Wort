@@ -1,0 +1,55 @@
+/** جستجوی مشترک ویدیو. هیچ محتوایی ذخیره یا کپی نمی‌شود؛ همه از سرور اصلی پخش می‌شود. */
+export type Source = 'mediathek' | 'youtube';
+export interface VideoHit { src: Source; id: string; title: string; by: string; video?: string; subs?: string; page: string }
+export interface Cue { start: number; end: number; text: string }
+
+export const ytKey = () => { try { return localStorage.getItem('shadow_yt_key') || ''; } catch { return ''; } };
+
+export async function searchMediathek(q: string): Promise<VideoHit[]> {
+  const r = await fetch('https://mediathekviewweb.de/api/query', {
+    method: 'POST', headers: { 'Content-Type': 'text/plain' },
+    body: JSON.stringify({ queries: [{ fields: ['title', 'topic'], query: q }], sortBy: 'timestamp', sortOrder: 'desc', future: false, offset: 0, size: 40 }),
+  });
+  if (!r.ok) throw new Error('mediathek');
+  const list: any[] = (await r.json())?.result?.results || [];
+  return list.filter(x => /^https?:/.test(x.url_video || '')).map(x => ({
+    src: 'mediathek', id: x.url_video, title: x.title, by: `${x.channel} · ${x.topic}`,
+    video: x.url_video.replace(/^http:/, 'https:'), subs: (x.url_subtitle || '').replace(/^http:/, 'https:'), page: x.url_website || x.url_video,
+  }));
+}
+
+export async function searchYouTube(q: string): Promise<VideoHit[]> {
+  const p = new URLSearchParams({ part: 'snippet', type: 'video', maxResults: '25', q, relevanceLanguage: 'de', videoEmbeddable: 'true', videoCaption: 'closedCaption', key: ytKey() });
+  const r = await fetch(`https://www.googleapis.com/youtube/v3/search?${p}`);
+  if (!r.ok) throw new Error('youtube');
+  const plain = (s: string) => new DOMParser().parseFromString(s, 'text/html').body.textContent || s;
+  return ((await r.json()).items || []).map((i: any) => ({
+    src: 'youtube', id: i.id.videoId, title: plain(i.snippet.title), by: plain(i.snippet.channelTitle), page: `https://www.youtube.com/watch?v=${i.id.videoId}`,
+  }));
+}
+
+const secs = (t: string) => t.replace(',', '.').split(':').reduce((a, v) => a * 60 + parseFloat(v), 0);
+
+/** زیرنویس TTML/EBU-TT یا VTT/SRT */
+export function parseSubs(raw: string): Cue[] {
+  let cues: Cue[] = [];
+  if (raw.trimStart().startsWith('<')) {
+    const doc = new DOMParser().parseFromString(raw, 'text/xml');
+    cues = Array.from(doc.getElementsByTagNameNS('*', 'p')).map(p => {
+      const c = p.cloneNode(true) as Element;
+      Array.from(c.getElementsByTagNameNS('*', 'br')).forEach(b => b.replaceWith(' '));
+      return { start: secs(p.getAttribute('begin') || ''), end: secs(p.getAttribute('end') || ''), text: (c.textContent || '').replace(/\s+/g, ' ').trim() };
+    });
+  } else {
+    cues = raw.replace(/\r/g, '').split(/\n\n+/).map(b => {
+      const lines = b.split('\n'); const i = lines.findIndex(l => l.includes('-->'));
+      if (i < 0) return { start: NaN, end: NaN, text: '' };
+      const [a, z] = lines[i].split('-->');
+      return { start: secs(a.trim()), end: secs(z.trim().split(' ')[0]), text: lines.slice(i + 1).join(' ').replace(/<[^>]+>/g, '').trim() };
+    });
+  }
+  cues = cues.filter(c => c.text && Number.isFinite(c.start) && Number.isFinite(c.end));
+  // برخی فایل‌های پخش تلویزیونی از ساعت 10:00:00 شروع می‌شوند
+  const off = cues.length && cues[0].start >= 36000 ? 36000 : 0;
+  return cues.map(c => ({ ...c, start: c.start - off, end: c.end - off }));
+}
