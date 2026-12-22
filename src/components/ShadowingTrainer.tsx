@@ -36,7 +36,7 @@ import { PublicLibrary } from './PublicLibrary';
 import { publishClip } from '../utils/shadowLibrary';
 import { removeClipId } from '../utils/shadowStore';
 import { FullScreen } from './FullScreen';
-import { fillFa } from '../utils/shadowFa';
+import { aiFa, subsFa } from '../utils/shadowFa';
 import { AddSubtitle } from './AddSubtitle';
 import { SubtitleFetcher } from './SubtitleFetcher';
 import { fetchSubs, getSubKey } from '../utils/shadowFetchSubs';
@@ -764,6 +764,8 @@ const PlayView: React.FC<{
   const [peek, setPeek] = useState(false);
   const [showFa, setShowFa] = useState(false);
   const [faState, setFaState] = useState<'idle' | 'busy' | 'error'>('idle');
+  const faBusy = useRef(false);
+  const faTried = useRef(false);
   const recFails = useRef(0);
   const [rec, setRec] = useState<'idle' | 'rec'>('idle');
   const [reps, setReps] = useState(() => Number(lsGet('wb_shadow_reps_v1', '1')) || 1);
@@ -846,15 +848,30 @@ const PlayView: React.FC<{
   };
   const segEndRef = useRef(segEnd); segEndRef.current = segEnd;
 
-  const loadFa = async () => {
-    const c = clipRef.current;
-    if (!c.segs.some(x => x.de.trim() && !x.fa)) return;
-    setFaState('busy');
+  const loadFa = async (tapped = false) => {
+    const noKey = `wb_shadow_noai_${clip.id}`;
+    const missing = () => clipRef.current.segs.filter(x => x.de.trim() && !x.fa);
+    const apply = (map: Map<string, string>) => {
+      if (map.size) onChange({ ...clipRef.current, segs: clipRef.current.segs.map(x => map.has(x.de) ? { ...x, fa: map.get(x.de) } : x) });
+      return missing().filter(x => !map.has(x.de));
+    };
+    if (faBusy.current || !missing().length || (!tapped && lsGet(noKey, ''))) return;
+    faBusy.current = true; setFaState('busy');
     try {
-      const map = await fillFa(c.segs, c.source?.type === 'youtube' ? c.source.id : undefined);
-      onChange({ ...clipRef.current, segs: clipRef.current.segs.map(x => map.has(x.de) ? { ...x, fa: map.get(x.de) } : x) });
+      let rest = missing();
+      if (!faTried.current) {
+        faTried.current = true;
+        rest = apply(await subsFa(clipRef.current.segs, clip.source?.type === 'youtube' ? clip.source.id : undefined));
+      }
+      if (rest.length) {
+        if (!(await askConfirm('ترجمهٔ فارسی', 'ترجمهٔ فارسی از Supadata گرفته نشد. هوش مصنوعی انجام دهد؟ ممکن است کمی طول بکشد.', 'بله، انجام بده', 'primary'))) {
+          lsSet(noKey, '1'); setFaState('error'); return;
+        }
+        apply(await aiFa(rest));
+      }
       setFaState('idle');
     } catch { setFaState('error'); }
+    finally { faBusy.current = false; }
   };
   useEffect(() => { void loadFa(); }, [clip.id]);
 
@@ -1092,10 +1109,10 @@ const PlayView: React.FC<{
         )}
         {hasText && (
           <>
-            <button type="button" aria-label="ترجمهٔ فارسی" aria-expanded={showFa} onClick={() => { setShowFa(v => !v); if (!seg.fa && faState !== 'busy') void loadFa(); }} className="mt-1 p-1 text-primary">
+            <button type="button" aria-label="ترجمهٔ فارسی" aria-expanded={showFa} onClick={() => { setShowFa(v => !v); if (!seg.fa) void loadFa(true); }} className="mt-1 p-1 text-primary">
               {showFa ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
-            {showFa && <div dir="rtl" className="text-sm leading-7">{seg.fa || (faState === 'error' ? 'ترجمه دریافت نشد؛ دوباره بزن.' : 'در حال ترجمه…')}</div>}
+            {showFa && <div dir="rtl" className="text-sm leading-7">{seg.fa || (faState === 'error' ? 'ترجمه‌ای نیست؛ برای تلاش دوباره روی چشم بزن.' : 'در حال ترجمه…')}</div>}
           </>
         )}
       </div>

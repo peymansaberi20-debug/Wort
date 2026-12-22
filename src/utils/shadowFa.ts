@@ -1,9 +1,10 @@
-/** ترجمهٔ فارسی همهٔ جمله‌ها یک‌جا: اول زیرنویس فارسی خود ویدیو، وگرنه یک درخواست گروهی به هوش مصنوعی */
+/** ترجمهٔ فارسی همهٔ جمله‌ها یک‌جا: اول زیرنویس فارسی خود ویدیو، وگرنه (با تأیید کاربر) هوش مصنوعی */
 import { generateText, unwrapChatText } from './aiProvider';
 import { fetchSubs, getSubKey } from './shadowFetchSubs';
 import { parseTranscript, type Seg } from './shadowSubtitles';
 
-export async function fillFa(segs: Seg[], ytId?: string): Promise<Map<string, string>> {
+/** فقط زیرنویس فارسی خود ویدیو (Supadata) */
+export async function subsFa(segs: Seg[], ytId?: string): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   if (ytId && getSubKey()) {
     try {
@@ -15,7 +16,12 @@ export async function fillFa(segs: Seg[], ytId?: string): Promise<Map<string, st
       }
     } catch { /* زیرنویس فارسی ندارد */ }
   }
-  const rest = segs.filter(s => s.de.trim() && !s.fa && !out.has(s.de));
+  return out;
+}
+
+/** ترجمهٔ گروهی با هوش مصنوعی؛ فقط بعد از تأیید کاربر صدا زده می‌شود */
+export async function aiFa(rest: Seg[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
   for (let i = 0; i < rest.length; i += 40) {
     const part = rest.slice(i, i + 40);
     const prompt = `Translate each numbered German line into natural Persian. Reply only with the same numbered lines as "number| translation".\n${part.map((s, n) => `${n + 1}| ${s.de}`).join('\n')}`;
