@@ -3,11 +3,36 @@ import { getQuota } from '../utils/whisper';
 import { Episode, Range, Show, TextKind, doneEpisodes, episodes, favShows, freshEpisodes, searchShows, textKinds, toggleFav } from '../utils/podcasts';
 
 /** سطح‌ها تقریبی‌اند؛ وضعیت متن هر قسمت با نشان 📄 دیده می‌شود */
-const IDEAS: [string, string[]][] = [
-  ['A2', ['Deutsch Training Podcast']],
-  ['B1', ['Slow German', 'DW Top-Thema']],
-  ['B2', ['Langsam gesprochene Nachrichten', 'Easy German']],
-  ['C1', ['SWR Wissen', 'Deutschlandfunk Nova']],
+/** [نام در فهرست، عبارت جستجو] */
+const IDEAS: [string, [string, string][]][] = [
+  ['A2', [
+    ['Slow German listening experience', 'Slow German listening experience'],
+    ['Coffee Break German', 'Coffee Break German'],
+    ['German Stories', 'German Stories Learn German'],
+    ['DW: Deutsch – warum nicht?', 'Deutsch warum nicht'],
+    ['Deutsch Training Podcast', 'Deutsch Training Podcast'],
+  ]],
+  ['B1', [
+    ['Slow German (Annik Rubens)', 'Slow German Annik Rubens'],
+    ['Slow German Podcast (Sloeful)', 'Sloeful German'],
+    ['DW Deutsch: Top-Thema', 'DW Top-Thema'],
+    ['Deutsch Podcast', 'Deutsch Podcast'],
+    ['Superfrauen (Goethe-Institut)', 'Superfrauen Goethe'],
+  ]],
+  ['B2', [
+    ['Easy German', 'Easy German'],
+    ['Langsam gesprochene Nachrichten (DW)', 'Langsam gesprochene Nachrichten'],
+    ['ExpertlyGerman', 'ExpertlyGerman'],
+    ['Auf Deutsch gesagt!', 'Auf Deutsch gesagt'],
+    ['Deutsches Geplapper', 'Deutsches Geplapper'],
+  ]],
+  ['C1', [
+    ['SWR: Das Wissen', 'SWR Das Wissen'],
+    ['Hörsaal (Deutschlandfunk Nova)', 'Hörsaal Deutschlandfunk Nova'],
+    ['Was jetzt? (ZEIT)', 'Was jetzt ZEIT'],
+    ['11KM (tagesschau)', '11KM tagesschau'],
+    ['Lage der Nation', 'Lage der Nation'],
+  ]],
 ];
 const BADGE: Record<TextKind, string> = { timed: '📄 متن زمان‌دار', text: '📄 متن دارد', none: 'بدون متن' };
 const chip = 'px-2.5 py-1 rounded-full border border-line text-2xs font-bold';
@@ -95,10 +120,14 @@ export const PodcastPicker: React.FC<{ action: string; busy?: string; onPick: (e
         <button type="button" onClick={() => search(q)} className={chip}>🔎</button>
       </div>
       {IDEAS.map(([lvl, list]) => (
-        <div key={lvl} className="flex flex-wrap items-center gap-1.5" dir="ltr">
+        <label key={lvl} className="flex items-center gap-2" dir="ltr">
           <span className="text-2xs font-bold text-muted w-6">{lvl}</span>
-          {list.map(i => <button type="button" key={i} onClick={() => search(i)} className={chip}>{i}</button>)}
-        </div>
+          {/* مقدار همیشه خالی می‌ماند تا انتخاب دوبارهٔ همان پادکست هم جستجو کند */}
+          <select value="" onChange={e => search(e.target.value)} className="flex-1 min-w-0 bg-card border border-line rounded-xl px-3 py-2 text-xs font-bold outline-none">
+            <option value="" disabled>پادکست‌های پیشنهادی {lvl}</option>
+            {list.map(([name, term]) => <option key={term} value={term}>{name}</option>)}
+          </select>
+        </label>
       ))}
       {rangeInputs}
       <div className="text-2xs text-muted">بازه روی «متن زمان‌دار» و متن‌سازی Whisper (قسمت بی‌متن: خالی = ۵ دقیقهٔ اول، حداکثر ۱۰) اثر دارد.</div>
