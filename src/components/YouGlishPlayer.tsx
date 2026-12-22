@@ -245,7 +245,6 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; headerS
       {shadowLink && (
         <ModalBackdrop onClose={() => setShadowLink('')} closeOnBackdrop={false} role="presentation" className="overflow-y-auto bg-page text-ink">
           <div className="max-w-2xl mx-auto p-3 pb-24 space-y-3" role="dialog" aria-modal="true">
-            <button type="button" onClick={() => setShadowLink('')} className={`${btnPrimary} w-full`}>→ بازگشت به YouGlish</button>
             <Suspense fallback={<p className="text-xs text-muted text-center">در حال بارگذاری…</p>}>
               <ShadowingTrainer initialLink={shadowLink} onClose={() => setShadowLink('')} />
             </Suspense>

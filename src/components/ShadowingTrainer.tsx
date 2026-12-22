@@ -246,7 +246,11 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [],
   const refresh = useCallback(() => setClips(loadClips()), []);
   const persist = useCallback((clip: ShadowClip) => { setClips(upsertClip(clip)); }, []);
 
-  const back = () => { if (view === 'done') setView('play'); else setView('library'); };
+  const back = () => {
+    // از YouGlish آمده‌ایم: فلشِ صفحهٔ ورود مستقیم به همان‌جا برمی‌گردد
+    if (initialLink && onClose && (view === 'import' || (view === 'play' && activeId === existing?.id))) { onClose(); return; }
+    setView(view === 'done' ? 'play' : 'library');
+  };
   const titles: Record<View, string> = { library: 'Shadowing', import: 'کلیپ جدید', edit: 'ویرایش جمله‌ها', play: active?.title || 'Shadowing', done: 'پایان تمرین', review: 'مرور جمله‌های سخت' };
 
   return (
@@ -410,14 +414,6 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
       showToast(e instanceof ShadowAiError ? e.message : 'گرفتن متن ناموفق بود', true);
     } finally { setBusy(''); }
   };
-
-  // وقتی از YouGlish آمده‌ایم، متن زمان‌دار خودکار گرفته می‌شود
-  const autoFilled = React.useRef(false);
-  React.useEffect(() => {
-    if (!initialLink || autoFilled.current) return;
-    autoFilled.current = true;
-    void aiFill();
-  }, []);
 
   /** مرز جمله‌ها: زیرنویس زمان‌دار ← مکث‌های صدا (+ خطوط متن) ← تقسیم مساوی (با تأیید) */
   const makeSegs = async (parsed: ParsedTranscript, wave: WaveData | null, duration: number): Promise<{ segs: Seg[]; note: string } | null> => {
