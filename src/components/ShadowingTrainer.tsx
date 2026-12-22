@@ -1181,10 +1181,16 @@ const PlayView: React.FC<{
         )}
         {hasText && (
           <>
-            <button type="button" aria-label="ترجمهٔ فارسی" aria-expanded={showFa} onClick={() => { setShowFa(v => !v); if (!seg.fa) void oneFa(seg.de); }} className="mt-1 p-1 text-primary">
-              {showFa ? <EyeOff size={18} /> : <Eye size={18} />}
-            </button>
-            {showFa && <div dir="rtl" className="text-sm leading-7">{seg.fa || (faFail === seg.de ? 'ترجمه دریافت نشد؛ دوباره روی چشم بزن.' : 'در حال ترجمه…')}</div>}
+            {(() => {
+              const eye = (
+                <button type="button" aria-label="ترجمهٔ فارسی" aria-expanded={showFa} onClick={() => { setShowFa(v => !v); if (!seg.fa) void oneFa(seg.de); }} className={`p-1 text-primary ${showFa ? 'inline-flex align-middle ms-1' : 'mt-1'}`}>
+                  {showFa ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              );
+              return showFa
+                ? <div dir="rtl" className="text-sm leading-7">{seg.fa || (faFail === seg.de ? 'ترجمه دریافت نشد؛ دوباره روی چشم بزن.' : 'در حال ترجمه…')}{eye}</div>
+                : eye;
+            })()}
           </>
         )}
       </div>
