@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { HoerenSatz, timedFits, type HoerenTimed } from './HoerenSatz';
 import { PodcastPicker } from './PodcastPicker';
 import { findTranscript, inRange, markDone, type Episode, type Range } from '../utils/podcasts';
 import { transcribe, aiRange } from '../utils/whisper';
@@ -43,7 +44,7 @@ type TrChunk = { t: string; g: number[] };
 type SavedExerciseRecord = {
   id: string; createdAt: string; title: string; examType: ExamType; level: string; transcript: string; exercise: Exercise;
   sentencePairsCache?: { de: string; fa: string }[]; audioUrl?: string; srcAudio?: string; trans?: TrChunk[][]; answers: Record<string, string>; submitted: boolean;
-  result: GradingResult | null; historyAttempts?: HistoryAttempt[];
+  result: GradingResult | null; historyAttempts?: HistoryAttempt[]; timed?: HoerenTimed;
 };
 
 /* ── بانک مشترک ابری آزمون‌های شنیداری AI (درخواست: دسترس‌پذیری همه‌جا) ──
@@ -321,6 +322,9 @@ export const HoerenTrainer: React.FC<{
   const [srcAudio, setSrcAudio] = useState('');      // saved original mp3 link (permanent per exercise)
   const [srcInput, setSrcInput] = useState('');
   const srcRef = useRef('');
+  const [timed, setTimed] = useState<HoerenTimed | null>(null); // زمان‌بندی جمله‌های پادکست
+  const [satzOpen, setSatzOpen] = useState(false);
+  const timedFor = (text: string) => timedFits(timed, text) && srcRef.current.split('#')[0] === timed.src ? { timed } : {};
   srcRef.current = srcAudio;
   const playUrl = srcAudio || audioUrl;
   const [generatingAudio, setGeneratingAudio] = useState(false);
@@ -399,6 +403,7 @@ export const HoerenTrainer: React.FC<{
         createdAt: old?.createdAt || new Date().toLocaleDateString('de-AT', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }),
         title: curEx.title, examType: curEx.examType, level: curEx.level, transcript: curTr, exercise: curEx,
         srcAudio: old ? old.srcAudio : (srcRef.current || undefined),
+        ...(old ? {} : timedFor(curTr)),
         answers: curAns, submitted: curSub, result: curRes, historyAttempts: curHist
       };
       const list = old ? prev.map(r => r.id === id ? rec : r) : [rec, ...prev];
@@ -416,7 +421,8 @@ export const HoerenTrainer: React.FC<{
       createdAt: new Date().toLocaleDateString('de-AT', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }),
       title: curEx.title, examType: curEx.examType, level: curEx.level, transcript: curTr, exercise: curEx,
       answers: {}, submitted: false, result: null,
-      ...(srcRef.current ? { srcAudio: srcRef.current } : {})
+      ...(srcRef.current ? { srcAudio: srcRef.current } : {}),
+      ...timedFor(curTr)
     };
     pushAiBank(BANK_SKILL, rec.id, toBank(rec), { level: curEx.level, kind: curEx.examType, title: curEx.title });
   };
@@ -432,7 +438,7 @@ export const HoerenTrainer: React.FC<{
   /** باز کردن تمرین ذخیره‌شده از آرشیو — هر بار شروعِ تازه و خالی (نتایج قبلی فقط در تاریخچه می‌مانند) */
   const openArchivedFresh = (item: SavedExerciseRecord) => {
     stopAllPlayback();
-    archiveId.current = item.id; setExercise(item.exercise); setTranscript(item.transcript);
+    archiveId.current = item.id; setExercise(item.exercise); setTranscript(item.transcript); setTimed(item.timed || null); setSatzOpen(false);
     setAnswers({}); setSubmitted(false); setResult(null); setError(''); setWarningMsg('');
     setHistoryAttempts(item.historyAttempts || []);
     const saved = /^https?:/.test(item.srcAudio || '') ? item.srcAudio! : ''; // لینک‌های blob قدیمی دیگر وجود ندارند
@@ -629,7 +635,18 @@ Ausgabe NUR als JSON: {"results":[{"id":"gap-0","points":1,"feedback":"Begründu
       const words = all.split(/\s+/);
       const head = words.slice(0, 900).join(' ');
       const plain = words.length > 900 ? head.replace(/([.!?])[^.!?]*$/, '$1') : head;
-      setTranscript(plain); setSrcInput(ep.url + (clip ? `#t=${clip.from * 60}${clip.to ? `,${clip.to * 60}` : ''}` : '')); setTopic(ep.title); setPodOpen(false);
+      // زمان جمله‌ها نگه داشته می‌شود (در Whisper نسبت به آغاز بازه است)
+      const offset = !found && clip ? clip.from * 60 : 0;
+      let count = 0;
+      const used = parsed.kind === 'timed' ? inRange(parsed.segs, range)
+        .filter(x => (count += x.de.split(/\s+/).length) <= 900)
+        .map(x => ({ ...x, start: x.start + offset, end: x.end + offset })) : [];
+      setTimed(used.length ? { src: ep.url, segs: used } : null);
+      // اگر متن کوتاه شده، صدا هم همان‌جا تمام شود تا سؤال‌ها با صدا هم‌خوان باشند
+      const cut = words.length > 900 && used.length
+        ? `#t=${clip ? clip.from * 60 : Math.floor(used[0].start)},${Math.ceil(used[used.length - 1].end)}` : '';
+      if (cut) clip = null;
+      setTranscript(plain); setSrcInput(cut ? ep.url + cut : ep.url + (clip ? `#t=${clip.from * 60}${clip.to ? `,${clip.to * 60}` : ''}` : '')); setTopic(ep.title); setPodOpen(false);
       showToast(!found ? 'ناشر متنی نگذاشته؛ متن را خودت در کادر متن بچسبان'
         : words.length > 900 ? 'متن بخش اول آماده شد؛ حالا تمرین را بساز' : 'متن آماده شد؛ حالا تمرین را بساز', !found);
     } catch (e: any) { if (!signal.aborted) setError(e?.message || 'گرفتن متن پادکست ناموفق بود'); }
@@ -995,6 +1012,13 @@ ${numbered}`,
             <button onClick={() => setNoHelp(!noHelp)} className={`w-full py-2.5 rounded-xl text-sm font-bold border ${noHelp ? 'bg-rose-600 text-white border-rose-600' : 'bg-card dark:bg-card border-line dark:border-line'}`}>
               🚫 حالت بدون کمک {noHelp ? '(روشن)' : '(خاموش)'}
             </button>
+          )}
+
+          {(!limited || submitted) && transcript.trim() && (
+            <div className={box + ' space-y-3'}>
+              <button onClick={() => setSatzOpen(v => !v)} aria-expanded={satzOpen} className="text-sm font-bold text-primary">🎯 تمرین جمله‌به‌جمله (دیکته و تکرار)</button>
+              {satzOpen && <HoerenSatz key={transcript} text={transcript} audio={playUrl || ''} timed={timed} rate={rate} onPlay={stopAllPlayback} />}
+            </div>
           )}
 
           {(!limited || submitted) && (
