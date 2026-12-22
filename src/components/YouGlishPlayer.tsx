@@ -5,6 +5,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Pause, Play, RotateCcw, SkipBack, SkipForward, Mic, Eye, EyeOff } from 'lucide-react';
 import { ModalBackdrop } from './ModalBackdrop';
+import { ShadowClipModal, loadClips, storeClips, type YgClip } from './ShadowClipModal';
 import { card, chip, inp, btnPrimary } from './ui';
 import { loadYouGlish, youglishQuery, YG_CONSENT_KEY } from '../utils/youglish';
 import { recognizeOnce } from '../utils/pronunciationScore';
@@ -18,6 +19,13 @@ const STRICT_KEY = 'wb_shadow_strict_v1'; // مشترک با تب Shadowing
 const FA_KEY = 'wb_youglish_fa_v1';
 const lsGet = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const lsSet = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } };
+/** علامت‌های ٪ و کدگذاری داخل زیرنویس YouGlish را پاک می‌کند (۵۰٪ واقعی می‌ماند) */
+const cleanCaption = (raw: string) => raw
+  .replace(/(%[0-9A-F]{2})+/g, m => { try { return decodeURIComponent(m); } catch { return ' '; } })
+  .replace(/<[^>]*>|\[\[\[|\]\]\]/g, '')
+  .replace(/(?<!\d\s?)[%٪]+/g, ' ')
+  .replace(/\s+/g, ' ')
+  .trim();
 const faNum = (n: number) => n.toLocaleString('fa-IR');
 
 export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean }> = ({ query, shadow = false }) => {
@@ -35,6 +43,10 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean }> = ({ 
   const [strict, setStrict] = useState(() => Number(lsGet(STRICT_KEY)) || 75);
   const [showFa, setShowFa] = useState(() => lsGet(FA_KEY) !== '0');
   const [fa, setFa] = useState('');
+  const [clips, setClips] = useState(loadClips);
+  const [openClip, setOpenClip] = useState<YgClip | null>(null);
+  const video = useRef('');
+  const lines = useRef<string[]>([]);
   const box = useRef<HTMLDivElement>(null);
   const widget = useRef<any>(null);
   const stopRef = useRef(autoStop);
@@ -55,13 +67,15 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean }> = ({ 
         width: Math.max(200, box.current.clientWidth),
         components: 8 + 16, // زیرنویس، سرعت (عنوان را خودمان ریز می‌نویسیم)
         autoStart: 1,
-        captionSize: 22,
+        captionSize: 16,
         events: {
           onFetchDone: (e: any) => { if (!dead) { setTotal(e.totalResult || 0); setStatus(e.totalResult === 0 ? 'empty' : 'ready'); } },
-          onVideoChange: (e: any) => { if (!dead) { setNum(Number(e?.trackNumber) || 0); setCaption(''); setHeard(null); } },
+          onVideoChange: (e: any) => { if (!dead) { video.current = String(e?.video || e?.trackNumber || ''); lines.current = []; setNum(Number(e?.trackNumber) || 0); setCaption(''); setHeard(null); } },
           onCaptionChange: (e: any) => {
             if (dead) return;
-            setCaption(String(e.caption || '').replace(/\[\[\[|\]\]\]/g, ''));
+            const c = cleanCaption(String(e.caption || ''));
+            if (c && !lines.current.includes(c)) lines.current.push(c);
+            setCaption(c);
             setHeard(null);
           },
           onCaptionConsumed: () => { if (!dead && stopRef.current) widget.current?.pause(); },
@@ -94,6 +108,16 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean }> = ({ 
 
   const next = () => { setHeard(null); setMicErr(''); widget.current?.next(); };
   const again = () => { setHeard(null); setMicErr(''); widget.current?.replay(); };
+
+  const makeClip = () => {
+    widget.current?.pause();
+    const id = `${video.current || caption}`;
+    const old = clips.find(c => c.id === id);
+    const clip: YgClip = { id, q, at: Date.now(), lines: [...new Set([...(old?.lines || []), ...lines.current, ...(caption ? [caption] : [])])] };
+    const list = [clip, ...clips.filter(c => c.id !== id)];
+    setClips(list); storeClips(list); setOpenClip(clip);
+  };
+  const removeClip = (id: string) => { const list = clips.filter(c => c.id !== id); setClips(list); storeClips(list); };
 
   const speakBack = async () => {
     if (listening || !caption) return;
@@ -148,7 +172,7 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean }> = ({ 
         </p>
       )}
       <div ref={box} dir="ltr" className="w-full min-h-[200px]" />
-      {ready && caption && <p dir="ltr" lang="de" className="text-center text-xl font-bold leading-8 font-sans">{caption}</p>}
+      {ready && caption && <p dir="ltr" lang="de" className="text-center text-sm font-semibold leading-6 font-sans">{caption}</p>}
       {ready && (
         <div className="flex items-center gap-2" dir="rtl">
           <button type="button" onClick={() => { lsSet(FA_KEY, showFa ? '0' : '1'); setShowFa(!showFa); }}
@@ -166,6 +190,7 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean }> = ({ 
         </button>
         <button type="button" disabled={!ready} className={ctl} title="ویدیوی بعدی" onClick={() => widget.current?.next()}><SkipForward size={16} /></button>
       </div>
+      <button type="button" onClick={makeClip} disabled={!ready || !caption} className={`${btnPrimary} w-full`}>➕ ساخت تمرین شدوئینگ از این ویدیو</button>
       <div className="flex items-center justify-center gap-2 flex-wrap">
         <button type="button" onClick={() => setAutoStop(v => !v)} className={chip(autoStop)}>توقف بعد از هر جمله</button>
         <button type="button" onClick={() => void speakBack()} disabled={!ready || !caption || listening} className={`${btnPrimary} flex items-center gap-2 px-6 py-3 ${listening ? 'animate-pulse' : ''}`}>
@@ -191,6 +216,18 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean }> = ({ 
           onChange={e => { const v = Number(e.target.value); setStrict(v); lsSet(STRICT_KEY, String(v)); }} />
         <div className="flex justify-between text-2xs text-subtle"><span>آسان</span><span>سخت</span></div>
       </div>
+      {clips.length > 0 && (
+        <details className={card}>
+          <summary className="text-xs font-bold cursor-pointer">تمرین‌های ذخیره‌شده ({faNum(clips.length)})</summary>
+          {clips.map(c => (
+            <div key={c.id} className="flex items-center gap-2 pt-2" dir="ltr">
+              <button type="button" onClick={() => { widget.current?.pause(); setOpenClip(c); }} className="flex-1 min-w-0 truncate text-left text-xs">{c.q}: {c.lines[0]}</button>
+              <button type="button" onClick={() => { if (window.confirm('این تمرین حذف شود؟')) removeClip(c.id); }} aria-label="حذف" className="w-8 h-8 shrink-0 rounded-lg border border-line">🗑️</button>
+            </div>
+          ))}
+        </details>
+      )}
+      {openClip && <ShadowClipModal clip={openClip} onClose={() => setOpenClip(null)} />}
       {legal}
     </div>
   );
