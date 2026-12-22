@@ -32,6 +32,8 @@ import { analyzeMedia, probeDuration, type WaveData } from '../utils/shadowWave'
 import { fetchMediaBlob, fetchYouTubeTitle, fileNameFromUrl, fixedWindows, isHttpUrl, kindFromUrlOrType, parseYouTubeId, splitSeg } from '../utils/shadowSource';
 import { htmlDriver, loadYouTubeApi, youTubeDriver, ytErrorMessage, type MediaDriver } from '../utils/shadowDriver';
 import { YouTubeSearch } from './YouTubeSearch';
+import { VideoHub } from './VideoHub';
+import type { Cue, VideoHit } from '../utils/videoSearch';
 import { PublicLibrary } from './PublicLibrary';
 import { publishClip } from '../utils/shadowLibrary';
 import { removeClipId } from '../utils/shadowStore';
@@ -225,7 +227,7 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [],
   const [helpOpen, setHelpOpen] = useState(false);
   const [pub, setPub] = useState(false);
   /** کلیپ‌های لینک‌دار خودکار به کتابخانهٔ عمومی می‌روند */
-  const share = (c: ShadowClip) => { publishClip(c).then(r => {
+  const share = (c: ShadowClip) => { if (c.source?.type === 'url' && c.source.tv) return; publishClip(c).then(r => {
     if (r === 'login') showToast('برای آمدن در کتابخانهٔ عمومی وارد حساب شو', true);
     if (r === 'error') showToast('در کتابخانهٔ عمومی ثبت نشد', true);
   }); };
@@ -354,7 +356,7 @@ const Library: React.FC<{
   return (
     <div className="space-y-3">
       <button type="button" onClick={onNew} className={`${btnPrimary} w-full flex items-center justify-center gap-2 py-3`}>
-        <Plus size={16} /> افزودن کلیپ (فایل، لینک یا یوتیوب)
+        <Plus size={16} /> افزودن کلیپ (فایل، لینک، یوتیوب، جستجو)
       </button>
       {clips.length > 0 && <LevelChips value={lvl} onChange={setLvl} all label={false} />}
       {clips.length === 0 && (
@@ -392,6 +394,9 @@ const Library: React.FC<{
 /* ───────────────────────── افزودن کلیپ ───────────────────────── */
 const NO_TEXT_WARN = 'چون متن وارد نکردی، موقع Shadowing هم متنی نمایش داده نمی‌شود و ارزیابی تلفظ هم ممکن نیست؛ فقط می‌شنوی و صدای خودت را ضبط و با گوینده مقایسه می‌کنی. ادامه بدهم؟';
 
+type SourceTab = 'file' | 'url' | 'youtube' | 'search';
+const SOURCE_TABS: [SourceTab, string, string][] = [['file', '📁', 'فایل'], ['url', '🔗', 'لینک فایل'], ['youtube', '▶️', 'لینک یوتیوب'], ['search', '🔎', 'جستجو']];
+
 const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void; initialLink?: string }> = ({ onCreated, initialLink = '' }) => {
   const [file, setFile] = useState<File | null>(null);
   const [link, setLink] = useState(initialLink);
@@ -401,6 +406,14 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
   const [merge, setMerge] = useState(true);
   const [busy, setBusy] = useState('');
   const ytId = parseYouTubeId(link);
+  const [tab, setTab] = useState<SourceTab>(() => (parseYouTubeId(initialLink) ? 'youtube' : initialLink ? 'url' : 'file'));
+  const [finder, setFinder] = useState<'youtube' | 'video'>('youtube');
+  /** هر منبع جداست؛ با عوض کردن تب، فایل/لینک تب قبلی پنهان باقی نمی‌ماند */
+  const switchTab = (t: SourceTab) => { if (t === tab) return; setTab(t); setFile(null); setLink(''); };
+  const changeLink = (v: string) => {
+    setLink(v); if (v) setFile(null);
+    if (tab === 'url' && parseYouTubeId(v)) setTab('youtube');
+  };
   const textStep = React.useRef<HTMLDivElement>(null);
 
   const pickText = async (f: File | undefined) => {
@@ -494,6 +507,24 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
     }, '');
   };
 
+  /** ویدیوی تلویزیون: پخش مستقیم از ناشر + جمله‌ها از زیرنویس خودش؛ یوتیوب: مسیر معمول یوتیوب */
+  const buildFromHit = (hit: VideoHit, cues: Cue[]) => {
+    if (hit.src === 'youtube') {
+      setTab('youtube'); setFile(null); setTitle(hit.title); setLink(hit.page);
+      setTimeout(() => textStep.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+      return;
+    }
+    const old = loadClips().find(c => c.source?.type === 'url' && c.source.url === hit.video);
+    if (old) { onCreated(old, true); return; }
+    const raw = cues.map(c => ({ start: c.start, end: c.end, de: c.text }));
+    const segs = fixSegs(chunkSegs(raw), 0);
+    if (!segs.length || !hit.video) { showToast('جمله‌ای در زیرنویس پیدا نشد', true); return; }
+    onCreated({
+      id: newClipId(), title: hit.title, lvl, kind: 'video', mime: '', size: 0, duration: 0, createdAt: Date.now(),
+      segs, prog: {}, source: { type: 'url', url: hit.video, stream: true, tv: true },
+    }, true);
+  };
+
   /** چسباندن لینک → گرفتن خودکار زیرنویس → شروع تمرین */
   const quickStart = async () => {
     if (!ytId) return;
@@ -535,7 +566,16 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
   return (
     <div className={cardStack}>
       <div className="space-y-2">
-        <div className="text-xs font-bold">۱. منبع صدا</div>
+        <div className="text-xs font-bold">۱. منبع صدا را انتخاب کن</div>
+        <div className="grid grid-cols-4 gap-1.5">
+          {SOURCE_TABS.map(([id, icon, label]) => (
+            <button key={id} type="button" aria-pressed={tab === id} onClick={() => switchTab(id)}
+              className={`rounded-xl border py-2 text-2xs font-bold leading-5 ${tab === id ? 'border-primary bg-primary-soft text-primary' : 'border-line text-muted'}`}>
+              <span className="block text-base" aria-hidden>{icon}</span>{label}
+            </button>
+          ))}
+        </div>
+        {tab === 'file' && <>
         <label className={`block rounded-2xl border-2 border-dashed p-4 text-center cursor-pointer transition-colors ${file ? 'border-primary bg-primary-soft' : 'border-primary/50 hover:bg-primary-soft'}`}>
           <FolderOpen size={26} className="mx-auto text-primary mb-1.5" />
           {file
@@ -548,19 +588,18 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
           />
         </label>
         <div className="text-2xs text-muted leading-5">صدای واقعی انسان بهترین نتیجه را می‌دهد. فایل فقط روی همین دستگاه ذخیره می‌شود و جایی ارسال نمی‌شود.</div>
-        <div className="flex items-center gap-2 text-2xs text-subtle"><span className="flex-1 h-px bg-line" />یا لینک<span className="flex-1 h-px bg-line" /></div>
-        <YouTubeSearch onPick={u => {
-          setLink(u); setFile(null); setTitle('');
-          // مرحلهٔ بعد: متن/زیرنویس
-          setTimeout(() => textStep.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
-        }} />
-        <div className="relative">
-          <Link2 size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted" />
-          <input
-            dir="ltr" className={`${inp} !pr-9`} inputMode="url" placeholder="لینک یوتیوب یا لینک مستقیم mp3 / mp4"
-            value={link} onChange={e => { setLink(e.target.value); if (e.target.value) setFile(null); }}
-          />
-        </div>
+        </>}
+        {(tab === 'url' || tab === 'youtube') && (
+          <div className="relative">
+            <Link2 size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted" />
+            <input
+              dir="ltr" className={`${inp} !pr-9`} inputMode="url"
+              placeholder={tab === 'youtube' ? 'لینک ویدیوی یوتیوب' : 'لینک مستقیم mp3 / mp4'}
+              value={link} onChange={e => changeLink(e.target.value)}
+            />
+          </div>
+        )}
+        {(tab === 'url' || tab === 'youtube') && <>
         {ytId && (
           <button type="button" onClick={quickStart} disabled={!!busy} className={`${btnPrimary} w-full py-3 disabled:opacity-50`}>{busy || 'گرفتن زیرنویس و شروع تمرین'}</button>
         )}
@@ -571,7 +610,24 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
               : isHttpUrl(link) ? 'لینک مستقیم: اگر سرور اجازه دهد فایل دانلود و ذخیره می‌شود (با نمودار موج)، وگرنه مستقیم پخش می‌شود.' : 'لینک باید با https:// شروع شود.'}
           </div>
         )}
+        </>}
+        {tab === 'search' && <>
+          <div className="flex gap-2">
+            {([['youtube', 'یوتیوب (ساخت تمرین)'], ['video', 'ویدیو با زیرنویس']] as const).map(([id, label]) => (
+              <button key={id} type="button" aria-pressed={finder === id} onClick={() => setFinder(id)}
+                className={`flex-1 rounded-xl border py-2 text-xs font-bold ${finder === id ? 'border-primary text-primary' : 'border-line text-muted'}`}>{label}</button>
+            ))}
+          </div>
+          {finder === 'youtube' ? (
+            <YouTubeSearch onPick={u => {
+              setTab('youtube'); setLink(u); setFile(null); setTitle('');
+              // مرحلهٔ بعد: متن/زیرنویس
+              setTimeout(() => textStep.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+            }} />
+          ) : <VideoHub onPractice={buildFromHit} />}
+        </>}
       </div>
+      {tab !== 'search' && <>
       <div className="grid grid-cols-1 gap-2">
         <input dir="auto" className={inp} placeholder="عنوان کلیپ (اختیاری)" value={title} onChange={e => setTitle(e.target.value)} />
         <LevelChips value={lvl} onChange={setLvl} levels={LEVEL_LIST} all={false} label="سطح (اختیاری)" extra={[{ value: '', label: 'بدون سطح' }]} />
@@ -602,6 +658,7 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
       <button type="button" disabled={(!file && !link.trim()) || !!busy} onClick={build} className={`${btnPrimary} w-full py-3`}>
         {busy || 'ساخت جمله‌ها'}
       </button>
+      </>}
     </div>
   );
 };
