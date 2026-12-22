@@ -27,9 +27,10 @@ import {
 export const MORE_EXAMPLES_EVENT = 'wb-more-examples';
 
 /** باز کردن پاپ‌آپ برای یک واژه (از هر جای برنامه) */
-export const openMoreExamples = (wordId: string): void => {
-  if (typeof window === 'undefined' || !wordId) return;
-  window.dispatchEvent(new CustomEvent(MORE_EXAMPLES_EVENT, { detail: { wordId } }));
+export const openMoreExamples = (target: string | Word): void => {
+  if (typeof window === 'undefined' || !target) return;
+  const detail = typeof target === 'string' ? { wordId: target } : { wordId: target.id, temp: target };
+  window.dispatchEvent(new CustomEvent(MORE_EXAMPLES_EVENT, { detail }));
 };
 
 /** دکمهٔ آیکونی کنار مثال ۱ و ۲ */
@@ -186,7 +187,7 @@ const MoreExamplesPopup: React.FC<PopupProps> = ({ word, onClose, onPatchWord })
                       <button type="button" title={isOpen ? 'پنهان کردن ترجمه' : 'نمایش ترجمه'} aria-label={isOpen ? 'پنهان کردن ترجمه' : 'نمایش ترجمه'} aria-expanded={isOpen} onClick={() => void toggleFa(it)} className="w-8 h-8 inline-flex items-center justify-center text-amber-500">
                         {isOpen ? <EyeOff size={18} /> : <Eye size={18} />}
                       </button>
-                      <button type="button" title="افزودن به مثال‌های من" aria-label="افزودن به مثال‌های من" onClick={() => setAdding(it)} className="w-8 h-8 inline-flex items-center justify-center text-primary"><Plus size={20} /></button>
+                      {!w.id.startsWith('tmp:') && <button type="button" title="افزودن به مثال‌های من" aria-label="افزودن به مثال‌های من" onClick={() => setAdding(it)} className="w-8 h-8 inline-flex items-center justify-center text-primary"><Plus size={20} /></button>}
                     </div>
                   </div>
                   {isOpen && (
@@ -252,12 +253,13 @@ interface HostProps {
 /** لایهٔ سراسری: به رویداد wb-more-examples گوش می‌دهد و پاپ‌آپ را باز می‌کند */
 export const MoreExamplesHost: React.FC<HostProps> = ({ words, onPatchWord }) => {
   const [id, setId] = useState<string | null>(null);
+  const [temp, setTemp] = useState<Word | null>(null); // واژه‌ای که هنوز در کتابخانه نیست
   useEffect(() => {
-    const h = (e: Event) => { const d = (e as CustomEvent).detail; if (d?.wordId) setId(String(d.wordId)); };
+    const h = (e: Event) => { const d = (e as CustomEvent).detail; if (d?.wordId) { setId(String(d.wordId)); setTemp(d.temp || null); } };
     window.addEventListener(MORE_EXAMPLES_EVENT, h);
     return () => window.removeEventListener(MORE_EXAMPLES_EVENT, h);
   }, []);
-  const word = id ? words.find(w => w.id === id) || null : null;
+  const word = id ? words.find(w => w.id === id) || (temp?.id === id ? temp : null) : null;
   if (!word) return null;
   return <MoreExamplesPopup key={word.id} word={word} onClose={() => setId(null)} onPatchWord={onPatchWord} />;
 };
