@@ -11,6 +11,8 @@
  *  • لمس هر واژهٔ آلمانی ترجمه می‌دهد و به کتابخانه اضافه می‌کند (لایهٔ سراسری برنامه)
  */
 import { withFa } from '../utils/shadowFa';
+import { PodcastPicker } from './PodcastPicker';
+import { loadEpisode, type Episode } from '../utils/podcasts';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Pause, Play, Repeat, RotateCcw, SkipBack, SkipForward, Mic, Square, Trash2, Pencil, Plus, 
@@ -30,8 +32,6 @@ import { recordPractice } from '../utils/practiceTracker';
 import { fixSegs, parseTranscript, titleFromFileName, type ParsedTranscript, type Seg } from '../utils/shadowSubtitles';
 import { alignLines, segIndexAt, segmentBySilence } from '../utils/shadowSegmenter';
 import { chunkSegs, chunkText } from '../utils/shadowChunk';
-import { buildKnown } from '../utils/knownWords';
-import { ClipThumb } from './ClipThumb';
 import { markTokens, normToken, type MarkResult } from '../utils/shadowScore';
 import { analyzeMedia, probeDuration, type WaveData } from '../utils/shadowWave';
 import { fetchMediaBlob, fetchYouTubeTitle, fileNameFromUrl, fixedWindows, isHttpUrl, kindFromUrlOrType, parseYouTubeId, splitSeg } from '../utils/shadowSource';
@@ -66,6 +66,26 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).p
 const lsGet = (k: string, d: string) => { try { return localStorage.getItem(k) || d; } catch { return d; } };
 const lsSet = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } };
 const r2 = (n: number) => Math.round(n * 100) / 100;
+
+/** فرم‌های شناخته‌شدهٔ واژه‌های کتابخانه (ریشه، صرف، جمع، …) برای تشخیص «واژهٔ جدید» */
+function buildKnown(words: Word[]): { known: Set<string>; hard: Set<string> } {
+  const known = new Set<string>();
+  const hard = new Set<string>();
+  const add = (form: string | undefined, isHard: boolean) => {
+    if (!form) return;
+    form.split(/[|,/;]/).forEach(p => {
+      const t = normToken(p.replace(/\[[^\]]*\]|\([^)]*\)|\*/g, ' ').trim().split(/\s+/).pop() || '');
+      if (t.length >= 2) { known.add(t); if (isHard) hard.add(t); }
+    });
+  };
+  for (const w of words) {
+    const isHard = (w.bad || 0) > 3;
+    add(w.de, isHard); add(w.pl, isHard); add(w.prat, isHard); add(w.perf, isHard);
+    add(w.conj, isHard); add(w.komparativ, isHard); add(w.superlativ, isHard);
+    add(w.imperativDu, isHard); add(w.imperativIhr, isHard); add(w.imperativSie, isHard);
+  }
+  return { known, hard };
+}
 
 /* ───────────────────────── نمودار موج ───────────────────────── */
 const Wave: React.FC<{
@@ -329,6 +349,7 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [],
 };
 
 /* ───────────────────────── کتابخانه ───────────────────────── */
+const clipIcon = (c: ShadowClip) => (c.source?.type === 'youtube' ? '📺' : c.kind === 'video' ? '🎬' : '🎧');
 
 const Library: React.FC<{
   clips: ShadowClip[]; onOpen: (id: string) => void; onEdit: (id: string) => void; onNew: () => void; onDelete: (id: string) => void;
@@ -360,7 +381,9 @@ const Library: React.FC<{
         return (
           <div key={c.id} className={`${card} flex items-center gap-3`}>
             <button type="button" onClick={() => onOpen(c.id)} className="flex-1 min-w-0 text-right flex items-center gap-3">
-              <ClipThumb clip={c} />
+              {c.source?.type === 'youtube'
+                ? <img src={`https://i.ytimg.com/vi/${c.source.id}/mqdefault.jpg`} alt="" loading="lazy" className="w-24 aspect-video rounded-lg object-cover bg-sunken flex-shrink-0" />
+                : <span className="w-24 aspect-video rounded-lg bg-primary-soft flex items-center justify-center text-xl flex-shrink-0">{clipIcon(c)}</span>}
               <span className="min-w-0 flex-1">
                 <span className="block font-bold text-sm truncate" dir="auto">{c.title}</span>
                 <span className="block text-2xs text-muted mt-0.5">
@@ -381,8 +404,8 @@ const Library: React.FC<{
 /* ───────────────────────── افزودن کلیپ ───────────────────────── */
 const NO_TEXT_WARN = 'چون متن وارد نکردی، موقع Shadowing هم متنی نمایش داده نمی‌شود و ارزیابی تلفظ هم ممکن نیست؛ فقط می‌شنوی و صدای خودت را ضبط و با گوینده مقایسه می‌کنی. ادامه بدهم؟';
 
-type SourceTab = 'file' | 'url' | 'youtube' | 'search';
-const SOURCE_TABS: [SourceTab, string, string][] = [['file', '📁', 'فایل'], ['url', '🔗', 'لینک فایل'], ['youtube', '▶️', 'لینک یوتیوب'], ['search', '🔎', 'جستجو']];
+type SourceTab = 'file' | 'url' | 'youtube' | 'search' | 'podcast';
+const SOURCE_TABS: [SourceTab, string, string][] = [['file', '📁', 'فایل'], ['url', '🔗', 'لینک فایل'], ['youtube', '▶️', 'لینک یوتیوب'], ['search', '🔎', 'جستجو'], ['podcast', '🎙', 'پادکست']];
 
 const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void; initialLink?: string }> = ({ onCreated, initialLink = '' }) => {
   const [file, setFile] = useState<File | null>(null);
@@ -496,6 +519,17 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
   };
 
   /** ویدیوی تلویزیون: پخش مستقیم از ناشر + جمله‌ها از زیرنویس خودش؛ یوتیوب: مسیر معمول یوتیوب */
+  const buildFromEpisode = async (ep: Episode) => {
+    try {
+      const r = await loadEpisode(ep, setBusy);
+      const parsed = parseTranscript(r.text);
+      // عنوان را به‌صورت نام فایل می‌دهیم تا نقطه‌های داخلش حذف نشود
+      await buildFromBlob(r.blob, `${ep.title.replace(/\./g, ' ')}.mp3`, { type: 'url', url: ep.url }, parsed);
+      if (r.partial) showToast('قسمت طولانی بود؛ فقط بخش اول آن اضافه شد');
+    } catch (e: any) { showToast(e?.message || 'افزودن پادکست ناموفق بود', true); }
+    finally { setBusy(''); }
+  };
+
   const buildFromHit = (hit: VideoHit, cues: Cue[]) => {
     if (hit.src === 'youtube') {
       setTab('youtube'); setFile(null); setTitle(hit.title); setLink(hit.page);
@@ -598,11 +632,12 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
           </div>
         )}
         </>}
+        {tab === 'podcast' && <PodcastPicker action="🎤 تمرین Shadowing" busy={busy} onPick={buildFromEpisode} />}
         {tab === 'search' && <>
           <VideoHub onPractice={buildFromHit} />
         </>}
       </div>
-      {tab !== 'search' && <>
+      {tab !== 'search' && tab !== 'podcast' && <>
       <div className="grid grid-cols-1 gap-2">
         <input dir="auto" className={inp} placeholder="عنوان کلیپ (اختیاری)" value={title} onChange={e => setTitle(e.target.value)} />
         <LevelChips value={lvl} onChange={setLvl} levels={LEVEL_LIST} all={false} label="سطح (اختیاری)" extra={[{ value: '', label: 'بدون سطح' }]} />

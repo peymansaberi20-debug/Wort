@@ -3,6 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { PodcastPicker } from './PodcastPicker';
+import { loadEpisode, type Episode } from '../utils/podcasts';
+import { showToast } from '../utils/feedback';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { ExerciseHeader } from './ExerciseHeader';
 import { stopSpeaking, getTtsWorkerBase, speak } from '../utils/audio';
@@ -593,6 +596,20 @@ Ausgabe NUR als JSON: {"results":[{"id":"gap-0","points":1,"feedback":"Begründu
     } catch (e: any) { setError(describeAiError(e)); } finally { setLoading(false); }
   };
 
+  const [podOpen, setPodOpen] = useState(false);
+  const [podBusy, setPodBusy] = useState('');
+  const usePodcast = async (ep: Episode) => {
+    setError('');
+    try {
+      const r = await loadEpisode(ep, setPodBusy);
+      const plain = r.text.split('\n').filter(l => !/-->|^\s*\d+\s*$|^WEBVTT/.test(l))
+        .map(l => l.replace(/^\s*[\[(]?\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d+)?[\])]?\s*[-–]?\s*/, '').trim()).filter(Boolean).join(' ');
+      setTranscript(plain); setSrcInput(ep.url); setTopic(ep.title); setPodOpen(false);
+      showToast(r.partial ? 'متن بخش اول قسمت آماده شد؛ حالا تمرین را بساز' : 'متن آماده شد؛ حالا تمرین را بساز');
+    } catch (e: any) { setError(e?.message || 'گرفتن متن پادکست ناموفق بود'); }
+    finally { setPodBusy(''); }
+  };
+
   const handleGenerateText = async () => {
     if (genTextBusy) return;
     setGenTextBusy(true); setError('');
@@ -795,6 +812,9 @@ ${numbered}`,
               <LevelChips value={level} onChange={l => setLevel(l)} levels={['A1', 'A2', 'B1', 'B2', 'C1']} />
             </div>
           </div>
+
+          <button type="button" onClick={() => setPodOpen(o => !o)} className="w-full p-2.5 rounded-xl border border-line text-sm font-bold">🎙 ساخت از پادکست {podOpen ? '▴' : '▾'}</button>
+          {podOpen && <PodcastPicker action="🎧 ساخت تمرین Hören" busy={podBusy} onPick={usePodcast} />}
 
           <div className="p-3 rounded-2xl bg-primary-50/70 dark:bg-primary-950/30 border border-primary-200 dark:border-primary-900 space-y-2">
             <div className="text-xs font-bold">✨ متن ندارید؟ موضوع بدهید تا برایتان بسازد (با سطح بالا):</div>
