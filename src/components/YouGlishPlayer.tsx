@@ -3,9 +3,10 @@
  * shadow=true: بعد از هر جمله می‌ایستد تا تکرار کنی (+ تمرین با میکروفون).
  */
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { Pause, Play, RotateCcw, SkipBack, SkipForward, Mic, Eye, EyeOff } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { Pause, Play, RotateCcw, SkipBack, SkipForward, Mic, Eye, EyeOff, Timer } from 'lucide-react';
 import { ModalBackdrop } from './ModalBackdrop';
-import { card, chip, inp, btnPrimary } from './ui';
+import { card, inp, btnPrimary } from './ui';
 import { loadYouGlish, youglishQuery, YG_CONSENT_KEY } from '../utils/youglish';
 import { recognizeOnce } from '../utils/pronunciationScore';
 import { markTokens, type MarkResult } from '../utils/shadowScore';
@@ -22,7 +23,10 @@ const lsGet = (k: string) => { try { return localStorage.getItem(k); } catch { r
 const lsSet = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } };
 /** علامت‌های ٪ و کدگذاری داخل زیرنویس YouGlish را پاک می‌کند (۵۰٪ واقعی می‌ماند) */
 const cleanCaption = (raw: string) => raw
-  .replace(/(%[0-9A-F]{2})+/g, m => { try { return decodeURIComponent(m); } catch { return ' '; } })
+  .replace(/(%[0-9A-F]{2})+/gi, m => {
+    try { return decodeURIComponent(m); }
+    catch { return m.replace(/%(..)/g, (_, h) => String.fromCharCode(parseInt(h, 16))); }
+  })
   .replace(/<[^>]*>/g, '')
   .replace(/(?<!\d\s?)[%٪]+/g, ' ')
   .replace(/\s+/g, ' ')
@@ -37,12 +41,12 @@ const captionParts = (marked: string, q: string): string[] => {
 };
 const faNum = (n: number) => n.toLocaleString('fa-IR');
 
-export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean }> = ({ query, shadow = false }) => {
+export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; headerSlot?: HTMLElement | null }> = ({ query, shadow = false, headerSlot }) => {
   const [ok, setOk] = useState(hasConsent);
   const [status, setStatus] = useState<'loading' | 'ready' | 'empty' | 'error'>('loading');
   const [retry, setRetry] = useState(0);
   const [playing, setPlaying] = useState(false);
-  const [autoStop, setAutoStop] = useState(shadow);
+  const [autoStop, setAutoStop] = useState(true);
   const [marked, setMarked] = useState('');
   const caption = plainCaption(marked);
   const [heard, setHeard] = useState<(MarkResult & { heard: string }) | null>(null);
@@ -56,6 +60,7 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean }> = ({ 
   const [shadowLink, setShadowLink] = useState('');
   const video = useRef('');
   const lines = useRef<string[]>([]);
+  const [qFa, setQFa] = useState('');
   const box = useRef<HTMLDivElement>(null);
   const widget = useRef<any>(null);
   const stopRef = useRef(autoStop);
@@ -102,6 +107,15 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean }> = ({ 
       if (box.current) box.current.innerHTML = '';
     };
   }, [ok, q, retry]);
+
+  // ترجمهٔ خودِ عبارت جستجو
+  useEffect(() => {
+    setQFa('');
+    if (!ok || !q) return;
+    let dead = false;
+    translateOnce(q).then(v => { if (!dead) setQFa(v); }).catch(() => { /* بدون ترجمه */ });
+    return () => { dead = true; };
+  }, [ok, q]);
 
   // ترجمهٔ فارسی زیرنویس فعلی (فقط وقتی چشم باز است؛ از حافظهٔ مشترک یا هوش مصنوعی)
   useEffect(() => {
@@ -156,6 +170,14 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean }> = ({ 
   const ready = status === 'ready';
   const passed = !!heard && heard.score >= strict;
   const act = 'rounded-xl py-3 px-1 text-2xs font-bold border flex items-center justify-center gap-1 disabled:opacity-40';
+  const addBtn = (
+    <button type="button" disabled={!ready} title="افزودن این ویدیو به تمرین‌های شدوئینگ"
+      className="h-10 px-2.5 rounded-xl bg-emerald-600 text-white text-2xs font-bold whitespace-nowrap disabled:opacity-40"
+      onClick={() => {
+        if (!/^[\w-]{11}$/.test(video.current)) { setMicErr('شناسهٔ این ویدیو دریافت نشد؛ ویدیوی بعدی و دوباره قبلی را بزن.'); return; }
+        widget.current?.pause(); setShadowLink(`https://youtu.be/${video.current}`);
+      }}>➕ شدوئینگ</button>
+  );
   return (
     <div className="space-y-2 text-right" dir="rtl">
       {status === 'loading' && <p className="text-xs text-muted text-center py-2">در حال جستجوی «<bdi>{q}</bdi>»…</p>}
@@ -166,9 +188,11 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean }> = ({ 
           <button type="button" onClick={() => setRetry(n => n + 1)} className={btnPrimary}>دوباره امتحان کن</button>
         </div>
       )}
+      {qFa && <p className="text-center text-sm font-bold text-primary">{qFa}</p>}
+      {headerSlot ? createPortal(addBtn, headerSlot) : <div className="flex justify-end">{addBtn}</div>}
       {ready && (
-        <p dir="ltr" className="text-[10px] text-muted text-center">
-          How to pronounce <b>{q}</b> in German{total > 0 && ` (${num ? `${num} out of ` : ''}${total})`}
+        <p className="text-[10px] text-muted text-center">
+          تلفظ «<bdi>{q}</bdi>» در آلمانی{total > 0 && ` — ${num ? `ویدیوی ${faNum(num)} از ` : 'تعداد ویدیو: '}${faNum(total)}`}
         </p>
       )}
       <div ref={box} dir="ltr" className="w-full min-h-[200px]" />
@@ -186,25 +210,19 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean }> = ({ 
           <p className="flex-1 text-center text-sm leading-7">{showFa ? (fa || (caption ? 'در حال ترجمه…' : '')) : <span className="text-2xs text-muted">ترجمه پنهان است</span>}</p>
         </div>
       )}
-      <div className="flex justify-center gap-1.5" dir="ltr">
+      <div className="flex justify-center gap-1.5 flex-wrap" dir="ltr">
         <button type="button" disabled={!ready} className={ctl} title="ویدیوی قبلی" onClick={() => widget.current?.previous()}><SkipBack size={16} /></button>
         <button type="button" disabled={!ready} className={ctl} title="تکرار جمله" onClick={() => widget.current?.replay()}><RotateCcw size={16} /></button>
         <button type="button" disabled={!ready} className={ctl} title={playing ? 'توقف' : 'پخش'} onClick={() => (playing ? widget.current?.pause() : widget.current?.play())}>
           {playing ? <Pause size={16} /> : <Play size={16} />}
         </button>
         <button type="button" disabled={!ready} className={ctl} title="ویدیوی بعدی" onClick={() => widget.current?.next()}><SkipForward size={16} /></button>
+        <button type="button" onClick={() => setAutoStop(v => !v)} aria-pressed={autoStop} title="توقف بعد از هر جمله" aria-label="توقف بعد از هر جمله"
+          className={`${ctl} ${autoStop ? '!bg-amber-400 !border-amber-500 !text-amber-950' : ''}`}><Timer size={16} /></button>
+        <button type="button" onClick={() => void speakBack()} disabled={!ready || !caption || listening} title="تکرار با میکروفون" aria-label="تکرار با میکروفون"
+          className={`${ctl} !bg-rose-600 !border-rose-600 !text-white ${listening ? 'animate-pulse' : ''}`}><Mic size={17} /></button>
       </div>
-      <button type="button" disabled={!ready} className={`${btnPrimary} w-full`}
-        onClick={() => {
-          if (!/^[\w-]{11}$/.test(video.current)) { setMicErr('شناسهٔ این ویدیو دریافت نشد؛ ویدیوی بعدی و دوباره قبلی را بزن.'); return; }
-          widget.current?.pause(); setShadowLink(`https://youtu.be/${video.current}`);
-        }}>➕ افزودن این ویدیو به تمرین‌های شدوئینگ</button>
-      <div className="flex items-center justify-center gap-2 flex-wrap">
-        <button type="button" onClick={() => setAutoStop(v => !v)} className={chip(autoStop)}>توقف بعد از هر جمله</button>
-        <button type="button" onClick={() => void speakBack()} disabled={!ready || !caption || listening} className={`${btnPrimary} flex items-center gap-2 px-6 py-3 ${listening ? 'animate-pulse' : ''}`}>
-          <Mic size={18} /> {listening ? 'در حال گوش دادن…' : heard ? 'دوباره بگو' : 'تکرار با میکروفون'}
-        </button>
-      </div>
+      {listening && <p className="text-2xs text-muted text-center">در حال گوش دادن…</p>}
       {micErr && <p className="text-xs text-danger text-center">{micErr}</p>}
       {heard && (
         <div className={`${card} space-y-1 text-center`}>
@@ -242,18 +260,22 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean }> = ({ 
 export const YouGlishModal: React.FC<{ query: string; onClose: () => void }> = ({ query, onClose }) => {
   const [text, setText] = useState(() => youglishQuery(query));
   const [q, setQ] = useState(text);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
   return (
   <ModalBackdrop onClose={onClose} closeOnBackdrop={false} role="presentation" className="overflow-y-auto bg-page text-ink">
     <div className="max-w-2xl mx-auto p-3 pb-24 space-y-3" role="dialog" aria-modal="true" aria-label="YouGlish">
       <div className="flex items-center justify-between gap-2" dir="rtl">
         <h3 className="font-extrabold text-base">در ویدیو بشنو</h3>
-        <button type="button" onClick={onClose} aria-label="بستن" className="w-10 h-10 rounded-xl border border-line text-red-500 text-lg">✕</button>
+        <div className="flex items-center gap-2">
+          <span ref={setSlot} />
+          <button type="button" onClick={onClose} aria-label="بستن" className="w-10 h-10 rounded-xl border border-line text-red-500 text-lg">✕</button>
+        </div>
       </div>
       <form className="flex gap-2" dir="ltr" onSubmit={e => { e.preventDefault(); if (youglishQuery(text)) setQ(text); }}>
         <input dir="ltr" value={text} onChange={e => setText(e.target.value)} aria-label="عبارت جستجو" enterKeyHint="search" className={`${inp} flex-1 min-w-0 text-left`} />
         <button type="submit" disabled={!text.trim()} className={btnPrimary}>جستجو</button>
       </form>
-      <YouGlishPlayer query={q} />
+      <YouGlishPlayer query={q} headerSlot={slot} />
     </div>
   </ModalBackdrop>
   );
