@@ -1,4 +1,5 @@
 /** ShadowingHub — صفحهٔ ورود تب Shadowing: «تمرین کامل» و «جمله و عبارت» */
+import { useNavReport, useNavTarget } from '../utils/navBus';
 import React, { useState } from 'react';
 import { Search, X } from 'lucide-react';
 import type { Word } from '../types';
@@ -57,6 +58,8 @@ const PhraseShadow: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 
 export const ShadowingHub: React.FC<Props> = ({ onClose, words }) => {
   const [mode, setMode] = useState<'menu' | 'full' | 'phrase' | 'add' | 'daily'>('menu');
+  useNavReport('shadowing', mode === 'menu' ? '' : mode);
+  useNavTarget('shadowing', m => setMode(m as typeof mode));
   if (mode === 'full') return <ShadowingTrainer onBack={() => setMode('menu')} words={words} />;
   if (mode === 'add') return <ShadowingTrainer startImport onBack={() => setMode('menu')} words={words} />;
   if (mode === 'phrase') return <PhraseShadow onBack={() => setMode('menu')} />;

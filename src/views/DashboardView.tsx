@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavReport, useNavTarget } from '../utils/navBus';
 import { AppState, Word } from '../types';
 import {
   dayStart,
@@ -177,7 +178,7 @@ const AccordionSection: React.FC<{
 };
 
 /** تب‌های داشبورد در حالت «تب‌های بالا» — به همان ترتیب بخش‌های کلاسیک */
-const DASH_TABS = [
+export const DASH_TABS = [
   { id: 'home', icon: '🏠', label: 'نمای کلی' },
   { id: 'exam-goal', icon: '🎯', label: 'هدف آزمون' },
   { id: 'late-practices', icon: '⏰', label: 'تمرین‌های انجام‌نشده' },
@@ -227,6 +228,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   };
   const curId: string | null = tabsMode ? dashTab : openSection;
   const setCurId = (id: string | null) => { if (tabsMode) { if (id) selectDashTab(id as DashTabId); } else setOpenSection(id); };
+  useNavReport('dash', curId ?? '');
+  useNavTarget('dash', id => setCurId(id));
   /* معنی واژه‌ها در فهرست مراحل تسلط — پیش‌فرض مخفی، با آیکن چشم نمایش داده می‌شود */
   const [revealedFa, setRevealedFa] = React.useState<Set<string>>(new Set());
   const toggleFa = (id: string) => {

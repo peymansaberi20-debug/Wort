@@ -134,6 +134,8 @@ export interface AppSettings {
   userName?: string;
   /** نحوهٔ نمایش داشبورد: 'tabs' = هر بخش یک تب بالا (پیش‌فرض، مثل تمرین‌ها و واژگان) — 'classic' = بخش‌های زیر هم با اکاردئون */
   dashLayout?: 'tabs' | 'classic';
+  /** منوی گوشی: 'simple' = فقط تب‌های پایین (پیش‌فرض) — 'tree' = با پنل درختی */
+  mobileMenu?: 'simple' | 'tree';
   /** زمان آخرین تغییر تنظیمات توسط کاربر — در همگام‌سازی، نسخهٔ تازه‌تر برنده است */
   setAt?: number;
 }

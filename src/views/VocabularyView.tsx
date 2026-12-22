@@ -1,4 +1,5 @@
 import { LevelChips } from '../components/LevelChips';
+import { useNavReport, useNavTarget } from '../utils/navBus';
 import { isPluralWord } from '../utils/pluralWord';
 import { VipStar } from '../components/VipStar';
 import { MainTabBar } from '../components/MainTabBar';
@@ -115,6 +116,20 @@ const findExistingDuplicate = (input: string, selectedArt: string, words: Word[]
     return !target.art || !existing.art || existing.art === target.art;
   }) || null;
 };
+
+export const LIB_TABS = [
+  { id: 'list', icon: '📚', label: 'لیست واژگان' },
+  { id: 'conj', icon: '🔤', label: 'صرف فعل' },
+  { id: 'families', icon: '🌐', label: 'خانواده واژگان' },
+  { id: 'add', icon: '➕', label: 'افزودن تکی' },
+  { id: 'group', icon: '📦', label: 'افزودن گروهی' },
+  { id: 'compare', icon: '⚖️', label: 'مقایسه لغت‌ها' },
+  { id: 'manage', icon: '🗂', label: 'مدیریت گروهی' },
+  { id: 'catmgr', icon: '📁', label: 'مدیریت دسته' },
+  { id: 'quality', icon: '✅', label: 'کنترل کیفیت' },
+  { id: 'dups', icon: '🔍', label: 'تکراری‌ها و مشابه' },
+  { id: 'cover', icon: '🎯', label: 'پوشش واژگان' },
+] as const;
 
 interface VocabularyViewProps {
   words: Word[];
@@ -379,6 +394,9 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
   });
   React.useEffect(() => { try { sessionStorage.removeItem('wb_lib_open_tab'); } catch { /* ignore */ } }, []);
   const isFormOpen = tab === 'add';
+  // منوی درختی دسکتاپ (پنجرهٔ مستقل «افزودن واژه» در آن دخالتی ندارد)
+  useNavReport('lib', tab, !addOnly);
+  useNavTarget('lib', id => { familyEditReturnRef.current = null; familyAddFormRef.current = false; setTab(id as typeof tab); }, !addOnly);
   const setIsFormOpen = (v: boolean) => {
     // در حالت پنجرهٔ افزودن، «بستن فرم» یعنی بستن کل پنجره (بعد از ذخیره یا انصراف)
     if (!v && addOnly) { onAddClose?.(); return; }
@@ -1499,19 +1517,7 @@ FILE SIZE
       {/* Tab bar (same look as the exercises tabs) */}
       <div className={addOnly ? 'hidden' : 'sticky top-16 md:top-[4.5rem] z-20 -mx-2 px-2 py-2 bg-page'}>
         <MainTabBar
-          tabs={[
-            { id: 'list', icon: '📚', label: 'لیست واژگان' },
-            { id: 'conj', icon: '🔤', label: 'صرف فعل' },
-            { id: 'families', icon: '🌐', label: 'خانواده واژگان' },
-            { id: 'add', icon: isEditing ? '✏️' : '➕', label: isEditing ? 'ویرایش واژه' : 'افزودن تکی' },
-            { id: 'group', icon: '📦', label: 'افزودن گروهی' },
-            { id: 'compare', icon: '⚖️', label: 'مقایسه لغت‌ها' },
-            { id: 'manage', icon: '🗂', label: 'مدیریت گروهی' },
-            { id: 'catmgr', icon: '📁', label: 'مدیریت دسته' },
-            { id: 'quality', icon: '✅', label: 'کنترل کیفیت' },
-            { id: 'dups', icon: '🔍', label: 'تکراری‌ها و مشابه' },
-            { id: 'cover', icon: '🎯', label: 'پوشش واژگان' }
-          ] as const}
+          tabs={isEditing ? LIB_TABS.map(t => (t.id === 'add' ? { ...t, icon: '✏️', label: 'ویرایش واژه' } : t)) : LIB_TABS}
           active={tab}
           onSelect={id => { familyEditReturnRef.current = null; familyAddFormRef.current = false; setTab(id); }}
         />

@@ -7,6 +7,7 @@ import { PROVIDERS, describeAiError, getActiveProvider, getApiKey, getModel, tes
 // درخواست کاربر ۱۸: یادآور روزانه با PWA Notifications
 import { loadNotificationSettings, enableNotifications, disableNotifications, updateNotificationTime, notificationsSupported, notificationPermission, nextReminderText, formatTime } from '../utils/notifications';
 import { ThemeSettingsSection } from '../components/ThemeSettingsSection';
+import { MobileMenuCard } from '../components/MobileMenuCard';
 import { SettingsSectionCard } from '../components/SettingsSectionCard';
 import { MainTabBar } from '../components/MainTabBar';
 import { StorageHealthCard } from '../components/StorageHealthCard';
@@ -15,7 +16,7 @@ import { CategoryMultiSelect } from '../components/CategoryMultiSelect';
 
 import { ModalBackdrop } from '../components/ModalBackdrop';
 /** تب‌های تنظیمات — به ترتیب: فضای ابری، پوسته و تم‌ها، سپس بقیه (یادگیری ← هدف ← صدا ← هوش مصنوعی ← داده‌ها ← درباره) */
-const SETTINGS_TABS = [
+export const SETTINGS_TABS = [
   { id: 'cloud', icon: '☁️', label: 'فضای ابری' },
   { id: 'appearance', icon: '🎨', label: 'پوسته و تم‌ها' },
   { id: 'learning', icon: '🎓', label: 'یادگیری و مرور' },
@@ -235,6 +236,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {show('appearance') && (
         <>
           <ThemeSettingsSection settings={settings} onUpdateSettings={onUpdateSettings} />
+          <MobileMenuCard
+            value={settings.mobileMenu ?? 'simple'}
+            onChange={v => onUpdateSettings({ mobileMenu: v })}
+          />
           <DashLayoutCard
             value={settings.dashLayout ?? 'tabs'}
             onChange={v => onUpdateSettings({ dashLayout: v })}

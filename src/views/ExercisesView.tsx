@@ -1,4 +1,5 @@
 import { isPluralWord } from '../utils/pluralWord';
+import { useNavReport, useNavTarget } from '../utils/navBus';
 import { MoreExamplesBtn } from '../components/MoreExamples';
 import { VipStar, vipFirst } from '../components/VipStar';
 /**
@@ -21,7 +22,7 @@ import GrammarAccordion from '../components/GrammarAccordion';
 import type { VPrepTab } from '../components/VerbPrepHub';
 import GrammarGamesModal from '../components/GrammarGamesModal';
 import GrammarComingSoon from '../components/GrammarComingSoon';
-import { GRAM_CATEGORIES, catLeaves, catWwTopics, findLeafByMode, isEmptyLeaf, leafTitle, type GramCategory, type GramHit, type GramLeaf } from '../data/grammarCategories';
+import { GRAM_CATEGORIES, ALL_LEAVES, catLeaves, catWwTopics, findLeafByMode, isEmptyLeaf, leafTitle, type GramCategory, type GramHit, type GramLeaf } from '../data/grammarCategories';
 import { AppSettings, CaseQuestion, ExerciseTimerCfg, Word } from '../types';
 import { CASEQ, P6 } from '../data/seed';
 import { checkSynAnt, checkWord, familyCands, doneToday, fullWord, getCategories, intervalPreview, isAdjPos, isLeech, isNounPos, isVerbPos, lev, nz, nz2, getTimerCfg } from '../utils/storage';
@@ -238,15 +239,15 @@ export const EXERCISE_NAMES: Record<ExerciseMode, { title: string; icon: string;
 };
 
 // «تمرین جمع» و «تمرین آرتیکل» به تب گرامر ← «آرتیکل و اسم» منتقل شدند (grammarCategories.ts)
-const WORTSCHATZ_MODES: ExerciseMode[] = ['flash', 'vmix', 'act', 'review', 'daily', 'free', 'sent', 'cloze', 'prod', 'word_family', 'synant', 'komposita'];
+export const WORTSCHATZ_MODES: ExerciseMode[] = ['flash', 'vmix', 'act', 'review', 'daily', 'free', 'sent', 'cloze', 'prod', 'word_family', 'synant', 'komposita'];
 /** ساختار تب گرامر: دسته ← گروه ← تب (نام فارسی + آلمانی) — تعریف کامل در data/grammarCategories.ts */
 type GramTab = GramLeaf;
 const GRAMMATIK_CATS: GramCategory[] = GRAM_CATEGORIES;
-const SCHREIBEN_MODES: ExerciseMode[] = ['schreiben', 'schreiben_exam', 'freesent', 'errnb'];
-const HOEREN_MODES: ExerciseMode[] = ['hoeren_new', 'hoeren_archive', 'dict', 'dikt'];
+export const SCHREIBEN_MODES: ExerciseMode[] = ['schreiben', 'schreiben_exam', 'freesent', 'errnb'];
+export const HOEREN_MODES: ExerciseMode[] = ['hoeren_new', 'hoeren_archive', 'dict', 'dikt'];
 type MainTab = 'flash' | 'wortschatz' | 'grammatik' | 'phrases' | 'schreiben' | 'hoeren' | 'shadowing' | 'sprechen' | 'lesen' | 'comp_exam';
 
-const MAIN_TABS: { id: MainTab; icon: string; label: string }[] = [
+export const MAIN_TABS: { id: MainTab; icon: string; label: string }[] = [
   { id: 'flash', icon: '🃏', label: 'Lernkarten' },
   { id: 'wortschatz', icon: '📚', label: 'Wortschatz' },
   { id: 'grammatik', icon: '🧩', label: 'Grammatik' },
@@ -2047,6 +2048,15 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     window.addEventListener('wb-open-main-tab', handler);
     return () => window.removeEventListener('wb-open-main-tab', handler);
   }, []);
+  // منوی درختی دسکتاپ: گزارش تب فعلی و باز کردن تب/زیربخش خواسته‌شده
+  useNavReport('prac', mainTab, showMenu);
+  useNavReport('phrase', phraseKind ?? '', showMenu && mainTab === 'phrases');
+  useNavTarget('prac', t => { preloadTabChunks(); setMainTab(t as MainTab); if (t === 'phrases') setPhraseKind(null); });
+  useNavTarget('phrase', k => setPhraseKind(k as PhraseKind));
+  useNavTarget('gramleaf', id => {
+    const hit = ALL_LEAVES.find(h => h.leaf.id === id);
+    if (hit) openGramHit(hit);
+  });
   const [showHard, setShowHard] = useState(false);
   /** پنجرهٔ «تولید جملهٔ آزاد» در تمرین جای‌خالی فعل+حرف اضافه (کنار آیکن راهنما) */
   const [freeOpen, setFreeOpen] = useState(false);

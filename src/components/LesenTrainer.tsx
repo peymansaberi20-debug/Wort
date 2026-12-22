@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { useNavReport, useNavTarget } from '../utils/navBus';
 import React, { useState, useEffect } from 'react';
 import { speakLong, stopSpeaking } from '../utils/audio';
 import { describeAiError } from '../utils/aiProvider';
@@ -100,6 +101,12 @@ const examCheck = (x: any): ReadingExam => {
 
 export const LesenTrainer: React.FC<LesenTrainerProps> = ({ onQuickAddWord, words, onViewWord, exam: run }) => {
   const [view, setView] = useState<'menu' | 'creator' | 'archive_levels' | 'archive_exams' | 'exam_active' | 'result' | 'wiki' | 'luecke'>(run ? 'exam_active' : 'menu');
+  // منوی درختی دسکتاپ — داخل «آزمون کامل» غیرفعال است
+  useNavReport('lesen', view, !run);
+  useNavTarget('lesen', target => {
+    // آزمونِ در حال انجام با کلیک در منو از بین نرود
+    if (view !== 'exam_active') setView(target as typeof view);
+  }, !run);
 
   const [examOrg, setExamOrg] = useState<'ÖSD' | 'Goethe' | 'telc' | 'EPD'>(run ? run.org : 'ÖSD');
   const [examLevel, setExamLevel] = useState<'A1' | 'A2' | 'B1' | 'B2' | 'C1'>(run ? (run.level as any) : 'B2');

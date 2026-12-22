@@ -18,6 +18,7 @@
  *    fallback) with persona-aware German voice name
  */
 
+import { useNavReport, useNavTarget } from '../utils/navBus';
 import React, { useEffect, useRef, useState } from 'react';
 import { Mic, MicOff, Send, Square, Volume2, Clock, PlusCircle, Repeat } from 'lucide-react';
 import { speak, stopSpeaking } from '../utils/audio';
@@ -524,6 +525,14 @@ Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"v
   };
 
   const goHub = () => { stopListening(); stopTalking(); setScreen('hub'); setMsgs([]); setErr(''); setInput(''); };
+  // منوی درختی دسکتاپ — داخل «آزمون کامل» غیرفعال است
+  useNavReport('sprechen', screen, !exam);
+  useNavTarget('sprechen', target => {
+    // اگر همین الان داخل همان بخش هستی، گفتگوی باز از بین نرود
+    const family = screen === 'free' || screen === 'free_setup' ? 'free_setup' : screen === 'dialog_setup' ? 'dialog_setup' : screen === 'hub' ? '' : 'exam_setup';
+    if (family === target) return;
+    goHub(); setScreen(target as typeof screen);
+  }, !exam);
 
   const PrefsUI = (
     <div className={card + ' space-y-2.5'}>

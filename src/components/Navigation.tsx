@@ -1,20 +1,18 @@
-import React from 'react';
-import { Home, Dumbbell, BookOpen, Settings, Search } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Home, Dumbbell, BookOpen, Settings, Search, ChevronUp } from 'lucide-react';
+import { NavTree, type NavTreeProps } from './NavTree';
+import { NavSheet } from './NavSheet';
+import type { NavAction } from '../data/navTree';
 
 export type NavTab = 'dash' | 'prac' | 'lib' | 'search' | 'io' | 'set';
 
 interface NavigationProps {
+  tree: Omit<NavTreeProps, 'currentTab'>;
+  /** گوشی: منوی درختی (از تنظیمات) */
+  mobileTree?: boolean;
   currentTab: NavTab;
   onSelectTab: (tab: NavTab) => void;
 }
-
-const TABS: { id: NavTab; label: string; icon: string }[] = [
-  { id: 'dash', label: 'داشبورد', icon: '🏠' },
-  { id: 'prac', label: 'تمرین‌ها', icon: '🎯' },
-  { id: 'lib', label: 'واژگان', icon: '📚' },
-  { id: 'search', label: 'جستجو', icon: '🔍' },
-  { id: 'set', label: 'تنظیمات', icon: '⚙️' }
-];
 
 const MOBILE_TABS = [
   { id: 'dash' as const, label: 'داشبورد', Icon: Home },
@@ -24,29 +22,44 @@ const MOBILE_TABS = [
   { id: 'set' as const, label: 'تنظیمات', Icon: Settings }
 ];
 
-export const Navigation: React.FC<NavigationProps> = ({ currentTab, onSelectTab }) => {
+export const Navigation: React.FC<NavigationProps> = ({ currentTab, onSelectTab, tree, mobileTree }) => {
+  const [sheet, setSheet] = useState<NavTab | null>(null);
+  const pending = useRef<NavAction | null>(null);
+  const restoreScroll = useRef<ScrollRestoration>('auto');
+  const goRef = useRef(tree.onGo);
+  goRef.current = tree.onGo;
+
+  // دکمهٔ «برگشت» گوشی فقط پنل را می‌بندد، نه برنامه را
+  useEffect(() => {
+    const onPop = () => {
+      setSheet(null);
+      const action = pending.current;
+      pending.current = null;
+      window.setTimeout(() => {
+        window.history.scrollRestoration = restoreScroll.current;
+        if (action) goRef.current(action);
+      }, 0);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  const openSheet = (tab: NavTab) => {
+    restoreScroll.current = window.history.scrollRestoration;
+    window.history.scrollRestoration = 'manual';
+    window.history.pushState({ wbSheet: true }, '');
+    setSheet(tab);
+  };
+  const closeSheet = (action?: NavAction) => {
+    pending.current = action ?? null;
+    if (window.history.state?.wbSheet) window.history.back();
+    else { setSheet(null); if (action) goRef.current(action); }
+  };
+
   return (
     <>
-      {/* Desktop Sidebar Navigation */}
-      <nav className="hidden md:flex flex-col gap-1.5 bg-card border border-line rounded-2xl p-2.5 shadow-sm sticky top-20">
-        {TABS.map(tab => {
-          const isActive = currentTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => onSelectTab(tab.id)}
-              className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl font-medium text-sm transition text-right w-full ${
-                isActive
-                  ? 'bg-primary-solid text-white font-bold shadow-sm'
-                  : 'text-ink hover:bg-slate-100 dark:hover:bg-sunken'
-              }`}
-            >
-              <span className="text-lg">{tab.icon}</span>
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
-      </nav>
+      {/* منوی درختی دسکتاپ */}
+      <NavTree {...tree} currentTab={currentTab} />
 
       {/* Mobile floating glass navigation; actions and tab IDs remain unchanged.
           درخواست کاربر: منو در موبایل پایین‌تر می‌آید — کاملاً چسبیده به لبهٔ پایین صفحه؛
@@ -62,8 +75,9 @@ export const Navigation: React.FC<NavigationProps> = ({ currentTab, onSelectTab 
             <button
               key={id}
               type="button"
-              onClick={() => onSelectTab(id)}
-              aria-label={label}
+              onClick={() => (mobileTree && isActive ? openSheet(id) : onSelectTab(id))}
+              aria-label={mobileTree && isActive ? `${label} — باز کردن زیرشاخه‌ها` : label}
+              aria-haspopup={mobileTree && isActive ? 'dialog' : undefined}
               aria-current={isActive ? 'page' : undefined}
               className={`relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-full px-1.5 py-1.5 text-center transition-all duration-200 active:scale-95 ${
                 isActive
@@ -77,11 +91,17 @@ export const Navigation: React.FC<NavigationProps> = ({ currentTab, onSelectTab 
               <span className={`text-[length:min(var(--text-2xs),0.9rem)] leading-tight whitespace-nowrap ${isActive ? 'font-extrabold' : 'font-medium'}`}>
                 {label}
               </span>
-              {isActive && <span className="absolute -top-0.5 h-1 w-1 rounded-full bg-cyan-500" />}
+              {isActive && (mobileTree
+                ? <ChevronUp size={14} strokeWidth={3} aria-hidden="true" className="absolute -top-1.5" />
+                : <span className="absolute -top-0.5 h-1 w-1 rounded-full bg-cyan-500" />)}
             </button>
           );
         })}
       </nav>
+
+      {mobileTree && sheet && (
+        <NavSheet {...tree} currentTab={currentTab} rootKey={sheet} onClose={() => closeSheet()} onPick={a => closeSheet(a)} />
+      )}
     </>
   );
 };

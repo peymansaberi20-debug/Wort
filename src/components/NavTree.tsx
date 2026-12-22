@@ -1,0 +1,211 @@
+/**
+ * NavTree.tsx — منوی درختی (پله‌کانی) سمت راست در نمای کامپیوتر.
+ *  • کلیک روی نام: همان بخش باز می‌شود (و شاخه‌اش هم)
+ *  • کلیک روی فلش: فقط باز/بسته شدن شاخه
+ *  • بخشی که از هر جای برنامه باز شود، مسیرش در درخت باز و هایلایت می‌شود
+ *  • ارتفاع ثابت با اسکرول داخلی؛ صفحه کش نمی‌آید
+ */
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronLeft, ChevronsDownUp } from 'lucide-react';
+import { getNavTree, type NavAction, type NavNode } from '../data/navTree';
+import { useNavState } from '../utils/navBus';
+import { findLeafByMode } from '../data/grammarCategories';
+import type { NavTab } from './Navigation';
+
+export interface NavTreeProps {
+  currentTab: NavTab;
+  settingsSection: string;
+  /** تمرینی که الان روی صفحه دیده می‌شود (نه پنهان) */
+  runningMode: string | null;
+  vprepTab?: string;
+  onGo: (action: NavAction) => void;
+}
+
+const OPEN_KEY = 'wb_nav_tree_open';
+const loadOpen = (): Set<string> => {
+  try { const v = JSON.parse(localStorage.getItem(OPEN_KEY) || '[]'); return new Set(Array.isArray(v) ? v : []); } catch { return new Set(); }
+};
+
+interface Index { byKey: Set<string>; byMode: Map<string, string> }
+
+const buildIndex = (nodes: NavNode[]): Index => {
+  const byKey = new Set<string>();
+  const byMode = new Map<string, string>();
+  const walk = (n: NavNode) => {
+    byKey.add(n.key);
+    if (n.action.mode) {
+      const id = n.action.vTab ? `${n.action.mode}:${n.action.vTab}` : n.action.mode;
+      if (!byMode.has(id)) byMode.set(id, n.key);
+      if (!byMode.has(n.action.mode)) byMode.set(n.action.mode, n.key);
+    }
+    n.children?.forEach(walk);
+  };
+  nodes.forEach(walk);
+  return { byKey, byMode };
+};
+
+/** کلید والدها: 'a/b/c' → ['a', 'a/b'] */
+export const ancestors = (key: string): string[] => {
+  const p = key.split('/');
+  return p.slice(1).map((_, i) => p.slice(0, i + 1).join('/'));
+};
+
+const SPRECHEN: Record<string, string> = { free: 'free_setup', free_setup: 'free_setup', exam: 'exam_setup', exam_setup: 'exam_setup', report: 'exam_setup', dialog_setup: 'dialog_setup' };
+const LESEN: Record<string, string> = { creator: 'creator', archive_levels: 'archive_levels', archive_exams: 'archive_levels', wiki: 'wiki', luecke: 'luecke' };
+
+/** کلید بخشی که کاربر الان در آن است — مشترک بین منوی کامپیوتر و پنل گوشی */
+export function useActiveKey(tree: NavNode[], { currentTab, settingsSection, runningMode, vprepTab }: Omit<NavTreeProps, 'onGo'>): string {
+  const index = useMemo(() => buildIndex(tree), [tree]);
+  const nav = useNavState();
+
+  // ── کجا هستیم؟ ──
+  let activeKey: string;
+  if (runningMode) {
+    const vt = runningMode === 'vprep' ? vprepTab : undefined;
+    const hit = findLeafByMode(runningMode, vt);
+    const leafKey = hit ? `prac/grammatik/${hit.cat.id}/${hit.group.id}/${hit.leaf.id}` : '';
+    const listed = index.byMode.get(runningMode);
+    const inPhrases = runningMode === 'nvv' || runningMode === 'idioms' || runningMode === 'idioms_p';
+    activeKey = (vt && index.byMode.get(`${runningMode}:${vt}`))
+      || (listed && !listed.startsWith('prac/grammatik') ? listed : '')
+      || (leafKey && index.byKey.has(leafKey) ? leafKey : '')
+      || listed
+      || (runningMode === 'fullexam' ? 'prac/comp_exam/full' : inPhrases ? 'prac/phrases' : 'prac');
+  } else if (currentTab === 'dash') activeKey = nav.dash ? `dash/${nav.dash}` : 'dash';
+  else if (currentTab === 'lib') activeKey = `lib/${nav.lib || 'list'}`;
+  else if (currentTab === 'set') activeKey = `set/${settingsSection}`;
+  else if (currentTab === 'prac') {
+    const main = nav.prac || 'flash';
+    const sub = main === 'phrases' ? nav.phrase
+      : main === 'shadowing' ? nav.shadowing
+      : main === 'sprechen' ? SPRECHEN[nav.sprechen]
+      : main === 'lesen' ? LESEN[nav.lesen]
+      : main === 'comp_exam' ? nav.exam
+      : main === 'grammatik' ? nav.gram
+      : '';
+    activeKey = sub && index.byKey.has(`prac/${main}/${sub}`) ? `prac/${main}/${sub}` : `prac/${main}`;
+  } else activeKey = currentTab;
+  if (!index.byKey.has(activeKey)) activeKey = activeKey.split('/')[0];
+
+  return activeKey;
+}
+
+export const NavTree: React.FC<NavTreeProps> = props => {
+  const { onGo } = props;
+  const tree = useMemo(getNavTree, []);
+  const activeKey = useActiveKey(tree, props);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  const [open, setOpen] = useState<Set<string>>(loadOpen);
+  useEffect(() => { try { localStorage.setItem(OPEN_KEY, JSON.stringify([...open])); } catch { /* ignore */ } }, [open]);
+
+  // مسیر بخش فعال خودکار باز می‌شود (شاخه‌هایی که خودت باز کرده‌ای بسته نمی‌شوند)
+  useEffect(() => {
+    setOpen(prev => {
+      const need = ancestors(activeKey).filter(k => !prev.has(k));
+      return need.length ? new Set([...prev, ...need]) : prev;
+    });
+  }, [activeKey]);
+
+  // بخش فعال داخل خود منو دیده شود (بدون اسکرول خوردن صفحه)
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      const box = scrollRef.current;
+      const el = box?.querySelector<HTMLElement>('[data-nav-active="true"]');
+      if (!box || !el) return;
+      const b = box.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      if (r.top < b.top || r.bottom > b.bottom) box.scrollTop += r.top - b.top - box.clientHeight / 3;
+    }, 60);
+    return () => window.clearTimeout(t);
+  }, [activeKey]);
+
+  const toggle = (key: string) => setOpen(prev => {
+    const n = new Set(prev);
+    if (n.has(key)) n.delete(key); else n.add(key);
+    return n;
+  });
+
+  const clickRow = (node: NavNode) => {
+    if (node.children) {
+      // روی همان بخشی که هستی: باز/بسته؛ روی بخش دیگر: باز کن و برو
+      if (node.key === activeKey) { toggle(node.key); return; }
+      setOpen(prev => (prev.has(node.key) ? prev : new Set(prev).add(node.key)));
+    }
+    onGo(node.action);
+  };
+
+  const renderNode = (node: NavNode, depth: number) => {
+    const isOpen = !!node.children && open.has(node.key);
+    const isActive = node.key === activeKey;
+    const onPath = !isActive && activeKey.startsWith(node.key + '/');
+    const top = depth === 0;
+    return (
+      <li key={node.key}>
+        <div
+          data-nav-active={isActive}
+          className={`group flex items-center rounded-lg transition-colors ${isActive
+            ? 'bg-primary-solid text-white shadow-sm'
+            : onPath
+              ? 'bg-primary-soft text-primary'
+              : 'text-ink hover:bg-sunken'}`}
+        >
+          <button
+            type="button"
+            onClick={() => clickRow(node)}
+            aria-current={isActive ? 'page' : undefined}
+            title={node.label}
+            className={`flex-1 min-w-0 flex items-center gap-2 text-right rounded-lg ps-2 pe-1 ${top ? 'py-2.5 text-sm font-bold' : depth === 1 ? 'py-2 text-xs font-bold' : 'py-1.5 text-xs font-medium'} ${node.muted && !isActive ? 'text-muted' : ''}`}
+          >
+            {node.icon
+              ? <span aria-hidden="true" className={`flex-none w-5 text-center ${top ? 'text-base' : 'text-sm'}`}>{node.icon}</span>
+              : <span aria-hidden="true" className={`flex-none mx-[0.4375rem] h-1.5 w-1.5 rounded-full ${node.muted ? 'border border-current opacity-50' : 'bg-current opacity-60'}`} />}
+            <span className="min-w-0 flex-1 leading-5 break-words">
+              {node.ltr ? <bdi dir="ltr">{node.label}</bdi> : node.label}
+            </span>
+          </button>
+          {node.children && (
+            <button
+              type="button"
+              onClick={() => toggle(node.key)}
+              aria-expanded={isOpen}
+              aria-label={`${isOpen ? 'بستن' : 'باز کردن'} ${node.label}`}
+              className={`flex-none self-stretch w-8 flex items-center justify-center rounded-lg transition-colors ${isActive ? 'hover:bg-white/20' : 'text-muted hover:bg-primary-soft hover:text-primary'}`}
+            >
+              <ChevronLeft size={15} strokeWidth={2.4} className={`transition-transform duration-200 motion-reduce:transition-none ${isOpen ? '-rotate-90' : ''}`} />
+            </button>
+          )}
+        </div>
+        {isOpen && (
+          <ul className="ms-[1.05rem] ps-1.5 border-s border-line my-0.5 space-y-0.5">
+            {node.children!.map(c => renderNode(c, depth + 1))}
+          </ul>
+        )}
+      </li>
+    );
+  };
+
+  return (
+    <nav
+      aria-label="منوی درختی برنامه"
+      className="hidden md:flex flex-col self-start sticky top-[5.25rem] max-h-[calc(100dvh-6.25rem)] min-w-0 bg-card border border-line rounded-2xl shadow-sm overflow-hidden"
+    >
+      <div className="flex-none flex items-center justify-between gap-2 px-3 py-1.5 border-b border-line">
+        <span className="text-xs font-bold text-muted">فهرست برنامه</span>
+        <button
+          type="button"
+          onClick={() => setOpen(new Set())}
+          disabled={open.size === 0}
+          title="بستن همهٔ شاخه‌ها"
+          aria-label="بستن همهٔ شاخه‌ها"
+          className="p-1.5 rounded-lg text-muted hover:bg-sunken hover:text-primary disabled:opacity-30 disabled:pointer-events-none"
+        >
+          <ChevronsDownUp size={15} />
+        </button>
+      </div>
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5 [scrollbar-width:thin]">
+        <ul className="space-y-0.5">{tree.map(n => renderNode(n, 0))}</ul>
+      </div>
+    </nav>
+  );
+};

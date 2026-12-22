@@ -9,6 +9,7 @@
  */
 import React, { useEffect, useState } from 'react';
 import { GRAM_CATEGORIES, catWwTopics, isEmptyLeaf, type GramCategory, type GramLeaf } from '../data/grammarCategories';
+import { navReport, useNavTarget } from '../utils/navBus';
 import { leafGameCount, useWwTopicCounts } from './GrammarCategoryPage';
 
 const faNum = (n: number): string => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
@@ -61,6 +62,15 @@ export default function GrammarAccordion({ activeLeafId, onOpenLeaf, onOpenGames
     }
   }, [lastLeafId]);
 
+  // منوی درختی دسکتاپ: باز کردن دسته/گروه خواسته‌شده و رساندن آن جلوی چشم
+  useNavTarget('gram', value => {
+    const [catId, groupId] = value.split('/');
+    setOpenCats(p => new Set(p).add(catId));
+    if (groupId) setOpenGroups(p => new Set(p).add(value));
+    navReport('gram', value);
+    window.setTimeout(() => document.querySelector(`[data-gram="${value}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120);
+  });
+
   const flip = (set: React.Dispatch<React.SetStateAction<Set<string>>>, id: string) =>
     set(prev => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
@@ -73,7 +83,8 @@ export default function GrammarAccordion({ activeLeafId, onOpenLeaf, onOpenGames
           <div key={cat.id} className="ex-rise space-y-1.5" style={{ '--d': `${Math.min(ci, 8) * 40}ms` } as React.CSSProperties}>
             {/* سطح ۱: دسته */}
             <button
-              onClick={() => flip(setOpenCats, cat.id)}
+              onClick={() => { flip(setOpenCats, cat.id); navReport('gram', catOpen ? '' : cat.id); }}
+              data-gram={cat.id}
               aria-expanded={catOpen}
               className={`group w-full bg-card border rounded-xl p-3 hover:border-primary transition-all duration-200 active:scale-[.985] flex items-center gap-2.5 text-right ${catOpen ? 'border-primary shadow-md' : 'border-line shadow-sm'}`}
             >
@@ -95,7 +106,8 @@ export default function GrammarAccordion({ activeLeafId, onOpenLeaf, onOpenGames
                     <div key={g.id} className="space-y-1.5">
                       {/* سطح ۲: گروه */}
                       <button
-                        onClick={() => flip(setOpenGroups, gid)}
+                        onClick={() => { flip(setOpenGroups, gid); navReport('gram', gOpen ? cat.id : gid); }}
+                        data-gram={gid}
                         aria-expanded={gOpen}
                         className={`w-full bg-card border rounded-xl p-2.5 hover:border-primary transition flex items-center gap-2.5 text-right ${gOpen ? 'border-primary' : 'border-line'}`}
                       >

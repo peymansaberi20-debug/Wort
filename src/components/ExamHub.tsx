@@ -2,6 +2,7 @@
  * ExamHub.tsx — تب «Prüfung»: هدف و برنامه + شبیه‌سازی کامل ۴ مهارت (FullExam) + آزمون واژگان و گرامر (ComprehensiveExam).
  * هیچ‌یک از قابلیت‌های قبلی حذف نشده؛ «آزمون واژگان و گرامر» (نام قبلی: آزمون جامع) عیناً در همین هاب است.
  */
+import { useNavReport, useNavTarget } from '../utils/navBus';
 import React, { useState } from 'react';
 import type { AppSettings, Word } from '../types';
 import { ExamGoalCard } from './ExamGoalCard';
@@ -33,6 +34,8 @@ export const ExamHub: React.FC<{
     } catch { return null; }
   });
   const pick = (s: Seg | null) => setSeg(s);
+  useNavReport('exam', seg ?? '');
+  useNavTarget('exam', v => pick(v as Seg));
   const level = settings.examLevel || 'B2';
   const hist = loadList<{ id: string; date: string; org: string; level: string; avg: number }>(EXAM_HISTORY).slice(0, 5);
   const goethe = (settings.examOrg || 'Goethe') === 'Goethe' && level === 'B2';

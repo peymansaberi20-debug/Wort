@@ -50,6 +50,8 @@ import { startNotificationWatcher } from './utils/notifications';
 import { startLockWidgetWatcher } from './utils/lockScreenWidget';
 import { Header } from './components/Header';
 import { Navigation, NavTab } from './components/Navigation';
+import type { NavAction } from './data/navTree';
+import { navSend } from './utils/navBus';
 import { PageOverlay } from './components/PageOverlay';
 import { SheetWindow } from './components/SheetWindow';
 import { setUserName } from './utils/userName';
@@ -628,6 +630,38 @@ useSwipeSubTabs(
     if (mode === null) setPracticeWordIds(null);
   };
   
+  /** کلیک در منوی درختی دسکتاپ — از همان مسیرهای ناوبری خود برنامه استفاده می‌کند */
+  const handleTreeGo = (a: NavAction) => {
+    if (a.tab === 'search') { navigateToTab('search'); return; }
+    if (a.tab === 'set') { setSettingsSection((a.sub || 'cloud') as typeof settingsSection); navigateToTab('set'); return; }
+    if (a.tab === 'dash' || a.tab === 'lib') {
+      navigateToTab(a.tab);
+      if (a.sub) navSend(a.tab, a.sub);
+      return;
+    }
+    if (a.main) {
+      try { sessionStorage.setItem('wb_main_tab', a.main); } catch { /* ignore */ }
+    }
+    navigateToTab('prac');
+    if (a.main) navSend('prac', a.main);
+    const mode = a.mode;
+    if (mode) {
+      if (a.vTab) setVprepTab(a.vTab);
+      if (activeExercise && activeExercise !== mode) {
+        // تمرین قبلی تازه بسته می‌شود تا حالتش به تمرین جدید نشت نکند
+        setActiveExercise(null);
+        setPracticeWordIds(null);
+        window.setTimeout(() => handleSelectExercise(mode), 0);
+      } else {
+        handleSelectExercise(mode);
+      }
+      return;
+    }
+    // فهرست/زیربخش خواسته شده: تمرین باز بسته نمی‌شود، فقط منو نشان داده می‌شود
+    if (activeExercise) setExMenuMode(true);
+    if (a.channel && a.value) navSend(a.channel, a.value);
+  };
+
   const handleSaveAndExit = () => {
     saveState(state);
     showToast('همه اطلاعات با موفقیت ذخیره شد. می‌توانید با آسودگی خارج شوید.');
@@ -1252,10 +1286,17 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
       />
 
       {/* Main Container */}
-      <div className="flex-1 max-w-6xl w-full mx-auto p-3.5 md:p-6 grid grid-cols-1 md:grid-cols-[230px_minmax(0,1fr)] gap-5 pb-24 md:pb-12">
+      <div className="flex-1 max-w-6xl w-full mx-auto p-3.5 md:p-6 grid grid-cols-1 md:grid-cols-[230px_minmax(0,1fr)] lg:grid-cols-[272px_minmax(0,1fr)] gap-5 pb-24 md:pb-12">
         {/* Desktop Sidebar / Mobile Nav */}
         <Navigation
           currentTab={currentTab}
+          tree={{
+            settingsSection,
+            vprepTab,
+            runningMode: activeExercise && !exerciseHidden && !exerciseSuspended && !exMenuMode ? activeExercise : null,
+            onGo: handleTreeGo,
+          }}
+          mobileTree={state.set.mobileMenu === 'tree'}
           onSelectTab={tab => {
             // باز شدن تب تنظیمات همیشه با منوی اصلی تنظیمات شروع می‌شود
             if (tab === 'set') setSettingsSection('cloud');
