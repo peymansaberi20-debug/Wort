@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Languages } from 'lucide-react';
 import type { Word } from '../types';
 import { QuickTranslatePopup } from './QuickTranslatePopup';
 import { PhraseTranslatePopup, MAX_PHRASE_CHARS } from './PhraseTranslatePopup';
@@ -14,7 +15,7 @@ import { PhraseTranslatePopup, MAX_PHRASE_CHARS } from './PhraseTranslatePopup';
  * اگر واژه از قبل در کتابخانه باشد هیچ پرسشی به هوش مصنوعی فرستاده نمی‌شود.
  *
  * ترجمهٔ جمله و چند کلمهٔ پشت‌سرهم:
- *  • کامپیوتر: متن را با موس انتخاب کن → دکمهٔ «🌐 ترجمه» کنار انتخاب ظاهر می‌شود.
+ *  • کامپیوتر: متن را با موس انتخاب کن → ایکون ترجمه (Languages) بالای انتخاب ظاهر می‌شود.
  *  • گوشی: متن را با نگه‌داشتن انگشت انتخاب کن (و با دستگیره‌ها گسترش بده) → همان دکمه ظاهر می‌شود.
  *  • گوشی (راه ساده‌تر): روی یک واژه بزن؛ در پاپ‌آپ دکمهٔ «ترجمهٔ کل جمله» هست.
  */
@@ -194,10 +195,13 @@ export const GlobalWordLookup: React.FC<Props> = ({ words, onSaveWord, onSelectW
     let raf = 0;
     const place = (p: PickedSel) => {
       const W = window.innerWidth, H = window.innerHeight;
-      const BW = 110, BH = 42;
-      let left = Math.min(Math.max(p.rect.left + p.rect.width / 2 - BW / 2, 8), Math.max(8, W - BW - 8));
-      let top = p.rect.bottom + 12; // زیر انتخاب: منوی خودِ سیستم‌عامل بالای انتخاب می‌آید
-      if (top + BH > H - 8) top = Math.max(8, p.rect.top - BH - 12);
+      const BW = 36, BH = 36; // هم‌اندازهٔ جعبهٔ ایکون‌های برنامه (--ico-box)
+      const left = Math.min(Math.max(p.rect.left + p.rect.width / 2 - BW / 2, 8), Math.max(8, W - BW - 8));
+      // بالای متن انتخاب‌شده. روی لمس، منوی خودِ سیستم‌عامل (کپی/…) درست بالای انتخاب باز می‌شود؛
+      // پس دکمه کمی بالاتر از آن می‌نشیند تا روی هم نیفتند.
+      const gap = lastPointer.current === 'mouse' ? 8 : 58;
+      let top = p.rect.top - BH - gap;
+      if (top < 8) top = Math.min(p.rect.bottom + 12, H - BH - 8); // جای بالا نیست → زیر متن
       setChip({ left, top, text: p.text, context: p.context });
     };
     const refresh = () => {
@@ -264,10 +268,18 @@ export const GlobalWordLookup: React.FC<Props> = ({ words, onSaveWord, onSelectW
         }
         openPhrase(t, chip.context);
       }}
-      style={{ position: 'fixed', left: chip.left, top: chip.top, zIndex: 2147483000, width: 110, height: 42 }}
-      className="rounded-full bg-indigo-600 text-white text-sm font-extrabold shadow-xl border border-white/30 flex items-center justify-center gap-1.5 active:scale-95"
+      title="ترجمه"
+      data-no-ico
+      style={{
+        position: 'fixed', left: chip.left, top: chip.top, zIndex: 2147483000, width: 36, height: 36, padding: 0,
+        background: 'var(--c-card, #fff)', color: 'var(--c-primary, #4f46e5)',
+        border: '1px solid color-mix(in srgb, var(--c-muted, #64748b) 32%, transparent)',
+        borderRadius: 10, boxShadow: '0 4px 14px rgba(0,0,0,.18)',
+        display: 'inline-flex', alignItems: 'center', justifyContent: 'center'
+      }}
+      className="active:scale-95"
     >
-      🌐 ترجمه
+      <Languages style={{ width: 18, height: 18, strokeWidth: 1.75 }} aria-hidden="true" />
     </button>
   ) : null;
 
