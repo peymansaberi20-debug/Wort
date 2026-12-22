@@ -12,11 +12,12 @@
  * «افزودن به مثال‌های من»: می‌پرسد جایگزین مثال ۱ یا ۲ شود؛ فقط روی واژهٔ همین کاربر اعمال می‌شود.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { BookPlus, Eye, EyeOff, Plus, Sparkles, Volume2, X } from 'lucide-react';
+import { BookPlus, CirclePlay, Eye, EyeOff, Plus, Sparkles, Volume2, X } from 'lucide-react';
 import type { Word } from '../types';
 import { ModalBackdrop } from './ModalBackdrop';
 import { IconBtn } from './IconBtn';
 import { speak } from '../utils/audio';
+import { YouGlishModal } from './YouGlishPlayer';
 import { showToast } from '../utils/feedback';
 import { hasApiKey } from '../utils/aiProvider';
 import {
@@ -46,6 +47,25 @@ export const MoreExamplesBtn: React.FC<{ wordId: string; className?: string }> =
     <BookPlus size={18} />
   </button>
 );
+
+/** دکمهٔ «در ویدیو بشنو» — هم‌شکل و همرنگ «مثال‌های بیشتر»؛ بدون onOpen خودش پنجره را باز می‌کند */
+export const VideoBtn: React.FC<{ query: string; onOpen?: () => void }> = ({ query, onOpen }) => {
+  const [open, setOpen] = useState(false);
+  return (
+    <span className="inline-flex flex-shrink-0" data-no-lookup onClick={e => e.stopPropagation()}>
+      <button
+        type="button"
+        title="در ویدیو بشنو"
+        aria-label="در ویدیو بشنو"
+        onClick={() => (onOpen ? onOpen() : setOpen(true))}
+        className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-primary hover:bg-primary-50 dark:hover:bg-primary-950/40"
+      >
+        <CirclePlay size={18} />
+      </button>
+      {open && <YouGlishModal query={query} onClose={() => setOpen(false)} />}
+    </span>
+  );
+};
 
 const PAGE = 6;
 const SRC_LABEL: Record<string, string> = { tatoeba: 'Tatoeba', wiktionary: 'Wiktionary', ai: 'AI' };

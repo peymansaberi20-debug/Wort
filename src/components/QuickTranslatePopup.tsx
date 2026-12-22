@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CompletionIcon, COMPLETION_BTN } from './CompletionIcon';
-import { BookPlus, CirclePlay, X } from 'lucide-react';
+import { BookPlus, CirclePlay, Volume2, X } from 'lucide-react';
+import { speak } from '../utils/audio';
 import { YouGlishModal } from './YouGlishPlayer';
 import { openMoreExamples } from './MoreExamples';
 import type { Word } from '../types';
@@ -254,7 +255,7 @@ export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, on
         onClick={e => e.stopPropagation()}
         className="relative w-full max-w-md max-h-[90vh] overflow-y-auto bg-card border border-line rounded-2xl p-5 pt-14 shadow-lg space-y-4"
       >
-        {/* بالا سمت چپ: خروج، ویدیو، مثال‌های بیشتر */}
+        {/* بالا سمت چپ: خروج، تلفظ، ویدیو، مثال‌های بیشتر */}
         <div dir="ltr" className="absolute top-3 left-3 flex items-center gap-2">
           <button
             type="button"
@@ -267,6 +268,9 @@ export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, on
           </button>
           {status === 'ready' && result && (
             <>
+              <button type="button" title="تلفظ واژه" aria-label="تلفظ واژه" data-no-lookup onClick={() => void speak(result.art ? `${result.art} ${result.de}` : result.de)} className={headBtn}>
+                <Volume2 size={18} />
+              </button>
               <button type="button" title="در ویدیو بشنو" aria-label="در ویدیو بشنو" data-no-lookup onClick={() => setVideoOpen(true)} disabled={!!busy} className={headBtn}>
                 <CirclePlay size={18} />
               </button>
