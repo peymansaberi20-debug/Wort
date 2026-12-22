@@ -21,6 +21,7 @@ import { ExerciseHeader } from './ExerciseHeader';
 import { IconBtn } from './IconBtn';
 import { LevelChips, LEVEL_LIST, useLevel } from './LevelChips';
 import { GenreChips, genreLabel } from './GenreChips';
+import { PitchCompare } from './PitchCompare';
 import { SkillQuestTimer } from './SkillQuestTimer';
 import { card, cardStack, chip, inp, btnPrimary } from './ui';
 import { askConfirm, showToast } from '../utils/feedback';
@@ -1072,11 +1073,18 @@ const PlayView: React.FC<{
         <span key={i} className={tk.mark === 'ok' ? 'text-emerald-600' : tk.mark === 'near' ? 'text-amber-600' : 'text-rose-600'}>{tk.raw}{' '}</span>
       ));
     }
+    // کارائوکه: زمان هر واژه از روی طول آن در بازهٔ جمله تخمین زده می‌شود
+    let now = -1;
+    if (playing && t >= seg.start && t <= seg.end) {
+      const total = tokens.reduce((a, w) => a + w.length + 1, 0);
+      const pos = ((t - seg.start) / Math.max(0.2, seg.end - seg.start)) * total;
+      for (let i = 0, sum = 0; i < tokens.length; i++) { sum += tokens[i].length + 1; if (pos <= sum) { now = i; break; } }
+    }
     return tokens.map((raw, i) => {
       const n = normToken(raw);
       const isNew = n.length >= 2 && !known.has(n);
       const isHard = hard.has(n);
-      return <span key={i} className={isHard ? 'text-accent' : isNew ? 'underline decoration-dotted decoration-primary underline-offset-8' : ''}>{raw}{' '}</span>;
+      return <React.Fragment key={i}><span className={`rounded ${i === now ? 'bg-primary-solid text-white' : isHard ? 'text-accent' : ''} ${isNew ? 'underline decoration-dotted decoration-primary underline-offset-8' : ''}`}>{raw}</span>{' '}</React.Fragment>;
     });
   };
 
@@ -1126,6 +1134,7 @@ const PlayView: React.FC<{
       )}
 
       {myLine && <div className="text-center text-xs font-bold text-primary">نوبت توست: این جمله را بگو</div>}
+      {clip.source?.type !== 'youtube' && seg && <PitchCompare clipId={clip.id} start={seg.start} end={seg.end} mine={mine.current.get(idx)} />}
       {mode === 'dict' && hasText && (
         <div className="flex gap-1.5" dir="ltr">
           <input dir="ltr" lang="de" autoCapitalize="off" autoCorrect="off" spellCheck={false} value={typed} onChange={e => setTyped(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && typed.trim()) check(); }} placeholder="Schreib den Satz" className={`${inp} flex-1 min-w-0 text-left`} />

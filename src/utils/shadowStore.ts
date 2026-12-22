@@ -18,7 +18,7 @@ export type ShadowSource =
   | { type: 'youtube'; id: string; url: string }
   | { type: 'url'; url: string; stream?: boolean; tv?: boolean };
 
-export type ShadowGenre = 'film' | 'anim';
+export type ShadowGenre = 'film' | 'anim' | 'exam' | 'hoeren';
 
 export interface ShadowClip {
   id: string;

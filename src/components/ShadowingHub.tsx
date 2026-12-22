@@ -3,6 +3,8 @@ import React, { useState } from 'react';
 import { Search } from 'lucide-react';
 import type { Word } from '../types';
 import { ShadowingTrainer } from './ShadowingTrainer';
+import { DailyPath } from './DailyPath';
+import { EasySetup } from './EasySetup';
 import { ExerciseHeader } from './ExerciseHeader';
 import { YouGlishPlayer } from './YouGlishPlayer';
 import { FullScreen } from './FullScreen';
@@ -52,11 +54,13 @@ const PhraseShadow: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 };
 
 export const ShadowingHub: React.FC<Props> = ({ onClose, words }) => {
-  const [mode, setMode] = useState<'menu' | 'full' | 'phrase' | 'add'>('menu');
+  const [mode, setMode] = useState<'menu' | 'full' | 'phrase' | 'add' | 'daily'>('menu');
   if (mode === 'full') return <ShadowingTrainer onBack={() => setMode('menu')} words={words} />;
   if (mode === 'add') return <ShadowingTrainer startImport onBack={() => setMode('menu')} words={words} />;
   if (mode === 'phrase') return <PhraseShadow onBack={() => setMode('menu')} />;
+  if (mode === 'daily') return <DailyPath onBack={() => setMode('menu')} />;
   const items = [
+    { id: 'daily' as const, icon: '🗓️', title: 'مسیر روزانه', desc: 'عبارت‌های آماده بر اساس سطح و دسته؛ بدون کلید' },
     { id: 'add' as const, icon: '➕', title: 'افزودن کلیپ', desc: 'فایل، لینک، یوتیوب، جستجو' },
     { id: 'full' as const, icon: '🎙️', title: 'لیست تمرینهای آماده شدوئینگ', desc: 'فایل، لینک، یوتیوب یا جستجوی ویدیو؛ جمله‌به‌جمله تکرار کن' },
     { id: 'phrase' as const, icon: '🔎', title: 'شدوئینگ جمله و عبارت', desc: 'جستجو کن و در ویدیوهای واقعی بشنو و تکرار کن' },
@@ -64,6 +68,7 @@ export const ShadowingHub: React.FC<Props> = ({ onClose, words }) => {
   return (
     <div className="space-y-3 text-right" dir="rtl">
       <ExerciseHeader title="Shadowing" onClose={onClose} />
+      <EasySetup />
       {items.map(i => (
         <button key={i.id} type="button" onClick={() => setMode(i.id)} className="w-full p-3 rounded-xl bg-card border border-line hover:border-primary text-right transition flex items-center gap-2.5 shadow-sm">
           <span className="w-9 h-9 rounded-xl bg-primary-soft flex items-center justify-center text-lg flex-shrink-0">{i.icon}</span>

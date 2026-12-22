@@ -3,7 +3,7 @@ import React from 'react';
 import { chip } from './ui';
 import type { ShadowGenre } from '../utils/shadowStore';
 
-const GENRES: [ShadowGenre, string][] = [['film', '🎬 فیلم'], ['anim', '🧸 انیمیشن']];
+const GENRES: [ShadowGenre, string][] = [['film', '🎬 فیلم'], ['anim', '🧸 انیمیشن'], ['exam', '📝 آزمون'], ['hoeren', '🎧 HÖREN']];
 
 /** انتخاب دوباره روی گزینهٔ فعال، آن را برمی‌دارد */
 export const GenreChips: React.FC<{ value: ShadowGenre | ''; onChange: (v: ShadowGenre | '') => void }> = ({ value, onChange }) => (
