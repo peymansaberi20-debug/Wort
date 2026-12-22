@@ -207,12 +207,17 @@ const MediaStage: React.FC<StageProps> = ({ clip, src, onDriver, onEnded, onErro
 };
 
 /* ───────────────────────── صفحهٔ اصلی ───────────────────────── */
-interface Props { onClose?: () => void; onBack?: () => void; words?: Word[] }
+interface Props { onClose?: () => void; onBack?: () => void; words?: Word[]; initialLink?: string }
 
-export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [] }) => {
-  const [view, setView] = useState<View>('library');
+export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [], initialLink = '' }) => {
+  /** ویدیویی که قبلاً اضافه شده، دوباره ساخته نمی‌شود */
+  const [existing] = useState(() => {
+    const id = parseYouTubeId(initialLink);
+    return id ? loadClips().find(c => c.source?.type === 'youtube' && c.source.id === id)?.id || null : null;
+  });
+  const [view, setView] = useState<View>(existing ? 'play' : initialLink ? 'import' : 'library');
   const [clips, setClips] = useState<ShadowClip[]>(() => loadClips());
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(existing);
   const [helpOpen, setHelpOpen] = useState(false);
   const [pub, setPub] = useState(false);
   /** کلیپ‌های لینک‌دار خودکار به کتابخانهٔ عمومی می‌روند */
@@ -278,7 +283,7 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [] 
         />
       )}
       {view === 'import' && (
-        <ImportView onCreated={clip => { persist(clip); share(clip); setActiveId(clip.id); setView('edit'); }} />
+        <ImportView initialLink={initialLink} onCreated={clip => { persist(clip); share(clip); setActiveId(clip.id); setView('edit'); }} />
       )}
       {view === 'edit' && active && (
         <EditView clip={active} onSave={c => { persist(c); share(c); showToast('ذخیره شد'); setView('play'); }} />
@@ -344,9 +349,9 @@ const Library: React.FC<{
 /* ───────────────────────── افزودن کلیپ ───────────────────────── */
 const NO_TEXT_WARN = 'چون متن وارد نکردی، موقع Shadowing هم متنی نمایش داده نمی‌شود و ارزیابی تلفظ هم ممکن نیست؛ فقط می‌شنوی و صدای خودت را ضبط و با گوینده مقایسه می‌کنی. ادامه بدهم؟';
 
-const ImportView: React.FC<{ onCreated: (c: ShadowClip) => void }> = ({ onCreated }) => {
+const ImportView: React.FC<{ onCreated: (c: ShadowClip) => void; initialLink?: string }> = ({ onCreated, initialLink = '' }) => {
   const [file, setFile] = useState<File | null>(null);
-  const [link, setLink] = useState('');
+  const [link, setLink] = useState(initialLink);
   const [title, setTitle] = useState('');
   const [lvl, setLvl] = useState('');
   const [text, setText] = useState('');
@@ -371,6 +376,14 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip) => void }> = ({ onCreate
       showToast(e instanceof ShadowAiError ? e.message : 'گرفتن متن ناموفق بود', true);
     } finally { setBusy(''); }
   };
+
+  // وقتی از YouGlish آمده‌ایم، متن زمان‌دار خودکار گرفته می‌شود
+  const autoFilled = React.useRef(false);
+  React.useEffect(() => {
+    if (!initialLink || autoFilled.current) return;
+    autoFilled.current = true;
+    void aiFill();
+  }, []);
 
   /** مرز جمله‌ها: زیرنویس زمان‌دار ← مکث‌های صدا (+ خطوط متن) ← تقسیم مساوی (با تأیید) */
   const makeSegs = async (parsed: ParsedTranscript, wave: WaveData | null, duration: number): Promise<{ segs: Seg[]; note: string } | null> => {
