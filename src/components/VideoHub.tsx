@@ -98,7 +98,7 @@ export const VideoHub: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       ))}
       <p className="text-2xs leading-5 text-muted">
         ویدیوها و زیرنویس‌ها مستقیم از سرور ناشر پخش می‌شوند و در WORT ذخیره یا کپی نمی‌شوند. همهٔ حقوق متعلق به ناشر است؛ فقط برای یادگیری شخصی. فهرست تلویزیون: MediathekViewWeb.
-        یوتیوب: <a className="underline" href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">شرایط استفاده</a> · <a className="underline" href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">حریم خصوصی Google</a>
+        یوتیوب: <a className="underline" href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">شرایط استفاده</a> · <a className="underline" href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">حریم  خصوصی Google</a>
       </p>
     </div>
   );
