@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CompletionIcon, COMPLETION_BTN } from './CompletionIcon';
-import { X } from 'lucide-react';
+import { BookPlus, CirclePlay, X } from 'lucide-react';
+import { YouGlishModal } from './YouGlishPlayer';
+import { openMoreExamples } from './MoreExamples';
 import type { Word } from '../types';
 import { AIP, FA_RULE, aiToIMP, buildSinglePromptDepth, generateWithGemini, getDynamicCategories, parseAI } from '../utils/ai';
 import { getCategories, matchCat } from '../utils/storage';
@@ -153,6 +155,7 @@ export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, on
   const [cat, setCat] = useState(() => (defaultCat && getCategories(words).some(([c]) => c === defaultCat) ? defaultCat : '')); // '' = خودکار
   const [busy, setBusy] = useState<Depth | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [videoOpen, setVideoOpen] = useState(false);
   const wordsRef = useRef(words);
   wordsRef.current = words;
 
@@ -228,8 +231,15 @@ export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, on
     { id: 'full', label: 'کامل', hint: 'پروفایل کامل با مثال‌ها' }
   ];
 
-  const typedKey = lemmaKey(query);
-  const corrected = result && lemmaKey(result.de) !== typedKey && /[A-Za-zÄÖÜäöüß]/.test(query);
+  /** مثال‌های بیشتر: واژهٔ کتابخانه با شناسهٔ خودش، واژهٔ تازه به‌صورت موقت */
+  const moreExamples = () => {
+    if (!result) return;
+    openMoreExamples(existing ? existing.id : {
+      id: `tmp:${result.de}`, de: result.de, art: result.art, fa: result.fa, pos: result.pos, lvl: result.lvl, ex: '', ex2: ''
+    } as Word);
+  };
+
+  const headBtn = 'w-9 h-9 rounded-full flex items-center justify-center bg-slate-100 dark:bg-sunken text-primary hover:bg-slate-200 disabled:opacity-40';
 
   return (
     <ModalBackdrop
@@ -244,16 +254,28 @@ export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, on
         onClick={e => e.stopPropagation()}
         className="relative w-full max-w-md max-h-[90vh] overflow-y-auto bg-card border border-line rounded-2xl p-5 pt-14 shadow-lg space-y-4"
       >
-        {/* ضربدر خروج — بالا سمت چپ */}
-        <button
-          type="button"
-          onClick={onClose}
-          disabled={!!busy}
-          aria-label="بستن"
-          className="absolute top-3 left-3 w-9 h-9 rounded-full flex items-center justify-center bg-slate-100 dark:bg-sunken text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-sunken disabled:opacity-40"
-        >
-          <X size={18} />
-        </button>
+        {/* بالا سمت چپ: خروج، ویدیو، مثال‌های بیشتر */}
+        <div dir="ltr" className="absolute top-3 left-3 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={!!busy}
+            aria-label="بستن"
+            className="w-9 h-9 rounded-full flex items-center justify-center bg-slate-100 dark:bg-sunken text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-sunken disabled:opacity-40"
+          >
+            <X size={18} />
+          </button>
+          {status === 'ready' && result && (
+            <>
+              <button type="button" title="در ویدیو بشنو" aria-label="در ویدیو بشنو" data-no-lookup onClick={() => setVideoOpen(true)} disabled={!!busy} className={headBtn}>
+                <CirclePlay size={18} />
+              </button>
+              <button type="button" title="مثال‌های بیشتر" aria-label="مثال‌های بیشتر" data-no-lookup onClick={moreExamples} disabled={!!busy} className={headBtn}>
+                <BookPlus size={18} />
+              </button>
+            </>
+          )}
+        </div>
 
         {/* واژه و ترجمه */}
         <div className="rounded-2xl border border-line bg-slate-50 dark:bg-sunken p-4 text-center min-h-[96px] flex flex-col items-center justify-center">
@@ -283,18 +305,13 @@ export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, on
               {/* خط ۱: ترجمهٔ فارسی */}
               <div className="mt-1.5 text-lg font-bold text-slate-800 dark:text-slate-100">{result.fa}</div>
               {/* خط ۲: معادل انگلیسی */}
-              {result.en && <div dir="ltr" className="mt-1 text-base font-sans text-slate-600 dark:text-slate-300 break-words">{result.en}</div>}
+              {result.en && <div dir="ltr" className="mt-1 text-base font-bold font-sans text-slate-600 dark:text-slate-300 break-words">{result.en}</div>}
               {/* خط ۳: نوع واژه و سطح */}
               <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5 text-2xs">
                 {result.pos && <span className="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-sunken text-slate-700 dark:text-slate-200">{result.pos}</span>}
                 {result.lvl && <span className="px-2 py-0.5 rounded-full bg-orange-200 dark:bg-orange-500/20 text-orange-900 dark:text-orange-200">{result.lvl}</span>}
               </div>
               {result.def && <div dir="ltr" className="mt-2 text-xs text-muted font-sans leading-5 px-2">{result.def}</div>}
-              {corrected && (
-                <div className="mt-2 text-2xs text-amber-700 dark:text-amber-300">
-                  نتیجه برای «{result.art ? result.art + ' ' : ''}{result.de}» (با اصلاح املا یا برگردان از فارسی/انگلیسی)
-                </div>
-              )}
             </>
           )}
         </div>
@@ -305,7 +322,7 @@ export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, on
             type="button"
             onClick={() => onTranslateSentence(sentence)}
             disabled={!!busy}
-            className="w-full py-2.5 px-3 rounded-xl text-sm font-bold bg-indigo-600 text-white disabled:opacity-50 active:scale-[.99]"
+            className="w-full py-2.5 px-3 rounded-xl text-sm font-bold bg-indigo-50 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-900/60 text-indigo-700 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-950/50 disabled:opacity-50 active:scale-[.99]"
           >
             📝 ترجمهٔ کل جمله
             <span dir="ltr" className="block mt-0.5 text-2xs font-normal font-sans opacity-80 truncate">{sentence}</span>
@@ -341,7 +358,6 @@ export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, on
                     className={`py-2.5 px-1 rounded-xl text-xs font-bold disabled:opacity-50 flex flex-col items-center gap-0.5 ${COMPLETION_BTN[d.id]}`}
                   >
                     {busy === d.id ? <span className="inline-block animate-spin">⏳</span> : <span className="flex items-center gap-1"><CompletionIcon depth={d.id} size={14} />{d.label}</span>}
-                    <span className="text-2xs font-normal opacity-80 leading-tight">{d.hint}</span>
                   </button>
                 ))}
               </div>
@@ -349,6 +365,7 @@ export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, on
           )
         )}
       </div>
+      {videoOpen && result && <YouGlishModal query={result.de} onClose={() => setVideoOpen(false)} />}
     </ModalBackdrop>
   );
 };
