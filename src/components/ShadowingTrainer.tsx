@@ -12,7 +12,7 @@
  */
 import { withFa } from '../utils/shadowFa';
 import { PodcastPicker } from './PodcastPicker';
-import { loadEpisode, type Episode } from '../utils/podcasts';
+import { findTranscript, type Episode } from '../utils/podcasts';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Pause, Play, Repeat, RotateCcw, SkipBack, SkipForward, Mic, Square, Trash2, Pencil, Plus, 
@@ -486,10 +486,10 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
     }, r.note);
   };
 
-  const buildFromUrl = async (url: string, parsed: ParsedTranscript) => {
+  const buildFromUrl = async (url: string, parsed: ParsedTranscript, name = '') => {
     setBusy('در حال دریافت فایل از لینک…');
     const got = await fetchMediaBlob(url, p => setBusy(p == null ? 'در حال دریافت فایل از لینک…' : `در حال دریافت فایل… ${faNum(p)}٪`));
-    if (got.ok) { await buildFromBlob(got.blob, fileNameFromUrl(url) || url, { type: 'url', url }, parsed); return; }
+    if (got.ok) { await buildFromBlob(got.blob, name ? `${name.replace(/\./g, ' ')}.mp3` : fileNameFromUrl(url) || url, { type: 'url', url }, parsed); return; }
     if (got.reason === 'size') throw new Error('فایل بزرگ‌تر از ۲۰۰ مگابایت است.');
     if (got.reason === 'type') throw new Error('این لینک فایل صوتی/ویدیویی نیست (صفحهٔ وب است). لینک مستقیم فایل را بگذار، مثلاً آدرسی که به .mp3 یا .mp4 ختم می‌شود.');
     if (got.reason === 'http') throw new Error(`لینک باز نشد (کد ${got.status}).`);
@@ -501,7 +501,7 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
     const r = await makeSegs(parsed, null, duration);
     if (!r) return;
     finish({
-      id: newClipId(), title: title.trim() || titleFromFileName(fileNameFromUrl(url)) || 'کلیپ لینک', lvl, genre, kind, mime: '', size: 0,
+      id: newClipId(), title: title.trim() || name || titleFromFileName(fileNameFromUrl(url)) || 'کلیپ لینک', lvl, genre, kind, mime: '', size: 0,
       duration, createdAt: Date.now(), segs: r.segs, prog: {}, source: { type: 'url', url, stream: true },
     }, 'سرور این لینک دانلود را مجاز نکرده؛ مستقیم پخش می‌شود (بدون نمودار موج). ' + r.note);
   };
@@ -519,13 +519,17 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
   };
 
   /** ویدیوی تلویزیون: پخش مستقیم از ناشر + جمله‌ها از زیرنویس خودش؛ یوتیوب: مسیر معمول یوتیوب */
+  /** پادکست: فقط متن خود ناشر؛ با زمان → ساخت مستقیم، بی‌زمان یا نبودن متن → مرحلهٔ ۲ */
   const buildFromEpisode = async (ep: Episode) => {
     try {
-      const r = await loadEpisode(ep, setBusy);
-      const parsed = parseTranscript(r.text);
-      // عنوان را به‌صورت نام فایل می‌دهیم تا نقطه‌های داخلش حذف نشود
-      await buildFromBlob(r.blob, `${ep.title.replace(/\./g, ' ')}.mp3`, { type: 'url', url: ep.url }, parsed);
-      if (r.partial) showToast('قسمت طولانی بود؛ فقط بخش اول آن اضافه شد');
+      setBusy('در حال پیدا کردن متن ناشر…');
+      const found = await findTranscript(ep);
+      if (found?.timed) { await buildFromUrl(ep.url, parseTranscript(found.text), ep.title); return; }
+      setTab('url'); setFile(null); setLink(ep.url); setTitle(ep.title); setText(found?.text || '');
+      showToast(found
+        ? 'متن پیدا شد (بدون زمان). بخش‌های اضافه را پاک کن و «ساخت جمله‌ها» را بزن'
+        : 'ناشر متنی نگذاشته؛ اگر متن را داری در مرحلهٔ ۲ بچسبان', !found);
+      setTimeout(() => textStep.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     } catch (e: any) { showToast(e?.message || 'افزودن پادکست ناموفق بود', true); }
     finally { setBusy(''); }
   };
@@ -1165,16 +1169,10 @@ const PlayView: React.FC<{
         )}
         {hasText && (
           <>
-            {(() => {
-              const eye = (
-                <button type="button" aria-label="ترجمهٔ فارسی" aria-expanded={showFa} onClick={() => { setShowFa(v => !v); if (!seg.fa) void oneFa(seg.de); }} className={`p-1 text-primary ${showFa ? 'inline-flex align-middle ms-1' : 'mt-1'}`}>
-                  {showFa ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              );
-              return showFa
-                ? <div dir="rtl" className="text-sm leading-7">{seg.fa || (faFail === seg.de ? 'ترجمه دریافت نشد؛ دوباره روی چشم بزن.' : 'در حال ترجمه…')}{eye}</div>
-                : eye;
-            })()}
+            <button type="button" aria-label="ترجمهٔ فارسی" aria-expanded={showFa} onClick={() => { setShowFa(v => !v); if (!seg.fa) void oneFa(seg.de); }} className="mt-1 p-1 text-primary">
+              {showFa ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
+            {showFa && <div dir="rtl" className="text-sm leading-7">{seg.fa || (faFail === seg.de ? 'ترجمه دریافت نشد؛ دوباره روی چشم بزن.' : 'در حال ترجمه…')}</div>}
           </>
         )}
       </div>

@@ -4,7 +4,7 @@
  */
 
 import { PodcastPicker } from './PodcastPicker';
-import { loadEpisode, type Episode } from '../utils/podcasts';
+import { findTranscript, type Episode } from '../utils/podcasts';
 import { showToast } from '../utils/feedback';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { ExerciseHeader } from './ExerciseHeader';
@@ -601,11 +601,17 @@ Ausgabe NUR als JSON: {"results":[{"id":"gap-0","points":1,"feedback":"Begründu
   const usePodcast = async (ep: Episode) => {
     setError('');
     try {
-      const r = await loadEpisode(ep, setPodBusy);
-      const plain = r.text.split('\n').filter(l => !/-->|^\s*\d+\s*$|^WEBVTT/.test(l))
-        .map(l => l.replace(/^\s*[\[(]?\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d+)?[\])]?\s*[-–]?\s*/, '').trim()).filter(Boolean).join(' ');
+      setPodBusy('در حال پیدا کردن متن ناشر…');
+      const found = await findTranscript(ep);
+      const all = (found?.text || '').split('\n').filter(l => !/-->|^\s*\d+\s*$|^WEBVTT/.test(l))
+        .map(l => l.replace(/<[^>]+>/g, '').replace(/^\s*[\[(]?\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d+)?[\])]?\s*[-–]?\s*/, '').trim()).filter(Boolean).join(' ');
+      // متن خیلی بلند ساخت تمرین را از کار می‌اندازد؛ حدود ۹۰۰ کلمهٔ اول، تا پایان جمله
+      const words = all.split(/\s+/);
+      const head = words.slice(0, 900).join(' ');
+      const plain = words.length > 900 ? head.replace(/([.!?])[^.!?]*$/, '$1') : head;
       setTranscript(plain); setSrcInput(ep.url); setTopic(ep.title); setPodOpen(false);
-      showToast(r.partial ? 'متن بخش اول قسمت آماده شد؛ حالا تمرین را بساز' : 'متن آماده شد؛ حالا تمرین را بساز');
+      showToast(!found ? 'ناشر متنی نگذاشته؛ متن را خودت در کادر متن بچسبان'
+        : words.length > 900 ? 'متن بخش اول آماده شد؛ حالا تمرین را بساز' : 'متن آماده شد؛ حالا تمرین را بساز', !found);
     } catch (e: any) { setError(e?.message || 'گرفتن متن پادکست ناموفق بود'); }
     finally { setPodBusy(''); }
   };
