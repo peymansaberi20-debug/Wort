@@ -7,6 +7,8 @@ import { createPortal } from 'react-dom';
 import { Pause, Play, RotateCcw, SkipBack, SkipForward, Mic, Eye, EyeOff, Timer } from 'lucide-react';
 import { ModalBackdrop } from './ModalBackdrop';
 import { card, inp, btnPrimary } from './ui';
+import { useKnownWords } from '../utils/knownWords';
+import { normToken } from '../utils/shadowScore';
 import { loadYouGlish, youglishQuery, YG_CONSENT_KEY } from '../utils/youglish';
 import { recognizeOnce } from '../utils/pronunciationScore';
 import { markTokens, type MarkResult } from '../utils/shadowScore';
@@ -66,6 +68,18 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; headerS
   const stopRef = useRef(autoStop);
   stopRef.current = autoStop;
   const q = youglishQuery(query);
+  const known = useKnownWords();
+  /** زیر واژه‌هایی که در لیست واژگان نیستند خط‌چین می‌کشد */
+  const underline = (text: string) => text.split(/(\p{L}+)/u).map((w, i) => (i % 2 && w.length > 1 && !known.has(normToken(w))
+    ? <span key={i} className="underline decoration-dotted decoration-2 decoration-primary underline-offset-4">{w}</span>
+    : w));
+  const me = useRef(Symbol('yg'));
+  // وقتی پخش‌کنندهٔ لایهٔ بالاتر شروع می‌کند، لایهٔ زیرین متوقف می‌شود
+  useEffect(() => {
+    const stop = (e: Event) => { if ((e as CustomEvent).detail !== me.current) widget.current?.pause(); };
+    window.addEventListener('wb:yg-play', stop);
+    return () => window.removeEventListener('wb:yg-play', stop);
+  }, []);
 
   useEffect(() => {
     if (!ok || !q) return;
@@ -94,7 +108,7 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; headerS
             setHeard(null);
           },
           onCaptionConsumed: () => { if (!dead && stopRef.current) widget.current?.pause(); },
-          onPlayerStateChange: (e: any) => { if (!dead) setPlaying(e.state === 1); },
+          onPlayerStateChange: (e: any) => { if (!dead) { setPlaying(e.state === 1); if (e.state === 1) window.dispatchEvent(new CustomEvent('wb:yg-play', { detail: me.current })); } },
           onError: () => { if (!dead) setStatus('error'); },
         },
       });
@@ -199,7 +213,7 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; headerS
       {ready && caption && <p dir="ltr" lang="de" className="text-center text-sm font-semibold leading-6 font-sans">
         {captionParts(marked, q).map((part, i) => (i % 2
           ? <mark key={i} className="rounded px-0.5 bg-amber-200 text-slate-900 font-extrabold">{part}</mark>
-          : <React.Fragment key={i}>{part}</React.Fragment>))}
+          : <React.Fragment key={i}>{underline(part)}</React.Fragment>))}
       </p>}
       {ready && (
         <div className="flex items-center gap-2" dir="rtl">

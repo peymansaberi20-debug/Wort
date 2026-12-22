@@ -14,7 +14,7 @@ import { youglishQuery, YG_RECENT_KEY } from '../utils/youglish';
 interface Props { onClose?: () => void; words?: Word[] }
 
 const loadRecent = (): string[] => {
-  try { const v = JSON.parse(localStorage.getItem(YG_RECENT_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
+  try { const v = JSON.parse(localStorage.getItem(YG_RECENT_KEY) || '[]'); return Array.isArray(v) ? v.slice(0, 5) : []; } catch { return []; }
 };
 
 const PhraseShadow: React.FC<{ onBack: () => void }> = ({ onBack }) => {
@@ -25,7 +25,7 @@ const PhraseShadow: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     const q = youglishQuery(s);
     if (!q) return;
     setText(q); setQuery(q);
-    const next = [q, ...recent.filter(x => x !== q)].slice(0, 8);
+    const next = [q, ...recent.filter(x => x !== q)].slice(0, 5);
     setRecent(next);
     try { localStorage.setItem(YG_RECENT_KEY, JSON.stringify(next)); } catch { /* ignore */ }
   };
@@ -41,8 +41,8 @@ const PhraseShadow: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         </button>
       </div>
       {recent.length > 0 && (
-        <div className="flex gap-1.5 flex-wrap" dir="ltr">
-          {recent.map(r => <button key={r} type="button" onClick={() => run(r)} className={chip(r === query)}>{r}</button>)}
+        <div className="flex flex-nowrap gap-1.5 overflow-x-auto" dir="ltr">
+          {recent.map(r => <button key={r} type="button" onClick={() => run(r)} className={`${chip(r === query)} shrink-0 whitespace-nowrap max-w-[10rem] truncate`}>{r}</button>)}
         </div>
       )}
       {query

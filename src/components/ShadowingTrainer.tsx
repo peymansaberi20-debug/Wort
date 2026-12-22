@@ -30,6 +30,8 @@ import { recordPractice } from '../utils/practiceTracker';
 import { fixSegs, parseTranscript, titleFromFileName, type ParsedTranscript, type Seg } from '../utils/shadowSubtitles';
 import { alignLines, segIndexAt, segmentBySilence } from '../utils/shadowSegmenter';
 import { chunkSegs, chunkText } from '../utils/shadowChunk';
+import { buildKnown } from '../utils/knownWords';
+import { ClipThumb } from './ClipThumb';
 import { markTokens, normToken, type MarkResult } from '../utils/shadowScore';
 import { analyzeMedia, probeDuration, type WaveData } from '../utils/shadowWave';
 import { fetchMediaBlob, fetchYouTubeTitle, fileNameFromUrl, fixedWindows, isHttpUrl, kindFromUrlOrType, parseYouTubeId, splitSeg } from '../utils/shadowSource';
@@ -64,26 +66,6 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).p
 const lsGet = (k: string, d: string) => { try { return localStorage.getItem(k) || d; } catch { return d; } };
 const lsSet = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } };
 const r2 = (n: number) => Math.round(n * 100) / 100;
-
-/** فرم‌های شناخته‌شدهٔ واژه‌های کتابخانه (ریشه، صرف، جمع، …) برای تشخیص «واژهٔ جدید» */
-function buildKnown(words: Word[]): { known: Set<string>; hard: Set<string> } {
-  const known = new Set<string>();
-  const hard = new Set<string>();
-  const add = (form: string | undefined, isHard: boolean) => {
-    if (!form) return;
-    form.split(/[|,/;]/).forEach(p => {
-      const t = normToken(p.replace(/\[[^\]]*\]|\([^)]*\)|\*/g, ' ').trim().split(/\s+/).pop() || '');
-      if (t.length >= 2) { known.add(t); if (isHard) hard.add(t); }
-    });
-  };
-  for (const w of words) {
-    const isHard = (w.bad || 0) > 3;
-    add(w.de, isHard); add(w.pl, isHard); add(w.prat, isHard); add(w.perf, isHard);
-    add(w.conj, isHard); add(w.komparativ, isHard); add(w.superlativ, isHard);
-    add(w.imperativDu, isHard); add(w.imperativIhr, isHard); add(w.imperativSie, isHard);
-  }
-  return { known, hard };
-}
 
 /* ───────────────────────── نمودار موج ───────────────────────── */
 const Wave: React.FC<{
@@ -347,7 +329,6 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [],
 };
 
 /* ───────────────────────── کتابخانه ───────────────────────── */
-const clipIcon = (c: ShadowClip) => (c.source?.type === 'youtube' ? '📺' : c.kind === 'video' ? '🎬' : '🎧');
 
 const Library: React.FC<{
   clips: ShadowClip[]; onOpen: (id: string) => void; onEdit: (id: string) => void; onNew: () => void; onDelete: (id: string) => void;
@@ -379,9 +360,7 @@ const Library: React.FC<{
         return (
           <div key={c.id} className={`${card} flex items-center gap-3`}>
             <button type="button" onClick={() => onOpen(c.id)} className="flex-1 min-w-0 text-right flex items-center gap-3">
-              {c.source?.type === 'youtube'
-                ? <img src={`https://i.ytimg.com/vi/${c.source.id}/mqdefault.jpg`} alt="" loading="lazy" className="w-24 aspect-video rounded-lg object-cover bg-sunken flex-shrink-0" />
-                : <span className="w-24 aspect-video rounded-lg bg-primary-soft flex items-center justify-center text-xl flex-shrink-0">{clipIcon(c)}</span>}
+              <ClipThumb clip={c} />
               <span className="min-w-0 flex-1">
                 <span className="block font-bold text-sm truncate" dir="auto">{c.title}</span>
                 <span className="block text-2xs text-muted mt-0.5">

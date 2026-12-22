@@ -4,6 +4,7 @@ import { btnPrimary, card, inp } from './ui';
 import { fromLibrary, listLibrary, type LibraryItem } from '../utils/shadowLibrary';
 import { GenreChips, genreLabel } from './GenreChips';
 import { LevelChips } from './LevelChips';
+import { ClipThumb } from './ClipThumb';
 import type { ShadowClip, ShadowGenre } from '../utils/shadowStore';
 
 export const PublicLibrary: React.FC<{ mine: ShadowClip[]; onAdd: (c: ShadowClip) => void }> = ({ mine, onAdd }) => {
@@ -38,6 +39,7 @@ export const PublicLibrary: React.FC<{ mine: ShadowClip[]; onAdd: (c: ShadowClip
       {items && !shown.length && <div className="text-xs text-muted">کلیپی پیدا نشد.</div>}
       {shown.map(i => (
         <div key={i.id} className={`${card} flex items-center gap-2`}>
+          <ClipThumb clip={i} />
           <div className="min-w-0 flex-1">
             <div dir="auto" className="text-sm font-bold truncate">{i.title}</div>
             <div className="text-2xs text-muted">{i.lvl || 'بدون سطح'} · {i.genre ? `${genreLabel(i.genre)} · ` : ''} {i.segs.length.toLocaleString('fa')} جمله · {i.segs.some(s => s.de) ? 'با متن' : 'بدون متن'}</div>

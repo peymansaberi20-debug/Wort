@@ -8,6 +8,7 @@ import { VIP_MAX, VIP_EVENT } from './components/VipStar';
 import { isMidFilled } from './utils/completion';
 import { applyPalette, isDarkOnlyPalette } from './utils/palettes';
 import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
+import { setKnownWords } from './utils/knownWords';
 import { EXTRAS_EVENT, extrasSig, extrasMissingIn, restoreExtras } from './utils/extrasStore';
 import { STORAGE_ERROR_EVENT } from './utils/kvStore';
 import { onCloudUserChanged, uploadStateToCloud, downloadCloudBundle, fetchCloudMeta, deviceId, getTombstones, addTombstones, mergeTombstones } from './utils/cloud';
@@ -269,7 +270,17 @@ export default function App() {
   }, []);
 
   // Active Modals
-  const [selectedWord, setSelectedWord] = useState<Word | null>(null);
+  useEffect(() => { setKnownWords(state.words); }, [state.words]);
+  // پروفایل‌ها لایه‌لایه باز می‌شوند؛ بستن هر لایه به قبلی برمی‌گردد (null = بستن لایهٔ بالا)
+  const [wordStack, setWordStack] = useState<Word[]>([]);
+  const selectedWord = wordStack[wordStack.length - 1] ?? null;
+  const setSelectedWord = useCallback((v: React.SetStateAction<Word | null>) => setWordStack(s => {
+    const top = s[s.length - 1] ?? null;
+    const next = typeof v === 'function' ? v(top) : v;
+    if (next === top) return s;
+    if (!next) return s.slice(0, -1);
+    return top?.id === next.id ? [...s.slice(0, -1), next] : [...s, next];
+  }), []);
   const [pendingDeletion, setPendingDeletion] = useState<{ words: Word[]; kind: 'single' | 'bulk'; source: string } | null>(null);
   const [isDeletionInProgress, setIsDeletionInProgress] = useState(false);
   const deletionLockRef = useRef(false);
@@ -813,7 +824,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
   };
 
   const handleEditWord = (word: Word) => {
-    setSelectedWord(null);
+    setWordStack([]);
     setEditingWordId(word.id);
     if (isQualityModalOpen || isDuplicateModalOpen) {
       // Opened from the quality control / duplicate list (which stays open, hidden, behind the form)
@@ -901,7 +912,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
       return false;
     }
     try { sessionStorage.setItem('wb_open_family', fam.id); } catch { /* ignore */ }
-    setSelectedWord(null);
+    setWordStack([]);
     navigateToTab('lib');
     setFamilyFromExercise(!!activeExercise);
     setTimeout(() => window.dispatchEvent(new CustomEvent('wb-open-family', { detail: fam.id })), 0);
@@ -1719,8 +1730,10 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
       </footer>
 
       {/* Modals */}
+      {wordStack.map((layer, level) => (
       <WordDetailModal
-        word={selectedWord}
+        key={level}
+        word={layer}
         words={state.words}
         leechN={state.set.leechN || 4}
         onPatchWord={handlePatchWord}
@@ -1732,6 +1745,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
         onCompleteWord={(w, depth) => runBatchEnrich([w.id], depth)}
         onShowToast={showToast}
       />
+      ))}
 
       {/* Popups below stay mounted (but hidden) while a word is edited from the quality list */}
       <div className={editingWordId ? 'hidden' : ''}>
