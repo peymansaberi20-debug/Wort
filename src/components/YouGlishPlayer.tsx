@@ -2,16 +2,17 @@
  * YouGlishPlayer — پخش کلمه/عبارت/جمله در ویدیوهای واقعی با ویجت رسمی YouGlish.
  * shadow=true: بعد از هر جمله می‌ایستد تا تکرار کنی (+ تمرین با میکروفون).
  */
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Pause, Play, RotateCcw, SkipBack, SkipForward, Mic, Eye, EyeOff } from 'lucide-react';
 import { ModalBackdrop } from './ModalBackdrop';
-import { ShadowClipModal, loadClips, storeClips, type YgClip } from './ShadowClipModal';
 import { card, chip, inp, btnPrimary } from './ui';
 import { loadYouGlish, youglishQuery, YG_CONSENT_KEY } from '../utils/youglish';
 import { recognizeOnce } from '../utils/pronunciationScore';
 import { markTokens, type MarkResult } from '../utils/shadowScore';
 import { translateOnce } from '../utils/exampleBank';
 import { recordPractice } from '../utils/practiceTracker';
+
+const ShadowingTrainer = lazy(() => import('./ShadowingTrainer'));
 
 const hasConsent = () => { try { return localStorage.getItem(YG_CONSENT_KEY) === '1'; } catch { return false; } };
 const link = 'underline text-primary';
@@ -43,8 +44,7 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean }> = ({ 
   const [strict, setStrict] = useState(() => Number(lsGet(STRICT_KEY)) || 75);
   const [showFa, setShowFa] = useState(() => lsGet(FA_KEY) !== '0');
   const [fa, setFa] = useState('');
-  const [clips, setClips] = useState(loadClips);
-  const [openClip, setOpenClip] = useState<YgClip | null>(null);
+  const [shadowLink, setShadowLink] = useState('');
   const video = useRef('');
   const lines = useRef<string[]>([]);
   const box = useRef<HTMLDivElement>(null);
@@ -70,7 +70,7 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean }> = ({ 
         captionSize: 16,
         events: {
           onFetchDone: (e: any) => { if (!dead) { setTotal(e.totalResult || 0); setStatus(e.totalResult === 0 ? 'empty' : 'ready'); } },
-          onVideoChange: (e: any) => { if (!dead) { video.current = String(e?.video || e?.trackNumber || ''); lines.current = []; setNum(Number(e?.trackNumber) || 0); setCaption(''); setHeard(null); } },
+          onVideoChange: (e: any) => { if (!dead) { video.current = String(e?.video || ''); lines.current = []; setNum(Number(e?.trackNumber) || 0); setCaption(''); setHeard(null); } },
           onCaptionChange: (e: any) => {
             if (dead) return;
             const c = cleanCaption(String(e.caption || ''));
@@ -108,16 +108,6 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean }> = ({ 
 
   const next = () => { setHeard(null); setMicErr(''); widget.current?.next(); };
   const again = () => { setHeard(null); setMicErr(''); widget.current?.replay(); };
-
-  const makeClip = () => {
-    widget.current?.pause();
-    const id = `${video.current || caption}`;
-    const old = clips.find(c => c.id === id);
-    const clip: YgClip = { id, q, at: Date.now(), lines: [...new Set([...(old?.lines || []), ...lines.current, ...(caption ? [caption] : [])])] };
-    const list = [clip, ...clips.filter(c => c.id !== id)];
-    setClips(list); storeClips(list); setOpenClip(clip);
-  };
-  const removeClip = (id: string) => { const list = clips.filter(c => c.id !== id); setClips(list); storeClips(list); };
 
   const speakBack = async () => {
     if (listening || !caption) return;
@@ -190,7 +180,11 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean }> = ({ 
         </button>
         <button type="button" disabled={!ready} className={ctl} title="ویدیوی بعدی" onClick={() => widget.current?.next()}><SkipForward size={16} /></button>
       </div>
-      <button type="button" onClick={makeClip} disabled={!ready || !caption} className={`${btnPrimary} w-full`}>➕ ساخت تمرین شدوئینگ از این ویدیو</button>
+      <button type="button" disabled={!ready} className={`${btnPrimary} w-full`}
+        onClick={() => {
+          if (!/^[\w-]{11}$/.test(video.current)) { setMicErr('شناسهٔ این ویدیو دریافت نشد؛ ویدیوی بعدی و دوباره قبلی را بزن.'); return; }
+          widget.current?.pause(); setShadowLink(`https://youtu.be/${video.current}`);
+        }}>➕ افزودن این ویدیو به تمرین‌های شدوئینگ</button>
       <div className="flex items-center justify-center gap-2 flex-wrap">
         <button type="button" onClick={() => setAutoStop(v => !v)} className={chip(autoStop)}>توقف بعد از هر جمله</button>
         <button type="button" onClick={() => void speakBack()} disabled={!ready || !caption || listening} className={`${btnPrimary} flex items-center gap-2 px-6 py-3 ${listening ? 'animate-pulse' : ''}`}>
@@ -216,18 +210,16 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean }> = ({ 
           onChange={e => { const v = Number(e.target.value); setStrict(v); lsSet(STRICT_KEY, String(v)); }} />
         <div className="flex justify-between text-2xs text-subtle"><span>آسان</span><span>سخت</span></div>
       </div>
-      {clips.length > 0 && (
-        <details className={card}>
-          <summary className="text-xs font-bold cursor-pointer">تمرین‌های ذخیره‌شده ({faNum(clips.length)})</summary>
-          {clips.map(c => (
-            <div key={c.id} className="flex items-center gap-2 pt-2" dir="ltr">
-              <button type="button" onClick={() => { widget.current?.pause(); setOpenClip(c); }} className="flex-1 min-w-0 truncate text-left text-xs">{c.q}: {c.lines[0]}</button>
-              <button type="button" onClick={() => { if (window.confirm('این تمرین حذف شود؟')) removeClip(c.id); }} aria-label="حذف" className="w-8 h-8 shrink-0 rounded-lg border border-line">🗑️</button>
-            </div>
-          ))}
-        </details>
+      {shadowLink && (
+        <ModalBackdrop onClose={() => setShadowLink('')} closeOnBackdrop={false} role="presentation" className="overflow-y-auto bg-page text-ink">
+          <div className="max-w-2xl mx-auto p-3 pb-24 space-y-3" role="dialog" aria-modal="true">
+            <button type="button" onClick={() => setShadowLink('')} className={`${btnPrimary} w-full`}>→ بازگشت به YouGlish</button>
+            <Suspense fallback={<p className="text-xs text-muted text-center">در حال بارگذاری…</p>}>
+              <ShadowingTrainer initialLink={shadowLink} onClose={() => setShadowLink('')} />
+            </Suspense>
+          </div>
+        </ModalBackdrop>
       )}
-      {openClip && <ShadowClipModal clip={openClip} onClose={() => setOpenClip(null)} />}
       {legal}
     </div>
   );
