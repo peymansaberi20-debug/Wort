@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { Search } from 'lucide-react';
 import type { Word } from '../types';
+import { VideoHub } from './VideoHub';
 import { ShadowingTrainer } from './ShadowingTrainer';
 import { ExerciseHeader } from './ExerciseHeader';
 import { YouGlishPlayer } from './YouGlishPlayer';
@@ -52,12 +53,14 @@ const PhraseShadow: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 };
 
 export const ShadowingHub: React.FC<Props> = ({ onClose, words }) => {
-  const [mode, setMode] = useState<'menu' | 'full' | 'phrase'>('menu');
+  const [mode, setMode] = useState<'menu' | 'full' | 'phrase' | 'video'>('menu');
   if (mode === 'full') return <ShadowingTrainer onBack={() => setMode('menu')} words={words} />;
   if (mode === 'phrase') return <PhraseShadow onBack={() => setMode('menu')} />;
+  if (mode === 'video') return <VideoHub onBack={() => setMode('menu')} />;
   const items = [
     { id: 'full' as const, icon: '🎙️', title: 'تمرین کامل شدوئینگ', desc: 'فایل، لینک یا ویدیوی خودت را جمله‌به‌جمله تکرار کن' },
     { id: 'phrase' as const, icon: '🔎', title: 'شدوئینگ جمله و عبارت', desc: 'جستجو کن و در ویدیوهای واقعی بشنو و تکرار کن' },
+    { id: 'video' as const, icon: '🎬', title: 'ویدیو با زیرنویس', desc: 'تلویزیون آلمان و یوتیوب در یک جستجو' },
   ];
   return (
     <div className="space-y-3 text-right" dir="rtl">
