@@ -257,13 +257,17 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [],
     <FullScreen on={view === 'play' || view === 'review'} onClose={back}>
     <div className="space-y-3 text-right" dir="rtl">
       <SkillQuestTimer kind="speaking" />
+      {/* در صفحهٔ تمرین، سربرگ هنگام اسکرول بالا می‌ماند */}
+      <div className={view === 'play' || view === 'review' ? 'sticky top-0 z-30 bg-page h-14 flex items-center' : ''}>
       <ExerciseHeader
         title={titles[view]}
         onClose={view === 'library' ? onClose : undefined}
         onBack={view === 'library' ? onBack : back}
         onHelp={() => setHelpOpen(h => !h)}
         tools={(view === 'play' || view === 'review') && <IconBtn title="تنظیمات" onClick={() => setGear(g => !g)}><span aria-hidden>⚙️</span></IconBtn>}
+        className={view === 'play' || view === 'review' ? 'w-full !my-0 [&_h3]:truncate' : ''}
       />
+      </div>
       {helpOpen && (
         <div className={`${card} text-xs leading-6 space-y-1.5`}>
           <div className="font-extrabold text-sm">Shadowing چیست و چطور کار می‌کند؟</div>
@@ -1017,7 +1021,7 @@ const PlayView: React.FC<{
 
   return (
     <div className="space-y-1.5">
-      <div className="sticky top-0 z-20 bg-page pb-1">
+      <div className="sticky top-14 z-20 bg-page pb-1">
       <MediaStage
         clip={clip} src={src} onDriver={handleDriver}
         onEnded={() => { setPlaying(false); segEndRef.current(); }}
