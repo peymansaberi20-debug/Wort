@@ -42,12 +42,32 @@ const jsonToSrt = (raw: string): string => {
   } catch { return ''; }
 };
 
-const getText = async (url: string): Promise<string> => {
+/** واسطهٔ Cloudflare برای ناشرهایی که خواندن از مرورگر را مسدود می‌کنند (worker/wort-feed.js) */
+const FEED_WORKER = 'https://wort-feed.peymansaberi20.workers.dev';
+
+const fetchText = async (url: string): Promise<string> => {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), 20000);
-  try { const r = await fetch(url.replace(/^http:/, 'https:'), { signal: ctl.signal }); return r.ok ? await r.text() : ''; }
+  try { const r = await fetch(url, { signal: ctl.signal }); return r.ok ? await r.text() : ''; }
   catch { return ''; } // CORS یا قطعی
   finally { clearTimeout(t); }
+};
+
+/** اول مستقیم، اگر نشد از راه واسطه */
+const getText = async (url: string): Promise<string> => {
+  const u = url.replace(/^http:/, 'https:');
+  return (await fetchText(u)) || fetchText(`${FEED_WORKER}/?url=${encodeURIComponent(u)}`);
+};
+
+const feeds = new Map<string, Promise<Document | null>>();
+const loadFeed = (url: string) => {
+  let p = feeds.get(url);
+  if (!p) {
+    p = getText(url).then(x => (x ? new DOMParser().parseFromString(x, 'text/xml') : null));
+    feeds.set(url, p);
+    p.then(d => { if (!d) feeds.delete(url); });
+  }
+  return p;
 };
 
 const bare = (u: string) => u.replace(/^https?:\/\//, '').split('?')[0];
@@ -62,29 +82,69 @@ export interface PublishedText { text: string; timed: boolean }
  * ترتیب: ۱) برچسب podcast:transcript در RSS  ۲) متن کامل داخل توضیحات قسمت.
  * null یعنی ناشر متنی در دسترس مرورگر نگذاشته است.
  */
+const feedItem = (doc: Document | null, ep: Episode) => doc ? Array.from(doc.getElementsByTagName('item')).find(it =>
+  bare(it.getElementsByTagName('enclosure')[0]?.getAttribute('url') || '') === bare(ep.url)
+  || it.getElementsByTagName('title')[0]?.textContent?.trim() === ep.title.trim()) : undefined;
+
+const transcriptLinks = (item?: Element) => (item ? Array.from(item.getElementsByTagName('podcast:transcript')) : [])
+  .map(e => ({ url: e.getAttribute('url') || '', type: (e.getAttribute('type') || '').toLowerCase(), lang: e.getAttribute('language') || 'de' }))
+  .filter(l => l.url && l.lang.startsWith('de') && rank(l.type) >= 0)
+  .sort((a, b) => rank(a.type) - rank(b.type));
+
+const longText = (ep: Episode, item?: Element): string => {
+  const best = [ep.desc || '', item?.getElementsByTagName('content:encoded')[0]?.textContent || '', item?.getElementsByTagName('description')[0]?.textContent || '']
+    .map(htmlToText).sort((a, b) => b.length - a.length)[0];
+  return best && looksFull(best, ep.mins) ? best : '';
+};
+
+export type TextKind = 'timed' | 'text' | 'none';
+
+/** برای نشان «متن دارد»: فقط فید خوانده می‌شود، فایل متن دانلود نمی‌شود */
+export async function textKinds(list: Episode[]): Promise<Record<number, TextKind>> {
+  const doc = list[0]?.feed ? await loadFeed(list[0].feed) : null;
+  return Object.fromEntries(list.map(ep => {
+    const item = feedItem(doc, ep);
+    const links = transcriptLinks(item);
+    const kind: TextKind = links.some(l => /srt|subrip|vtt|json/.test(l.type)) ? 'timed' : links.length || longText(ep, item) ? 'text' : 'none';
+    return [ep.id, kind];
+  }));
+}
+
+/**
+ * ترتیب: ۱) برچسب podcast:transcript در RSS  ۲) متن کامل داخل توضیحات قسمت.
+ * null یعنی ناشر متنی در دسترس نگذاشته است.
+ */
 export async function findTranscript(ep: Episode): Promise<PublishedText | null> {
-  const bodies: string[] = [ep.desc || ''];
-  const xml = ep.feed ? await getText(ep.feed) : '';
-  if (xml) {
-    const doc = new DOMParser().parseFromString(xml, 'text/xml');
-    const item = Array.from(doc.getElementsByTagName('item')).find(it =>
-      bare(it.getElementsByTagName('enclosure')[0]?.getAttribute('url') || '') === bare(ep.url)
-      || it.getElementsByTagName('title')[0]?.textContent?.trim() === ep.title.trim());
-    if (item) {
-      const links = Array.from(item.getElementsByTagName('podcast:transcript'))
-        .map(e => ({ url: e.getAttribute('url') || '', type: (e.getAttribute('type') || '').toLowerCase(), lang: e.getAttribute('language') || 'de' }))
-        .filter(l => l.url && l.lang.startsWith('de') && rank(l.type) >= 0)
-        .sort((a, b) => rank(a.type) - rank(b.type));
-      for (const l of links) {
-        let raw = await getText(l.url);
-        if (l.type.includes('json')) raw = jsonToSrt(raw);
-        else if (l.type.includes('html')) raw = htmlToText(raw);
-        const kind = parseTranscript(raw).kind;
-        if (kind !== 'empty') return { text: raw, timed: kind === 'timed' };
-      }
-      bodies.push(item.getElementsByTagName('content:encoded')[0]?.textContent || '', item.getElementsByTagName('description')[0]?.textContent || '');
-    }
+  const item = feedItem(ep.feed ? await loadFeed(ep.feed) : null, ep);
+  for (const l of transcriptLinks(item)) {
+    let raw = await getText(l.url);
+    if (l.type.includes('json')) raw = jsonToSrt(raw);
+    else if (l.type.includes('html')) raw = htmlToText(raw);
+    const kind = parseTranscript(raw).kind;
+    if (kind !== 'empty') return { text: raw, timed: kind === 'timed' };
   }
-  const best = bodies.map(htmlToText).sort((a, b) => b.length - a.length)[0];
-  return best && looksFull(best, ep.mins) ? { text: best, timed: false } : null;
+  const text = longText(ep, item);
+  return text ? { text, timed: false } : null;
+}
+
+/* ── بازهٔ تمرین (فقط برای متن زمان‌دار) ── */
+export interface Range { from: number; to: number } // دقیقه؛ to = 0 یعنی تا آخر
+export const inRange = <T extends { start: number }>(segs: T[], r: Range): T[] =>
+  segs.filter(s => s.start >= r.from * 60 && (!r.to || s.start < r.to * 60));
+export const rangeLabel = (r: Range) => (r.from || r.to ? ` (${r.from}–${r.to || '…'} min)` : '');
+
+/* ── تاریخچه و قسمت‌های تازه ── */
+const DONE = 'wb_podcast_done_v1';
+export const doneEpisodes = () => read<(Episode & { at: number })[]>(DONE, []);
+export const markDone = (ep: Episode) => {
+  const { desc, ...rest } = ep;
+  write(DONE, [{ ...rest, at: Date.now() }, ...doneEpisodes().filter(x => x.id !== ep.id)].slice(0, 100));
+};
+
+/** قسمت‌های ۱۴ روز اخیر از پادکست‌های ستاره‌دار که هنوز تمرین نشده‌اند */
+export async function freshEpisodes(shows: Show[]): Promise<Episode[]> {
+  const lists = await Promise.all(shows.slice(0, 5).map(s => episodes(s.id).catch(() => [] as Episode[])));
+  const since = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);
+  const done = new Set(doneEpisodes().map(x => x.id));
+  return lists.flat().filter(e => e.date >= since && !done.has(e.id)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
 }

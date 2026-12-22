@@ -1,16 +1,59 @@
-import React, { useState } from 'react';
-import { Episode, Show, episodes, favShows, searchShows, toggleFav } from '../utils/podcasts';
+import React, { useEffect, useState } from 'react';
+import { Episode, Range, Show, TextKind, doneEpisodes, episodes, favShows, freshEpisodes, searchShows, textKinds, toggleFav } from '../utils/podcasts';
 
-const IDEAS = ['Langsam gesprochene Nachrichten', 'Slow German', 'Easy German', 'Deutsch lernen B2', 'SWR Wissen', 'Deutschlandfunk Nova'];
+/** سطح‌ها تقریبی‌اند؛ وضعیت متن هر قسمت با نشان 📄 دیده می‌شود */
+const IDEAS: [string, string[]][] = [
+  ['A2', ['Deutsch Training Podcast']],
+  ['B1', ['Slow German', 'DW Top-Thema']],
+  ['B2', ['Langsam gesprochene Nachrichten', 'Easy German']],
+  ['C1', ['SWR Wissen', 'Deutschlandfunk Nova']],
+];
+const BADGE: Record<TextKind, string> = { timed: '📄 متن زمان‌دار', text: '📄 متن دارد', none: 'بدون متن' };
 const chip = 'px-2.5 py-1 rounded-full border border-line text-2xs font-bold';
 
-export const PodcastPicker: React.FC<{ action: string; busy?: string; onPick: (e: Episode) => void }> = ({ action, busy, onPick }) => {
+export const PodcastPicker: React.FC<{ action: string; busy?: string; onPick: (e: Episode, r: Range) => void }> = ({ action, busy, onPick }) => {
   const [q, setQ] = useState('');
   const [shows, setShows] = useState<Show[]>([]);
   const [favs, setFavs] = useState(favShows);
   const [open, setOpen] = useState<Show | null>(null);
   const [eps, setEps] = useState<Episode[]>([]);
   const [msg, setMsg] = useState('');
+  const [kinds, setKinds] = useState<Record<number, TextKind>>({});
+  const [onlyText, setOnlyText] = useState(false);
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [history, setHistory] = useState(doneEpisodes);
+  const [fresh, setFresh] = useState<Episode[]>([]);
+  useEffect(() => { let on = true; freshEpisodes(favShows()).then(l => on && setFresh(l)); return () => { on = false; }; }, []);
+  useEffect(() => { if (!busy) setHistory(doneEpisodes()); }, [busy]);
+  useEffect(() => {
+    let on = true;
+    setKinds({});
+    if (eps.length) textKinds(eps).then(k => on && setKinds(k));
+    return () => { on = false; };
+  }, [eps]);
+
+  const pick = (e: Episode) => {
+    const f = Math.max(0, Number(from) || 0), t = Number(to) || 0;
+    onPick(e, { from: f, to: t > f ? t : 0 });
+  };
+  const checking = !!eps.length && !Object.keys(kinds).length;
+  const done = new Set(history.map(h => h.id));
+
+  const card = (e: Episode) => (
+    <div key={e.id} className="p-2 rounded-xl border border-line bg-card space-y-1.5">
+      <div dir="ltr" className="text-xs font-bold text-left">{e.title}</div>
+      <div className="text-2xs text-muted">{done.has(e.id) && '✓ تمرین شده · '}{e.date}{e.mins ? ` · ${e.mins} دقیقه` : ''}{kinds[e.id] ? ` · ${BADGE[kinds[e.id]]}` : ''}</div>
+      <audio controls preload="none" src={e.url} className="w-full h-8" />
+      <button type="button" disabled={!!busy} onClick={() => pick(e)} className={`${chip} text-primary disabled:opacity-40`}>{action}</button>
+    </div>
+  );
+  const section = (title: string, list: Episode[]) => !!list.length && (
+    <details className="rounded-xl border border-line p-2">
+      <summary className="text-xs font-bold cursor-pointer">{title}</summary>
+      <div className="max-h-96 overflow-y-auto space-y-2 mt-2">{list.map(card)}</div>
+    </details>
+  );
 
   const run = async (f: () => Promise<number>) => {
     setMsg('در حال جستجو…');
@@ -25,20 +68,32 @@ export const PodcastPicker: React.FC<{ action: string; busy?: string; onPick: (e
         <input dir="auto" value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === 'Enter' && search(q)} placeholder="جستجوی پادکست آلمانی…" className="flex-1 min-w-0 bg-card border border-line rounded-xl px-3 py-2 text-sm outline-none" />
         <button type="button" onClick={() => search(q)} className={chip}>🔎</button>
       </div>
-      <div className="flex flex-wrap gap-1.5">{IDEAS.map(i => <button type="button" key={i} onClick={() => search(i)} className={chip}>{i}</button>)}</div>
+      {IDEAS.map(([lvl, list]) => (
+        <div key={lvl} className="flex flex-wrap items-center gap-1.5" dir="ltr">
+          <span className="text-2xs font-bold text-muted w-6">{lvl}</span>
+          {list.map(i => <button type="button" key={i} onClick={() => search(i)} className={chip}>{i}</button>)}
+        </div>
+      ))}
+      <div className="flex items-center gap-1.5 text-2xs">
+        <span className="font-bold">بازهٔ تمرین، از دقیقه</span>
+        <input inputMode="numeric" value={from} onChange={e => setFrom(e.target.value.replace(/\D/g, ''))} placeholder="0" className="w-12 bg-card border border-line rounded-lg px-2 py-1 text-center" />
+        <span>تا</span>
+        <input inputMode="numeric" value={to} onChange={e => setTo(e.target.value.replace(/\D/g, ''))} placeholder="آخر" className="w-12 bg-card border border-line rounded-lg px-2 py-1 text-center" />
+      </div>
+      <div className="text-2xs text-muted">بازه فقط روی «متن زمان‌دار» اثر دارد.</div>
       {(busy || msg) && <div className="text-xs text-primary font-bold">{busy || msg}</div>}
+      {!open && section('🆕 قسمت‌های تازه از ستاره‌دارها', fresh)}
+      {!open && section('🕘 تمرین‌شده‌ها', history)}
       {open ? (
         <>
           <button type="button" onClick={() => setOpen(null)} className={chip}>→ {open.title}</button>
+          <label className="flex items-center gap-1.5 text-2xs font-bold">
+            <input type="checkbox" checked={onlyText} onChange={e => setOnlyText(e.target.checked)} />
+            فقط قسمت‌های متن‌دار{checking ? ' (در حال بررسی…)' : ''}
+          </label>
           <div className="max-h-96 overflow-y-auto space-y-2">
-            {eps.map(e => (
-              <div key={e.id} className="p-2 rounded-xl border border-line bg-card space-y-1.5">
-                <div dir="ltr" className="text-xs font-bold text-left">{e.title}</div>
-                <div className="text-2xs text-muted">{e.date}{e.mins ? ` · ${e.mins} دقیقه` : ''}</div>
-                <audio controls preload="none" src={e.url} className="w-full h-8" />
-                <button type="button" disabled={!!busy} onClick={() => onPick(e)} className={`${chip} text-primary disabled:opacity-40`}>{action}</button>
-              </div>
-            ))}
+            {eps.filter(e => !onlyText || (kinds[e.id] && kinds[e.id] !== 'none')).map(card)}
+            {onlyText && !checking && eps.every(e => kinds[e.id] === 'none') && <div className="text-xs text-muted">هیچ قسمت متن‌داری پیدا نشد.</div>}
           </div>
         </>
       ) : (

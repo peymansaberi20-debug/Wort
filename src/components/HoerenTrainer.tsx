@@ -4,7 +4,8 @@
  */
 
 import { PodcastPicker } from './PodcastPicker';
-import { findTranscript, type Episode } from '../utils/podcasts';
+import { findTranscript, inRange, markDone, type Episode, type Range } from '../utils/podcasts';
+import { parseTranscript } from '../utils/shadowSubtitles';
 import { showToast } from '../utils/feedback';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { ExerciseHeader } from './ExerciseHeader';
@@ -598,13 +599,16 @@ Ausgabe NUR als JSON: {"results":[{"id":"gap-0","points":1,"feedback":"Begründu
 
   const [podOpen, setPodOpen] = useState(false);
   const [podBusy, setPodBusy] = useState('');
-  const usePodcast = async (ep: Episode) => {
+  const usePodcast = async (ep: Episode, range: Range) => {
     setError('');
     try {
       setPodBusy('در حال پیدا کردن متن ناشر…');
       const found = await findTranscript(ep);
-      const all = (found?.text || '').split('\n').filter(l => !/-->|^\s*\d+\s*$|^WEBVTT/.test(l))
-        .map(l => l.replace(/<[^>]+>/g, '').replace(/^\s*[\[(]?\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d+)?[\])]?\s*[-–]?\s*/, '').trim()).filter(Boolean).join(' ');
+      const parsed = parseTranscript(found?.text || '');
+      const all = parsed.kind === 'timed' ? inRange(parsed.segs, range).map(x => x.de).join(' ')
+        : parsed.kind === 'plain' ? parsed.lines.join(' ') : '';
+      if (found && !all) { setError('در این بازه متنی نیست؛ دقیقه‌ها را تغییر بده'); return; }
+      if (all) markDone(ep);
       // متن خیلی بلند ساخت تمرین را از کار می‌اندازد؛ حدود ۹۰۰ کلمهٔ اول، تا پایان جمله
       const words = all.split(/\s+/);
       const head = words.slice(0, 900).join(' ');

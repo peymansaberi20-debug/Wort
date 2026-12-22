@@ -12,7 +12,7 @@
  */
 import { withFa } from '../utils/shadowFa';
 import { PodcastPicker } from './PodcastPicker';
-import { findTranscript, type Episode } from '../utils/podcasts';
+import { findTranscript, inRange, markDone, rangeLabel, type Episode, type Range } from '../utils/podcasts';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Pause, Play, Repeat, RotateCcw, SkipBack, SkipForward, Mic, Square, Trash2, Pencil, Plus, 
@@ -520,12 +520,24 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
 
   /** ویدیوی تلویزیون: پخش مستقیم از ناشر + جمله‌ها از زیرنویس خودش؛ یوتیوب: مسیر معمول یوتیوب */
   /** پادکست: فقط متن خود ناشر؛ با زمان → ساخت مستقیم، بی‌زمان یا نبودن متن → مرحلهٔ ۲ */
-  const buildFromEpisode = async (ep: Episode) => {
+  const buildFromEpisode = async (ep: Episode, range: Range) => {
     try {
+      const name = ep.title + rangeLabel(range);
+      // اگر قبلاً ساخته شده، همان کلیپ با پیشرفتش باز می‌شود
+      const old = loadClips().find(c => c.source?.type === 'url' && c.source.url === ep.url && c.title === name);
+      if (old) { markDone(ep); onCreated(old, true); return; }
       setBusy('در حال پیدا کردن متن ناشر…');
       const found = await findTranscript(ep);
-      if (found?.timed) { await buildFromUrl(ep.url, parseTranscript(found.text), ep.title); return; }
-      setTab('url'); setFile(null); setLink(ep.url); setTitle(ep.title); setText(found?.text || '');
+      if (found?.timed) {
+        const parsed = parseTranscript(found.text);
+        if (parsed.kind !== 'timed') return;
+        const segs = inRange(parsed.segs, range);
+        if (!segs.length) { showToast('در این بازه جمله‌ای نیست؛ دقیقه‌ها را تغییر بده', true); return; }
+        await buildFromUrl(ep.url, { kind: 'timed', segs }, name);
+        markDone(ep);
+        return;
+      }
+      setTab('url'); setFile(null); setLink(ep.url); setTitle(name); setText(found?.text || '');
       showToast(found
         ? 'متن پیدا شد (بدون زمان). بخش‌های اضافه را پاک کن و «ساخت جمله‌ها» را بزن'
         : 'ناشر متنی نگذاشته؛ اگر متن را داری در مرحلهٔ ۲ بچسبان', !found);
