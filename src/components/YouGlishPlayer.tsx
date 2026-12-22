@@ -181,7 +181,7 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; headerS
   return (
     <div className="space-y-2 text-right" dir="rtl">
       {status === 'loading' && <p className="text-xs text-muted text-center py-2">در حال جستجوی «<bdi>{q}</bdi>»…</p>}
-      {status === 'empty' && <p className={`${card} text-sm`}>برای «<bdi>{q}</bdi>» ویدیویی پیدا نشد. عبارت کوتاه‌تر یا مصدر دیگری را امتحان کن.</p>}
+      {status === 'empty' && <p className={`${card} text-sm`}>این عبارت در YouGlish نبود: «<bdi>{q}</bdi>». عبارت کوتاه‌تری را در کادر بالا جستجو کن.</p>}
       {status === 'error' && (
         <div className={`${card} text-sm space-y-2`}>
           <p>پخش YouGlish بارگذاری نشد. اینترنت را بررسی کن.</p>

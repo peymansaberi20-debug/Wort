@@ -32,3 +32,15 @@ export const youglishQuery = (s: string): string =>
     .split(/[,;/]/)[0]
     .replace(/\s+/g, ' ')
     .trim();
+
+/** عبارت Redemittel → متن قابل جستجو: بدون جای‌خالی (…) و گزینهٔ دوم (a/b)؛ اولین تکهٔ دست‌کم دوکلمه‌ای */
+export const youglishPhrase = (s: string): string => {
+  const parts = (s || '')
+    .replace(/\([^)]*\)|\[[^\]]*\]/g, ' ')
+    .replace(/(^|\s)(etw|jdn|jdm|jmd|jds)\./gi, ' ')
+    .replace(/(\S+?)(\/[^\s,;.…]+)+/g, '$1')
+    .split(/…|\.{2,}|_{2,}|[,;:.!?]/)
+    .map(p => youglishQuery(p).replace(/^[\s–-]+|[\s–-]+$/g, ''))
+    .filter(Boolean);
+  return parts.find(p => p.includes(' ')) || parts.sort((a, b) => b.length - a.length)[0] || youglishQuery(s);
+};

@@ -12,7 +12,9 @@
  * پیشرفت قبلی (PHRASE_SRS و wb_idioms_srs_v1) همان‌طور حفظ می‌شود.
  */
 import React, { useMemo, useRef, useState, useEffect } from 'react';
-import { Pencil, Trash2, Plus, Printer, Eye, EyeOff, X } from 'lucide-react';
+import { Pencil, Trash2, Plus, Printer, Eye, EyeOff, X, CirclePlay } from 'lucide-react';
+import { YouGlishModal } from './YouGlishPlayer';
+import { youglishPhrase } from '../utils/youglish';
 import { CATS, KIND_LABEL, type Phrase, type PhraseKind } from '../data/phrasebank';
 import { IDIOM_LEVELS } from '../data/idioms';
 import { makeCloze, judgeCloze, judgeFull, grade, buildQueue, isLearned, isDue, plain, type PhraseRec, type Verdict } from '../utils/phrases';
@@ -92,6 +94,17 @@ const resetIdSrs = (id: string) => {
   m[id] = { streak: 0, lastReviewed: 0, due: 0, graduated: false };
   jsave(IDIOM_SRS_KEY, m);
   return m;
+};
+
+/** آیکون «در ویدیو بشنو» + پنجرهٔ YouGlish برای یک عبارت */
+const YouGlishBtn: React.FC<{ text: string; className?: string }> = ({ text, className = smallBtn }) => {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} title="در ویدیو بشنو" aria-label="در ویدیو بشنو" data-no-lookup className={className + ' text-primary flex-shrink-0'}><CirclePlay size={16} /></button>
+      {open && <YouGlishModal query={youglishPhrase(text)} onClose={() => setOpen(false)} />}
+    </>
+  );
 };
 
 interface ChatMsg { role: 'user' | 'ai'; text: string }
@@ -178,7 +191,7 @@ const PhrasePractice: React.FC<{
                 {cur.exFa && <div className="mt-1 text-xs font-normal text-muted">{cur.exFa}</div>}
               </div>
               <FbWhy item={fbMake({ id: cur.id, prompt: cur.fa, given: input.trim(), correct: [full || !cloze ? plain(cur.de) : cloze.answer], verdict: verdict === 'ok' ? 'ok' : verdict === 'close' ? 'close' : 'bad', fa: cur.exFa })} />
-              <div className="flex gap-2"><button onClick={() => say(cur.de)} className="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">🔊</button><button onClick={next} className="flex-1 py-2.5 rounded-xl bg-primary-solid text-white text-sm font-bold">بعدی ▶</button></div>
+              <div className="flex gap-2"><button onClick={() => say(cur.de)} className="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">🔊</button><YouGlishBtn key={cur.id} text={cur.de} className="w-11 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center" /><button onClick={next} className="flex-1 py-2.5 rounded-xl bg-primary-solid text-white text-sm font-bold">بعدی ▶</button></div>
             </div>
           ) : (
             <div className="flex gap-2"><button onClick={giveUp} className="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">نمی‌دانم</button><button onClick={check} disabled={!input.trim()} className="flex-1 py-2.5 rounded-xl bg-primary-solid disabled:opacity-40 text-white text-sm font-bold">بررسی</button></div>
@@ -314,6 +327,7 @@ const IdiomPractice: React.FC<{
               {cur.ex && <div dir="ltr" className="text-sm leading-7 font-sans bg-slate-50 dark:bg-sunken p-2 rounded-xl">{cur.ex}</div>}
               {cur.exFa && <div className="text-xs text-muted">{cur.exFa}</div>}
               <FbWhy item={fbMake({ id: cur.id, prompt: `معنی «${cur.de}»؟`, given: (pMode === 'mc' ? mcPick : typed).trim(), correct: [cur.fa], verdict: good ? 'ok' : 'bad', tag: 'اصطلاح' })} />
+              <YouGlishBtn key={cur.id} text={cur.de} className="w-full h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center" />
               <button onClick={nextQ} className="w-full h-11 rounded-xl bg-primary-solid text-white font-bold text-sm">{idx + 1 >= queue.length ? 'پایان' : 'بعدی ←'}</button>
             </div>
           )}
@@ -568,6 +582,7 @@ export const PhraseTrainer: React.FC<PhraseTrainerProps> = ({ initialKind, initi
                         </button>
                       )}
                       <button onClick={() => say(p.de)} aria-label="پخش" className={smallBtn}>🔊</button>
+                      <YouGlishBtn text={p.de} />
                       <button onClick={() => setChatId(p.id)} aria-label="چت با معلم" className={smallBtn}>💬</button>
                       <button onClick={() => setEditor({ phrase: p })} aria-label="ویرایش" className={smallBtn}><Pencil size={14} /></button>
                       <button onClick={() => void remove(p)} aria-label="حذف" className={smallBtn + ' text-red-600'}><Trash2 size={14} /></button>
