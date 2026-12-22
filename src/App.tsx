@@ -50,6 +50,10 @@ import { startNotificationWatcher } from './utils/notifications';
 import { startLockWidgetWatcher } from './utils/lockScreenWidget';
 import { Header } from './components/Header';
 import { Navigation, NavTab } from './components/Navigation';
+import { PodcastView } from './views/PodcastView';
+import { PodDock } from './components/pod/PodPlayer';
+import { usePod } from './utils/podPlayer';
+import { setHandoff } from './utils/podcasts';
 import type { NavAction } from './data/navTree';
 import { navSend } from './utils/navBus';
 import { PageOverlay } from './components/PageOverlay';
@@ -254,6 +258,7 @@ export default function App() {
   /** پنجرهٔ «افزودن واژه» (از پاپ‌آپ ترجمه) باز است؟ — ثانیه‌شمار تمرین در این مدت متوقف می‌ماند */
   /** پاپ‌آپ سراسری ترجمهٔ واژه باز است؟ — ثانیه‌شمار تمرین در این مدت متوقف می‌ماند */
   const [lookupOpen, setLookupOpen] = useState(false);
+  const { open: podOpen } = usePod();
   const [addWordOpen, setAddWordOpen] = useState(false);
 
   /**
@@ -580,13 +585,13 @@ const [toastIsError, setToastIsError] = useState(false);
     }
   };
 // سوایپ بین تب‌های اصلی — ترتیب را مطابق Navigation.tsx تنظیم کن
-const MAIN_TAB_ORDER: NavTab[] = ['dash', 'prac', 'lib', 'search', 'set'];
+const MAIN_TAB_ORDER: NavTab[] = ['dash', 'prac', 'lib', 'pod', 'search', 'set'];
 
 const swipeBlockedByModal =
   !!overlay || !!selectedWord || isQualityModalOpen || isWordManagerOpen ||
   isDuplicateModalOpen || isImageExtractOpen || isAboutModalOpen ||
   !!activeHelpTopic || !!pendingDeletion || !!editingWordId ||
-  quickReviewOpen || weeklyReportOpen || showGroupImport || cloudOpen || addWordOpen || lookupOpen;
+  quickReviewOpen || weeklyReportOpen || showGroupImport || cloudOpen || addWordOpen || lookupOpen || podOpen;
 
 const handleSwipeTab = (dir: SwipeDir) => {
   // وسط یک تمرین باز، تب اصلی با سوایپ عوض نمی‌شود (جلوگیری از خروج اتفاقی)
@@ -632,7 +637,7 @@ useSwipeSubTabs(
   
   /** کلیک در منوی درختی دسکتاپ — از همان مسیرهای ناوبری خود برنامه استفاده می‌کند */
   const handleTreeGo = (a: NavAction) => {
-    if (a.tab === 'search') { navigateToTab('search'); return; }
+    if (a.tab === 'search' || a.tab === 'pod') { navigateToTab(a.tab); return; }
     if (a.tab === 'set') { setSettingsSection((a.sub || 'cloud') as typeof settingsSection); navigateToTab('set'); return; }
     if (a.tab === 'dash' || a.tab === 'lib') {
       navigateToTab(a.tab);
@@ -1530,6 +1535,8 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
               )}
 
               {/* تب «جستجو»: یک کادر برای واژه‌ها، تمرین‌ها، گرامر و همهٔ بخش‌های برنامه */}
+              {currentTab === 'pod' && <PodcastView />}
+
               {currentTab === 'search' && (
                 <SearchView
                   words={state.words}
@@ -1926,6 +1933,14 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
         onShowToast={showToast}
         onOpenChange={setLookupOpen}
       />
+
+      {/* پخش‌کنندهٔ پادکست: روی همهٔ تب‌ها می‌ماند */}
+      <PodDock onSend={(to, ep, range) => {
+        setHandoff(to, ep, range);
+        handleTreeGo(to === 'shadow'
+          ? { tab: 'prac', main: 'shadowing', channel: 'shadowing', value: 'add' }
+          : { tab: 'prac', main: 'hoeren', mode: 'hoeren_new' });
+      }} />
 
       {/* لایهٔ سراسری «مثال‌های بیشتر» — کنار مثال ۱ و ۲ در همهٔ صفحه‌ها */}
       <MoreExamplesHost words={state.words} onPatchWord={handlePatchWord} />

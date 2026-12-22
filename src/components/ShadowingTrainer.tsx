@@ -12,7 +12,7 @@
  */
 import { withFa } from '../utils/shadowFa';
 import { PodcastPicker } from './PodcastPicker';
-import { findTranscript, inRange, markDone, rangeLabel, type Episode, type Range } from '../utils/podcasts';
+import { HANDOFF_EVENT, peekHandoff, takeHandoff, findTranscript, inRange, markDone, rangeLabel, type Episode, type Range } from '../utils/podcasts';
 import { aiName, transcribe } from '../utils/whisper';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -420,7 +420,7 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
   const [merge, setMerge] = useState(true);
   const [busy, setBusy] = useState('');
   const ytId = parseYouTubeId(link);
-  const [tab, setTab] = useState<SourceTab>(() => (parseYouTubeId(initialLink) ? 'youtube' : initialLink ? 'url' : 'file'));
+  const [tab, setTab] = useState<SourceTab>(() => (peekHandoff('shadow') ? 'podcast' : parseYouTubeId(initialLink) ? 'youtube' : initialLink ? 'url' : 'file'));
   /** هر منبع جداست؛ با عوض کردن تب، فایل/لینک تب قبلی پنهان باقی نمی‌ماند */
   const switchTab = (t: SourceTab) => { if (t === tab) return; setTab(t); setFile(null); setLink(''); };
   const changeLink = (v: string) => {
@@ -562,6 +562,15 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
     } catch (e: any) { if (!signal.aborted) showToast(e?.message || 'افزودن پادکست ناموفق بود', true); }
     finally { if (!signal.aborted) setBusy(''); }
   };
+
+  // قسمتی که از تب «پادکست» فرستاده شده
+  React.useEffect(() => {
+    let t = 0;
+    const run = () => { t = window.setTimeout(() => { const h = takeHandoff('shadow'); if (h) { setTab('podcast'); void buildFromEpisode(h.ep, h.range); } }, 0); };
+    run();
+    window.addEventListener(HANDOFF_EVENT, run);
+    return () => { window.clearTimeout(t); window.removeEventListener(HANDOFF_EVENT, run); };
+  }, []);
 
   const buildFromHit = (hit: VideoHit, cues: Cue[]) => {
     if (hit.src === 'youtube') {

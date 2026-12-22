@@ -1,5 +1,8 @@
 /** وقتی ناشر متنی ندارد: متن‌سازی بازه با Whisper (worker-whisper/) */
 import type { Episode, Range } from './podcasts';
+import { askConfirm } from './feedback';
+
+export const DECLINED = 'متن‌سازی لغو شد';
 
 const WORKER = 'https://wort-whisper.peymansaberi20.workers.dev';
 
@@ -14,6 +17,9 @@ export async function transcribe(ep: Episode, range: Range, signal?: AbortSignal
   const cache = await caches.open('wb-whisper-v1').catch(() => null);
   let res = await cache?.match(key);
   if (!res) {
+    // متن‌سازی تازه (که از سهمیه کم می‌کند) فقط با تأیید کاربر
+    const ok = await askConfirm('ساخت متن با Whisper', `دقیقهٔ ${r.from} تا ${r.to} این قسمت با هوش مصنوعی متن شود؟ از سهمیهٔ متن‌سازی امروز کم می‌شود.`, 'بله، بساز', 'primary');
+    if (!ok || signal?.aborted) throw new Error(DECLINED);
     res = await fetch(key, { signal }).catch(() => { throw new Error('اتصال به سرویس متن‌سازی برقرار نشد'); });
     if (!res.ok) throw new Error((await res.json().catch(() => null))?.error || 'متن‌سازی ناموفق بود');
     await cache?.put(key, res.clone()).catch(() => { /* حافظه پر */ });

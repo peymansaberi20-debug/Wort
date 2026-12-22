@@ -1,19 +1,19 @@
 /** پادکست: جستجو و قسمت‌ها از فهرست Apple (بدون کلید)؛ صدا از سرور ناشر. */
 import { parseTranscript } from './shadowSubtitles';
 
-export interface Show { id: number; title: string; by: string; art: string }
-export interface Episode { id: number; title: string; url: string; date: string; mins: number; show: string; feed?: string; desc?: string; page?: string }
+export interface Show { id: number; title: string; by: string; art: string; feed?: string }
+export interface Episode { id: number; title: string; url: string; date: string; mins: number; show: string; feed?: string; desc?: string; page?: string; art?: string }
 
 const get = async (u: string) => { const r = await fetch(u); if (!r.ok) throw new Error('جستجوی پادکست ناموفق بود'); return (await r.json()).results || []; };
-const toShow = (x: any): Show => ({ id: x.collectionId, title: x.collectionName, by: x.artistName, art: x.artworkUrl100 || '' });
+const toShow = (x: any): Show => ({ id: x.collectionId, title: x.collectionName, by: x.artistName, art: (x.artworkUrl100 || '').replace('100x100', '600x600'), feed: x.feedUrl });
 
 export const searchShows = async (q: string): Promise<Show[]> =>
   (await get(`https://itunes.apple.com/search?media=podcast&country=DE&limit=20&term=${encodeURIComponent(q)}`)).map(toShow);
 
-export const episodes = async (id: number): Promise<Episode[]> =>
-  (await get(`https://itunes.apple.com/lookup?id=${id}&country=DE&entity=podcastEpisode&limit=40`))
+export const episodes = async (id: number, limit = 40): Promise<Episode[]> =>
+  (await get(`https://itunes.apple.com/lookup?id=${id}&country=DE&entity=podcastEpisode&limit=${limit}`))
     .filter((x: any) => x.wrapperType === 'podcastEpisode' && /^https?:/.test(x.episodeUrl || ''))
-    .map((x: any) => ({ id: x.trackId, title: x.trackName, url: x.episodeUrl.replace(/^http:/, 'https:'), date: (x.releaseDate || '').slice(0, 10), mins: Math.round((x.trackTimeMillis || 0) / 60000), show: x.collectionName, feed: x.feedUrl, desc: x.description || '', page: x.trackViewUrl }));
+    .map((x: any) => ({ id: x.trackId, title: x.trackName, url: x.episodeUrl.replace(/^http:/, 'https:'), date: (x.releaseDate || '').slice(0, 10), mins: Math.round((x.trackTimeMillis || 0) / 60000), show: x.collectionName, feed: x.feedUrl, desc: x.description || '', page: x.trackViewUrl, art: x.artworkUrl600 || x.artworkUrl160 || '' }));
 
 const FAV = 'wb_podcast_fav_v1';
 const read = <T,>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) || '') as T; } catch { return d; } };
@@ -97,7 +97,7 @@ const longText = (ep: Episode, item?: Element): string => {
   return best && looksFull(best, ep.mins) ? best : '';
 };
 
-export type TextKind = 'timed' | 'text' | 'none';
+export type TextKind = 'timed' | 'text' | 'none' | 'unknown';
 
 /** برای نشان «متن دارد»: فقط فید خوانده می‌شود، فایل متن دانلود نمی‌شود */
 export async function textKinds(list: Episode[]): Promise<Record<number, TextKind>> {
@@ -105,7 +105,7 @@ export async function textKinds(list: Episode[]): Promise<Record<number, TextKin
   return Object.fromEntries(list.map(ep => {
     const item = feedItem(doc, ep);
     const links = transcriptLinks(item);
-    const kind: TextKind = links.some(l => /srt|subrip|vtt|json/.test(l.type)) ? 'timed' : links.length || longText(ep, item) ? 'text' : 'none';
+    const kind: TextKind = links.some(l => /srt|subrip|vtt|json/.test(l.type)) ? 'timed' : links.length || longText(ep, item) ? 'text' : doc ? 'none' : 'unknown';
     return [ep.id, kind];
   }));
 }
@@ -148,3 +148,33 @@ export async function freshEpisodes(shows: Show[]): Promise<Episode[]> {
   const done = new Set(doneEpisodes().map(x => x.id));
   return lists.flat().filter(e => e.date >= since && !done.has(e.id)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
 }
+
+/* ── آیا این پادکست متن دارد؟ (برای جستجو؛ ۱۰ قسمت اخیر فید) ── */
+const probed = new Map<string, boolean>();
+/** null = فید خوانده نشد (نامعلوم) */
+export async function showHasText(feed?: string): Promise<boolean | null> {
+  if (!feed) return null;
+  if (probed.has(feed)) return probed.get(feed)!;
+  const xml = await getText(feed);
+  if (!xml) return null;
+  const items = Array.from(new DOMParser().parseFromString(xml, 'text/xml').getElementsByTagName('item')).slice(0, 10);
+  if (!items.length) return null;
+  const has = items.some(it => {
+    const parts = (it.getElementsByTagName('itunes:duration')[0]?.textContent || '').split(':').map(Number);
+    const mins = parts.reduce((a, b) => a * 60 + (b || 0), 0) / 60;
+    return transcriptLinks(it).length > 0 || !!longText({ mins: mins || 20 } as Episode, it);
+  });
+  probed.set(feed, has);
+  return has;
+}
+
+/* ── فرستادن قسمت از تب پادکست به Shadowing / Hören ── */
+export type HandoffTo = 'shadow' | 'hoeren';
+let handoff: { to: HandoffTo; ep: Episode; range: Range } | null = null;
+export const HANDOFF_EVENT = 'wb-pod-handoff';
+export const setHandoff = (to: HandoffTo, ep: Episode, range: Range) => {
+  handoff = { to, ep, range };
+  window.setTimeout(() => window.dispatchEvent(new Event(HANDOFF_EVENT)), 50);
+};
+export const peekHandoff = (to: HandoffTo) => handoff?.to === to;
+export const takeHandoff = (to: HandoffTo) => { const h = handoff?.to === to ? handoff : null; if (h) handoff = null; return h; };

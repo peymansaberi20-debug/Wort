@@ -4,7 +4,7 @@ import { Episode, Range, Show, TextKind, doneEpisodes, episodes, favShows, fresh
 
 /** سطح‌ها تقریبی‌اند؛ وضعیت متن هر قسمت با نشان 📄 دیده می‌شود */
 /** [نام در فهرست، عبارت جستجو] */
-const IDEAS: [string, [string, string][]][] = [
+export const IDEAS: [string, [string, string][]][] = [
   ['A2', [
     ['Slow German listening experience', 'Slow German listening experience'],
     ['Coffee Break German', 'Coffee Break German'],
@@ -34,7 +34,7 @@ const IDEAS: [string, [string, string][]][] = [
     ['Lage der Nation', 'Lage der Nation'],
   ]],
 ];
-const BADGE: Record<TextKind, string> = { timed: '📄 متن زمان‌دار', text: '📄 متن دارد', none: 'بدون متن' };
+const BADGE: Record<TextKind, string> = { timed: '📄 متن زمان‌دار', text: '📄 متن دارد', none: 'بدون متن', unknown: 'وضعیت متن نامعلوم' };
 const chip = 'px-2.5 py-1 rounded-full border border-line text-2xs font-bold';
 
 export const PodcastPicker: React.FC<{ action: string; busy?: string; onPick: (e: Episode, r: Range) => void; onCancel: () => void }> = ({ action, busy, onPick, onCancel }) => {

@@ -5,7 +5,7 @@
 
 import { HoerenSatz, timedFits, type HoerenTimed } from './HoerenSatz';
 import { PodcastPicker } from './PodcastPicker';
-import { findTranscript, inRange, markDone, type Episode, type Range } from '../utils/podcasts';
+import { HANDOFF_EVENT, takeHandoff, findTranscript, inRange, markDone, type Episode, type Range } from '../utils/podcasts';
 import { transcribe, aiRange } from '../utils/whisper';
 import { parseTranscript } from '../utils/shadowSubtitles';
 import { showToast } from '../utils/feedback';
@@ -652,6 +652,15 @@ Ausgabe NUR als JSON: {"results":[{"id":"gap-0","points":1,"feedback":"Begründu
     } catch (e: any) { if (!signal.aborted) setError(e?.message || 'گرفتن متن پادکست ناموفق بود'); }
     finally { if (!signal.aborted) setPodBusy(''); }
   };
+
+  // قسمتی که از تب «پادکست» فرستاده شده
+  useEffect(() => {
+    let t = 0;
+    const run = () => { t = window.setTimeout(() => { const h = takeHandoff('hoeren'); if (h) { setViewMode('creator'); setPodOpen(true); void usePodcast(h.ep, h.range); } }, 0); };
+    run();
+    window.addEventListener(HANDOFF_EVENT, run);
+    return () => { window.clearTimeout(t); window.removeEventListener(HANDOFF_EVENT, run); };
+  }, []);
 
   const handleGenerateText = async () => {
     if (genTextBusy) return;
