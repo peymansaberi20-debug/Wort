@@ -248,7 +248,7 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [],
 
   const back = () => {
     // از YouGlish آمده‌ایم: فلشِ صفحهٔ ورود مستقیم به همان‌جا برمی‌گردد
-    if (initialLink && onClose && (view === 'import' || (view === 'play' && activeId === existing?.id))) { onClose(); return; }
+    if (initialLink && onClose && (view === 'import' || (view === 'play' && activeId === existing))) { onClose(); return; }
     setView(view === 'done' ? 'play' : 'library');
   };
   const titles: Record<View, string> = { library: 'Shadowing', import: 'کلیپ جدید', edit: 'ویرایش جمله‌ها', play: active?.title || 'Shadowing', done: 'پایان تمرین', review: 'مرور جمله‌های سخت' };
@@ -763,7 +763,6 @@ const PlayView: React.FC<{
   const faBusy = useRef(false);
   const [faFail, setFaFail] = useState('');
   const onePending = useRef(new Set<string>());
-  const recFails = useRef(0);
   const [rec, setRec] = useState<'idle' | 'rec'>('idle');
   const [reps, setReps] = useState(() => Number(lsGet('wb_shadow_reps_v1', '1')) || 1);
   const [gap, setGap] = useState(() => Number(lsGet('wb_shadow_gap_v1', '0')) || 0);
@@ -947,11 +946,10 @@ const PlayView: React.FC<{
     try {
       const heard = await recognizeOnce({ lang: 'de-DE', maxSec: Math.min(14, Math.round(seg.end - seg.start) + 6) });
       const r = markTokens(seg.de, heard);
-      recFails.current = 0;
       setRes({ ...r, heard });
       const prev = clip.prog?.[idx];
       setProg(idx, { best: Math.max(prev?.best || 0, r.score), tries: (prev?.tries || 0) + 1, ...(r.score >= strict ? { learned: true } : {}) });
-    } catch (e: any) { recFails.current++; setErr(e?.message || 'تشخیص گفتار انجام نشد'); }
+    } catch (e: any) { setErr(e?.message || 'تشخیص گفتار انجام نشد'); }
     finally { setListening(false); }
   };
 
@@ -981,11 +979,11 @@ const PlayView: React.FC<{
       setErr(e?.message === 'unsupported' ? 'این مرورگر ضبط صدا را پشتیبانی نمی‌کند.' : 'دسترسی به میکروفون داده نشد؛ در تنظیمات مرورگر اجازه بده.');
     }
   };
+  /** ضبط و تشخیص گفتار هم‌زمان میکروفون را از هم می‌گیرند؛ پس جدا هستند */
   const mic = async () => {
-    if (!hasText) { if (rec === 'rec') stopRec(); else await startRec(); return; }
-    const record = recFails.current < 2;
-    if (record) await startRec(); else pause();
-    try { await speak(); } finally { stopRec(); }
+    if (hasText) { stopRec(); await speak(); }
+    else if (rec === 'rec') stopRec();
+    else await startRec();
   };
   const compare = () => { playSeg(idx, 0, true); abRef.current = true; };
   const shift = (d: number) => { pause(); onChange({ ...clip, offset: r2(off + d) }); };
@@ -1135,7 +1133,8 @@ const PlayView: React.FC<{
           </div>
         )}
         {err && <div className="text-xs text-danger text-center leading-5">{err}</div>}
-        <div className="grid grid-cols-3 gap-1.5 w-full">
+        <div className="grid grid-cols-4 gap-1.5 w-full">
+          <button type="button" onClick={rec === 'rec' ? stopRec : startRec} disabled={listening} className={`${chip(rec === 'rec')} disabled:opacity-40`}>{rec === 'rec' ? 'توقف ضبط' : '⏺ ضبط'}</button>
           <button type="button" onClick={compare} disabled={!ready || !mine.current.has(idx)} className={`${chip(false)} disabled:opacity-40`}>پشت سر هم</button>
           <button type="button" onClick={() => { pause(); playMine(); }} disabled={!mine.current.has(idx)} className={`${chip(false)} disabled:opacity-40`}>من</button>
           <button type="button" onClick={() => playSeg(idx, 0, true)} disabled={!ready} className={`${chip(false)} disabled:opacity-40`}>گوینده</button>
