@@ -324,6 +324,7 @@ export const HoerenTrainer: React.FC<{
   const srcRef = useRef('');
   const [timed, setTimed] = useState<HoerenTimed | null>(null); // زمان‌بندی جمله‌های پادکست
   const [satzOpen, setSatzOpen] = useState(false);
+  const [audioOpts, setAudioOpts] = useState(false);
   const timedFor = (text: string) => timedFits(timed, text) && srcRef.current.split('#')[0] === timed.src ? { timed } : {};
   srcRef.current = srcAudio;
   const playUrl = srcAudio || audioUrl;
@@ -663,7 +664,7 @@ Ausgabe NUR als JSON: {"results":[{"id":"gap-0","points":1,"feedback":"Begründu
   }, []);
 
   const handleGenerateText = async () => {
-    if (genTextBusy) return;
+    if (genTextBusy || transcript.trim()) return;
     setGenTextBusy(true); setError('');
     try { setTranscript(await genTranscript(topic.trim() || pick(TOPICS_DE), level, examType)); }
     catch (e: any) { setError(describeAiError(e)); } finally { setGenTextBusy(false); }
@@ -762,6 +763,7 @@ ${numbered}`,
     try { localStorage.setItem('wb_hoeren_rate_v1', JSON.stringify(clamped)); } catch { /* ignore */ }
   };
   const SPEED_PRESETS = [0.7, 0.85, 1, 1.15];
+  const chip = 'min-h-[38px] px-3 rounded-xl border border-line text-xs font-bold';
 
   /** Browser voice: no generation needed; plays the transcript sentence by sentence. */
   const browserLocked = limited && !browserPlaying && playsRef.current >= MAX_PLAYS;
@@ -875,12 +877,16 @@ ${numbered}`,
             <div className="text-xs font-bold">✨ متن ندارید؟ موضوع بدهید تا برایتان بسازد (با سطح بالا):</div>
             <div className="flex gap-2">
               <input dir="ltr" value={topic} onChange={e => setTopic(e.target.value)} placeholder="z. B. Wohnungssuche (خالی = موضوع تصادفی)" className="flex-1 min-w-0 bg-card dark:bg-sunken border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-sans outline-none" />
-              <button onClick={() => void handleGenerateText()} disabled={genTextBusy} className="px-4 py-2 rounded-xl bg-primary-solid text-white text-xs font-bold disabled:opacity-50 whitespace-nowrap">{genTextBusy ? '⏳ …' : 'برایم متن بساز'}</button>
+              <button onClick={() => void handleGenerateText()} disabled={genTextBusy || !!transcript.trim()} className="px-4 py-2 rounded-xl bg-primary-solid text-white text-xs font-bold disabled:opacity-50 whitespace-nowrap">{genTextBusy ? '⏳ …' : 'برایم متن بساز'}</button>
             </div>
+            {!!transcript.trim() && <p className="text-2xs text-muted">متن وارد شده است؛ برای ساخت متن تازه، اول کادر متن را پاک کن.</p>}
           </div>
 
           <div>
-            <label className="block text-xs font-bold mb-1.5">متن آلمانی (Transcript):</label>
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <label className="text-xs font-bold">متن آلمانی (Transcript):</label>
+              {!!transcript && <button type="button" onClick={() => { setTranscript(''); setTimed(null); }} className="text-xs font-bold text-rose-600 px-2 py-1">پاک کردن متن</button>}
+            </div>
             <textarea rows={8} value={transcript} onChange={e => setTranscript(e.target.value)} placeholder="متن فایل صوتی یا گفتار را اینجا وارد کنید..."
               className="w-full bg-slate-50 dark:bg-sunken border border-slate-300 dark:border-slate-700 rounded-xl p-3 text-sm font-sans outline-none text-left" dir="ltr" />
           </div>
@@ -952,61 +958,81 @@ ${numbered}`,
           </div>
 
           <div className={box + ' space-y-3'}>
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <span className="text-sm font-bold">🎧 فایل صوتی تمرین:</span>
-              <div className="flex items-center gap-2 flex-wrap">
-                {!playUrl ? (
-                  <button onClick={() => void handleGenerateAudio()} disabled={generatingAudio} className="px-4 py-2 rounded-xl bg-primary-solid text-white text-xs font-bold disabled:opacity-50">
-                    {generatingAudio ? `در حال ساخت (${audioGenProgress})...` : 'تولید فایل صوتی ابری 🔊'}
-                  </button>
-                ) : (
-                  <button onClick={togglePlayPauseAudio} disabled={playLocked} className="px-4 py-2 rounded-xl bg-emerald-600 disabled:bg-slate-400 text-white text-xs font-bold">
-                    {isPlayingAudio ? 'توقف پخش ⏸' : playLocked ? 'پخش‌ها تمام شد' : (srcAudio ? 'پخش صدای اصلی ▶' : 'پخش صوت ▶')}
-                  </button>
-                )}
-                <button onClick={playBrowser} disabled={browserLocked} className="px-4 py-2 rounded-xl bg-primary-600 disabled:bg-slate-400 text-white text-xs font-bold">
-                  {browserPlaying ? 'توقف صدای مرورگر ⏹' : browserLocked ? 'پخش‌ها تمام شد' : '🔈 پخش با صدای مرورگر'}
-                </button>
-              </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-bold">فایل صوتی تمرین</span>
+              {playUrl && <span className="text-2xs text-muted">{srcAudio ? 'صدای اصلی' : 'صدای ساخته‌شده'}</span>}
             </div>
 
+            {!playUrl ? (
+              <button onClick={() => void handleGenerateAudio()} disabled={generatingAudio} className="w-full min-h-[48px] rounded-xl bg-primary-solid text-white text-sm font-bold disabled:opacity-50">
+                {generatingAudio ? `در حال ساخت… ${audioGenProgress}` : 'ساخت فایل صوتی'}
+              </button>
+            ) : (
+              <div className="flex items-center gap-3" dir="ltr">
+                <button onClick={togglePlayPauseAudio} disabled={playLocked} aria-label={isPlayingAudio ? 'توقف پخش' : 'پخش'}
+                  className="w-14 h-14 shrink-0 rounded-full bg-primary-solid text-white flex items-center justify-center disabled:opacity-40">
+                  {isPlayingAudio
+                    ? <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z" /></svg>
+                    : <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>}
+                </button>
+                <div className="flex-1 min-w-0">
+                  <input type="range" aria-label="موقعیت پخش" className="w-full" min={0} max={dur || 0} step={0.1} value={Math.min(curT, dur || 0)} disabled={!dur || limited}
+                    onChange={e => { const v = Number(e.target.value); if (audioRef.current) audioRef.current.currentTime = v; setCurT(v); }} />
+                  <div className="flex justify-between font-mono text-2xs text-muted"><span>{fmt(Math.floor(curT))}</span><span>{dur ? fmt(Math.floor(dur)) : '--:--'}</span></div>
+                </div>
+              </div>
+            )}
+
             {playUrl && !limited && (
-              <div className="flex items-center gap-2" dir="ltr">
-                <button onClick={() => skip(-10)} className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-2xs font-bold">⏪ 10</button>
-                <span className="font-mono text-2xs w-10 text-center">{fmt(Math.floor(curT))}</span>
-                <input type="range" className="flex-1 min-w-0" min={0} max={dur || 0} step={0.1} value={Math.min(curT, dur || 0)} disabled={!dur}
-                  onChange={e => { const v = Number(e.target.value); if (audioRef.current) audioRef.current.currentTime = v; setCurT(v); }} />
-                <span className="font-mono text-2xs w-10 text-center">{dur ? fmt(Math.floor(dur)) : '--:--'}</span>
-                <button onClick={() => skip(10)} className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-2xs font-bold">10 ⏩</button>
-                {/* درخواست کاربر ۶: چیپ‌های سرعت از پیش تنظیم‌شده — ۰.۷x/۰.۸۵x/۱x/۱.۱۵x — برای تمرین Hören B2 */}
-                <div className="flex items-center gap-0.5 px-1 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800">
+              <div className="flex items-center justify-between gap-2 flex-wrap" dir="ltr">
+                <div className="flex gap-1.5">
+                  <button onClick={() => skip(-10)} aria-label="۱۰ ثانیه عقب" className={chip}>−10s</button>
+                  <button onClick={() => skip(10)} aria-label="۱۰ ثانیه جلو" className={chip}>+10s</button>
+                </div>
+                <div className="flex rounded-xl bg-slate-100 dark:bg-slate-800 p-0.5" role="group" aria-label="سرعت پخش">
                   {SPEED_PRESETS.map(p => (
-                    <button key={p} onClick={() => changeRate(p)} title={`سرعت ${p}x`}
-                      className={`px-1.5 py-1 rounded-lg text-2xs font-bold transition ${Math.abs(rate - p) < 0.01 ? 'bg-primary-solid text-white' : 'text-muted dark:text-muted hover:bg-slate-200 dark:hover:bg-slate-700'}`}>
+                    <button key={p} onClick={() => changeRate(p)} aria-pressed={Math.abs(rate - p) < 0.01}
+                      className={`min-h-[34px] px-2.5 rounded-lg text-xs font-bold ${Math.abs(rate - p) < 0.01 ? 'bg-primary-solid text-white' : 'text-muted'}`}>
                       {p}x
                     </button>
                   ))}
-                  {/* عدد سفارشی هم باقی می‌ماند — هیچ قابلیتی حذف نشد */}
-                  <input key={rate} type="number" inputMode="decimal" step="0.01" min="0.25" max="3" defaultValue={rate}
-                    onBlur={e => { const v = Number(String(e.target.value).replace(',', '.')); changeRate(v >= 0.25 && v <= 3 ? v : 1); }}
-                    onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}
-                    title="سرعت دلخواه (مثلاً 0.9 یا 1.03)"
-                    className="w-12 bg-transparent rounded-lg px-1 py-0.5 text-2xs font-bold text-center outline-none" />
                 </div>
               </div>
             )}
             {limited && (playUrl || transcript) && <div className="text-2xs text-muted">طبق قانون آزمون فقط {MAX_PLAYS} بار پخش مجاز است — باقی‌مانده: {playsLeft}</div>}
 
-            {!exam && (
-              <div className="space-y-1">
-                <div className="flex gap-2" dir="ltr">
-                  <input value={srcInput} onChange={e => setSrcInput(e.target.value)} placeholder="🔗 https://example.com/audio.mp3" className="flex-1 min-w-0 bg-slate-50 dark:bg-sunken border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-sans outline-none" />
-                  <button onClick={() => saveSrcAudio()} className="px-3 py-2 rounded-xl bg-primary-solid text-white text-xs font-bold whitespace-nowrap">ذخیره لینک</button>
-                  {srcAudio && <button onClick={() => saveSrcAudio(true)} className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">حذف</button>}
+            <div className="border-t border-line pt-1">
+              <button onClick={() => setAudioOpts(v => !v)} aria-expanded={audioOpts || browserPlaying} className="w-full min-h-[40px] flex items-center justify-between text-xs font-bold text-muted">
+                <span>گزینه‌های بیشتر</span><span aria-hidden="true">{audioOpts || browserPlaying ? '▴' : '▾'}</span>
+              </button>
+              {(audioOpts || browserPlaying) && (
+                <div className="space-y-3 pt-1">
+                  <button onClick={playBrowser} disabled={browserLocked} className="w-full min-h-[44px] rounded-xl border border-line text-xs font-bold disabled:opacity-40">
+                    {browserPlaying ? 'توقف صدای مرورگر' : browserLocked ? 'پخش‌ها تمام شد' : 'پخش با صدای مرورگر'}
+                  </button>
+                  {playUrl && !limited && (
+                    <label className="flex items-center justify-between gap-2 text-xs">
+                      <span>سرعت دلخواه</span>
+                      <input key={rate} type="number" inputMode="decimal" step="0.01" min="0.25" max="3" defaultValue={rate} dir="ltr"
+                        onBlur={e => { const v = Number(String(e.target.value).replace(',', '.')); changeRate(v >= 0.25 && v <= 3 ? v : 1); }}
+                        onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+                        className="w-20 bg-slate-50 dark:bg-sunken border border-line rounded-lg px-2 py-1.5 text-center font-bold outline-none" />
+                    </label>
+                  )}
+                  {!exam && (
+                    <div className="space-y-1.5">
+                      <div className="text-xs">لینک mp3 صدای اصلی</div>
+                      <input dir="ltr" value={srcInput} onChange={e => setSrcInput(e.target.value)} placeholder="https://example.com/audio.mp3" className="w-full bg-slate-50 dark:bg-sunken border border-line rounded-xl px-3 py-2 text-xs font-sans outline-none" />
+                      <div className="flex gap-2">
+                        <button onClick={() => saveSrcAudio()} disabled={!srcInput.trim()} className="flex-1 min-h-[40px] rounded-xl bg-primary-solid text-white text-xs font-bold disabled:opacity-40">ذخیرهٔ لینک</button>
+                        {srcAudio && <button onClick={() => saveSrcAudio(true)} className="min-h-[40px] px-4 rounded-xl border border-line text-xs font-bold text-rose-600">حذف لینک</button>}
+                      </div>
+                      <p className="text-2xs text-muted">{srcAudio ? 'صدای اصلی روی این تمرین ذخیره شده است.' : 'با ذخیرهٔ لینک، به‌جای صدای ساخته‌شده صدای اصلی پخش می‌شود.'}</p>
+                    </div>
+                  )}
                 </div>
-                <p className="text-2xs text-muted">{srcAudio ? '✔ صدای اصلی روی این تمرین ذخیره است و همیشه پخش می‌شود.' : 'لینک مستقیم فایل mp3 را بگذار تا به‌جای صدای ساخته‌شده، صدای اصلی روی همین تمرین ذخیره شود.'}</p>
-              </div>
-            )}
+              )}
+            </div>
 
             {playUrl && (
               <audio ref={audioRef} src={playUrl} preload="metadata" className="hidden"
@@ -1025,7 +1051,10 @@ ${numbered}`,
 
           {(!limited || submitted) && transcript.trim() && (
             <div className={box + ' space-y-3'}>
-              <button onClick={() => setSatzOpen(v => !v)} aria-expanded={satzOpen} className="text-sm font-bold text-primary">🎯 تمرین جمله‌به‌جمله (دیکته و تکرار)</button>
+              <button onClick={() => setSatzOpen(v => !v)} aria-expanded={satzOpen} className="w-full min-h-[40px] flex items-center justify-between gap-2 text-right">
+                <span><span className="block text-sm font-bold">تمرین جمله‌به‌جمله</span><span className="block text-2xs text-muted">هر جمله را جدا گوش کن و بنویس</span></span>
+                <span aria-hidden="true" className="text-muted">{satzOpen ? '▴' : '▾'}</span>
+              </button>
               {satzOpen && <HoerenSatz key={transcript} text={transcript} audio={playUrl || ''} timed={timed} rate={rate} onPlay={stopAllPlayback} />}
             </div>
           )}

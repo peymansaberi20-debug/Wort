@@ -24,20 +24,27 @@ export const HoerenSatz: React.FC<{ text: string; audio: string; timed: HoerenTi
   const [typed, setTyped] = useState('');
   const [checked, setChecked] = useState(false);
   const [scores, setScores] = useState<Record<number, number>>({});
+  const [playing, setPlaying] = useState(false);
   const player = useRef<HTMLAudioElement | null>(null);
   const line = lines[Math.min(i, lines.length - 1)];
 
-  const stop = () => { player.current?.pause(); stopSpeaking(); };
+  const stop = () => { player.current?.pause(); stopSpeaking(); setPlaying(false); };
   useEffect(() => stop, []);
 
   const play = () => {
     if (!line) return;
     onPlay(); stop();
-    if (!real) { speak(line.de); return; }
+    if (!real) {
+      setPlaying(true);
+      void speak(line.de, { onEnd: () => setPlaying(false), onErr: () => setPlaying(false) });
+      return;
+    }
     const a = (player.current ||= new Audio());
     const url = timed!.src;
     if (a.getAttribute('src') !== url) a.src = url;
     a.playbackRate = rate;
+    a.onplay = () => setPlaying(true);
+    a.onpause = a.onended = () => setPlaying(false);
     a.currentTime = line.start;
     a.ontimeupdate = () => {
       if (a.currentTime < line.end + 0.15) return;
@@ -56,36 +63,64 @@ export const HoerenSatz: React.FC<{ text: string; audio: string; timed: HoerenTi
 
   if (!line) return null;
   const done = Object.values(scores);
+  const avg = done.length ? Math.round(done.reduce((x, y) => x + y, 0) / done.length) : null;
   const btn = 'min-h-[44px] px-3 rounded-xl border border-line text-sm font-bold disabled:opacity-40';
+  const tab = (on: boolean) => `flex-1 min-h-[40px] rounded-lg text-sm font-bold ${on ? 'bg-card shadow-sm' : 'text-muted'}`;
   const color = { ok: 'text-emerald-600', near: 'text-amber-600 underline', miss: 'text-rose-600 underline' };
+  const setMode = (d: boolean) => { setDictation(d); setChecked(false); };
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap gap-2 items-center justify-between">
-        <button className={btn} onClick={() => { setDictation(v => !v); setChecked(false); }}>{dictation ? '✍️ دیکته' : '📖 همراه متن'}</button>
-        {real && <button className={btn + (loop ? ' bg-primary text-white' : '')} aria-pressed={loop} onClick={() => { stop(); setLoop(v => !v); }}>🔁 تکرار جمله</button>}
-        <span className="text-xs text-muted">{real ? '🎙 صدای اصلی' : '🔈 صدای مرورگر'} · {i + 1}/{lines.length}{done.length > 0 && ` · میانگین ${Math.round(done.reduce((a, b) => a + b, 0) / done.length)}٪`}</span>
+    <div className="space-y-4">
+      <div className="flex gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800" role="group" aria-label="نوع تمرین">
+        <button className={tab(dictation)} aria-pressed={dictation} onClick={() => setMode(true)}>نوشتن (دیکته)</button>
+        <button className={tab(!dictation)} aria-pressed={!dictation} onClick={() => setMode(false)}>دیدن متن</button>
       </div>
-      <div className="flex gap-2" dir="ltr">
-        <button className={btn} onClick={() => go(-1)} disabled={i === 0} aria-label="جمله قبل">‹</button>
-        <button className={btn + ' flex-1 bg-primary text-white'} onClick={play}>▶ Satz hören</button>
-        <button className={btn} onClick={stop} aria-label="توقف">⏹</button>
-        <button className={btn} onClick={() => go(1)} disabled={i >= lines.length - 1} aria-label="جمله بعد">›</button>
+
+      <div className="space-y-1">
+        <div className="flex justify-between text-xs text-muted">
+          <span>جملهٔ {i + 1} از {lines.length}</span>
+          {avg !== null && <span>میانگین امتیاز: {avg}٪</span>}
+        </div>
+        <progress className="block w-full h-1.5" value={i + 1} max={lines.length} />
       </div>
+
+      <div className="space-y-2">
+        <button className="w-full min-h-[52px] rounded-xl bg-primary-solid text-white text-base font-bold" onClick={playing ? stop : play}>
+          {playing ? 'توقف' : 'پخش جمله'}
+        </button>
+        {real && (
+          <label className="flex items-center justify-center gap-2 text-xs min-h-[32px]">
+            <input type="checkbox" checked={loop} onChange={() => { stop(); setLoop(v => !v); }} />
+            تکرار خودکار همین جمله
+          </label>
+        )}
+        <p className="text-2xs text-muted text-center">{real ? 'با صدای اصلی' : 'با صدای مرورگر'}</p>
+      </div>
+
       {!dictation ? <p dir="ltr" className="text-left text-base font-bold leading-8">{line.de}</p> : (
-        <>
+        <div className="space-y-2">
           <textarea dir="ltr" lang="de" rows={3} spellCheck={false} autoCorrect="off" autoCapitalize="off" value={typed}
-            onChange={e => { setTyped(e.target.value); setChecked(false); }} placeholder="Schreib, was du hörst …"
+            onChange={e => { setTyped(e.target.value); setChecked(false); }} placeholder="Schreib, was du hörst …" aria-label="آنچه شنیدی را بنویس"
             className="w-full rounded-xl border border-line bg-card p-3 text-base text-left" />
-          <button className={btn + ' w-full'} onClick={check} disabled={!typed.trim()}>✔ بررسی دیکته</button>
-          {checked && (
-            <p dir="ltr" className="text-left text-base font-bold leading-8" aria-live="polite">
-              {marks.map((t, k) => <span key={k} className={color[t.mark]}>{t.raw} </span>)}
-              <span className="text-xs text-muted">({scores[i]}%)</span>
-            </p>
-          )}
-        </>
+          {!checked
+            ? <button className={btn + ' w-full'} onClick={check} disabled={!typed.trim()}>بررسی پاسخ</button>
+            : (
+              <div className="rounded-xl border border-line p-3 space-y-2" aria-live="polite">
+                <p dir="ltr" className="text-left text-base font-bold leading-8">
+                  {marks.map((t, k) => <span key={k} className={color[t.mark]}>{t.raw} </span>)}
+                </p>
+                <p className="text-xs">امتیاز: {scores[i]}٪</p>
+                <p className="text-2xs text-muted"><span className="text-emerald-600">سبز: درست</span>، <span className="text-amber-600">نارنجی: تقریباً</span>، <span className="text-rose-600">قرمز: جاافتاده یا غلط</span></p>
+                <button className={btn + ' w-full'} onClick={() => { setTyped(''); setChecked(false); }}>دوباره بنویس</button>
+              </div>
+            )}
+        </div>
       )}
+
+      <div className="grid grid-cols-2 gap-2">
+        <button className={btn} onClick={() => go(-1)} disabled={i === 0}>→ جملهٔ قبلی</button>
+        <button className={btn} onClick={() => go(1)} disabled={i >= lines.length - 1}>جملهٔ بعدی ←</button>
+      </div>
     </div>
   );
 };
