@@ -1,8 +1,8 @@
 import React from 'react';
-import { ChevronRight, Ellipsis, Heart, ListCheck, ListPlus, ListStart, Pause, Play } from 'lucide-react';
+import { ChevronRight, Ellipsis, Heart, ListCheck, ListPlus, ListStart, Pause, Play, X } from 'lucide-react';
 import { Art } from './Art';
 import { Episode } from '../../utils/podcasts';
-import { enqueue, play, playNext, setOpen as openPlayer, toggle, toggleLove, usePod } from '../../utils/podPlayer';
+import { enqueue, hideRecent, play, playNext, setOpen as openPlayer, toggle, toggleLove, usePod } from '../../utils/podPlayer';
 
 export const Heading: React.FC<{ title: string; count: number; onClick?: () => void }> = ({ title, count, onClick }) => (
   <h2 dir="ltr" className="text-left">
@@ -29,6 +29,10 @@ export const ContinueTiles: React.FC<{ items: { ep: Episode; pos: number; dur: n
           <article key={ep.id} className="relative isolate overflow-hidden shrink-0 snap-start w-[68%] max-w-[17rem] rounded-3xl bg-slate-700 text-white">
             {ep.art && <img src={ep.art} alt="" aria-hidden className="absolute inset-0 -z-10 w-full h-full object-cover scale-150 blur-2xl saturate-150" />}
             <div className="absolute inset-0 -z-10 bg-black/45" />
+            <button data-no-ico type="button" aria-label={`حذف از Weiter: ${ep.title}`} onClick={() => hideRecent(ep.id)}
+              className="wb-glass absolute z-10 top-2 right-2 w-8 h-8 rounded-full flex items-center justify-center active:scale-90 after:absolute after:-inset-1.5">
+              <X size={16} />
+            </button>
             <button data-no-ico type="button" aria-label={`پخش ${ep.title}`} onClick={go} className="relative block w-[68%] mx-auto mt-5">
               <Art src={ep.art} className="w-full aspect-square rounded-xl shadow-xl" />
               <span className="absolute inset-0 m-auto w-12 h-12 flex items-center justify-center rounded-full bg-black/55 backdrop-blur">

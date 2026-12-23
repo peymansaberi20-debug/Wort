@@ -254,7 +254,7 @@ export const PodcastView: React.FC = () => {
     if (filter !== 'fav' && filter !== 'all' && !(kind && kind !== 'unknown' && (filter === 'none') === (kind === 'none'))) return false;
     return !epQ.trim() || score(epQ, e.title, e.desc) > 0;
   });
-  const cont = pod.recent.filter(r => !r.done);
+  const cont = pod.recent.filter(r => !r.done && !r.hidden);
   const probed = found && onlyText ? found.slice(0, probe) : found || [];
   const ideaList = Object.values(ideas);
   const t = useTextOnly(onlyText && !show, [...favs, ...ideaList], [...pod.loved, ...cont.map(r => r.ep), ...fresh, ...pod.queue, ...marks.map(m => m.ep)]);
@@ -305,7 +305,7 @@ export const PodcastView: React.FC = () => {
   };
   const fab = createPortal(
     <button data-no-ico data-pod-fab type="button" aria-label={searching && !show ? 'بستن جستجو' : 'جستجو'} aria-expanded={searching && !show} onClick={searching && !show ? closeSearch : openSearch}
-      className="fixed z-[35] right-2 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] md:right-[calc(var(--wb-nav-w,270px)+2.75rem)] md:bottom-4 w-14 h-14 rounded-2xl bg-primary-solid text-white shadow-lg flex items-center justify-center active:scale-95">
+      className="wb-glass wb-glass-accent fixed z-[35] right-2 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] md:right-[calc(var(--wb-nav-w,270px)+2.75rem)] md:bottom-4 w-14 h-14 rounded-full flex items-center justify-center active:scale-95">
       {searching && !show ? <X size={24} /> : <Search size={24} />}
     </button>,
     document.body,

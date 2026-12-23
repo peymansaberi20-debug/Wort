@@ -8,7 +8,7 @@ import { Episode, Show, allEpisodes, findShow } from './podcasts';
 import { POD_SYNCED_EVENT, markPod } from './podSync';
 import { get, put } from './podStudy';
 
-export interface Progress { ep: Episode; pos: number; dur: number; at: number; done?: boolean }
+export interface Progress { ep: Episode; pos: number; dur: number; at: number; done?: boolean; hidden?: boolean }
 export type Repeat = 'off' | 'one' | 'queue' | 'show';
 const REPEAT = 'wb_pod_repeat_v1';
 export interface PodState {
@@ -50,10 +50,23 @@ const remember = (done = false, silent = false) => {
   if (!done && audio.currentTime < 1) return;
   const { desc, ...lite } = ep;
   const item: Progress = { ep: lite, pos: done ? 0 : audio.currentTime, dur: audio.duration || ep.mins * 60, at: Date.now(), done };
+  // آیتمی که کاربر از «Weiter» برداشته، با ذخیرهٔ خودکار برنمی‌گردد
+  if (state.recent.find(r => r.ep.id === ep.id)?.hidden) item.hidden = true;
   set({ recent: [item, ...state.recent.filter(r => r.ep.id !== ep.id)].slice(0, 40) });
   persist();
   markPod(`prog:${ep.id}`, item, silent);
 };
+
+/** نمایش/پنهان در «Weiter»؛ خود قسمت، جای پخش و فهرست‌های دیگر دست نمی‌خورند. at تازه می‌شود تا همگام‌سازی آن را برنگرداند. */
+const setHidden = (id: number, hidden: boolean) => {
+  const old = state.recent.find(r => r.ep.id === id);
+  if (!old || !!old.hidden === hidden) return;
+  const item: Progress = { ...old, hidden, at: Date.now() };
+  set({ recent: state.recent.map(r => (r === old ? item : r)) });
+  persist();
+  markPod(`prog:${id}`, item);
+};
+export const hideRecent = (id: number) => setHidden(id, true);
 
 const position = () => {
   const m = ms();
@@ -183,6 +196,7 @@ export function play(ep: Episode, at?: number, list?: Episode[]) {
   const a = el();
   if (list) ctx = list;
   cancelWait();
+  setHidden(ep.id, false); // پخش دوباره به خواست کاربر ← دوباره در «Weiter»
   if (state.ep?.id !== ep.id) {
     remember();
     const prev = state.recent.find(r => r.ep.id === ep.id);
@@ -198,7 +212,11 @@ export function play(ep: Episode, at?: number, list?: Episode[]) {
 }
 export const resume = () => el().play().catch(() => set({ loading: false, playing: false }));
 export const pause = () => { cancelWait(); audio?.pause(); };
-export const toggle = () => (state.playing ? pause() : void resume());
+export const toggle = () => {
+  if (state.playing) return pause();
+  if (state.ep) setHidden(state.ep.id, false);
+  void resume();
+};
 export const seek = (t: number) => { if (!audio) return; cancelWait(); leaveLoop(t); audio.currentTime = Math.max(0, Math.min(t, audio.duration || t)); set({ time: audio.currentTime }); };
 export const skip = (d: number) => seek((audio?.currentTime || 0) + d);
 export const setRate = (rate: number) => { if (audio) audio.defaultPlaybackRate = audio.playbackRate = rate; set({ rate });
