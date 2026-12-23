@@ -8,7 +8,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import { createPortal } from 'react-dom';
 import { ChevronDown, ListTree, X, CornerDownLeft } from 'lucide-react';
 import { getNavTree, type NavAction, type NavNode } from '../data/navTree';
-import { ancestors, useActiveKey, type NavTreeProps } from './NavTree';
+import { ancestors, loadLast, LastBadge, BRANCH_LINE, useActiveKey, type NavTreeProps } from './NavTree';
 
 interface Props extends NavTreeProps {
   /** کلید ریشه‌ای که باز شده ('prac' …) */
@@ -23,7 +23,8 @@ export const NavSheet: React.FC<Props> = ({ rootKey, onClose, onPick, ...loc }) 
   const activeKey = useActiveKey(tree, loc);
   const root = tree.find(n => n.key === rootKey);
   const [all, setAll] = useState(!root?.children);
-  const [open, setOpen] = useState<Set<string>>(() => new Set(ancestors(activeKey).concat(activeKey)));
+  const last = loadLast();
+  const [open, setOpen] = useState<Set<string>>(() => new Set(ancestors(activeKey).concat(activeKey, ancestors(last[rootKey] || ''))));
   const [shown, setShown] = useState(false);
   const [drag, setDrag] = useState(0);
   const startY = useRef<number | null>(null);
@@ -53,7 +54,7 @@ export const NavSheet: React.FC<Props> = ({ rootKey, onClose, onPick, ...loc }) 
   // بخش فعال همان اول داخل پنل دیده شود
   useLayoutEffect(() => {
     const box = scrollRef.current;
-    const el = box?.querySelector<HTMLElement>('[data-nav-active="true"]');
+    const el = box?.querySelector<HTMLElement>('[data-nav-last="true"]') || box?.querySelector<HTMLElement>('[data-nav-active="true"]');
     if (box && el && el.offsetTop > box.clientHeight - 60) box.scrollTop = el.offsetTop - box.clientHeight / 3;
   }, [all]);
 
@@ -63,10 +64,10 @@ export const NavSheet: React.FC<Props> = ({ rootKey, onClose, onPick, ...loc }) 
     return n;
   });
 
-  const rowCls = (isActive: boolean, onPath: boolean) =>
-    `w-full min-h-11 flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-right transition-colors active:scale-[.99] ${isActive
-      ? 'bg-primary-solid text-white shadow-sm'
-      : onPath ? 'bg-primary-soft text-primary' : 'text-ink active:bg-sunken'}`;
+  const rowCls = (isBranch: boolean, selected: boolean, isActive: boolean) =>
+    `w-full min-h-11 flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-right transition-colors active:scale-[.99] ${isBranch
+      ? `${BRANCH_LINE} ${selected ? 'bg-primary/10 text-primary' : 'text-ink active:bg-sunken'}`
+      : isActive ? 'bg-primary-solid text-white shadow-sm' : 'text-ink active:bg-sunken'}`;
 
   /** ردیف «باز کردن خودِ این بخش» برای شاخه‌هایی که صفحهٔ خودشان را دارند */
   const openPageRow = (node: NavNode) => (
@@ -82,6 +83,7 @@ export const NavSheet: React.FC<Props> = ({ rootKey, onClose, onPick, ...loc }) 
     const isOpen = !!node.children && open.has(node.key);
     const isActive = node.key === activeKey;
     const onPath = !isActive && activeKey.startsWith(node.key + '/');
+    const isLast = !node.children && last[node.key.split('/')[0]] === node.key;
     // فقط بخش‌های تمرین (تب‌ها و دسته/گروه‌های گرامر) صفحهٔ فهرست خودشان را دارند
     const hasPage = node.action.tab === 'prac' && node.key !== 'prac';
     return (
@@ -92,7 +94,8 @@ export const NavSheet: React.FC<Props> = ({ rootKey, onClose, onPick, ...loc }) 
           aria-current={isActive ? 'page' : undefined}
           aria-expanded={node.children ? isOpen : undefined}
           onClick={() => (node.children ? toggle(node.key) : onPick(node.action))}
-          className={rowCls(isActive, onPath)}
+          data-nav-last={isLast}
+          className={rowCls(!!node.children, isOpen || isActive || onPath, isActive)}
         >
           {node.icon
             ? <span aria-hidden="true" className="flex-none w-6 text-center text-base">{node.icon}</span>
@@ -100,6 +103,7 @@ export const NavSheet: React.FC<Props> = ({ rootKey, onClose, onPick, ...loc }) 
           <span className={`min-w-0 flex-1 leading-6 ${depth === 0 ? 'text-sm font-bold' : 'text-sm font-medium'} ${node.muted && !isActive ? 'text-muted' : ''}`}>
             {node.ltr ? <bdi dir="ltr">{node.label}</bdi> : node.label}
           </span>
+          {isLast && <LastBadge />}
           {node.children && <ChevronDown size={18} className={`flex-none opacity-70 transition-transform duration-200 motion-reduce:transition-none ${isOpen ? '' : 'rotate-90'}`} />}
         </button>
         {isOpen && (

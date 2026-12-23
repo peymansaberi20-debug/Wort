@@ -272,3 +272,8 @@ summary.justify-between > :first-child { margin-inline-end: auto; }
   .wb-done-badge, .wb-done-tick { animation: none; }
   .wb-cloud-btn.is-syncing .wb-cloud, .wb-cloud-trace, .wb-cloud-halo, .wb-cloud-check { animation: none; }
 }
+
+/* برچسب «آخرین» در منوی درختی — ضربان قلب */
+.wb-last-badge { flex: none; padding: 0 .5rem; border-radius: 9999px; background: #C4572F; color: #fff; font-size: .7rem; font-weight: 800; line-height: 1.25rem; animation: wbHeartbeat 1.4s ease-in-out infinite; }
+@keyframes wbHeartbeat { 0%, 40%, 100% { transform: scale(1); } 10%, 30% { transform: scale(1.2); } 20% { transform: scale(1.04); } }
+@media (prefers-reduced-motion: reduce) { .wb-last-badge { animation: none; } }

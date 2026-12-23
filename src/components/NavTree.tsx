@@ -50,6 +50,28 @@ export const ancestors = (key: string): string[] => {
   return p.slice(1).map((_, i) => p.slice(0, i + 1).join('/'));
 };
 
+const LAST_KEY = 'wb_nav_tree_last';
+export const loadLast = (): Record<string, string> => {
+  try { const v = JSON.parse(localStorage.getItem(LAST_KEY) || '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; }
+};
+const rememberLast = (tree: NavNode[], key: string) => {
+  let nodes: NavNode[] | undefined = tree;
+  let node: NavNode | undefined;
+  const parts = key.split('/');
+  for (let i = 0; i < parts.length; i++) {
+    const k = parts.slice(0, i + 1).join('/');
+    node = nodes?.find(n => n.key === k);
+    nodes = node?.children;
+  }
+  if (!node || node.children || parts.length < 2) return;
+  try { localStorage.setItem(LAST_KEY, JSON.stringify({ ...loadLast(), [parts[0]]: key })); } catch { /* ignore */ }
+};
+
+export const LastBadge: React.FC = () => <span className="wb-last-badge">آخرین</span>;
+
+/** خط خاکستری زیر سرشاخه‌ها (ردیف‌های دارای زیرشاخه) */
+export const BRANCH_LINE = 'border-b border-gray-300 dark:border-gray-600 rounded-b-none';
+
 const SPRECHEN: Record<string, string> = { free: 'free_setup', free_setup: 'free_setup', exam: 'exam_setup', exam_setup: 'exam_setup', report: 'exam_setup', dialog_setup: 'dialog_setup' };
 const LESEN: Record<string, string> = { creator: 'creator', archive_levels: 'archive_levels', archive_exams: 'archive_levels', wiki: 'wiki', luecke: 'luecke' };
 
@@ -87,6 +109,9 @@ export function useActiveKey(tree: NavNode[], { currentTab, settingsSection, run
   } else activeKey = currentTab;
   if (!index.byKey.has(activeKey)) activeKey = activeKey.split('/')[0];
 
+  // «آخرین»: آخرین سر آخر (ردیف بدون زیرشاخه) که در هر بخش باز شده
+  useEffect(() => { rememberLast(tree, activeKey); }, [tree, activeKey]);
+
   return activeKey;
 }
 
@@ -96,7 +121,9 @@ export const NavTree: React.FC<NavTreeProps> = props => {
   const activeKey = useActiveKey(tree, props);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const [open, setOpen] = useState<Set<string>>(loadOpen);
+  // مسیر «آخرین» هم از اول باز است تا برچسبش دیده شود
+  const [open, setOpen] = useState<Set<string>>(() => new Set([...loadOpen(), ...Object.values(loadLast()).flatMap(ancestors)]));
+  const last = loadLast();
   useEffect(() => { try { localStorage.setItem(OPEN_KEY, JSON.stringify([...open])); } catch { /* ignore */ } }, [open]);
 
   // مسیر بخش فعال خودکار باز می‌شود (شاخه‌هایی که خودت باز کرده‌ای بسته نمی‌شوند)
@@ -140,15 +167,14 @@ export const NavTree: React.FC<NavTreeProps> = props => {
     const isActive = node.key === activeKey;
     const onPath = !isActive && activeKey.startsWith(node.key + '/');
     const top = depth === 0;
+    const isLast = !node.children && last[node.key.split('/')[0]] === node.key;
     return (
       <li key={node.key}>
         <div
           data-nav-active={isActive}
-          className={`group flex items-center rounded-lg transition-colors ${isActive
-            ? 'bg-primary-solid text-white shadow-sm'
-            : onPath
-              ? 'bg-primary-soft text-primary'
-              : 'text-ink hover:bg-sunken'}`}
+          className={`group flex items-center rounded-lg transition-colors ${node.children
+            ? `${BRANCH_LINE} ${isOpen || isActive || onPath ? 'bg-primary/10 text-primary' : 'text-ink hover:bg-sunken'}`
+            : isActive ? 'bg-primary-solid text-white shadow-sm' : 'text-ink hover:bg-sunken'}`}
         >
           <button
             type="button"
@@ -163,6 +189,7 @@ export const NavTree: React.FC<NavTreeProps> = props => {
             <span className="min-w-0 flex-1 leading-5 break-words">
               {node.ltr ? <bdi dir="ltr">{node.label}</bdi> : node.label}
             </span>
+            {isLast && <LastBadge />}
           </button>
           {node.children && (
             <button
@@ -170,7 +197,7 @@ export const NavTree: React.FC<NavTreeProps> = props => {
               onClick={() => toggle(node.key)}
               aria-expanded={isOpen}
               aria-label={`${isOpen ? 'بستن' : 'باز کردن'} ${node.label}`}
-              className={`flex-none self-stretch w-8 flex items-center justify-center rounded-lg transition-colors ${isActive ? 'hover:bg-white/20' : 'text-muted hover:bg-primary-soft hover:text-primary'}`}
+              className={`flex-none self-stretch w-8 flex items-center justify-center rounded-lg transition-colors ${isActive && !node.children ? 'hover:bg-white/20' : 'text-muted hover:bg-primary-soft hover:text-primary'}`}
             >
               <ChevronLeft size={15} strokeWidth={2.4} className={`transition-transform duration-200 motion-reduce:transition-none ${isOpen ? '-rotate-90' : ''}`} />
             </button>

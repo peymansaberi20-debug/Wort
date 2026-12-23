@@ -4,8 +4,8 @@ import React from 'react';
 type Value = 'simple' | 'tree';
 
 const OPTS: { id: Value; icon: string; title: string; desc: string }[] = [
-  { id: 'simple', icon: '📱', title: 'ساده (پیش‌فرض)', desc: 'همان تب‌های پایین صفحه، مثل قبل' },
-  { id: 'tree', icon: '🌳', title: 'درختی (پله‌کانی)', desc: 'تب‌های پایین می‌مانند؛ با لمس دوبارهٔ تب فعال، زیرشاخه‌هایش از پایین باز می‌شوند' },
+  { id: 'tree', icon: '🌳', title: 'درختی (پله‌کانی — پیش‌فرض)', desc: 'تب‌های پایین می‌مانند؛ با لمس دوبارهٔ تب فعال، زیرشاخه‌هایش از پایین باز می‌شوند' },
+  { id: 'simple', icon: '📱', title: 'ساده', desc: 'همان تب‌های پایین صفحه، مثل قبل' },
 ];
 
 export const MobileMenuCard: React.FC<{ value: Value; onChange: (v: Value) => void }> = ({ value, onChange }) => (
@@ -17,7 +17,7 @@ export const MobileMenuCard: React.FC<{ value: Value; onChange: (v: Value) => vo
         <p className="text-xs text-muted mt-0.5">در کامپیوتر منوی درختی همیشه کنار صفحه است</p>
       </div>
     </div>
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label="نحوهٔ نمایش منو در گوشی">
+    <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="نحوهٔ نمایش منو در گوشی">
       {OPTS.map(o => {
         const on = value === o.id;
         return (
@@ -27,7 +27,7 @@ export const MobileMenuCard: React.FC<{ value: Value; onChange: (v: Value) => vo
             role="radio"
             aria-checked={on}
             onClick={() => onChange(o.id)}
-            className={`flex items-start gap-3 rounded-2xl border p-4 text-right transition active:scale-[0.99] ${on ? 'border-primary bg-primary-soft ring-2 ring-primary/30' : 'border-line bg-card hover:bg-sunken'}`}
+            className={`flex flex-col sm:flex-row items-start gap-2 sm:gap-3 rounded-2xl border p-3 sm:p-4 text-right transition active:scale-[0.99] ${on ? 'border-primary bg-primary-soft ring-2 ring-primary/30' : 'border-line bg-card hover:bg-sunken'}`}
           >
             <span className="text-2xl leading-none mt-0.5">{o.icon}</span>
             <span className="min-w-0 flex-1">

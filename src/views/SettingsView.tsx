@@ -237,7 +237,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <>
           <ThemeSettingsSection settings={settings} onUpdateSettings={onUpdateSettings} />
           <MobileMenuCard
-            value={settings.mobileMenu ?? 'simple'}
+            value={settings.mobileMenu ?? 'tree'}
             onChange={v => onUpdateSettings({ mobileMenu: v })}
           />
           <DashLayoutCard
