@@ -10,7 +10,6 @@ import { enqueue, play, setOpen as openPlayer, toggle, usePod, toggleLove, takeS
 import { MarkList, QueueArrows } from '../components/pod/PodStudy';
 import { get, put, useMarks } from '../utils/podStudy';
 import { POD_SYNCED_EVENT } from '../utils/podSync';
-import { useFillHeight } from '../utils/useFillHeight';
 
 const ART_KEY = 'wb_pod_ideas_v1';
 const ideaCache = (): Record<string, Show> => { try { return JSON.parse(localStorage.getItem(ART_KEY) || '{}'); } catch { return {}; } };
@@ -33,6 +32,8 @@ const fold = (x: string) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u
 const PROBE = 40;
 const chip = (on: boolean) => `px-4 py-1.5 rounded-full text-xs font-bold border ${on ? 'bg-primary-solid text-white border-transparent' : 'bg-card border-line text-muted'}`;
 
+const oneLine = (on: boolean) => `${chip(on).replace('px-4', 'px-0.5').replace('text-xs', 'text-2xs')} flex-auto whitespace-nowrap`;
+
 const Row: React.FC<{ e: Episode; kind?: TextKind; list?: Episode[]; onShow?: (e: Episode) => void }> = ({ e, kind: published, list, onShow }) => {
   const art = <Art src={e.art} className="w-14 h-14 rounded-xl shrink-0" />;
   const pod = usePod();
@@ -44,22 +45,24 @@ const Row: React.FC<{ e: Episode; kind?: TextKind; list?: Episode[]; onShow?: (e
   const loved = pod.loved.some(x => x.id === e.id);
   const queued = pod.queue.some(q => q.id === e.id);
   const pct = current ? pod.time / (pod.dur || 1) : prog ? (prog.done ? 1 : prog.pos / (prog.dur || 1)) : 0;
+  const playThis = () => { if (current) toggle(); else { play(e, undefined, list); openPlayer(true); } };
   return (
     <div className={`flex items-center gap-2 p-2.5 rounded-2xl border bg-card ${current ? 'border-primary' : 'border-line'}`}>
-      {onShow ? <button data-no-ico type="button" aria-label={`صفحهٔ پادکست ${e.show}`} onClick={() => onShow(e)} className="shrink-0 active:scale-95">{art}</button> : art}
+      <button data-no-ico type="button" aria-label={`پخش ${e.title}`} onClick={playThis} className="shrink-0 active:scale-95">{art}</button>
       <div className="flex-1 min-w-0">
-        <p dir="ltr" className="text-sm font-bold leading-snug line-clamp-2 text-left">{e.title}</p>
+        <button data-no-ico type="button" dir="ltr" onClick={playThis} className="w-full text-left"><span className="text-sm font-bold leading-snug line-clamp-2">{e.title}</span></button>
         <p className="text-2xs text-muted flex flex-wrap items-center gap-x-2 mt-1">
           <span>{e.date}</span>{!!e.mins && <span>{e.mins} دقیقه</span>}
           {kind && <span className={`flex items-center gap-1 px-1.5 rounded-full ${kind === 'none' || kind === 'unknown' ? 'bg-sunken' : 'bg-primary-soft text-primary font-bold'}`}><FileText size={10} />{own ? 'متن دارد' : kind === 'timed' ? 'متن همگام' : kind === 'text' ? 'متن دارد' : kind === 'none' ? 'بدون متن' : 'نامعلوم'}</span>}
           {prog?.done && <span className="text-primary font-bold">✓ شنیده شد</span>}
           {!current && <button data-no-ico type="button" onClick={() => playNext(e)} className="font-bold text-primary">پخش بعدی</button>}
+          {onShow && <button data-no-ico type="button" aria-label={`صفحهٔ پادکست ${e.show}`} onClick={() => onShow(e)} className="font-bold text-primary">صفحهٔ پادکست</button>}
         </p>
         {pct > 0.01 && !prog?.done && <div dir="ltr" className="h-1 mt-1.5 rounded-full bg-sunken"><div className="h-full rounded-full bg-primary-solid" style={{ width: `${Math.min(100, pct * 100)}%` }} /></div>}
       </div>
       <button data-no-ico type="button" aria-label={loved ? 'حذف از محبوب‌ها' : 'افزودن به محبوب‌ها'} aria-pressed={loved} onClick={() => toggleLove(e)} className={`p-1 ${loved ? 'text-primary' : 'text-muted'}`}><Heart size={18} fill={loved ? 'currentColor' : 'none'} /></button>
       <button data-no-ico type="button" aria-label={queued ? 'حذف از صف' : 'افزودن به صف'} onClick={() => enqueue(e)} className={`p-1.5 ${queued ? 'text-primary' : 'text-muted'}`}>{queued ? <ListCheck size={18} /> : <ListPlus size={18} />}</button>
-      <button data-no-ico type="button" aria-label="پخش" onClick={() => { if (current) toggle(); else { play(e, undefined, list); openPlayer(true); } }} className="shrink-0 w-10 h-10 rounded-full bg-primary-solid text-white flex items-center justify-center active:scale-95">
+      <button data-no-ico type="button" aria-label="پخش" onClick={playThis} className="shrink-0 w-10 h-10 rounded-full bg-primary-solid text-white flex items-center justify-center active:scale-95">
         {current && pod.playing ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}
       </button>
     </div>
@@ -125,8 +128,7 @@ export const PodcastView: React.FC = () => {
   const [onlyText, setOnlyText] = useState(false);
   const [has, setHas] = useState<Record<number, boolean | null>>({});
   const [msg, setMsg] = useState('');
-  const listBox = useFillHeight(!!show);
-  useEffect(() => { listBox.node.current?.scrollTo({ top: 0 }); }, [show?.id, filter, epQ]);
+  const headMark = useRef<HTMLDivElement>(null);
 
   useEffect(() => { let on = true; freshEpisodes(favShows()).then(l => on && setFresh(l)).catch(() => { /* آفلاین */ }); return () => { on = false; }; }, [favs]);
 
@@ -213,7 +215,14 @@ export const PodcastView: React.FC = () => {
   const isFav = !!show && favs.some(f => f.id === show.id);
   const words = fold(epQ).split(/\s+/).filter(Boolean);
   const oldFirst = !!show && oldIds.includes(show.id);
-  const toggleOrder = () => { if (!show) return; const n = oldFirst ? oldIds.filter(x => x !== show.id) : [...oldIds, show.id]; setOldIds(n); put('wb_pod_oldfirst_v1', n); setCount(30); listBox.node.current?.scrollTo({ top: 0 }); };
+  // با تغییر فیلتر/جستجو/ترتیب، اگر پایین صفحه بودیم به ابتدای فهرست (زیر سربرگ چسبان) برگرد
+  useLayoutEffect(() => {
+    const mark = headMark.current;
+    if (!mark) return;
+    const top = mark.getBoundingClientRect().top - (document.querySelector('header')?.offsetHeight || 0);
+    if (top < 0) window.scrollBy({ top, behavior: 'instant' });
+  }, [filter, epQ, oldFirst]);
+  const toggleOrder = () => { if (!show) return; const n = oldFirst ? oldIds.filter(x => x !== show.id) : [...oldIds, show.id]; setOldIds(n); put('wb_pod_oldfirst_v1', n); setCount(30); };
   const list = (oldFirst ? [...eps].reverse() : eps).filter(e => {
     const kind = hasOwnText(e) ? 'timed' : kinds[e.id];
     if (filter === 'fav') { if (!pod.loved.some(x => x.id === e.id)) return false; }
@@ -229,22 +238,24 @@ export const PodcastView: React.FC = () => {
   if (show) return (
     <div className="space-y-4 max-w-none mx-auto" dir="rtl">
       <button data-no-ico type="button" onClick={() => { if (window.history.state?.wbPodLvl) window.history.back(); else { setShow(null); setMsg(''); } }} className="flex items-center gap-1 text-sm font-bold text-primary"><ChevronRight size={18} />بازگشت</button>
-      <ShowHero show={show} fav={isFav} onFav={() => setFavs(toggleFav(show))} />
-      <div className="flex items-center gap-2 bg-card border border-line rounded-2xl px-3">
-        <Search size={16} className="text-muted shrink-0" />
-        <input dir="auto" value={epQ} onChange={e => { setEpQ(e.target.value); setCount(30); }} enterKeyHint="search" placeholder="جستجو در قسمت‌های این پادکست…" className="flex-1 min-w-0 bg-transparent py-2.5 text-sm outline-none" />
-        {epQ && <button data-no-ico type="button" aria-label="پاک کردن" onClick={() => setEpQ('')} className="p-1 text-muted"><X size={16} /></button>}
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        {([['all', 'همه'], ['text', '📄 متن‌دار'], ['none', 'بدون متن'], ['fav', '♥ محبوب‌ها']] as const).map(([k, l]) => <button data-no-ico key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)} className={chip(filter === k)}>{l}</button>)}
-        <button data-no-ico type="button" onClick={toggleOrder} className={chip(oldFirst)}>{oldFirst ? '↑ قدیمی‌ترین اول' : '↓ جدیدترین اول'}</button>
-        {!!eps.length && !Object.keys(kinds).length && <span className="text-2xs text-muted">در حال بررسی متن‌ها…</span>}
+      <div ref={headMark} aria-hidden />
+      {/* از تعداد قسمت‌ها به بالا هنگام اسکرول ثابت می‌ماند (در صفحهٔ خیلی کوتاه، مثل گوشی افقی، نه) */}
+      <div className="[@media(min-height:560px)]:sticky top-16 md:top-[4.5rem] z-10 bg-page -mx-1 px-1 py-2 space-y-2">
+        <ShowHero show={show} fav={isFav} onFav={() => setFavs(toggleFav(show))} />
+        <div className="flex items-center gap-2 bg-card border border-line rounded-2xl px-3">
+          <Search size={16} className="text-muted shrink-0" />
+          <input dir="auto" value={epQ} onChange={e => { setEpQ(e.target.value); setCount(30); }} enterKeyHint="search" placeholder="جستجو در قسمت‌های این پادکست…" className="flex-1 min-w-0 bg-transparent py-2.5 text-sm outline-none" />
+          {epQ && <button data-no-ico type="button" aria-label="پاک کردن" onClick={() => setEpQ('')} className="p-1 text-muted"><X size={16} /></button>}
+        </div>
+        <div className="flex items-center gap-0.5 min-[360px]:gap-1">
+          {([['all', 'همه'], ['text', '📄 متن‌دار'], ['none', 'بی‌متن'], ['fav', '♥ محبوب']] as const).map(([k, l]) => <button data-no-ico key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)} className={oneLine(filter === k)}>{l}</button>)}
+          <button data-no-ico type="button" onClick={toggleOrder} className={oneLine(oldFirst)}>{oldFirst ? '↑ قدیمی‌ترین' : '↓ جدیدترین'}</button>
+        </div>
+        {!!eps.length && <p className="text-2xs font-bold text-muted">{list.length.toLocaleString('fa')} قسمت{!Object.keys(kinds).length ? ' · در حال بررسی متن‌ها…' : ''}{partial ? ' · فهرست کامل ناشر در دسترس نبود؛ شاید قسمت‌های قدیمی‌تر دیده نشوند.' : ''}</p>}
       </div>
       {msg && <p className="text-sm font-bold text-primary">{msg}</p>}
-      {!!eps.length && <p className="text-2xs font-bold text-muted">{list.length.toLocaleString('fa')} قسمت{partial ? ' · فهرست کامل ناشر در دسترس نبود؛ شاید قسمت‌های قدیمی‌تر دیده نشوند.' : ''}</p>}
       {filter === 'fav' && !!eps.length && !list.length && <p className="text-sm text-muted">{epQ ? 'در محبوب‌ها چیزی پیدا نشد.' : 'هنوز قسمتی از این پادکست در محبوب‌ها نیست؛ قلب کنار هر قسمت را بزن.'}</p>}
-      {/* فهرست قسمت‌ها تا پایین صفحهٔ دیده‌شده؛ بقیه با اسکرول داخلی */}
-      <div ref={listBox.ref} className="space-y-2 overflow-y-auto overscroll-contain">
+      <div className="space-y-2">
         {list.slice(0, count).map(e => <Row key={e.id} e={e} kind={kinds[e.id]} list={list} />)}
         {list.length > count && <button data-no-ico type="button" onClick={() => setCount(c => c + 30)} className={`${chip(false)} w-full`}>قسمت‌های بیشتر</button>}
       </div>
