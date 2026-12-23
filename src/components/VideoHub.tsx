@@ -29,12 +29,12 @@ const Player: React.FC<{ hit: VideoHit; onBack: () => void; onPractice: Practice
       <ExerciseHeader title="ویدیو" onClose={onBack} />
       {hit.src === 'youtube' ? (
         <>
-          <iframe className="w-full aspect-video rounded-xl" title={hit.title} allow="encrypted-media; fullscreen" allowFullScreen
+          <iframe className="w-full aspect-video rounded-xl block mx-auto md:max-w-[calc(38dvh*16/9)]" title={hit.title} allow="encrypted-media; fullscreen" allowFullScreen
             src={`https://www.youtube-nocookie.com/embed/${hit.id}?cc_load_policy=1&cc_lang_pref=de&hl=de`} />
           <p className="text-2xs text-muted">زیرنویس داخل پخش‌کنندهٔ یوتیوب است و لمس کلمه روی آن ممکن نیست.</p>
         </>
       ) : (
-        <video ref={video} className="w-full rounded-xl" src={hit.video} controls playsInline onTimeUpdate={e => setNow(e.currentTarget.currentTime)} />
+        <video ref={video} className="w-full rounded-xl mx-auto md:max-h-[38dvh]" src={hit.video} controls playsInline onTimeUpdate={e => setNow(e.currentTarget.currentTime)} />
       )}
       <p dir="ltr" className="text-sm font-bold text-left">{hit.title}</p>
       <a className="text-2xs text-primary underline" href={hit.page} target="_blank" rel="noreferrer">منبع اصلی: {hit.by}</a>

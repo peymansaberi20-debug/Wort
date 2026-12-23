@@ -85,7 +85,7 @@ export const PublicClipPreview: React.FC<Props> = ({ item, added, onAdd, onCance
       <div className={`${card} w-full max-w-md max-h-[90dvh] overflow-y-auto space-y-3 text-ink`}>
         <div dir="auto" className="text-sm font-extrabold">{item.title}</div>
         {ytId
-          ? <div ref={setBox} className="w-full aspect-video rounded-xl overflow-hidden bg-black" />
+          ? <div ref={setBox} className="w-full aspect-video rounded-xl overflow-hidden bg-black mx-auto md:max-w-[calc(38dvh*16/9)]" />
           : item.kind === 'video'
             ? <video ref={media as React.Ref<HTMLVideoElement>} playsInline {...events} className="w-full max-h-56 rounded-xl bg-black" />
             : <audio ref={media as React.Ref<HTMLAudioElement>} {...events} className="hidden" />}

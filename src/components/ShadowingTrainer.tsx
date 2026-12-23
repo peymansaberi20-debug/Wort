@@ -212,7 +212,7 @@ const MediaStage: React.FC<StageProps> = ({ clip, src, onDriver, onEnded, onErro
     };
   }, [ytId]);
 
-  if (ytId) return <div ref={boxRef} className="w-full aspect-video rounded-xl overflow-hidden bg-black" />;
+  if (ytId) return <div ref={boxRef} className="w-full aspect-video rounded-xl overflow-hidden bg-black mx-auto md:max-w-[calc(38dvh*16/9)]" />;
   const common = { src: src || undefined, preload: 'auto' as const, onEnded: () => cb.current.onEnded(), onError: () => { if (src) cb.current.onError('پخش فایل/لینک ممکن نشد (قالب پشتیبانی نمی‌شود یا لینک بسته است).'); } };
   return clip.kind === 'video'
     ? <video ref={elRef as React.Ref<HTMLVideoElement>} playsInline {...common} className="w-full max-h-56 rounded-xl bg-black" />
