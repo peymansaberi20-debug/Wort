@@ -1,6 +1,7 @@
 /**
  * NavTree.tsx — منوی درختی (پله‌کانی) سمت راست در نمای کامپیوتر.
- *  • کلیک روی نام: همان بخش باز می‌شود (و شاخه‌اش هم)
+ *  • هنگام ورود به برنامه همهٔ شاخه‌ها جمع هستند
+ *  • کلیک روی سرشاخهٔ جمع‌شده: شاخه باز و همان بخش نمایش داده می‌شود؛ کلیک بعدی: جمع می‌شود
  *  • کلیک روی فلش: فقط باز/بسته شدن شاخه
  *  • بخشی که از هر جای برنامه باز شود، مسیرش در درخت باز و هایلایت می‌شود
  *  • ارتفاع ثابت با اسکرول داخلی؛ صفحه کش نمی‌آید
@@ -20,11 +21,6 @@ export interface NavTreeProps {
   vprepTab?: string;
   onGo: (action: NavAction) => void;
 }
-
-const OPEN_KEY = 'wb_nav_tree_open';
-const loadOpen = (): Set<string> => {
-  try { const v = JSON.parse(localStorage.getItem(OPEN_KEY) || '[]'); return new Set(Array.isArray(v) ? v : []); } catch { return new Set(); }
-};
 
 interface Index { byKey: Set<string>; byMode: Map<string, string> }
 
@@ -195,13 +191,17 @@ export const NavTree: React.FC<NavTreeProps> = props => {
   const activeKey = useActiveKey(tree, props);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  // مسیر «آخرین» هم از اول باز است تا برچسبش دیده شود
-  const [open, setOpen] = useState<Set<string>>(() => new Set([...loadOpen(), ...Object.values(loadLast()).flatMap(ancestors)]));
+  // ورود به برنامه: همه‌چیز جمع است (وضعیت باز بودن ذخیره نمی‌شود)
+  const [open, setOpen] = useState<Set<string>>(() => new Set());
   const last = loadLast();
-  useEffect(() => { try { localStorage.setItem(OPEN_KEY, JSON.stringify([...open])); } catch { /* ignore */ } }, [open]);
 
-  // مسیر بخش فعال خودکار باز می‌شود (شاخه‌هایی که خودت باز کرده‌ای بسته نمی‌شوند)
+  // بعد از ناوبری، مسیر بخش فعال خودکار باز می‌شود؛ صفحهٔ شروع (داشبورد) شاخه‌ای را باز نمی‌کند
+  const leftStart = useRef(false);
   useEffect(() => {
+    if (!leftStart.current) {
+      if (activeKey.split('/')[0] === 'dash') return;
+      leftStart.current = true;
+    }
     setOpen(prev => {
       const need = ancestors(activeKey).filter(k => !prev.has(k));
       return need.length ? new Set([...prev, ...need]) : prev;
@@ -231,9 +231,9 @@ export const NavTree: React.FC<NavTreeProps> = props => {
 
   const clickRow = (node: NavNode) => {
     if (node.children) {
-      // روی همان بخشی که هستی: باز/بسته؛ روی بخش دیگر: باز کن و برو
-      if (node.key === activeKey) { toggle(node.key); return; }
-      setOpen(prev => (prev.has(node.key) ? prev : new Set(prev).add(node.key)));
+      const wasOpen = open.has(node.key);
+      toggle(node.key);
+      if (wasOpen) return; // کلیک دوم فقط جمع می‌کند
     }
     onGo(node.action);
   };
@@ -256,6 +256,7 @@ export const NavTree: React.FC<NavTreeProps> = props => {
             type="button"
             onClick={() => clickRow(node)}
             aria-current={isActive ? 'page' : undefined}
+            aria-expanded={node.children ? isOpen : undefined}
             title={node.label}
             className={`flex-1 min-w-0 flex items-center gap-2 text-right rounded-lg ps-2 pe-1 ${top ? 'py-2.5 text-sm font-bold' : depth === 1 ? 'py-2 text-xs font-bold' : 'py-1.5 text-xs font-medium'} ${node.muted && !isActive ? 'text-muted' : ''}`}
           >
