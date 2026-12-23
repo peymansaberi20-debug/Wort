@@ -524,7 +524,7 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
             placeholder="دربارهٔ همین جمله بپرس…"
             className="flex-1 min-w-0 border-2 border-primary/50 dark:border-primary/40 rounded-lg px-3 py-2 text-base bg-card dark:bg-sunken outline-none"
           />
-          <button
+          <button data-back
             onClick={() => sendChat(no, chatInput)}
             disabled={chatBusy === no || !chatInput.trim()}
             className="w-10 h-10 rounded-lg bg-primary-solid text-white flex items-center justify-center flex-shrink-0 disabled:opacity-40"
@@ -1001,7 +1001,7 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
             </div>
 
             <div className="grid grid-cols-1 gap-2">
-              <button onClick={() => { setScreen('config'); setEx(null); setChatOpen(null); }} className="bg-slate-100 dark:bg-slate-800 py-2.5 rounded-xl text-xs font-bold transition">بازگشت به فهرست</button>
+              <button data-back onClick={() => { setScreen('config'); setEx(null); setChatOpen(null); }} className="bg-slate-100 dark:bg-slate-800 py-2.5 rounded-xl text-xs font-bold transition">بازگشت به فهرست</button>
             </div>
           </div>
         );
@@ -1024,7 +1024,7 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
               {generating ? '⏳ …' : '✨ تمرین جدید'}
             </button>
           </div>
-          <button onClick={() => { setScreen('config'); setEx(null); setChatOpen(null); }} className="w-full bg-slate-100 dark:bg-slate-800 py-2 rounded-xl text-xs font-bold">
+          <button data-back onClick={() => { setScreen('config'); setEx(null); setChatOpen(null); }} className="w-full bg-slate-100 dark:bg-slate-800 py-2 rounded-xl text-xs font-bold">
             بازگشت به فهرست
           </button>
         </div>
@@ -1041,7 +1041,7 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
               {uncheckedCount > 0
                 ? <button onClick={continueRemaining} className="bg-primary-solid text-white py-2.5 rounded-xl text-xs font-bold">✏️ ادامهٔ {uncheckedCount} جملهٔ باقی‌مانده</button>
                 : <button onClick={() => { setScreen('play'); setChatOpen(null); }} className="bg-primary-solid text-white py-2.5 rounded-xl text-xs font-bold">✏️ مرور جمله‌ها</button>}
-              <button onClick={() => { setScreen('config'); setEx(null); }} className="bg-slate-100 dark:bg-slate-800 py-2.5 rounded-xl text-xs font-bold">بازگشت به فهرست</button>
+              <button data-back onClick={() => { setScreen('config'); setEx(null); }} className="bg-slate-100 dark:bg-slate-800 py-2.5 rounded-xl text-xs font-bold">بازگشت به فهرست</button>
             </div>
           </div>
 

@@ -36,7 +36,7 @@ export default function GrammarComingSoon({ leaf, onClose, onOpenGames }: Props)
           <button onClick={onOpenGames} className="w-full h-12 rounded-xl bg-primary-solid text-white text-sm font-bold shadow-sm">
             🎮 بازی‌های این مبحث
           </button>
-          <button onClick={onClose} className="w-full rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-3 text-xs font-bold">
+          <button data-back onClick={onClose} className="w-full rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-3 text-xs font-bold">
             بازگشت به فهرست گرامر
           </button>
         </div>

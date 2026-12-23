@@ -154,11 +154,11 @@ const PhrasePractice: React.FC<{
     <div className={card + ' space-y-4'}>
       {queue.length === 0 ? (
         <div className="text-center space-y-2 py-6"><div className="text-4xl">✅</div><div className="font-bold">برای این بخش چیزی سررسید نیست.</div><div className="text-xs text-muted">فردا برگرد یا دستهٔ دیگری را انتخاب کن.</div>
-          <button onClick={onBack} className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">بازگشت</button></div>
+          <button data-back onClick={onBack} className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">بازگشت</button></div>
       ) : !cur ? (
         <div className="text-center space-y-3 py-4">
           <FbScoreBar summary={fbSummaryFrom(sess.ok, sess.ok + sess.bad)} />
-          <div className="flex gap-2 justify-center"><button onClick={restart} className="px-4 py-2 rounded-xl bg-primary-solid text-white text-sm font-bold">ده کارت دیگر</button><button onClick={onBack} className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">بازگشت</button></div>
+          <div className="flex gap-2 justify-center"><button data-back onClick={restart} className="px-4 py-2 rounded-xl bg-primary-solid text-white text-sm font-bold">ده کارت دیگر</button><button onClick={onBack} className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">بازگشت</button></div>
         </div>
       ) : (
         <>

@@ -677,7 +677,7 @@ Rules:
         {ext && prog ? (
           <div className="p-4 overflow-y-auto flex-1 max-h-[60vh] space-y-3 text-xs">
             <div className="flex items-center justify-between gap-2">
-              <button onClick={() => setExt(null)} className="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-800 font-bold">↩ بازگشت به فهرست واژه‌ها</button>
+              <button data-back onClick={() => setExt(null)} className="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-800 font-bold">↩ بازگشت به فهرست واژه‌ها</button>
               <label className="flex items-center gap-1.5 font-bold">
                 تعداد واژه‌ها در هر گروه:
                 <select

@@ -1094,7 +1094,7 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-base font-extrabold text-ink">📋 پاسخنامه — {ex.title}</h2>
           <div className="flex gap-1.5">
-            <button onClick={() => setScreen('play')} className="px-3 py-1.5 rounded-lg text-xs font-bold border border-line text-muted dark:text-subtle">بازگشت به متن</button>
+            <button data-back onClick={() => setScreen('play')} className="px-3 py-1.5 rounded-lg text-xs font-bold border border-line text-muted dark:text-subtle">بازگشت به متن</button>
             <button onClick={() => setScreen('config')} className="px-3 py-1.5 rounded-lg text-xs font-extrabold text-white bg-primary-solid">تمرین جدید ✨</button>
           </div>
         </div>

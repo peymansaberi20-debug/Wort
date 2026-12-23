@@ -1393,7 +1393,7 @@ const DoneView: React.FC<{ clip: ShadowClip; onRate: (r: ShadowRating) => void; 
       </div>
       <div className="flex gap-2 justify-center pt-2">
         <button type="button" onClick={onAgain} className={`${btnPrimary} px-6`}>دوباره</button>
-        <button type="button" onClick={onBack} className="rounded-xl px-6 py-2.5 text-xs font-bold border border-line bg-card">بازگشت به کتابخانه</button>
+        <button data-back type="button" onClick={onBack} className="rounded-xl px-6 py-2.5 text-xs font-bold border border-line bg-card">بازگشت به کتابخانه</button>
       </div>
     </div>
   );

@@ -138,7 +138,7 @@ export const TatoebaLuecke: React.FC<TatoebaLueckeProps> = ({ words, onViewWord,
       <div className={`${card} rounded-2xl p-6 shadow-sm space-y-4 text-center`}>
         <FbScoreBar summary={fbSummaryFrom(score, total)} />
         <div className="grid grid-cols-2 gap-2">
-          <button onClick={onBack} className="h-12 rounded-xl border border-slate-300 dark:border-slate-600 text-sm font-bold">بازگشت</button>
+          <button data-back onClick={onBack} className="h-12 rounded-xl border border-slate-300 dark:border-slate-600 text-sm font-bold">بازگشت</button>
           <button onClick={() => void start()} className="h-12 rounded-xl bg-primary-solid text-white font-bold text-sm">🔄 یک دور دیگر</button>
         </div>
       </div>

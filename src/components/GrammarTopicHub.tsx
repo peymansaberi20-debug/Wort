@@ -484,7 +484,7 @@ Antworte NUR mit einem JSON-Array: [{"prompt":"...","answer":"...","opts":["..",
         </div>
         <div className="grid grid-cols-2 gap-2">
           <button onClick={() => { quit(); void generate(); }} className="h-11 rounded-xl bg-emerald-600 text-white text-xs font-bold">🚀 آزمون جدید با معلم</button>
-          <button onClick={quit} className="h-11 rounded-xl border border-line text-xs font-bold">بازگشت به تنظیمات</button>
+          <button data-back onClick={quit} className="h-11 rounded-xl border border-line text-xs font-bold">بازگشت به تنظیمات</button>
         </div>
         </FbResults>
       </div>

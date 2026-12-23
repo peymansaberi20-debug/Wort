@@ -2657,7 +2657,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                 : 'همهٔ کارت‌های امروز مرور شد. آفرین! کارت‌های بعدی طبق زمان‌بندی در روزهای آینده سررسید می‌شوند.')
             : 'تمامی پرسش‌های این بخش با موفقیت مرور و بررسی شدند.'}
         </p>
-        <button
+        <button data-back
           onClick={() => onSelectMode(null)}
           className="bg-primary-solid text-white px-6 py-2.5 rounded-xl font-bold text-sm shadow-md"
         >

@@ -19,7 +19,8 @@ import { type User } from 'firebase/auth';
 import { CloudAccountModal } from './components/CloudAccountModal';
 import { GroupImportView } from './views/GroupImportView';
 import { processBatchWordsWithGemini } from './utils/ai';
-import { useSwipeNav, useSwipeSubTabs, SwipeDir } from './utils/useSwipeNav';
+import { useSwipeNav, SwipeDir } from './utils/useSwipeNav';
+import { pressBack } from './utils/swipeBack';
 import { AppState, Word, CaseQuestion } from './types';
 import {
   loadState,
@@ -498,6 +499,7 @@ const [toastIsError, setToastIsError] = useState(false);
   const navigateToTab = (tab: NavTab) => {
     if (tab === 'io') { setOverlay({ kind: 'io' }); return; }
     setFamilyFromExercise(false);
+    forwardRef.current = [];
     if (tab !== currentTab || activeExercise) {
       setHistoryStack(prev => [...prev.slice(-25), currentTab]);
     }
@@ -584,33 +586,40 @@ const [toastIsError, setToastIsError] = useState(false);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
-// سوایپ بین تب‌های اصلی — ترتیب را مطابق Navigation.tsx تنظیم کن
-const MAIN_TAB_ORDER: NavTab[] = ['dash', 'prac', 'lib', 'pod', 'search', 'set'];
+// سوایپ: راست = یک صفحه برگشت، چپ = جلو
+const forwardRef = useRef<{ from: NavTab; to: NavTab }[]>([]);
 
-const swipeBlockedByModal =
-  !!overlay || !!selectedWord || isQualityModalOpen || isWordManagerOpen ||
-  isDuplicateModalOpen || isImageExtractOpen || isAboutModalOpen ||
-  !!activeHelpTopic || !!pendingDeletion || !!editingWordId ||
-  quickReviewOpen || weeklyReportOpen || showGroupImport || cloudOpen || addWordOpen || lookupOpen || podOpen;
-
-const handleSwipeTab = (dir: SwipeDir) => {
-  // وسط یک تمرین باز، تب اصلی با سوایپ عوض نمی‌شود (جلوگیری از خروج اتفاقی)
-  if (activeExercise && !exerciseHidden && !exerciseSuspended && !exMenuMode) return;
-  const i = MAIN_TAB_ORDER.indexOf(currentTab);
-  const next = MAIN_TAB_ORDER[i + dir];
-  if (i < 0 || !next) return;
-  if (next === 'set') setSettingsSection('cloud');
-  navigateToTab(next);
+const goToTabFromSwipe = (tab: NavTab) => {
+  setExerciseHidden(!!activeExercise && tab !== 'prac');
+  setCurrentTab(tab);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 };
 
-useSwipeNav(handleSwipeTab, !swipeBlockedByModal);
+const handleSwipe = (dir: SwipeDir) => {
+  if (dir === 'forward') {
+    const step = forwardRef.current[forwardRef.current.length - 1];
+    // فقط وقتی هنوز همان‌جایی هستیم که برگشت ما را آورده و پنجره‌ای باز نیست
+    if (!step || step.from !== currentTab || document.querySelector('[aria-modal="true"]')) return;
+    forwardRef.current.pop();
+    setHistoryStack(prev => [...prev.slice(-25), currentTab]);
+    goToTabFromSwipe(step.to);
+    return;
+  }
+  if (pendingDeletion) { setPendingDeletion(null); return; }
+  if (pressBack()) return;
+  if (overlay || exerciseSuspended) { handleBack(); return; }
+  if (editingWordId) { setEditingWordId(null); return; }
+  if (activeExercise && !exerciseHidden && !exMenuMode) { handleSelectExercise(null); return; }
 
-useSwipeSubTabs(
-  ['learn', 'practice', 'add'] as const,
-  vprepTab,
-  setVprepTab,
-  activeExercise === 'vprep' && !exerciseHidden && !exMenuMode
-);
+  const prev = historyStack[historyStack.length - 1] ?? (currentTab !== 'dash' ? 'dash' : undefined);
+  if (!prev) return;
+  setHistoryStack(historyStack.slice(0, -1));
+  if (prev !== currentTab) forwardRef.current.push({ from: prev, to: currentTab });
+  goToTabFromSwipe(prev);
+};
+
+useSwipeNav(handleSwipe, !isDeletionInProgress);
+
   const handleToggleTheme = () => {
     // cycle: light → dark → green (night reading) → light
     const nextTheme: 'light' | 'dark' | 'green' =
