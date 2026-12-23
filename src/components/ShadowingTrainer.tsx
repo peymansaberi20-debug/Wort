@@ -10,7 +10,7 @@
  *  • تکرار با میکروفون → درصد تطابق و رنگ هر واژه؛ برای کلیپ بدون متن: ضبط و پخش صدای خودت
  *  • لمس هر واژهٔ آلمانی ترجمه می‌دهد و به کتابخانه اضافه می‌کند (لایهٔ سراسری برنامه)
  */
-import { withFa } from '../utils/shadowFa';
+import { usableFa, withFa } from '../utils/shadowFa';
 import { PodcastPicker } from './PodcastPicker';
 import { HANDOFF_EVENT, peekHandoff, takeHandoff, findTranscript, inRange, markDone, rangeLabel, type Episode, type Range } from '../utils/podcasts';
 import { aiName, transcribe } from '../utils/whisper';
@@ -480,7 +480,11 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
   };
 
   const oneStep = useRef(false);
-  const finish = (clip: ShadowClip, note: string) => { onCreated({ ...clip, segs: withFa(clip.segs, faText) }, oneStep.current); if (note) showToast(note); };
+  const finish = (clip: ShadowClip, note: string) => {
+    const p = parseTranscript(text);
+    const fa = p.kind === 'plain' ? usableFa(clip.segs, merge ? p.lines.flatMap(chunkText) : p.lines, faText) : faText;
+    onCreated({ ...clip, segs: withFa(clip.segs, fa) }, oneStep.current); if (note) showToast(note);
+  };
 
   const buildFromBlob = async (blob: Blob, name: string, source: ShadowSource | undefined, parsed: ParsedTranscript, sig?: AbortSignal) => {
     const kind = kindFromUrlOrType(name, blob.type);

@@ -35,3 +35,11 @@ test('google failure keeps done chunks; retry resumes without duplicates', async
     assert.equal(resumeFa(segs, timed, box)!.todo.length, 0);
   }
 });
+
+test('machine translation is not mapped by line number when sentences were merged', async () => {
+  const { usableFa } = await import('../utils/shadowFa');
+  store.set('wb_fa_line:Eins.', 'یک');
+  const merged = [{ start: 0, end: 4, de: 'Eins. Zwei.' }];
+  assert.equal(usableFa(merged, ['Eins.', 'Zwei.'], 'یک'), '');
+  assert.equal(usableFa(merged, ['Eins.', 'Zwei.'], 'متن خودم'), 'متن خودم');
+});

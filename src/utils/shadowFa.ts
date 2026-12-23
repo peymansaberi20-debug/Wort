@@ -1,5 +1,5 @@
 /** ترجمهٔ فارسی همهٔ جمله‌ها یک‌جا: اول زیرنویس فارسی خود ویدیو، وگرنه (با تأیید کاربر) هوش مصنوعی */
-import { aiLines, translateLines } from './faTranslate';
+import { aiLines, cacheGet, translateLines } from './faTranslate';
 import { fetchSubs, getSubKey, toSrt } from './shadowFetchSubs';
 import { parseTranscript, type Seg } from './shadowSubtitles';
 
@@ -53,6 +53,18 @@ export function resumeFa(list: Seg[], timed: boolean, box: string) {
       return toSrt(all.map(c => ({ text: c.de, offset: c.start * 1000, duration: (c.end - c.start) * 1000 })));
     },
   };
+}
+
+/**
+ * متن بدون زمان: اگر جمله‌های ساخته‌شده با خطوط متن یکی نیستند، ترجمهٔ ماشینیِ کادر (خط‌به‌خط)
+ * جابه‌جا می‌نشیند؛ پس کنار گذاشته می‌شود تا بر اساس خودِ جمله ترجمه شود. متن دستی کاربر دست نمی‌خورد.
+ */
+export function usableFa(segs: Seg[], lines: string[], box: string): string {
+  if (segs.every((s, i) => s.de === lines[i])) return box;
+  const p = parseTranscript(box);
+  const norm = (t: string) => t.replace(/\s+/g, ' ').trim();
+  const machine = p.kind === 'plain' && p.lines.every((l, i) => l === GAP || l === norm(cacheGet(lines[i] || '') || ''));
+  return machine ? '' : box;
 }
 
 /** ترجمهٔ دستی کاربر: زمان‌دار بر اساس زمان، ساده بر اساس شمارهٔ خط */

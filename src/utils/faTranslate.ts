@@ -46,7 +46,7 @@ export async function googleLines(lines: string[]): Promise<Map<string, string>>
 }
 
 const CACHE = 'wb_fa_line:';
-const cacheGet = (de: string) => { try { return localStorage.getItem(CACHE + de); } catch { return null; } };
+export const cacheGet = (de: string) => { try { return localStorage.getItem(CACHE + de); } catch { return null; } };
 const cacheSet = (de: string, fa: string) => { try { localStorage.setItem(CACHE + de, fa); } catch { /* حافظه پر است */ } };
 
 /**
