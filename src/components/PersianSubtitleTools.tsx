@@ -1,13 +1,17 @@
 /** ابزار زیرنویس فارسی (بالای کادر فارسی): دریافت مستقیم، وارد کردن فایل، سایت‌های دانلود */
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { btnPrimary } from './ui';
 import { downsubUrl, fetchSubs, getSubKey, toSrt } from '../utils/shadowFetchSubs';
-import { getTrEngine } from '../utils/faTranslate';
-import { aiFa, autoFa } from '../utils/shadowFa';
+import { getTrEngine, googleStream, GOOGLE_FAIL } from '../utils/faTranslate';
+import { aiFa, resumeFa } from '../utils/shadowFa';
 import { parseTranscript, type Seg } from '../utils/shadowSubtitles';
 import { chunkSegs, chunkText } from '../utils/shadowChunk';
 
-type Props = { ytId: string; de: string; segs?: Seg[]; onText: (t: string) => void };
+type Props = { ytId: string; de: string; segs?: Seg[]; onText: (t: string) => void;
+  /** متن فعلی کادر فارسی */
+  fa: string;
+  /** ترجمهٔ خودکار با گوگل وقتی متن آلمانی وارد می‌شود */
+  auto?: boolean; merge?: boolean };
 
 /** فایل‌های فارسی قدیمی گاهی Windows-1256 هستند، نه UTF-8 */
 async function readSubFile(f: File): Promise<string> {
@@ -18,8 +22,14 @@ async function readSubFile(f: File): Promise<string> {
   catch { return new TextDecoder('windows-1256').decode(buf); }
 }
 
-export const PersianSubtitleTools: React.FC<Props> = ({ ytId, de, segs = [], onText }) => {
+export const PersianSubtitleTools: React.FC<Props> = ({ ytId, de, segs = [], onText, fa, auto, merge = true }) => {
   const [busy, setBusy] = useState('');
+  const [dl, setDl] = useState(false);
+  const box = useRef(fa);
+  box.current = fa;
+  const run = useRef(0);
+  /** آخرین متنی که خود ترجمه‌گر نوشته، و برای کدام متن آلمانی */
+  const own = useRef({ text: '', key: '' });
   const [msg, setMsg] = useState('');
   const [offerAi, setOfferAi] = useState(false);
   const current = useRef(ytId);
@@ -30,7 +40,7 @@ export const PersianSubtitleTools: React.FC<Props> = ({ ytId, de, segs = [], onT
   const source = (): { list: Seg[]; timed: boolean } => {
     const p = parseTranscript(de);
     if (p.kind === 'timed') return { list: chunkSegs(p.segs), timed: true };
-    if (p.kind === 'plain') return { list: p.lines.flatMap(chunkText).map(t => ({ start: 0, end: 0, de: t })), timed: false };
+    if (p.kind === 'plain') return { list: (merge ? p.lines.flatMap(chunkText) : p.lines).map(t => ({ start: 0, end: 0, de: t })), timed: false };
     return { list: segs.filter(s => s.de.trim()), timed: true };
   };
 
@@ -38,7 +48,7 @@ export const PersianSubtitleTools: React.FC<Props> = ({ ytId, de, segs = [], onT
     const id = ytId;
     setMsg(''); setOfferAi(false);
     if (!getSubKey()) { setMsg('برای دریافت مستقیم، اول کلید رایگان Supadata را در بخش زیرنویس ذخیره کن؛ یا از ترجمهٔ هوش مصنوعی / سایت‌های زیر استفاده کن.'); setOfferAi(true); return; }
-    setBusy('در حال گرفتن زیرنویس فارسی…');
+    setDl(true);
     try {
       const r = await fetchSubs(id, 'fa');
       if (current.current !== id) return;
@@ -46,25 +56,63 @@ export const PersianSubtitleTools: React.FC<Props> = ({ ytId, de, segs = [], onT
       else { setOfferAi(true); setMsg('این ویدیو زیرنویس فارسی آماده ندارد. می‌توانی با هوش مصنوعی ترجمه کنی یا از سایت‌های زیر «ترجمهٔ خودکار» را بگیری.'); }
     } catch (e: any) {
       if (current.current === id) { setOfferAi(true); setMsg(e?.message || 'دریافت ناموفق بود.'); }
-    } finally { setBusy(''); }
+    } finally { setDl(false); }
   };
 
-  const translate = async (engine: typeof aiFa) => {
+  const stop = () => { run.current++; setBusy(''); };
+
+  const translate = async (engine: 'google' | 'ai') => {
     const { list, timed } = source();
     if (!list.length) { setMsg('اول زیرنویس آلمانی را وارد کن.'); return; }
-    setBusy('در حال ترجمه… کمی طول می‌کشد'); setMsg('');
+    const key = JSON.stringify(list.map(s => [s.start, s.de]));
+    // اگر متن آلمانی عوض شده و کادر دست‌نخوردهٔ خودمان است، از نو ساخته می‌شود
+    let current = box.current;
+    let base = current === own.current.text && own.current.key !== key ? '' : current;
+    let plan = resumeFa(list, timed, base);
+    if (plan && !plan.todo.length && engine === 'ai') plan = resumeFa(list, timed, ''); // بازترجمه با هوش مصنوعی
+    if (!plan) { setMsg('کادر فارسی زمان‌دار است ولی متن آلمانی نه؛ برای ترجمهٔ دوباره کادر را خالی کن.'); return; }
+    if (!plan.todo.length) { setMsg('همهٔ جمله‌ها ترجمه دارند؛ برای ترجمهٔ دوباره کادر فارسی را خالی کن.'); return; }
+    const job = ++run.current;
+    const total = plan.todo.length;
+    const got = new Map<string, string>();
+    const { render } = plan;
+    // اگر کادر در این بین دستی یا با فایل عوض شد، متوقف می‌شود و روی آن نمی‌نویسد
+    const put = (m: Map<string, string>) => {
+      if (job !== run.current || box.current !== current) return false;
+      m.forEach((v, k) => got.set(k, v));
+      current = render(got);
+      box.current = current;
+      own.current = { text: current, key };
+      onText(current);
+      setBusy(`در حال ترجمه… ${got.size} از ${total}`);
+      return true;
+    };
+    setBusy('در حال ترجمه…'); setMsg(''); setOfferAi(false);
     try {
-      const map = await engine(list);
-      if (!map.size) throw new Error('ترجمه‌ای برنگشت.');
-      onText(timed
-        ? toSrt(list.map(s => ({ text: map.get(s.de) || '', offset: s.start * 1000, duration: (s.end - s.start) * 1000 })))
-        : list.map(s => map.get(s.de) || '—').join('\n'));
-      setOfferAi(false);
-      const miss = list.filter(s => !map.has(s.de)).length;
-      setMsg(miss ? `ترجمه وارد شد؛ ${miss} جمله ترجمه نشد.` : 'ترجمهٔ فارسی وارد شد؛ بازبینی کن.');
-    } catch (e: any) { setMsg(e?.message || 'ترجمه انجام نشد؛ تنظیمات هوش مصنوعی را بررسی کن.'); }
-    finally { setBusy(''); }
+      if (engine === 'google') await googleStream(plan.todo, put);
+      else {
+        const todo = list.filter(s => plan!.todo.includes(s.de));
+        for (let i = 0; i < todo.length && job === run.current; i += 20) {
+          if (!put(await aiFa(todo.slice(i, i + 20)))) break;
+        }
+      }
+      if (job !== run.current) return;
+      const miss = plan.todo.filter(d => !got.has(d)).length;
+      if (miss) setOfferAi(true);
+      setMsg(!miss ? 'ترجمهٔ فارسی کامل شد؛ بازبینی کن.'
+        : `${miss} جمله ماند؛ ترجمه‌های انجام‌شده حفظ شدند. برای ادامه دوباره دکمه را بزن. ${engine === 'google' && !got.size ? GOOGLE_FAIL : ''}`);
+    } catch (e: any) { if (job === run.current) setMsg(e?.message || 'ترجمه متوقف شد؛ برای ادامه دوباره بزن.'); }
+    finally { if (job === run.current) setBusy(''); }
   };
+
+  useEffect(() => {
+    if (!auto || !de.trim()) return;
+    const t = setTimeout(() => {
+      if (!box.current.trim() || box.current === own.current.text) void translate('google');
+    }, 1500);
+    return () => { clearTimeout(t); stop(); };
+  }, [de, merge, auto]);
+  useEffect(() => () => { run.current++; }, []);
 
   const load = async (f?: File) => {
     if (!f) return;
@@ -97,11 +145,12 @@ export const PersianSubtitleTools: React.FC<Props> = ({ ytId, de, segs = [], onT
       onDrop={e => { e.preventDefault(); load(e.dataTransfer.files?.[0]); }}
     >
       <div className="text-xs font-bold">زیرنویس فارسی</div>
-      {ytId && <button type="button" className={`${btnPrimary} w-full`} disabled={!!busy} onClick={getDirect}>{busy || 'دریافت مستقیم زیرنویس فارسی'}</button>}
-      {getTrEngine() !== 'ai' && <button type="button" className={`${btnPrimary} w-full`} disabled={!!busy} onClick={() => void translate(autoFa)}>{busy || '⚡ ترجمهٔ سریع فارسی (رایگان، بدون کلید)'}</button>}
+      {ytId && <button type="button" className={`${btnPrimary} w-full`} disabled={dl} onClick={getDirect}>{dl ? 'در حال دانلود…' : '⬇️ دانلود زیرنویس فارسی خود ویدیو (کلید Supadata)'}</button>}
+      {getTrEngine() !== 'ai' && <button type="button" className={`${btnPrimary} w-full`} disabled={!!busy} onClick={() => void translate('google')}>{busy || '⚡ ترجمهٔ متن آلمانی با گوگل (رایگان، بدون کلید)'}</button>}
       {getTrEngine() !== 'google' && ((offerAi || !ytId) || getTrEngine() === 'ai') && (
-        <button type="button" className="w-full rounded-xl py-2 text-xs font-bold border border-primary text-primary" disabled={!!busy} onClick={() => void translate(aiFa)}>{busy || 'ترجمهٔ فارسی با هوش مصنوعی'}</button>
+        <button type="button" className="w-full rounded-xl py-2 text-xs font-bold border border-primary text-primary" disabled={!!busy} onClick={() => void translate('ai')}>{busy || 'ترجمهٔ فارسی با هوش مصنوعی'}</button>
       )}
+      {busy && <button type="button" className="w-full text-xs font-bold text-danger underline" onClick={stop}>توقف ترجمه</button>}
       <label className="block rounded-xl border-2 border-dashed border-primary/50 py-2 text-center text-xs font-bold text-primary cursor-pointer">
         وارد کردن فایل دانلودشده (.srt .vtt .txt)
         {/* بدون accept: در iOS فایل srt خاکستری نشود */}

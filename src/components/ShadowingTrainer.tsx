@@ -47,7 +47,7 @@ import { ModalBackdrop } from './ModalBackdrop';
 import { subsFa, autoFa } from '../utils/shadowFa';
 import { AddSubtitle } from './AddSubtitle';
 import { SubtitleFetcher } from './SubtitleFetcher';
-import { getTrEngine, googleLines, aiLines, GOOGLE_FAIL } from '../utils/faTranslate';
+import { googleStream } from '../utils/faTranslate';
 import { PersianSubtitleTools } from './PersianSubtitleTools';
 import { fetchSubs, getSubKey } from '../utils/shadowFetchSubs';
 import { transcribeWithGemini, ShadowAiError } from '../utils/shadowAI';
@@ -709,7 +709,7 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
           dir="ltr" rows={6} className={`${inp} font-mono text-xs`} value={text} onChange={e => setText(e.target.value)}
           placeholder={'SRT / VTT یا متن کپی‌شده از Show transcript یوتیوب:\n0:04  Entschuldigung, mein Auto steht drin.\n0:07  Könnten Sie mir helfen?\n\nیا فقط جمله‌ها، هر خط یکی (برای فایل/لینک دانلودشده).'}
         />
-        <PersianSubtitleTools ytId={ytId || ''} de={text} onText={setFaText} />
+        <PersianSubtitleTools ytId={ytId || ''} de={text} fa={faText} onText={setFaText} merge={merge} auto />
         <textarea dir="rtl" rows={4} className={`${inp} text-xs`} value={faText} onChange={e => setFaText(e.target.value)} placeholder="زیرنویس فارسی (اختیاری): SRT یا هر خط یک جمله" />
         <div className="flex items-center gap-2 flex-wrap">
           <label className="text-2xs text-primary font-bold underline cursor-pointer">
@@ -766,6 +766,17 @@ const MissingMedia: React.FC<{ clip: ShadowClip; onAttached: () => void }> = ({ 
 
 const EditView: React.FC<{ clip: ShadowClip; onSave: (c: ShadowClip) => void }> = ({ clip, onSave }) => {
   const [segs, setSegs] = useState<Seg[]>(clip.segs);
+  // ترجمهٔ خودکار گوگل در پس‌زمینه؛ فقط کادرهای خالی پر می‌شوند
+  useEffect(() => {
+    if (lsGet(`wb_shadow_noai_${clip.id}`, '')) return;
+    let on = true;
+    void googleStream(clip.segs.filter(s => s.de.trim() && !s.fa).map(s => s.de), m => {
+      if (!on) return false;
+      setSegs(a => a.map(s => (!s.fa && m.has(s.de) ? { ...s, fa: m.get(s.de) } : s)));
+      return true;
+    });
+    return () => { on = false; };
+  }, [clip.id]);
   const [title, setTitle] = useState(clip.title);
   const [lvl, setLvl] = useState(clip.lvl);
   const [genre, setGenre] = useState<ShadowGenre | ''>(clip.genre || '');
@@ -900,8 +911,6 @@ const PlayView: React.FC<{
   const [err, setErr] = useState('');
   const [peek, setPeek] = useState(false);
   const [showFa, setShowFa] = useState(false);
-  const [faState, setFaState] = useState<'idle' | 'busy' | 'error'>('idle');
-  const faBusy = useRef(false);
   const [faFail, setFaFail] = useState('');
   const onePending = useRef(new Set<string>());
   const [rec, setRec] = useState<'idle' | 'rec'>('idle');
@@ -985,42 +994,25 @@ const PlayView: React.FC<{
   };
   const segEndRef = useRef(segEnd); segEndRef.current = segEnd;
 
-  const loadFa = async () => {
-    const noKey = `wb_shadow_noai_${clip.id}`;
+  /** ترجمهٔ خودکار: اول زیرنویس فارسی خود ویدیو، بعد گوگل (تکه‌تکه). هوش مصنوعی به‌صورت خودکار اجرا نمی‌شود */
+  const loadFa = async (alive: () => boolean) => {
     const missing = () => clipRef.current.segs.filter(x => x.de.trim() && !x.fa);
     const apply = (map: Map<string, string>) => {
-      if (map.size) onChange({ ...clipRef.current, segs: clipRef.current.segs.map(x => map.has(x.de) ? { ...x, fa: map.get(x.de) } : x) });
-      return missing().filter(x => !map.has(x.de));
-    };
-    if (faBusy.current || !missing().length) return;
-    faBusy.current = true; setFaState('busy');
-    try {
-      let rest = missing();
-      rest = apply(await subsFa(clipRef.current.segs, clip.source?.type === 'youtube' ? clip.source.id : undefined));
-      if (rest.length && getTrEngine() === 'ai') {
-        // این مسیر بدون درخواست کاربر اجرا می‌شود؛ پس هوش مصنوعی فقط با تأیید
-        if (lsGet(noKey, '')) { setFaState('idle'); return; }
-        if (!(await askConfirm('ترجمهٔ فارسی', 'ترجمهٔ فارسی با هوش مصنوعی انجام شود؟ ممکن است کمی طول بکشد.', 'بله، انجام بده', 'primary'))) {
-          lsSet(noKey, '1'); setFaState('idle'); return;
-        }
-        apply(await autoFa(rest));
-      } else if (rest.length && getTrEngine() === 'google') {
-        if (apply(await autoFa(rest)).length) showToast(GOOGLE_FAIL, true);
-      } else if (rest.length) {
-        // خودکار: اول گوگل؛ کمبودها با هوش مصنوعی (بدون درخواست کاربر، پس با تأیید)
-        rest = apply(await googleLines(rest.map(x => x.de)));
-        if (rest.length && !lsGet(noKey, '')) {
-          if (!(await askConfirm('ترجمهٔ فارسی', 'ترجمهٔ فارسی سریع گرفته نشد. هوش مصنوعی انجام دهد؟ ممکن است کمی طول بکشد.', 'بله، انجام بده', 'primary'))) {
-            lsSet(noKey, '1'); setFaState('error'); return;
-          }
-          apply(await aiLines(rest.map(x => x.de)));
-        }
+      if (!alive()) return false;
+      if (map.size) {
+        const next = { ...clipRef.current, segs: clipRef.current.segs.map(x => !x.fa && map.has(x.de) ? { ...x, fa: map.get(x.de) } : x) };
+        clipRef.current = next;
+        onChange(next);
       }
-      setFaState('idle');
-    } catch (e: any) { setFaState('error'); showToast(e?.message || 'ترجمه ناموفق بود', true); }
-    finally { faBusy.current = false; }
+      return true;
+    };
+    // اگر کاربر فارسی را پاک کرده، دوباره خودکار پر نشود
+    if (lsGet(`wb_shadow_noai_${clip.id}`, '') || !missing().length) return;
+    if (!apply(await subsFa(clipRef.current.segs, clip.source?.type === 'youtube' ? clip.source.id : undefined))) return;
+    const left = await googleStream(missing().map(x => x.de), apply);
+    if (left && alive()) showToast('ترجمهٔ فارسی ناتمام ماند؛ انجام‌شده‌ها حفظ شدند و دفعهٔ بعد ادامه پیدا می‌کند.', true);
   };
-  useEffect(() => { void loadFa(); }, [clip.id]);
+  useEffect(() => { let on = true; void loadFa(() => on); return () => { on = false; }; }, [clip.id]);
 
   /** چشم: فقط همین یک جمله، بدون سؤال */
   const oneFa = async (de: string) => {

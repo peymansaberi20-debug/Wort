@@ -1,5 +1,5 @@
 /** افزودن/جایگزینی زیرنویس برای کلیپِ ساخته‌شده */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { askConfirm } from '../utils/feedback';
 import { toSrt } from '../utils/shadowFetchSubs';
 import { withFa } from '../utils/shadowFa';
@@ -21,7 +21,9 @@ export const AddSubtitle: React.FC<Props> = ({ ytId, duration, segs, onApply }) 
   const [text, setText] = useState(deBase);
   const [fa, setFa] = useState(faBase);
   useEffect(() => setText(deBase), [deBase]);
-  useEffect(() => setFa(faBase), [faBase]);
+  // ترجمهٔ پس‌زمینه نباید ویرایش اعمال‌نشدهٔ کادر را پاک کند
+  const faPrev = useRef(faBase);
+  useEffect(() => { const old = faPrev.current; faPrev.current = faBase; setFa(c => (c === old ? faBase : c)); }, [faBase]);
   const deChanged = text !== deBase && !!text.trim();
   const faChanged = fa !== faBase && !!fa.trim();
 
@@ -41,6 +43,7 @@ export const AddSubtitle: React.FC<Props> = ({ ytId, duration, segs, onApply }) 
     const next = p.kind === 'timed' ? fixSegs(chunkSegs(p.segs), duration)
       : p.kind === 'plain' ? alignLines(base, p.lines.flatMap(chunkText)).segs : base;
     if (!next.length) { setMsg('متنی پیدا نشد.'); return; }
+    faPrev.current = fa;
     onApply(withFa(next, fa));
     setMsg(!deChanged ? 'زیرنویس فارسی اعمال شد؛ «ذخیره» را بزن.' : p.kind === 'timed' ? 'زیرنویس اعمال شد؛ «ذخیره» را بزن.' : 'متن بدون زمان روی جمله‌ها پخش شد؛ بازبینی و ذخیره کن.');
   };
@@ -55,7 +58,7 @@ export const AddSubtitle: React.FC<Props> = ({ ytId, duration, segs, onApply }) 
           : <input type="file" accept=".srt,.vtt,.txt" className="text-2xs" onChange={e => load(e.target.files?.[0])} />}
         <textarea dir="ltr" rows={5} className={inp} value={text} onChange={e => setText(e.target.value)} placeholder="زیرنویس آلمانی" />
         <button type="button" className={delBtn} disabled={!deBase && !text} onClick={() => void clear('de')}>🗑 حذف کل زیرنویس آلمانی</button>
-        <PersianSubtitleTools ytId={ytId} de={deChanged ? text : ''} segs={segs} onText={setFa} />
+        <PersianSubtitleTools ytId={ytId} de={deChanged ? text : ''} segs={segs} fa={fa} onText={setFa} />
         <textarea dir="rtl" rows={4} className={inp} value={fa} onChange={e => setFa(e.target.value)} placeholder="زیرنویس فارسی (اختیاری)" />
         <button type="button" className={delBtn} disabled={!faBase && !fa} onClick={() => void clear('fa')}>🗑 حذف کل زیرنویس فارسی</button>
         <button type="button" className={`${btnPrimary} w-full`} disabled={!deChanged && !faChanged} onClick={apply}>اعمال زیرنویس</button>

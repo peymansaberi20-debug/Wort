@@ -11,9 +11,15 @@ export const getTrEngine = () => engine;
 export type AiLines = (lines: string[]) => Promise<Map<string, string>>;
 
 async function gtx(q: string): Promise<string> {
-  const res = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=de&tl=fa&dt=t&q=${encodeURIComponent(q)}`, { signal: AbortSignal.timeout(15000) });
-  if (!res.ok) throw new Error(GOOGLE_FAIL);
-  const data = await res.json();
+  // AbortSignal.timeout در Safari قدیمی وجود ندارد
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 15000);
+  let data: any;
+  try {
+    const res = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=de&tl=fa&dt=t&q=${encodeURIComponent(q)}`, { signal: ctl.signal });
+    if (!res.ok) throw new Error(GOOGLE_FAIL);
+    data = await res.json();
+  } finally { clearTimeout(timer); }
   return (data?.[0] || []).map((x: any) => x?.[0] || '').join('');
 }
 
@@ -37,6 +43,38 @@ export async function googleLines(lines: string[]): Promise<Map<string, string>>
     } catch { break; /* گوگل در دسترس نیست؛ معطلِ دسته‌های بعدی نمی‌مانیم */ }
   }
   return out;
+}
+
+const CACHE = 'wb_fa_line:';
+const cacheGet = (de: string) => { try { return localStorage.getItem(CACHE + de); } catch { return null; } };
+const cacheSet = (de: string, fa: string) => { try { localStorage.setItem(CACHE + de, fa); } catch { /* حافظه پر است */ } };
+
+/**
+ * ترجمهٔ تدریجی با گوگل: دسته‌های کوچک، و هر دسته فوراً به onPart داده می‌شود.
+ * ترجمه‌های قبلی از حافظه می‌آیند (ادامه از همان‌جا). با false از onPart متوقف می‌شود.
+ * خطا پرتاب نمی‌کند؛ خروجی = تعداد جمله‌های باقی‌مانده.
+ */
+export async function googleStream(lines: string[], onPart: (m: Map<string, string>) => boolean | void, pause = 1500): Promise<number> {
+  const list = [...new Set(lines.filter(l => l.trim()))];
+  const cached = new Map<string, string>();
+  for (const de of list) { const fa = cacheGet(de); if (fa) cached.set(de, fa); }
+  if (cached.size && onPart(cached) === false) return list.length - cached.size;
+  const todo = list.filter(l => !cached.has(l));
+  let done = cached.size;
+  for (let i = 0; i < todo.length;) {
+    const part = [todo[i++]];
+    while (i < todo.length && part.length < 5 && part.join(' ').length + todo[i].length < 600) part.push(todo[i++]);
+    let got = new Map<string, string>();
+    for (let attempt = 0; attempt < 2 && got.size < part.length; attempt++) {
+      if (attempt) await new Promise(r => setTimeout(r, pause));
+      (await googleLines(part.filter(l => !got.has(l)))).forEach((fa, de) => got.set(de, fa));
+    }
+    got.forEach((fa, de) => cacheSet(de, fa));
+    done += got.size;
+    if (got.size && onPart(got) === false) break;
+    if (!got.size) break; // گوگل در دسترس نیست
+  }
+  return list.length - done;
 }
 
 export const aiLines: AiLines = async lines => {
