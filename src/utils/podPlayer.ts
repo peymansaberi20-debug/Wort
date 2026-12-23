@@ -4,21 +4,24 @@
  * کنترل صفحهٔ قفل و هدفون با Media Session API.
  */
 import { useSyncExternalStore } from 'react';
-import type { Episode } from './podcasts';
+import { Episode, Show, allEpisodes, findShow } from './podcasts';
 
 export interface Progress { ep: Episode; pos: number; dur: number; at: number; done?: boolean }
 export interface PodState {
   ep: Episode | null; playing: boolean; loading: boolean; error: string;
   time: number; dur: number; rate: number; queue: Episode[]; recent: Progress[];
-  sleep: number | 'end' | null; open: boolean;
+  sleep: number | 'end' | null; open: boolean; loved: Episode[];
 }
+
+const LOVED = 'wb_podcast_fav_ep_v1';
+const loadLoved = (): Episode[] => { try { return JSON.parse(localStorage.getItem(LOVED) || '[]'); } catch { return []; } };
 
 const KEY = 'wb_pod_state_v1';
 const load = (): Partial<PodState> => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } };
 const saved = load();
 let state: PodState = {
   ep: null, playing: false, loading: false, error: '', time: 0, dur: 0, sleep: null, open: false,
-  rate: saved.rate || 1, queue: saved.queue || [], recent: saved.recent || [],
+  rate: saved.rate || 1, queue: saved.queue || [], recent: saved.recent || [], loved: loadLoved(),
 };
 const subs = new Set<() => void>();
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify({ rate: state.rate, queue: state.queue, recent: state.recent })); } catch { /* حافظه پر */ } };
@@ -91,8 +94,13 @@ const el = () => {
   return a;
 };
 
-export function play(ep: Episode, at?: number) {
+/** فهرستی که قسمت فعلی از آن پخش شده؛ «قبلی/بعدی» روی آن حرکت می‌کند */
+let ctx: Episode[] = [];
+let stepping = false;
+
+export function play(ep: Episode, at?: number, list?: Episode[]) {
   const a = el();
+  if (list) ctx = list;
   if (state.ep?.id !== ep.id) {
     remember();
     const prev = state.recent.find(r => r.ep.id === ep.id);
@@ -123,6 +131,41 @@ export function next() {
   if (!head) return;
   set({ queue: rest }); persist(); play(head);
 }
+/** قبلی/بعدی: «بعدی» اول از صف؛ وگرنه قسمت کناری در فهرست (بعدی = پایین‌تر). */
+export async function step(dir: 1 | -1) {
+  if (dir === 1 && state.queue.length) return next();
+  const ep = state.ep;
+  if (!ep || stepping) return;
+  stepping = true;
+  set({ error: '' });
+  try {
+    const same = (x: Episode) => x.id === ep.id || x.url === ep.url;
+    if (!ctx.some(same)) {
+      const show = await findShow(ep);
+      if (show) ctx = (await allEpisodes(show)).list;
+    }
+    if (state.ep?.id !== ep.id) return;
+    const i = ctx.findIndex(same);
+    const to = i < 0 ? undefined : ctx[i + dir];
+    if (to) play(to);
+    else set({ error: i < 0 ? 'فهرست قسمت‌ها در دسترس نیست.' : dir === 1 ? 'قسمت بعدی وجود ندارد.' : 'قسمت قبلی وجود ندارد.' });
+  } catch { set({ error: 'گرفتن فهرست قسمت‌ها ناموفق بود؛ اتصال را بررسی کن.' }); }
+  finally { stepping = false; }
+}
+
+export const toggleLove = (ep: Episode) => {
+  const { desc, ...lite } = ep;
+  const loved = state.loved.some(x => x.id === ep.id) ? state.loved.filter(x => x.id !== ep.id) : [lite, ...state.loved];
+  set({ loved });
+  try { localStorage.setItem(LOVED, JSON.stringify(loved)); } catch { /* حافظه پر */ }
+};
+
+/* ── درخواست باز کردن صفحهٔ یک پادکست (از پخش‌کننده) ── */
+export const SHOW_EVENT = 'wb-pod-show';
+let wanted: Show | null = null;
+export const requestShow = (s: Show) => { wanted = s; window.dispatchEvent(new Event(SHOW_EVENT)); };
+export const takeShow = () => { const s = wanted; wanted = null; return s; };
+
 export function stop() {
   if (audio) { remember(); audio.pause(); audio.removeAttribute('src'); audio.load(); }
   const m = ms(); if (m) { m.metadata = null; m.playbackState = 'none'; }

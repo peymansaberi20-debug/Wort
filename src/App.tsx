@@ -1935,7 +1935,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
       />
 
       {/* پخش‌کنندهٔ پادکست: روی همهٔ تب‌ها می‌ماند */}
-      <PodDock onSend={(to, ep, range) => {
+      <PodDock onShow={() => navigateToTab('pod')} onSend={(to, ep, range) => {
         setHandoff(to, ep, range);
         handleTreeGo(to === 'shadow'
           ? { tab: 'prac', main: 'shadowing', channel: 'shadowing', value: 'add' }

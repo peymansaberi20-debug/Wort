@@ -22,6 +22,12 @@ const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.st
 export const favShows = () => read<Show[]>(FAV, []);
 export const toggleFav = (s: Show) => { const l = favShows(); const n = l.some(x => x.id === s.id) ? l.filter(x => x.id !== s.id) : [s, ...l]; write(FAV, n); return n; };
 
+/** پادکستِ صاحبِ یک قسمت: اول دنبال‌شده‌ها، بعد جستجوی Apple */
+export async function findShow(ep: Episode): Promise<Show | null> {
+  const match = (s: Show) => (!!ep.feed && s.feed === ep.feed) || s.title === ep.show;
+  return favShows().find(match) || (await searchShows(ep.show, 25).catch(() => [] as Show[])).find(match) || null;
+}
+
 /* ── متن منتشرشده توسط خود ناشر (بدون هوش مصنوعی) ── */
 
 /** HTML → خط‌های متن ساده */
