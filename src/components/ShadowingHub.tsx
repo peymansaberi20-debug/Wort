@@ -12,6 +12,7 @@ import { FullScreen } from './FullScreen';
 import { ExHero, faNum } from './ExUI';
 import { card, chip, inp, btnPrimary } from './ui';
 import { youglishQuery, YG_RECENT_KEY } from '../utils/youglish';
+import { ShadowingCropper } from './ShadowingCropper';
 
 interface Props { onClose?: () => void; words?: Word[] }
 
