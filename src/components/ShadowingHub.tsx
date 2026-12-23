@@ -1,7 +1,7 @@
 /** ShadowingHub — صفحهٔ ورود تب Shadowing: «تمرین کامل» و «جمله و عبارت» */
 import { useNavReport, useNavTarget } from '../utils/navBus';
 import React, { useState } from 'react';
-import { Search, X } from 'lucide-react';
+import { Search } from 'lucide-react';
 import type { Word } from '../types';
 import { ShadowingTrainer } from './ShadowingTrainer';
 import { DailyPath } from './DailyPath';
@@ -10,7 +10,6 @@ import { ExerciseHeader } from './ExerciseHeader';
 import { YouGlishPlayer } from './YouGlishPlayer';
 import { FullScreen } from './FullScreen';
 import { ExHero, faNum } from './ExUI';
-import { IconBtn } from './IconBtn';
 import { card, chip, inp, btnPrimary } from './ui';
 import { youglishQuery, YG_RECENT_KEY } from '../utils/youglish';
 
@@ -56,7 +55,7 @@ const PhraseShadow: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   );
 };
 
-export const ShadowingHub: React.FC<Props> = ({ onClose, words }) => {
+export const ShadowingHub: React.FC<Props> = ({ words }) => {
   const [mode, setMode] = useState<'menu' | 'full' | 'phrase' | 'add' | 'daily'>('menu');
   useNavReport('shadowing', mode === 'menu' ? '' : mode);
   useNavTarget('shadowing', m => setMode(m as typeof mode));
@@ -72,9 +71,8 @@ export const ShadowingHub: React.FC<Props> = ({ onClose, words }) => {
   ];
   return (
     <div className="space-y-3 text-right" dir="rtl">
-      <div className="relative">
+      <div>
         <ExHero icon="🎙️" title="Shadowing" subtitle="بشنو و جمله‌به‌جمله مثل گویندهٔ واقعی تکرار کن" chips={[`${faNum(items.length)} تمرین`]} />
-        {onClose && <div className="absolute top-2 left-2 z-10"><IconBtn onClick={onClose} title="خروج از تمرین"><X size={18} className="text-red-500" /></IconBtn></div>}
       </div>
       <EasySetup />
       {items.map(i => (

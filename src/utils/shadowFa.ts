@@ -34,6 +34,28 @@ export async function aiFa(rest: Seg[]): Promise<Map<string, string>> {
   return out;
 }
 
+/** ترجمهٔ سریع و رایگان گوگل (بدون کلید)؛ جمله‌ها دسته‌دسته فرستاده می‌شوند */
+export async function gtxFa(list: Seg[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const ask = async (q: string): Promise<string> => {
+    const res = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=de&tl=fa&dt=t&q=${encodeURIComponent(q)}`, { signal: AbortSignal.timeout(15000) });
+    if (!res.ok) throw new Error('ترجمهٔ گوگل در دسترس نیست؛ کمی بعد دوباره امتحان کن.');
+    const data = await res.json();
+    return (data?.[0] || []).map((x: any) => x?.[0] || '').join('');
+  };
+  const lines = [...new Set(list.map(s => s.de).filter(d => d.trim()))];
+  for (let i = 0; i < lines.length;) {
+    const part = [lines[i++]];
+    let size = part[0].length;
+    while (i < lines.length && size + lines[i].length < 1200) { size += lines[i].length; part.push(lines[i++]); }
+    let fa = (await ask(part.join('\n'))).split('\n');
+    // اگر تعداد خط‌ها نخواند، تک‌تک ترجمه می‌شود تا جابه‌جا نشوند
+    if (fa.length !== part.length) { fa = []; for (const l of part) fa.push(await ask(l)); }
+    part.forEach((de, k) => { if (fa[k]?.trim()) out.set(de, fa[k].trim()); });
+  }
+  return out;
+}
+
 /** ترجمهٔ دستی کاربر: زمان‌دار بر اساس زمان، ساده بر اساس شمارهٔ خط */
 export function withFa(segs: Seg[], text: string): Seg[] {
   if (!text.trim()) return segs;

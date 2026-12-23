@@ -44,7 +44,7 @@ import { publishClip } from '../utils/shadowLibrary';
 import { removeClipId } from '../utils/shadowStore';
 import { FullScreen } from './FullScreen';
 import { ModalBackdrop } from './ModalBackdrop';
-import { aiFa, subsFa } from '../utils/shadowFa';
+import { aiFa, subsFa, gtxFa } from '../utils/shadowFa';
 import { AddSubtitle } from './AddSubtitle';
 import { SubtitleFetcher } from './SubtitleFetcher';
 import { PersianSubtitleTools } from './PersianSubtitleTools';
@@ -779,6 +779,8 @@ const EditView: React.FC<{ clip: ShadowClip; onSave: (c: ShadowClip) => void }> 
     const clean = segs.filter(s => s.end - s.start >= 0.2).sort((a, b) => a.start - b.start);
     if (!clean.length) { showToast('دست‌کم یک جمله لازم است', true); return; }
     const same = JSON.stringify(clean.map(s => [s.start, s.end, s.de])) === JSON.stringify(clip.segs.map(s => [s.start, s.end, s.de]));
+    // اگر کاربر فارسی را پاک کرده، دوباره خودکار پر نشود
+    if (clip.segs.some(s => s.fa) && !clean.some(s => s.fa)) lsSet(`wb_shadow_noai_${clip.id}`, '1');
     onSave({ ...clip, title: title.trim() || clip.title, lvl, genre, segs: clean, prog: same ? clip.prog : {}, updatedAt: Date.now() });
   };
 
@@ -832,12 +834,13 @@ const EditView: React.FC<{ clip: ShadowClip; onSave: (c: ShadowClip) => void }> 
                   </label>
                   <div className="mr-auto flex items-center gap-1.5">
                     {i < segs.length - 1 && (
-                      <IconBtn title="ادغام با جملهٔ بعد" onClick={() => setSegs(a => [...a.slice(0, i), { start: a[i].start, end: a[i + 1].end, de: `${a[i].de} ${a[i + 1].de}`.trim() }, ...a.slice(i + 2)])}><Merge size={16} className="text-primary" /></IconBtn>
+                      <IconBtn title="ادغام با جملهٔ بعد" onClick={() => setSegs(a => [...a.slice(0, i), { start: a[i].start, end: a[i + 1].end, de: `${a[i].de} ${a[i + 1].de}`.trim(), fa: [a[i].fa, a[i + 1].fa].filter(Boolean).join(' ') || undefined }, ...a.slice(i + 2)])}><Merge size={16} className="text-primary" /></IconBtn>
                     )}
                     <IconBtn title="حذف جمله" danger onClick={() => setSegs(a => a.filter((_, k) => k !== i))}><Trash2 size={16} /></IconBtn>
                   </div>
                 </div>
                 <textarea dir="ltr" rows={2} className={inp} value={s.de} placeholder="متن آلمانی این جمله (خالی = فقط شنیدن و تکرار)" onChange={e => upd(i, { de: e.target.value })} />
+                <textarea dir="rtl" rows={2} className={`${inp} text-xs`} value={s.fa || ''} placeholder="ترجمهٔ فارسی این جمله" onChange={e => upd(i, { fa: e.target.value || undefined })} />
               </div>
               <div className="flex justify-center">
                 <button
@@ -978,8 +981,9 @@ const PlayView: React.FC<{
     try {
       let rest = missing();
       rest = apply(await subsFa(clipRef.current.segs, clip.source?.type === 'youtube' ? clip.source.id : undefined));
+      if (rest.length) rest = apply(await gtxFa(rest).catch(() => new Map<string, string>()));
       if (rest.length) {
-        if (!(await askConfirm('ترجمهٔ فارسی', 'ترجمهٔ فارسی از Supadata گرفته نشد. هوش مصنوعی انجام دهد؟ ممکن است کمی طول بکشد.', 'بله، انجام بده', 'primary'))) {
+        if (!(await askConfirm('ترجمهٔ فارسی', 'ترجمهٔ فارسی سریع گرفته نشد. هوش مصنوعی انجام دهد؟ ممکن است کمی طول بکشد.', 'بله، انجام بده', 'primary'))) {
           lsSet(noKey, '1'); setFaState('error'); return;
         }
         apply(await aiFa(rest));

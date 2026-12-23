@@ -2,7 +2,7 @@
 import React, { useRef, useState } from 'react';
 import { btnPrimary } from './ui';
 import { downsubUrl, fetchSubs, getSubKey, toSrt } from '../utils/shadowFetchSubs';
-import { aiFa } from '../utils/shadowFa';
+import { aiFa, gtxFa } from '../utils/shadowFa';
 import { parseTranscript, type Seg } from '../utils/shadowSubtitles';
 import { chunkSegs, chunkText } from '../utils/shadowChunk';
 
@@ -48,12 +48,12 @@ export const PersianSubtitleTools: React.FC<Props> = ({ ytId, de, segs = [], onT
     } finally { setBusy(''); }
   };
 
-  const translate = async () => {
+  const translate = async (engine: typeof aiFa) => {
     const { list, timed } = source();
     if (!list.length) { setMsg('اول زیرنویس آلمانی را وارد کن.'); return; }
     setBusy('در حال ترجمه… کمی طول می‌کشد'); setMsg('');
     try {
-      const map = await aiFa(list);
+      const map = await engine(list);
       if (!map.size) throw new Error('ترجمه‌ای برنگشت.');
       onText(timed
         ? toSrt(list.map(s => ({ text: map.get(s.de) || '', offset: s.start * 1000, duration: (s.end - s.start) * 1000 })))
@@ -75,17 +75,18 @@ export const PersianSubtitleTools: React.FC<Props> = ({ ytId, de, segs = [], onT
     } catch { setMsg('فایل خوانده نشد؛ اگر ZIP است اول آن را باز کن.'); }
   };
 
-  // فقط DownSub و subtitle.to لینک ویدیو را از آدرس می‌گیرند؛ برای بقیه لینک را کپی می‌کنیم
+  // لینک ویدیو در آدرس هر سایت فرستاده می‌شود و برای اطمینان کپی هم می‌شود
   const copy = () => {
     navigator.clipboard?.writeText(video)
-      .then(() => setMsg('لینک ویدیو کپی شد؛ در سایت بچسبان، زبان Persian را دانلود کن و برگرد.'))
-      .catch(() => setMsg(`این لینک را در سایت بچسبان: ${video}`));
+      .then(() => setMsg('لینک ویدیو کپی هم شد؛ اگر کادر سایت خالی بود بچسبان.'))
+      .catch(() => setMsg(`اگر کادر سایت خالی بود این لینک را بچسبان: ${video}`));
   };
+  const enc = encodeURIComponent(video);
   const sites = [
     { name: 'DownSub', href: downsubUrl(ytId) },
-    { name: 'subtitle.to', href: `https://subtitle.to/${video}` },
-    { name: 'SaveSubs', href: 'https://savesubs.com/', paste: true },
-    { name: 'DownloadYoutubeSubtitles', href: 'https://www.downloadyoutubesubtitles.com/', paste: true },
+    { name: 'subtitle.to', href: `https://subtitle.to/?url=${enc}` },
+    { name: 'SaveSubs', href: `https://savesubs.com/process?url=${enc}` },
+    { name: 'DownloadYoutubeSubtitles', href: `https://www.downloadyoutubesubtitles.com/?u=${enc}` },
   ];
 
   return (
@@ -96,8 +97,9 @@ export const PersianSubtitleTools: React.FC<Props> = ({ ytId, de, segs = [], onT
     >
       <div className="text-xs font-bold">زیرنویس فارسی</div>
       {ytId && <button type="button" className={`${btnPrimary} w-full`} disabled={!!busy} onClick={getDirect}>{busy || 'دریافت مستقیم زیرنویس فارسی'}</button>}
+      <button type="button" className={`${btnPrimary} w-full`} disabled={!!busy} onClick={() => void translate(gtxFa)}>{busy || '⚡ ترجمهٔ سریع فارسی (رایگان، بدون کلید)'}</button>
       {(offerAi || !ytId) && (
-        <button type="button" className="w-full rounded-xl py-2 text-xs font-bold border border-primary text-primary" disabled={!!busy} onClick={translate}>{busy || 'ترجمهٔ فارسی با هوش مصنوعی'}</button>
+        <button type="button" className="w-full rounded-xl py-2 text-xs font-bold border border-primary text-primary" disabled={!!busy} onClick={() => void translate(aiFa)}>{busy || 'ترجمهٔ فارسی با هوش مصنوعی'}</button>
       )}
       <label className="block rounded-xl border-2 border-dashed border-primary/50 py-2 text-center text-xs font-bold text-primary cursor-pointer">
         وارد کردن فایل دانلودشده (.srt .vtt .txt)
@@ -106,7 +108,7 @@ export const PersianSubtitleTools: React.FC<Props> = ({ ytId, de, segs = [], onT
       </label>
       {ytId && <>
         <div className="flex flex-wrap gap-3 text-2xs font-bold text-primary" dir="ltr">
-          {sites.map(s => <a key={s.name} className="underline" href={s.href} target="_blank" rel="noreferrer" onClick={s.paste ? copy : undefined}>{s.name}</a>)}
+          {sites.map(s => <a key={s.name} className="underline" href={s.href} target="_blank" rel="noreferrer" onClick={copy}>{s.name}</a>)}
         </div>
         <div className="text-2xs text-muted leading-5">در سایت، Persian را انتخاب کن (اگر در فهرست اصلی نبود، بخش Auto-translate) و فرمت SRT را بگیر.</div>
       </>}

@@ -25,6 +25,7 @@ const lsGet = (k: string) => { try { return localStorage.getItem(k); } catch { r
 const lsSet = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } };
 /** علامت‌های ٪ و کدگذاری داخل زیرنویس YouGlish را پاک می‌کند (۵۰٪ واقعی می‌ماند) */
 const cleanCaption = (raw: string) => raw
+  .replace(/%u([0-9A-F]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16))) // مثل ‎%u20AC → €
   .replace(/(%[0-9A-F]{2})+/gi, m => {
     try { return decodeURIComponent(m); }
     catch { return m.replace(/%(..)/g, (_, h) => String.fromCharCode(parseInt(h, 16))); }
