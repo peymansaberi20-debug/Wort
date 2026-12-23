@@ -12,6 +12,11 @@ export const IDEAS: [string, [string, string][]][] = [
     ['German Stories', 'German Stories Learn German'],
     ['DW: Deutsch – warum nicht?', 'Deutsch warum nicht'],
     ['Deutsch Training Podcast', 'Deutsch Training Podcast'],
+    ['Learn German by Podcast', 'Learn German by Podcast'],
+    ['GermanPod101', 'GermanPod101'],
+    ['Nachrichtenleicht', 'Nachrichtenleicht'],
+    ['Fluent Fiction – German', 'Fluent Fiction German'],
+    ['Learn German with Simple Sentences', 'Learn German with Simple Sentences'],
   ]],
   ['B1', [
     ['Slow German (Annik Rubens)', 'Slow German Annik Rubens'],
@@ -19,6 +24,11 @@ export const IDEAS: [string, [string, string][]][] = [
     ['DW Deutsch: Top-Thema', 'DW Top-Thema'],
     ['Deutsch Podcast', 'Deutsch Podcast'],
     ['Superfrauen (Goethe-Institut)', 'Superfrauen Goethe'],
+    ['News in Slow German', 'News in Slow German'],
+    ['Immer wieder Deutsch', 'Immer wieder Deutsch'],
+    ['Uplevel Your German', 'Uplevel Your German'],
+    ['Auf Deutsch, bitte!', 'Auf Deutsch bitte'],
+    ['Jeden Tag Deutsch', 'Jeden Tag Deutsch'],
   ]],
   ['B2', [
     ['Easy German', 'Easy German'],
@@ -26,6 +36,11 @@ export const IDEAS: [string, [string, string][]][] = [
     ['ExpertlyGerman', 'ExpertlyGerman'],
     ['Auf Deutsch gesagt!', 'Auf Deutsch gesagt'],
     ['Deutsches Geplapper', 'Deutsches Geplapper'],
+    ['14 Minuten – Deutsch lernen', '14 Minuten Deutsch lernen'],
+    ['Deutsch mit Benjamin', 'Deutsch mit Benjamin'],
+    ['Alltagsdeutsch (DW)', 'DW Alltagsdeutsch'],
+    ['Sprachbar (DW)', 'DW Sprachbar'],
+    ['0630 – News-Podcast', '0630 News Podcast'],
   ]],
   ['C1', [
     ['SWR: Das Wissen', 'SWR Das Wissen'],
@@ -33,6 +48,11 @@ export const IDEAS: [string, [string, string][]][] = [
     ['Was jetzt? (ZEIT)', 'Was jetzt ZEIT'],
     ['11KM (tagesschau)', '11KM tagesschau'],
     ['Lage der Nation', 'Lage der Nation'],
+    ['Geschichten aus der Geschichte', 'Geschichten aus der Geschichte'],
+    ['ZEIT Verbrechen', 'ZEIT Verbrechen'],
+    ['Quarks Daily', 'Quarks Daily'],
+    ['IQ – Wissenschaft (BR)', 'IQ Wissenschaft und Forschung'],
+    ['Der Tag (Deutschlandfunk)', 'Der Tag Deutschlandfunk'],
   ]],
 ];
 const BADGE: Record<TextKind, string> = { timed: '📄 متن زمان‌دار', text: '📄 متن دارد', none: 'بدون متن', unknown: 'وضعیت متن نامعلوم' };

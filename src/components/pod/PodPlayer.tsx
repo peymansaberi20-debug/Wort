@@ -123,8 +123,8 @@ export const PodDock: React.FC<{ onSend: Send; onShow: () => void }> = ({ onSend
   if (!pod.ep) return null;
   return (
     <>
-      <div aria-hidden className="h-20" />
-      <div dir="rtl" className="fixed z-[35] inset-x-2 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] md:bottom-4 md:left-4 md:right-auto md:w-96 rounded-2xl bg-card border border-line shadow-lg overflow-hidden">
+      <div aria-hidden className="h-28" />
+      <div dir="rtl" data-no-swipe className="fixed z-[35] inset-x-2 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] md:bottom-4 md:left-4 md:right-auto md:w-96 rounded-2xl bg-card border border-line shadow-lg overflow-hidden">
         <div className="flex items-center gap-2 p-2">
           <button data-no-ico type="button" onClick={() => setOpen(true)} className="flex-1 min-w-0 flex items-center gap-2 text-right" aria-label="باز کردن پخش‌کننده">
             <Art src={pod.ep.art} className="w-11 h-11 rounded-xl shrink-0" />
@@ -138,7 +138,11 @@ export const PodDock: React.FC<{ onSend: Send; onShow: () => void }> = ({ onSend
           <button data-no-ico type="button" aria-label="بستن" onClick={stop} className={`${round} w-8 h-8 text-muted`}><X size={16} /></button>
         </div>
         {pod.error && <p className="px-3 pb-1 text-2xs font-bold text-danger">{pod.error}</p>}
-        <div dir="ltr" className="h-1 bg-sunken"><div className="h-full bg-primary-solid" style={{ width: `${Math.min(100, (pod.time / (pod.dur || 1)) * 100)}%` }} /></div>
+        <div dir="ltr" className="flex items-center gap-2 px-3 pb-1 text-2xs text-muted tabular-nums">
+          <span>{clock(pod.time)}</span>
+          <input type="range" aria-label="موقعیت پخش" min={0} max={pod.dur || 1} step={1} value={Math.min(pod.time, pod.dur || 1)} onChange={e => seek(+e.target.value)} className="flex-1 min-w-0 h-7 cursor-pointer touch-none accent-[var(--color-primary-solid)]" />
+          <span>{clock(pod.dur)}</span>
+        </div>
       </div>
       {pod.open && <Full onSend={onSend} onShow={onShow} />}
     </>

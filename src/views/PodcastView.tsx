@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Search, Play, Pause, Star, ListPlus, ListCheck, ChevronRight, ChevronLeft, FileText, X, Heart } from 'lucide-react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Search, Play, Pause, Star, ListPlus, ListCheck, ChevronRight, FileText, X, Heart } from 'lucide-react';
 import { Art } from '../components/pod/Art';
 import { IDEAS } from '../components/PodcastPicker';
 import { Episode, Show, TextKind, allEpisodes, favShows, findShow, freshEpisodes, searchShows, showHasText, textKinds, toggleFav } from '../utils/podcasts';
@@ -11,23 +11,18 @@ import { enqueue, play, setOpen as openPlayer, toggle, usePod, toggleLove, takeS
 const ART_KEY = 'wb_pod_ideas_v1';
 const ideaCache = (): Record<string, Show> => { try { return JSON.parse(localStorage.getItem(ART_KEY) || '{}'); } catch { return {}; } };
 /** بین رفت‌وبرگشت تب‌ها جای کاربر حفظ شود */
-let memo: { q: string; found: Show[] | null; show: Show | null; sheet: string; openCont: boolean; openFresh: boolean; openLoved: boolean } = { q: '', found: null, show: null, sheet: '', openCont: false, openFresh: false, openLoved: false };
+let memo: { q: string; found: Show[] | null; show: Show | null; sheet: string; tab: string; y: number } = { q: '', found: null, show: null, sheet: '', tab: '', y: 0 };
 
 const h2 = 'text-base font-extrabold';
 
-/** آکاردئون: فلش سیاه پیش از عنوان، در شروع بسته */
-const Fold: React.FC<{ title: string; count: number; open: boolean; onToggle: () => void; children: React.ReactNode }> = ({ title, count, open, onToggle, children }) => (
-  <section className="space-y-2">
-    <h2>
-      <button data-no-ico type="button" aria-expanded={open} onClick={onToggle} className={`${h2} w-full flex items-center gap-1.5 py-1 text-right`}>
-        <ChevronLeft size={18} className={`text-ink shrink-0 transition-transform ${open ? '-rotate-90' : ''}`} />
-        {title}
-        <span className="text-2xs font-bold text-muted">({count.toLocaleString('fa')})</span>
-      </button>
-    </h2>
-    {open && children}
-  </section>
-);
+const TABS = [['abos', 'Abos'], ['fav', 'Favoriten'], ['weiter', 'Weiter'], ['neu', 'Neu']] as const;
+type Tab = typeof TABS[number][0];
+const TAB_KEY = 'wb_pod_tab_v1';
+const Q_KEY = 'wb_pod_q_v1';
+const read = (k: string) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
+const write = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* حافظه پر */ } };
+const recentQ = (): string[] => { try { return JSON.parse(read(Q_KEY) || '[]'); } catch { return []; } };
+const Empty: React.FC<{ children: React.ReactNode }> = ({ children }) => <p className="text-sm text-muted text-center py-6">{children}</p>;
 
 /** جستجو بدون حساسیت به حروف بزرگ و اوملاوت */
 const fold = (x: string) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss');
@@ -67,9 +62,9 @@ const Row: React.FC<{ e: Episode; kind?: TextKind; list?: Episode[]; onShow?: (e
 };
 
 const Cover: React.FC<{ s: Show; onOpen: () => void; badge?: boolean | null; checking?: boolean }> = ({ s, onOpen, badge, checking }) => (
-  <button data-no-ico type="button" onClick={onOpen} className="min-w-0 text-left active:scale-95 transition" dir="ltr">
+  <button data-no-ico type="button" onClick={onOpen} className="min-w-0 flex flex-col justify-start text-left active:scale-95 transition" dir="ltr">
     <Art src={s.art} className="w-full aspect-square rounded-2xl shadow-sm" />
-    <span className="block text-xs font-bold leading-snug line-clamp-2 mt-1.5">{s.title}</span>
+    <span className="block text-xs font-bold leading-snug line-clamp-2 min-h-[2lh] mt-1.5">{s.title}</span>
     <span className="block text-2xs text-muted truncate">{s.by}</span>
     {(badge !== undefined || checking) && <span dir="rtl" className={`block text-2xs font-bold text-right ${badge ? 'text-primary' : 'text-muted'}`}>{badge === undefined ? 'در حال بررسی…' : badge ? '📄 متن دارد' : badge === false ? 'بدون متن' : 'نامعلوم'}</span>}
   </button>
@@ -82,10 +77,25 @@ export const PodcastView: React.FC = () => {
   const [found, setFound] = useState<Show[] | null>(memo.found);
   const [show, setShow] = useState<Show | null>(memo.show);
   const [sheet, setSheet] = useState(memo.sheet);
-  const [openCont, setOpenCont] = useState(memo.openCont);
-  const [openFresh, setOpenFresh] = useState(memo.openFresh);
-  const [openLoved, setOpenLoved] = useState(memo.openLoved);
-  memo = { q, found, show, sheet, openCont, openFresh, openLoved };
+  const [tab, setTab] = useState<Tab>(() => (TABS.find(t => t[0] === (memo.tab || read(TAB_KEY)))?.[0] || 'abos'));
+  const [history, setHistory] = useState(recentQ);
+  memo = { q, found, show, sheet, tab, y: memo.y };
+  const wasShow = useRef(!!show);
+  // مرورگر خودش اسکرول را جابه‌جا نکند؛ برگشت از صفحهٔ پادکست ← همان جای قبلی
+  useEffect(() => {
+    const before = window.history.scrollRestoration;
+    window.history.scrollRestoration = 'manual';
+    return () => { window.history.scrollRestoration = before; };
+  }, []);
+  useLayoutEffect(() => {
+    if (show) { wasShow.current = true; return; }
+    if (!wasShow.current) return;
+    wasShow.current = false;
+    const y = memo.y, back = () => window.scrollTo({ top: y, behavior: 'instant' });
+    back();
+    const f = requestAnimationFrame(back), t = setTimeout(back, 80);
+    return () => { cancelAnimationFrame(f); clearTimeout(t); };
+  }, [show]);
   useOwnText();
   useEffect(() => { syncOwnTexts(); }, []);
   const [epQ, setEpQ] = useState('');
@@ -164,11 +174,14 @@ export const PodcastView: React.FC = () => {
 
   const search = async (term = q) => {
     if (!term.trim()) return;
+    (document.activeElement as HTMLElement | null)?.blur();
+    const h = [term.trim(), ...recentQ().filter(x => x !== term.trim())].slice(0, 6);
+    write(Q_KEY, JSON.stringify(h)); setHistory(h);
     setQ(term); setShow(null); setFound(null); setSheet(''); setProbe(PROBE); setMsg('در حال جستجو…');
     try { const l = await searchShows(term); setFound(l); setMsg(l.length ? '' : 'چیزی پیدا نشد'); }
     catch { setMsg('جستجو ناموفق بود؛ اتصال را بررسی کن.'); }
   };
-  const open = (s: Show) => { setMsg(''); setShow(s); window.scrollTo({ top: 0 }); };
+  const open = (s: Show) => { if (!memo.show) memo.y = window.scrollY; setMsg(''); setShow(s); window.scrollTo({ top: 0 }); };
   useEffect(() => {
     const go = () => { const s = takeShow(); if (s) open(s); };
     go();
@@ -191,7 +204,7 @@ export const PodcastView: React.FC = () => {
     const hay = fold(`${e.title} ${e.desc || ''}`);
     return words.every(w => hay.includes(w));
   });
-  const cont = pod.recent.filter(r => !r.done).slice(0, 4);
+  const cont = pod.recent.filter(r => !r.done);
   const probed = found && onlyText ? found.slice(0, probe) : found || [];
   const checking = !!found && onlyText && probed.some(s => has[s.id] === undefined);
 
@@ -223,11 +236,16 @@ export const PodcastView: React.FC = () => {
         <p className="text-xs text-muted mt-1">آلمانی گوش بده، متن را ببین و واژه‌های تازه را ذخیره کن.</p>
       </header>
       <div className="flex items-center gap-2 bg-card border border-line rounded-2xl px-3 shadow-sm">
-        <Search size={18} className="text-muted shrink-0" />
+        <button data-no-ico type="button" aria-label="جستجو" onClick={() => search()} className="shrink-0 p-2 -mr-2 text-primary active:scale-90"><Search size={20} /></button>
         <input dir="auto" value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === 'Enter' && search()} enterKeyHint="search" placeholder="جستجوی پادکست آلمانی…" className="flex-1 min-w-0 bg-transparent py-3 text-sm outline-none" />
         {found && <button data-no-ico type="button" aria-label="پاک کردن جستجو" onClick={() => { setFound(null); setQ(''); setMsg(''); }} className="p-1 text-muted"><X size={16} /></button>}
-        <button data-no-ico type="button" onClick={() => search()} className="px-3 py-1.5 rounded-xl bg-primary-solid text-white text-xs font-bold">جستجو</button>
       </div>
+      {!found && !!history.length && (
+        <div data-no-swipe className="flex gap-2 overflow-x-auto" dir="rtl">
+          {history.map(h => <button data-no-ico key={h} type="button" dir="auto" onClick={() => search(h)} className={`${chip(false)} shrink-0 whitespace-nowrap`}>{h}</button>)}
+          <button data-no-ico type="button" aria-label="پاک کردن تاریخچهٔ جستجو" onClick={() => { write(Q_KEY, '[]'); setHistory([]); }} className="shrink-0 p-1 text-muted"><X size={14} /></button>
+        </div>
+      )}
       <label className="flex items-center gap-2 text-xs font-bold"><input type="checkbox" checked={onlyText} onChange={e => setOnlyText(e.target.checked)} />در نتایج جستجو فقط پادکست‌های متن‌دار{checking ? ' (در حال بررسی…)' : ''}</label>
       {msg && <p className="text-sm font-bold text-primary">{msg}</p>}
 
@@ -242,11 +260,26 @@ export const PodcastView: React.FC = () => {
         </>
       ) : (
         <>
-          {!!pod.loved.length && <Fold title="محبوب‌ها" count={pod.loved.length} open={openLoved} onToggle={() => setOpenLoved(o => !o)}>{pod.loved.map(e => <Row key={e.id} e={e} list={pod.loved} onShow={openFrom} />)}</Fold>}
-          {!!cont.length && <Fold title="ادامهٔ گوش دادن" count={cont.length} open={openCont} onToggle={() => setOpenCont(o => !o)}>{cont.map(r => <Row key={r.ep.id} e={r.ep} onShow={openFrom} />)}</Fold>}
+          <section className="space-y-3">
+            <div role="tablist" dir="rtl" className="grid grid-cols-4 gap-1.5">
+              {TABS.map(([k, l]) => {
+                const n = { abos: favs.length, fav: pod.loved.length, weiter: cont.length, neu: fresh.length }[k];
+                return (
+                  <button data-no-ico key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => { setTab(k); write(TAB_KEY, k); }} className={`h-12 min-w-0 flex flex-col items-center justify-center rounded-xl border leading-tight ${tab === k ? 'bg-sky-500/15 border-sky-500/40 text-ink' : 'bg-card border-line text-muted'}`}>
+                    <span dir="ltr" className="text-xs font-extrabold">{l}</span>
+                    <span className="text-2xs">{n.toLocaleString('fa')}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <div role="tabpanel" className="space-y-2">
+              {tab === 'abos' && (favs.length ? <div className={grid}>{favs.map(s => <Cover key={s.id} s={s} onOpen={() => open(s)} />)}</div> : <Empty>هنوز پادکستی را دنبال نکرده‌ای.</Empty>)}
+              {tab === 'fav' && (pod.loved.length ? pod.loved.map(e => <Row key={e.id} e={e} list={pod.loved} onShow={openFrom} />) : <Empty>قلب کنار هر قسمت را بزن تا اینجا بیاید.</Empty>)}
+              {tab === 'weiter' && (cont.length ? cont.map(r => <Row key={r.ep.id} e={r.ep} onShow={openFrom} />) : <Empty>قسمت نیمه‌تمامی نداری.</Empty>)}
+              {tab === 'neu' && (fresh.length ? fresh.map(e => <Row key={e.id} e={e} onShow={openFrom} />) : <Empty>{favs.length ? 'قسمت تازه‌ای نیست یا هنوز در حال دریافت است.' : 'با دنبال کردن پادکست‌ها، قسمت‌های تازه اینجا می‌آیند.'}</Empty>)}
+            </div>
+          </section>
           {!!pod.queue.length && <section className="space-y-2"><h2 className={h2}>صف پخش</h2>{pod.queue.map(e => <Row key={e.id} e={e} onShow={openFrom} />)}</section>}
-          {!!fresh.length && <Fold title="تازه‌ها از پادکست‌های تو" count={fresh.length} open={openFresh} onToggle={() => setOpenFresh(o => !o)}>{fresh.map(e => <Row key={e.id} e={e} onShow={openFrom} />)}</Fold>}
-          {!!favs.length && <section className="space-y-2"><h2 className={h2}>دنبال‌شده‌ها</h2><div className={grid}>{favs.map(s => <Cover key={s.id} s={s} onOpen={() => open(s)} />)}</div></section>}
           <section className="space-y-3">
             <h2 className={h2}>پیشنهاد بر اساس سطح</h2>
             <LevelRows ideas={ideas} onOpenLevel={setSheet} onPick={pickIdea} />

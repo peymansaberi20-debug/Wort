@@ -1,5 +1,5 @@
 /** پیشنهادها بر اساس سطح: هر سطح یک ردیف افقی؛ لمس عنوان → پنجرهٔ همهٔ پادکست‌های آن سطح */
-import React, { useEffect } from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, X } from 'lucide-react';
 import { Art } from './Art';
@@ -8,10 +8,18 @@ import type { Show } from '../../utils/podcasts';
 
 type Props = { ideas: Record<string, Show>; onPick: (term: string) => void };
 
+const pos: Record<string, number> = {};
+/** جای اسکرول پس از برگشت از صفحهٔ پادکست حفظ می‌شود */
+const Keep: React.FC<React.HTMLAttributes<HTMLDivElement> & { id: string; x?: boolean }> = ({ id, x, ...rest }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => { if (ref.current) ref.current[x ? 'scrollLeft' : 'scrollTop'] = pos[id] ?? ref.current[x ? 'scrollLeft' : 'scrollTop']; }, []);
+  return <div ref={ref} onScroll={e => { pos[id] = e.currentTarget[x ? 'scrollLeft' : 'scrollTop']; }} {...rest} />;
+};
+
 const Tile: React.FC<{ name: string; show?: Show; onOpen: () => void; className?: string }> = ({ name, show, onOpen, className = '' }) => (
-  <button data-no-ico type="button" onClick={onOpen} dir="ltr" className={`min-w-0 text-left active:scale-95 transition ${className}`}>
+  <button data-no-ico type="button" onClick={onOpen} dir="ltr" className={`min-w-0 flex flex-col justify-start text-left active:scale-95 transition ${className}`}>
     <Art src={show?.art} className="w-full aspect-square rounded-2xl shadow-sm" />
-    <span className="block text-xs font-bold leading-snug line-clamp-2 mt-1.5">{name}</span>
+    <span className="block text-xs font-bold leading-snug line-clamp-2 min-h-[2lh] mt-1.5">{name}</span>
     <span className="block text-2xs text-muted truncate">{show?.by}</span>
   </button>
 );
@@ -24,9 +32,9 @@ export const LevelRows: React.FC<Props & { onOpenLevel: (l: string) => void }> =
           <span className="px-3 py-1 rounded-full bg-primary-soft text-primary text-sm font-extrabold" dir="ltr">{level}</span>
           <span className="flex items-center gap-0.5 text-xs font-bold text-primary">دیدن همه<ChevronLeft size={16} /></span>
         </button>
-        <div dir="ltr" data-no-swipe className="flex gap-3 overflow-x-auto overscroll-x-contain snap-x pb-1">
+        <Keep id={level} x dir="ltr" data-no-swipe className="flex gap-3 overflow-x-auto overscroll-x-contain snap-x pb-1">
           {list.map(([name, term]) => <Tile key={term} name={name} show={ideas[term]} onOpen={() => onPick(term)} className="w-32 shrink-0 snap-start" />)}
-        </div>
+        </Keep>
       </div>
     ))}
   </div>
@@ -44,11 +52,11 @@ export const LevelSheet: React.FC<Props & { level: string; onClose: () => void }
         <button data-no-ico type="button" aria-label="بستن" onClick={onClose} className="w-10 h-10 rounded-full bg-card border border-line flex items-center justify-center active:scale-95"><X size={18} /></button>
         <h2 className="text-base font-extrabold">پادکست‌های سطح <bdi>{level}</bdi></h2>
       </div>
-      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pb-6">
+      <Keep id={`sheet-${level}`} className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pb-6">
         <div className="max-w-md mx-auto grid grid-cols-2 gap-3">
           {(IDEAS.find(x => x[0] === level)?.[1] || []).map(([name, term]) => <Tile key={term} name={name} show={ideas[term]} onOpen={() => onPick(term)} />)}
         </div>
-      </div>
+      </Keep>
     </div>,
     document.body,
   );
