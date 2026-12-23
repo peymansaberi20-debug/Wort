@@ -213,7 +213,7 @@ const MediaStage: React.FC<StageProps> = ({ clip, src, onDriver, onEnded, onErro
     };
   }, [ytId]);
 
-  if (ytId) return <div ref={boxRef} className="w-full aspect-video rounded-xl overflow-hidden bg-black mx-auto md:max-w-[calc(38dvh*16/9)]" />;
+  if (ytId) return <div ref={boxRef} className="w-full aspect-video rounded-xl overflow-hidden bg-black mx-auto md:max-w-[calc(38dvh*16/9)] lg:max-w-[calc((100dvh-17rem)*16/9)]" />;
   const common = { src: src || undefined, preload: 'auto' as const, onEnded: () => cb.current.onEnded(), onError: () => { if (src) cb.current.onError('پخش فایل/لینک ممکن نشد (قالب پشتیبانی نمی‌شود یا لینک بسته است).'); } };
   return clip.kind === 'video'
     ? <ShadowingCropper
@@ -1089,7 +1089,7 @@ const PlayView: React.FC<{
   const goPrev = () => { if (idx > 0) playSeg(idx - 1); };
   const curRef = useRef<HTMLDivElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { const el = curRef.current; if (idx > 0 && el) { el.style.scrollMarginTop = `${(topRef.current?.offsetHeight || 0) + 64}px`; el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }, [idx]);
+  useEffect(() => { const el = curRef.current; if (idx > 0 && el) { el.style.scrollMarginTop = window.matchMedia?.('(min-width: 1024px)').matches ? '0px' : `${(topRef.current?.offsetHeight || 0) + 64}px`; el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }, [idx]);
 
   const speak = async () => {
     clearAuto(); dRef.current?.pause(); setPlaying(false);
@@ -1174,8 +1174,8 @@ const PlayView: React.FC<{
   };
 
   return (
-    <div className="space-y-1.5">
-      <div ref={topRef} className="sticky top-14 z-20 bg-page pb-1">
+    <div dir="ltr" className="space-y-1.5 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:h-[calc(100dvh-5.5rem-env(safe-area-inset-top,0px))]">
+      <div ref={topRef} dir="rtl" className="sticky top-14 z-20 bg-page pb-1 lg:static lg:min-h-0 lg:overflow-y-auto lg:flex lg:flex-col lg:[justify-content:safe_center]">
       <MediaStage
         clip={clip} src={src} onDriver={handleDriver}
         onEnded={() => { setPlaying(false); segEndRef.current(); }}
@@ -1204,6 +1204,8 @@ const PlayView: React.FC<{
       </div>
 
       </div>
+      <div dir="rtl" className="space-y-1.5 lg:space-y-0 lg:flex lg:flex-col lg:min-h-0">
+      <div className="space-y-1.5 lg:flex-1 lg:min-h-0 lg:overflow-y-auto lg:pb-2">
       {stageErr && <div className="text-xs text-danger text-center leading-5">{stageErr}</div>}
 
       {only === undefined && resume > 0 && resume < segs.length && (
@@ -1285,6 +1287,7 @@ const PlayView: React.FC<{
         ))}
       </div>
 
+      </div>
       {/* تنظیمات: پنجرهٔ وسط صفحه، مستقل از جای اسکرول */}
       {gear && (() => {
         const box = 'rounded-xl border border-line p-3 space-y-3';
@@ -1384,11 +1387,12 @@ const PlayView: React.FC<{
         );
       })()}
       <div className="sticky bottom-0 z-20 grid grid-cols-3 gap-2 bg-card border-t border-line pt-2" style={{ paddingBottom: 'calc(0.5rem + env(safe-area-inset-bottom, 0px))' }}>
-        <button type="button" onClick={() => playSeg(idx)} disabled={!ready} className="rounded-2xl border border-line py-3 text-xs font-bold flex flex-col items-center gap-1 disabled:opacity-40"><RotateCcw size={22} /> تکرار</button>
-        <button type="button" onClick={mic} disabled={listening} className={`${btnPrimary} !rounded-2xl !py-3 flex flex-col items-center gap-1 ${rec === 'rec' ? 'animate-pulse !bg-rose-600' : ''}`}>
-          {listening ? <><Mic size={22} /> گوش می‌دهم…</> : rec === 'rec' ? <><Square size={22} /> توقف</> : <><Mic size={22} /> میکروفون</>}
+        <button type="button" onClick={() => playSeg(idx)} disabled={!ready} className="rounded-xl border border-line py-2 text-xs font-bold flex items-center justify-center gap-1.5 disabled:opacity-40"><RotateCcw size={18} /> تکرار</button>
+        <button type="button" onClick={mic} disabled={listening} className={`${btnPrimary} !rounded-xl !py-2 flex items-center justify-center gap-1.5 ${rec === 'rec' ? 'animate-pulse !bg-rose-600' : ''}`}>
+          {listening ? <><Mic size={18} /> گوش می‌دهم…</> : rec === 'rec' ? <><Square size={18} /> توقف</> : <><Mic size={18} /> میکروفون</>}
         </button>
-        <button type="button" onClick={() => goNext()} className="rounded-2xl border border-line py-3 text-xs font-bold flex flex-col items-center gap-1"><SkipForward size={22} /> بعدی</button>
+        <button type="button" onClick={() => goNext()} className="rounded-xl border border-line py-2 text-xs font-bold flex items-center justify-center gap-1.5"><SkipForward size={18} /> بعدی</button>
+      </div>
       </div>
     </div>
   );
