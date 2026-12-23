@@ -3,6 +3,7 @@ import { LesenTrainer } from './LesenTrainer';
 import { HoerenTrainer } from './HoerenTrainer';
 import { SchreibenCorrector } from './SchreibenCorrector';
 import { SprechenTrainer } from './SprechenTrainer';
+import { getHoerenFormat } from '../data/hoerenFormats';
 import { EXAM_HISTORY, ExamRun, SKILLS, Skill, SkillResult, loadList, minutesFor, saveList } from '../utils/trainerKit';
 import { LevelChips, PrintPreview, prFa, useConfirm } from './trainerUI';
 import { ArchiveEntry, ComparePanel, DetailBlocks, ExamArchive, PrintCompare, findPrevious } from './ExamArchive';
@@ -50,7 +51,9 @@ const FullExamBody: React.FC<Props> = ({ onQuickAddWord, onExit }) => {
   const [viewRec, setViewRec] = useState<HistoryRec | null>(null);
   const { ask, dialog } = useConfirm();
   const levels = org === 'EPD' ? ['B2', 'C1'] : ['A1', 'A2', 'B1', 'B2', 'C1'];
-  const totalMin = ORDER.reduce((a, s) => a + minutesFor(level, s), 0);
+  // Hören: اگر قالب رسمی ثبت شده باشد، زمان همان آزمون
+  const skillMinutes = (s: Skill) => (s === 'hoeren' ? getHoerenFormat(org === 'ÖSD' ? 'OESD' : org === 'telc' ? 'Telc' : org, level)?.minutes : undefined) ?? minutesFor(level, s);
+  const totalMin = ORDER.reduce((a, s) => a + skillMinutes(s), 0);
   const entries = history.map(toEntry);
 
   const start = () => { setResults({}); setStage(0); setPhase('running'); };
@@ -75,7 +78,7 @@ const FullExamBody: React.FC<Props> = ({ onQuickAddWord, onExit }) => {
     } else setPhase('between');
   };
 
-  const run = (skill: Skill): ExamRun => ({ org, level, minutes: minutesFor(level, skill), onFinish: r => finishSkill(skill, r) });
+  const run = (skill: Skill): ExamRun => ({ org, level, minutes: skillMinutes(skill), onFinish: r => finishSkill(skill, r) });
 
   /** آزمون دوباره با همان نوع آزمون و سطح (سؤال‌های تازه) */
   const redo = async (id: string) => {
@@ -200,7 +203,7 @@ const FullExamBody: React.FC<Props> = ({ onQuickAddWord, onExit }) => {
           </div>
           <div className="grid grid-cols-4 gap-2 text-center text-2xs font-bold">
             {ORDER.map(s => { const m = SKILLS.find(x => x.id === s)!; return (
-              <div key={s} className="rounded-xl bg-slate-50 dark:bg-slate-800/60 py-2.5"><div className="text-xl">{m.icon}</div><div>{m.label}</div><div className="text-primary" dir="ltr">{minutesFor(level, s)} min</div></div>
+              <div key={s} className="rounded-xl bg-slate-50 dark:bg-slate-800/60 py-2.5"><div className="text-xl">{m.icon}</div><div>{m.label}</div><div className="text-primary" dir="ltr">{skillMinutes(s)} min</div></div>
             ); })}
           </div>
           <ul className="text-xs leading-7 list-disc pr-5 text-muted">
@@ -242,7 +245,7 @@ const FullExamBody: React.FC<Props> = ({ onQuickAddWord, onExit }) => {
         <h3 className="font-extrabold">بخش {SKILLS.find(s => s.id === prev)!.label} ثبت شد</h3>
         <p className="text-sm text-muted">کمی استراحت کن. تا دکمهٔ زیر را نزنی تایمر بخش بعد شروع نمی‌شود.</p>
         <button onClick={() => { setStage(stage + 1); setPhase('running'); }} className="px-6 py-3 rounded-xl bg-primary-solid text-white font-bold text-sm">
-          شروع {nm.icon} {nm.label} ({minutesFor(level, next)} دقیقه) ▶
+          شروع {nm.icon} {nm.label} ({skillMinutes(next)} دقیقه) ▶
         </button>
       </div>
     );

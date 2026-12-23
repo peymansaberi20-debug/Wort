@@ -3,6 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { getHoerenFormat, questionCount } from '../data/hoerenFormats';
+import { buildOfficialExam, orderedQuestions, type OfficialPart } from '../utils/hoerenExam';
+import { HoerenTextPlayer } from './HoerenTextPlayer';
 import { HoerenSatz, timedFits, type HoerenTimed } from './HoerenSatz';
 import { PodcastPicker } from './PodcastPicker';
 import { HANDOFF_EVENT, takeHandoff, findTranscript, inRange, markDone, type Episode, type Range } from '../utils/podcasts';
@@ -27,8 +30,8 @@ import type { Word } from '../types';
 import { EyeOffG, EyeOn } from './EyeGlyph';
 import { inp } from './ui';
 type ExamType = 'Standard' | 'Goethe' | 'OESD' | 'Telc' | 'EPD';
-type TF = { statement: string; answer: boolean; explanation: string; translation?: string };
-type MC = { question: string; options: string[]; answerIndex: number; explanation: string; translation?: string };
+type TF = { statement: string; answer: boolean; explanation: string; translation?: string; part?: number; item?: number };
+type MC = { question: string; options: string[]; answerIndex: number; explanation: string; translation?: string; part?: number; item?: number };
 type Gap = { sentence: string; answer: string; translation?: string };
 type Short = { question: string; answer: string; translation?: string };
 type Vocab = { word: string; meaning: string };
@@ -39,7 +42,7 @@ type GradingResult = {
   teacherComment: string; teacherCommentFa: string; strengths: string; recommendations: string; details: Record<string, Grade>;
 };
 type HistoryAttempt = { date: string; score: number; maxScore: number; percentage: number; gradeLabel: string; passed: boolean };
-type Exercise = { title: string; examType: ExamType; level: string; part1TF: TF[]; part2MC: MC[]; part3Gap: Gap[]; part4Short: Short[]; vocabulary: Vocab[] };
+type Exercise = { title: string; examType: ExamType; level: string; part1TF: TF[]; part2MC: MC[]; part3Gap: Gap[]; part4Short: Short[]; vocabulary: Vocab[]; parts?: OfficialPart[] };
 type TrChunk = { t: string; g: number[] };
 type SavedExerciseRecord = {
   id: string; createdAt: string; title: string; examType: ExamType; level: string; transcript: string; exercise: Exercise;
@@ -311,6 +314,10 @@ export const HoerenTrainer: React.FC<{
   const [exercise, setExercise] = useState<Exercise | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
+  const [officialProg, setOfficialProg] = useState('');
+  const [partPlays, setPartPlays] = useState<Record<string, number>>({});
+  const [attemptKey, setAttemptKey] = useState(0);
+  const resetParts = () => { setPartPlays({}); setAttemptKey(k => k + 1); };
   const [grading, setGrading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [result, setResult] = useState<GradingResult | null>(null);
@@ -445,7 +452,7 @@ export const HoerenTrainer: React.FC<{
     const saved = /^https?:/.test(item.srcAudio || '') ? item.srcAudio! : ''; // لینک‌های blob قدیمی دیگر وجود ندارند
     setSrcAudio(saved); setSrcInput(saved); srcRef.current = saved;
     setTrans(item.trans || null); setShowTr(false); setTrErr('');
-    playsRef.current = 0; setPlays(0);
+    playsRef.current = 0; setPlays(0); resetParts();
     setAudioUrl(null); setShowTranscript(false); setShowFa({}); setViewMode('exercise');
   };
 
@@ -544,20 +551,28 @@ Ausgabe NUR als JSON: {"results":[{"id":"gap-0","points":1,"feedback":"Begründu
       }
 
       const sections: SectionScore[] = [];
+      // قالب رسمی: امتیاز هر سؤال طبق همان آزمون و بخش‌بندی بر اساس Teil
+      const weight: Record<string, number> = {};
+      const order = exercise.parts ? orderedQuestions(exercise) : [];
+      order.forEach(q => { weight[`${q.kind}-${q.idx}`] = exercise.parts![q.part].points; });
+      const sum = (ids: string[], pts: boolean) => ids.reduce((s, id) => s + (pts ? pointsById[id] ?? 0 : 1) * (weight[id] ?? 1), 0);
       const calc = (label: string, ids: string[]) => {
         if (!ids.length) return;
-        const earned = ids.reduce((s, id) => s + (pointsById[id] ?? 0), 0);
-        sections.push({ label, earned, total: ids.length, percentage: Math.round((earned / ids.length) * 100) });
+        const earned = sum(ids, true), total = sum(ids, false);
+        sections.push({ label, earned, total, percentage: Math.round((earned / total) * 100) });
       };
+      if (exercise.parts) exercise.parts.forEach((p, i) => calc(`Teil ${i + 1} · ${p.name}`, order.filter(q => q.part === i).map(q => `${q.kind}-${q.idx}`)));
+      else {
       calc('Richtig / Falsch', exercise.part1TF.map((_, i) => `tf-${i}`));
       calc('Multiple Choice', exercise.part2MC.map((_, i) => `mc-${i}`));
       calc('Lückentext', exercise.part3Gap.map((_, i) => `gap-${i}`));
       calc('Offene Fragen', exercise.part4Short.map((_, i) => `short-${i}`));
       calc('Wortschatz', exercise.vocabulary.map((_, i) => `v-${i}`));
+      }
 
       const ids = allIds(exercise);
-      const maxScore = ids.length;
-      const score = ids.reduce((s, id) => s + (pointsById[id] ?? 0), 0);   // total is always summed by code
+      const maxScore = sum(ids, false);
+      const score = sum(ids, true);   // total is always summed by code
       const percentage = maxScore > 0 ? Math.round((score / maxScore) * 100) : 0;
       const { gradeLabel, passed } = getOfficialGradeInfo(percentage);
       const finalRes: GradingResult = {
@@ -584,7 +599,7 @@ Ausgabe NUR als JSON: {"results":[{"id":"gap-0","points":1,"feedback":"Begründu
   const resetAttempt = () => {
     stopAllPlayback();
     setAnswers({}); setSubmitted(false); setResult(null); setError(''); setWarningMsg(''); setShowFa({});
-    playsRef.current = 0; setPlays(0);
+    playsRef.current = 0; setPlays(0); resetParts();
     persistCurrentToArchive(exercise, transcript, {}, false, null, historyAttempts);
   };
 
@@ -604,6 +619,33 @@ Ausgabe NUR als JSON: {"results":[{"id":"gap-0","points":1,"feedback":"Begründu
       persistCurrentToArchive(ex, tr, {}, false, null, []);
       pushCurrentToBank(ex, tr);
     } catch (e: any) { setError(describeAiError(e)); } finally { setLoading(false); }
+  };
+
+  /** آزمون کامل با قالب رسمی (چند بخش، متن جدا برای هر کدام) */
+  const makeOfficial = async (et: ExamType, lv: string) => {
+    const r = await buildOfficialExam(et, lv, TOPICS_DE, askJson, setOfficialProg);
+    const ex: Exercise = {
+      title: `${r.format.label} – Hören (Modelltest)`, examType: et, level: lv,
+      part1TF: r.tf, part2MC: r.mc, part3Gap: [], part4Short: [], vocabulary: [], parts: r.parts
+    };
+    return { ex, tr: r.transcript, format: r.format };
+  };
+
+  const openOfficial = (ex: Exercise, tr: string) => {
+    stopAllPlayback(); resetParts();
+    archiveId.current = null; setAnswers({}); setSubmitted(false); setResult(null); setError(''); setWarningMsg('');
+    setHistoryAttempts([]); setAudioUrl(null); setSrcAudio(''); setSrcInput(''); srcRef.current = ''; setTimed(null);
+    setShowTranscript(false); setShowTr(false); setTrans(null); setTrErr(''); setShowFa({});
+    setTranscript(tr); setExercise(ex); setViewMode('exercise');
+    persistCurrentToArchive(ex, tr, {}, false, null, []);
+    pushCurrentToBank(ex, tr);
+  };
+
+  const generateOfficial = async () => {
+    if (loading) return;
+    setError(''); setLoading(true);
+    try { const { ex, tr } = await makeOfficial(examType, level); openOfficial(ex, tr); }
+    catch (e: any) { setError(describeAiError(e)); } finally { setLoading(false); setOfficialProg(''); }
   };
 
   const [podOpen, setPodOpen] = useState(false);
@@ -694,16 +736,24 @@ Ausgabe NUR als JSON: {"results":[{"id":"gap-0","points":1,"feedback":"Begründu
     if (trans || trBusy || !paras.length) return;
     setTrBusy(true); setTrErr('');
     try {
-      const numbered = paras.map((t, i) => `[${i}] ` + t.map((w, j) => `${j}:${w}`).join(' ')).join('\n');
-      const res = await askJson<TrChunk[][]>(
-        `Translate this German listening text into natural Persian, paragraph by paragraph. Each paragraph is given as numbered German tokens ("index:word").
+      // متن‌های بلند در چند بسته ترجمه می‌شوند تا پاسخ AI بریده نشود
+      const groups: string[][][] = [];
+      let size = 0;
+      paras.forEach(t => {
+        if (!groups.length || size + t.length > 600) { groups.push([]); size = 0; }
+        groups[groups.length - 1].push(t); size += t.length;
+      });
+      const res: TrChunk[][] = [];
+      for (let g = 0; g < groups.length; g++) {
+        const group = groups[g];
+        const numbered = group.map((t, i) => `[${i}] ` + t.map((w, j) => `${j}:${w}`).join(' ')).join('\n');
+        res.push(...await askJson<TrChunk[][]>(
+          `Translate this German listening text into natural Persian, paragraph by paragraph. Each paragraph is given as numbered German tokens ("index:word").
 For each paragraph return the Persian translation split into short chunks IN PERSIAN READING ORDER. Each chunk has "t" (the Persian words) and "g" (array of the German token indexes that this chunk translates). Every German token index must appear in at least one chunk; the chunks together must form a complete, fluent Persian translation.
-Return ONLY JSON: {"paragraphs":[{"chunks":[{"t":"...","g":[0,1]}]}]} with exactly ${paras.length} paragraphs in the same order.
-
-PARAGRAPHS:
-${numbered}`,
-        trCheck(paras.length), { timeoutMs: 60000, cacheKey: 'htr:' + hash(transcript) }
-      );
+Return ONLY JSON: {"paragraphs":[{"chunks":[{"t":"...","g":[0,1]}]}]} with exactly ${group.length} paragraphs in the same order.\n\nPARAGRAPHS:\n${numbered}`,
+          trCheck(group.length), { timeoutMs: 60000, cacheKey: 'htr:' + hash(groups.length > 1 ? numbered : transcript) }
+        ));
+      }
       setTrans(res); patchRecord(archiveId.current, { trans: res });
     } catch (e: any) { setTrErr(describeAiError(e)); } finally { setTrBusy(false); }
   };
@@ -722,6 +772,17 @@ ${numbered}`,
     setBuildErr(''); setLoading(true);
     try {
       const et = ETYPE[exam.org];
+      if (getHoerenFormat(et, exam.level)) {
+        const o = await makeOfficial(et, exam.level);
+        // همهٔ صداها پیش از شروع تایمر آماده و کش می‌شوند
+        const texts = o.ex.parts!.flatMap(p => p.texts);
+        for (let i = 0; i < texts.length; i++) {
+          setAudioGenProgress(`صدا ${i + 1} / ${texts.length}`);
+          URL.revokeObjectURL(await makeAudio(texts[i]));
+        }
+        openOfficial(o.ex, o.tr); setSecondsLeft(o.format.minutes * 60);
+        return;
+      }
       const tr = await genTranscript(pick(TOPICS_DE), exam.level, et);
       const ex = await askJson<Exercise>(`${buildPrompt(et, exam.level)}\n\nTRANSKRIPT:\n${tr}`, exerciseCheck(et, exam.level), { timeoutMs: 60000 });
       const url = await makeAudio(tr, setAudioGenProgress);
@@ -812,6 +873,29 @@ ${numbered}`,
     : (sel ? 'bg-primary-solid text-white border-primary' : 'bg-card dark:bg-slate-800 border-slate-200');
   const box = 'bg-card border border-line rounded-2xl p-4';
 
+  const renderTF = (q: TF, idx: number, no: number) => { const id = `tf-${idx}`; return (
+                  <div key={id} className="p-4 rounded-2xl border bg-slate-50 dark:bg-sunken space-y-2">
+                    <p className="text-base font-extrabold text-left" dir="ltr">{no}. <ClickableWords text={q.statement} onWord={t => setLookup(t)} /></p>
+                    {faBtn(id, q.translation)}
+                    <div className="grid grid-cols-2 gap-2" dir="ltr">
+                      <button onClick={() => answer(id, 'true')} className={`w-full min-h-[44px] px-3 py-2 rounded-xl text-xs font-bold border text-center ${optCls(answers[id] === 'true', q.answer === true)}`}>Richtig{limited && !submitted ? '' : ' (درست)'}</button>
+                      <button onClick={() => answer(id, 'false')} className={`w-full min-h-[44px] px-3 py-2 rounded-xl text-xs font-bold border text-center ${optCls(answers[id] === 'false', q.answer === false)}`}>Falsch{limited && !submitted ? '' : ' (نادرست)'}</button>
+                    </div>
+                    {fb(id)}
+                  </div>); };
+
+  const renderMC = (q: MC, idx: number, no: number) => { const id = `mc-${idx}`; return (
+                  <div key={id} className="p-4 rounded-2xl border bg-slate-50 dark:bg-sunken space-y-2">
+                    <p className="text-base font-extrabold text-left" dir="ltr">{no}. <ClickableWords text={q.question} onWord={t => setLookup(t)} /></p>
+                    {faBtn(id, q.translation)}
+                    <div className="space-y-1.5" dir="ltr">
+                      {q.options.map((o, oi) => (
+                        <button key={oi} onClick={() => answer(id, String(oi))} className={`w-full min-h-[44px] flex items-center text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold border ${optCls(answers[id] === String(oi), oi === q.answerIndex)}`}><span className="shrink-0 mr-1">{String.fromCharCode(65 + oi)})</span><span className="min-w-0"><ClickableWords text={o} onWord={t => setLookup(t)} /></span></button>
+                      ))}
+                    </div>
+                    {fb(id)}
+                  </div>); };
+
   // ---- full-exam: waiting / error screen before the exercise is ready ----
   if (exam && viewMode !== 'exercise') {
     return (
@@ -824,7 +908,7 @@ ${numbered}`,
         ) : (
           <>
             <span className="text-4xl animate-bounce block">🎧</span>
-            <p className="text-sm font-bold">در حال ساخت متن، سؤال‌ها و فایل صوتی آزمون Hören… {audioGenProgress}</p>
+            <p className="text-sm font-bold">در حال ساخت متن، سؤال‌ها و فایل صوتی آزمون Hören… {officialProg} {audioGenProgress}</p>
           </>
         )}
       </div>
@@ -880,6 +964,20 @@ ${numbered}`,
 
           {!podOpen && <>
           {podBusy && <div className="text-xs font-bold text-primary">{podBusy}</div>}
+
+          {(() => {
+            const f = getHoerenFormat(examType, level);
+            if (!f) return <p className="text-2xs text-muted">برای این نوع آزمون و سطح هنوز قالب رسمی ثبت نشده؛ تمرین زیر یک تمرین کوتاه به سبک آزمون است.</p>;
+            return (
+              <div className="p-3 rounded-2xl border border-line bg-sunken space-y-2">
+                <div className="text-xs font-bold">📋 آزمون کامل با قالب رسمی {f.label}</div>
+                <p className="text-2xs leading-6 text-muted">{f.parts.length} بخش، {questionCount(f)} سؤال، حدود {f.minutes} دقیقه. متن‌ها را هوش مصنوعی می‌سازد. تمرین کوتاه پایین (با متن خودت) مثل قبل کار می‌کند.</p>
+                <button type="button" onClick={() => void generateOfficial()} disabled={loading} className="w-full min-h-[46px] rounded-xl bg-primary-solid text-white text-sm font-bold disabled:opacity-50">
+                  {officialProg ? `در حال ساخت ${officialProg}…` : 'ساخت آزمون رسمی'}
+                </button>
+              </div>
+            );
+          })()}
 
           <div className="p-3 rounded-2xl bg-primary-50/70 dark:bg-primary-950/30 border border-primary-200 dark:border-primary-900 space-y-2">
             <div className="text-xs font-bold">✨ متن ندارید؟ موضوع بدهید تا برایتان بسازد (با سطح بالا):</div>
@@ -964,7 +1062,7 @@ ${numbered}`,
             </div>
           </div>
 
-          <div className={box + ' space-y-3'}>
+          {(!exercise.parts || submitted) && <div className={box + ' space-y-3'}>
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-bold">فایل صوتی تمرین</span>
               {playUrl && <span className="text-2xs text-muted">{srcAudio ? 'صدای اصلی' : 'صدای ساخته‌شده'}</span>}
@@ -1048,7 +1146,7 @@ ${numbered}`,
                 onLoadedMetadata={e => { const d = e.currentTarget.duration; setDur(Number.isFinite(d) ? d : 0); e.currentTarget.playbackRate = limited ? 1 : rate; }}
                 onError={() => setError('فایل صوتی پخش نشد — لینک را بررسی کن یا از «پخش با صدای مرورگر» استفاده کن.')} />
             )}
-          </div>
+          </div>}
 
           {!exam && !submitted && (
             <button onClick={() => setNoHelp(!noHelp)} className={`w-full py-2.5 rounded-xl text-sm font-bold border ${noHelp ? 'bg-rose-600 text-white border-rose-600' : 'bg-card dark:bg-card border-line dark:border-line'}`}>
@@ -1113,36 +1211,38 @@ ${numbered}`,
           {lookup && <WordLookupModal word={lookup} level={exercise.level} cat="Hören" onQuickAddWord={onQuickAddWord} words={words} onViewWord={onViewWord} onClose={() => setLookup(null)} />}
 
           <div className="bg-card border rounded-2xl p-6 space-y-6">
-            {exercise.part1TF.length > 0 && (
+            {exercise.parts && (() => {
+              const order = orderedQuestions(exercise);
+              return exercise.parts.map((p, pi) => (
+                <div key={`${attemptKey}-${pi}`} className="space-y-3">
+                  <h4 className="font-extrabold text-sm text-primary text-left" dir="ltr">Hören Teil {pi + 1} · {p.name}</h4>
+                  <p className="text-xs text-muted text-left" dir="ltr">{p.instruction}</p>
+                  {p.texts.map((text, item) => {
+                    const key = `${pi}-${item}`;
+                    return (
+                      <div key={key} className="space-y-2">
+                        <HoerenTextPlayer label={p.texts.length > 1 ? `Text ${item + 1}` : 'Hörtext'} text={text} plays={p.plays} limited={limited && !submitted}
+                          used={partPlays[key] || 0} onUsed={() => setPartPlays(v => ({ ...v, [key]: (v[key] || 0) + 1 }))} getAudio={t => makeAudio(t)} />
+                        {order.filter(q => q.part === pi && q.item === item).map(q => q.kind === 'tf'
+                          ? renderTF(exercise.part1TF[q.idx], q.idx, q.no)
+                          : renderMC(exercise.part2MC[q.idx], q.idx, q.no))}
+                      </div>
+                    );
+                  })}
+                </div>
+              ));
+            })()}
+            {!exercise.parts && exercise.part1TF.length > 0 && (
               <div className="space-y-3">
                 <h4 className="font-extrabold text-sm text-primary">بخش ۱: درست یا نادرست (Richtig / Falsch)</h4>
-                {exercise.part1TF.map((q, idx) => { const id = `tf-${idx}`; return (
-                  <div key={id} className="p-4 rounded-2xl border bg-slate-50 dark:bg-sunken space-y-2">
-                    <p className="text-base font-extrabold text-left" dir="ltr">{idx + 1}. <ClickableWords text={q.statement} onWord={t => setLookup(t)} /></p>
-                    {faBtn(id, q.translation)}
-                    <div className="grid grid-cols-2 gap-2" dir="ltr">
-                      <button onClick={() => answer(id, 'true')} className={`w-full min-h-[44px] px-3 py-2 rounded-xl text-xs font-bold border text-center ${optCls(answers[id] === 'true', q.answer === true)}`}>Richtig{limited && !submitted ? '' : ' (درست)'}</button>
-                      <button onClick={() => answer(id, 'false')} className={`w-full min-h-[44px] px-3 py-2 rounded-xl text-xs font-bold border text-center ${optCls(answers[id] === 'false', q.answer === false)}`}>Falsch{limited && !submitted ? '' : ' (نادرست)'}</button>
-                    </div>
-                    {fb(id)}
-                  </div>); })}
+                {exercise.part1TF.map((q, idx) => renderTF(q, idx, idx + 1))}
               </div>
             )}
 
-            {exercise.part2MC.length > 0 && (
+            {!exercise.parts && exercise.part2MC.length > 0 && (
               <div className="space-y-3">
                 <h4 className="font-extrabold text-sm text-primary">بخش ۲: چندگزینه‌ای (Multiple Choice)</h4>
-                {exercise.part2MC.map((q, idx) => { const id = `mc-${idx}`; return (
-                  <div key={id} className="p-4 rounded-2xl border bg-slate-50 dark:bg-sunken space-y-2">
-                    <p className="text-base font-extrabold text-left" dir="ltr">{idx + 1}. <ClickableWords text={q.question} onWord={t => setLookup(t)} /></p>
-                    {faBtn(id, q.translation)}
-                    <div className="space-y-1.5" dir="ltr">
-                      {q.options.map((o, oi) => (
-                        <button key={oi} onClick={() => answer(id, String(oi))} className={`w-full min-h-[44px] flex items-center text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold border ${optCls(answers[id] === String(oi), oi === q.answerIndex)}`}><span className="shrink-0 mr-1">{String.fromCharCode(65 + oi)})</span><span className="min-w-0"><ClickableWords text={o} onWord={t => setLookup(t)} /></span></button>
-                      ))}
-                    </div>
-                    {fb(id)}
-                  </div>); })}
+                {exercise.part2MC.map((q, idx) => renderMC(q, idx, idx + 1))}
               </div>
             )}
 
@@ -1228,7 +1328,24 @@ ${numbered}`,
         const ex = src.ex;
         const qTitle = { fontSize: 12.5, fontWeight: 800, margin: '14px 0 6px' } as React.CSSProperties;
         const qItem = { fontSize: 12.5, lineHeight: 1.8, marginBottom: 9 } as React.CSSProperties;
-        const questions = (
+        const official = ex.parts ? orderedQuestions(ex) : null;
+        const partHead = (i: number) => <div dir="ltr" style={qTitle}>Hören Teil {i + 1} · {ex.parts![i].name}</div>;
+        const questions = official ? (
+          <div>
+            {ex.parts!.map((p, i) => (
+              <div key={i}>
+                {partHead(i)}
+                <div dir="ltr" style={{ fontSize: 12, marginBottom: 6 }}>{p.instruction}</div>
+                {official.filter(q => q.part === i).map(q => q.kind === 'tf'
+                  ? <div key={q.no} dir="ltr" style={qItem}><b>{q.no}.</b> {ex.part1TF[q.idx].statement} &nbsp;&nbsp;&nbsp; ☐ Richtig &nbsp;&nbsp; ☐ Falsch</div>
+                  : <div key={q.no} dir="ltr" style={{ ...qItem, marginBottom: 12 }}>
+                      <b>{q.no}.</b> {ex.part2MC[q.idx].question}
+                      {ex.part2MC[q.idx].options.map((o, oi) => <div key={oi} style={{ fontSize: 12, lineHeight: 1.7 }}>{String.fromCharCode(65 + oi)}) {o}</div>)}
+                    </div>)}
+              </div>
+            ))}
+          </div>
+        ) : (
           <div>
             {ex.part1TF.length > 0 && (
               <>
@@ -1283,7 +1400,16 @@ ${numbered}`,
             )}
           </div>
         );
-        const solutions = (
+        const solutions = official ? (
+          <div>
+            {official.map(q => {
+              const t = q.kind === 'tf' ? ex.part1TF[q.idx] : null, m = q.kind === 'mc' ? ex.part2MC[q.idx] : null;
+              return (
+                <div key={q.no} dir="ltr" style={qItem}><b>{q.no}.</b> <b style={{ color: '#1a7a3a' }}>{t ? (t.answer ? 'Richtig' : 'Falsch') : `${String.fromCharCode(65 + m!.answerIndex)}) ${m!.options[m!.answerIndex]}`}</b>{(t || m)!.explanation ? ` — ${(t || m)!.explanation}` : ''}</div>
+              );
+            })}
+          </div>
+        ) : (
           <div>
             {ex.part1TF.length > 0 && (
               <>
@@ -1339,7 +1465,9 @@ ${numbered}`,
             extraPages={[
               src.tr ? {
                 title: 'Transkript',
-                content: <div dir="ltr" style={{ whiteSpace: 'pre-wrap', fontSize: 12.5, lineHeight: 2 }}>{src.tr}</div>,
+                content: <div dir="ltr" style={{ whiteSpace: 'pre-wrap', fontSize: 12.5, lineHeight: 2 }}>{ex.parts
+                  ? ex.parts.map((p, i) => <div key={i}>{partHead(i)}{p.texts.map((t, k) => <div key={k} style={{ marginBottom: 8 }}>{p.texts.length > 1 ? `Text ${k + 1}: ` : ''}{t}</div>)}</div>)
+                  : src.tr}</div>,
               } : null,
               src.res ? {
                 title: 'کارنامه و گزارش',
