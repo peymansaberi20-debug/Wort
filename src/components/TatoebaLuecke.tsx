@@ -215,6 +215,7 @@ export const TatoebaLuecke: React.FC<TatoebaLueckeProps> = ({ words, onViewWord,
         {res === true && (
           <div className="space-y-2">
             <TatoebaMeta
+              useEngine
               id={cur.id}
               text={cur.text}
               fa={faMap[cur.id]}

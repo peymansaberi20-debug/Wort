@@ -44,9 +44,10 @@ import { publishClip } from '../utils/shadowLibrary';
 import { removeClipId } from '../utils/shadowStore';
 import { FullScreen } from './FullScreen';
 import { ModalBackdrop } from './ModalBackdrop';
-import { aiFa, subsFa, gtxFa } from '../utils/shadowFa';
+import { subsFa, autoFa } from '../utils/shadowFa';
 import { AddSubtitle } from './AddSubtitle';
 import { SubtitleFetcher } from './SubtitleFetcher';
+import { getTrEngine, googleLines, aiLines, GOOGLE_FAIL } from '../utils/faTranslate';
 import { PersianSubtitleTools } from './PersianSubtitleTools';
 import { fetchSubs, getSubKey } from '../utils/shadowFetchSubs';
 import { transcribeWithGemini, ShadowAiError } from '../utils/shadowAI';
@@ -976,20 +977,32 @@ const PlayView: React.FC<{
       if (map.size) onChange({ ...clipRef.current, segs: clipRef.current.segs.map(x => map.has(x.de) ? { ...x, fa: map.get(x.de) } : x) });
       return missing().filter(x => !map.has(x.de));
     };
-    if (faBusy.current || !missing().length || lsGet(noKey, '')) return;
+    if (faBusy.current || !missing().length) return;
     faBusy.current = true; setFaState('busy');
     try {
       let rest = missing();
       rest = apply(await subsFa(clipRef.current.segs, clip.source?.type === 'youtube' ? clip.source.id : undefined));
-      if (rest.length) rest = apply(await gtxFa(rest).catch(() => new Map<string, string>()));
-      if (rest.length) {
-        if (!(await askConfirm('ترجمهٔ فارسی', 'ترجمهٔ فارسی سریع گرفته نشد. هوش مصنوعی انجام دهد؟ ممکن است کمی طول بکشد.', 'بله، انجام بده', 'primary'))) {
-          lsSet(noKey, '1'); setFaState('error'); return;
+      if (rest.length && getTrEngine() === 'ai') {
+        // این مسیر بدون درخواست کاربر اجرا می‌شود؛ پس هوش مصنوعی فقط با تأیید
+        if (lsGet(noKey, '')) { setFaState('idle'); return; }
+        if (!(await askConfirm('ترجمهٔ فارسی', 'ترجمهٔ فارسی با هوش مصنوعی انجام شود؟ ممکن است کمی طول بکشد.', 'بله، انجام بده', 'primary'))) {
+          lsSet(noKey, '1'); setFaState('idle'); return;
         }
-        apply(await aiFa(rest));
+        apply(await autoFa(rest));
+      } else if (rest.length && getTrEngine() === 'google') {
+        if (apply(await autoFa(rest)).length) showToast(GOOGLE_FAIL, true);
+      } else if (rest.length) {
+        // خودکار: اول گوگل؛ کمبودها با هوش مصنوعی (بدون درخواست کاربر، پس با تأیید)
+        rest = apply(await googleLines(rest.map(x => x.de)));
+        if (rest.length && !lsGet(noKey, '')) {
+          if (!(await askConfirm('ترجمهٔ فارسی', 'ترجمهٔ فارسی سریع گرفته نشد. هوش مصنوعی انجام دهد؟ ممکن است کمی طول بکشد.', 'بله، انجام بده', 'primary'))) {
+            lsSet(noKey, '1'); setFaState('error'); return;
+          }
+          apply(await aiLines(rest.map(x => x.de)));
+        }
       }
       setFaState('idle');
-    } catch { setFaState('error'); }
+    } catch (e: any) { setFaState('error'); showToast(e?.message || 'ترجمه ناموفق بود', true); }
     finally { faBusy.current = false; }
   };
   useEffect(() => { void loadFa(); }, [clip.id]);
@@ -999,10 +1012,10 @@ const PlayView: React.FC<{
     if (onePending.current.has(de)) return;
     onePending.current.add(de); setFaFail('');
     try {
-      const fa = (await aiFa(clipRef.current.segs.filter(x => x.de === de).slice(0, 1))).get(de);
+      const fa = (await autoFa(clipRef.current.segs.filter(x => x.de === de).slice(0, 1))).get(de);
       if (!fa) throw new Error('empty');
       onChange({ ...clipRef.current, segs: clipRef.current.segs.map(x => x.de === de ? { ...x, fa } : x) });
-    } catch { setFaFail(de); }
+    } catch (e: any) { setFaFail(de); showToast(e?.message || 'ترجمه ناموفق بود', true); }
     finally { onePending.current.delete(de); }
   };
 

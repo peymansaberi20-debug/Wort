@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { getFa, stopAll, translateAll, translateOne, type FaJob } from '../../utils/podFa';
 import { alignFa, splitByParts } from '../../utils/podAlign';
+import { getTrEngine } from '../../utils/faTranslate';
 
 /** خط ترجمه زیر هر جمله: مخفی = یک خط مات؛ لمس = ترجمه (اگر نبود همان لحظه ساخته می‌شود) */
 export const FaLine: React.FC<{ de: string; showAll: boolean; word?: string }> = ({ de, showAll, word }) => {
@@ -16,6 +17,7 @@ export const FaLine: React.FC<{ de: string; showAll: boolean; word?: string }> =
     let on = true;
     setMatch(null);
     if (!word || !shown) return;
+    if (getTrEngine() === 'google') { setMatch({ word, parts: [], note: 'در حالت گوگل، معادل واژه مشخص نمی‌شود.' }); return; }
     alignFa(de, fa, word)
       .then(parts => on && setMatch({ word, parts, note: parts.length ? '' : 'معادل جداگانه‌ای در ترجمه پیدا نشد' }))
       .catch((e: any) => on && setMatch({ word, parts: [], note: e?.message || 'پیدا کردن معادل ناموفق بود' }));

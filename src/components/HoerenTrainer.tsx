@@ -6,6 +6,7 @@
 import { getHoerenFormat, questionCount } from '../data/hoerenFormats';
 import { buildOfficialExam, orderedQuestions, type OfficialPart } from '../utils/hoerenExam';
 import { HoerenTextPlayer } from './HoerenTextPlayer';
+import { getTrEngine, translateLines } from '../utils/faTranslate';
 import { HoerenSatz, timedFits, type HoerenTimed } from './HoerenSatz';
 import { PodcastPicker } from './PodcastPicker';
 import { HANDOFF_EVENT, takeHandoff, findTranscript, inRange, markDone, type Episode, type Range } from '../utils/podcasts';
@@ -733,7 +734,10 @@ Ausgabe NUR als JSON: {"results":[{"id":"gap-0","points":1,"feedback":"Begründu
 
   // ---- Persian translation under each paragraph (cached in the archive record) ----
   const loadTranslation = async () => {
-    if (trans || trBusy || !paras.length) return;
+    const engine = getTrEngine();
+    const full = !!trans && paras.every((_, i) => trans[i]?.length);
+    const aligned = full && trans!.every(p => p.some(c => c.g.length));
+    if (trBusy || !paras.length || aligned || (full && engine === 'google')) return;
     setTrBusy(true); setTrErr('');
     try {
       // متن‌های بلند در چند بسته ترجمه می‌شوند تا پاسخ AI بریده نشود
@@ -743,6 +747,35 @@ Ausgabe NUR als JSON: {"results":[{"id":"gap-0","points":1,"feedback":"Begründu
         if (!groups.length || size + t.length > 600) { groups.push([]); size = 0; }
         groups[groups.length - 1].push(t); size += t.length;
       });
+      // ترجمهٔ ساده (بدون هم‌ترازی): از کش، وگرنه طبق موتور انتخابی
+      if (engine !== 'ai' || full) {
+        const texts = paras.map(t => t.join(' '));
+        const cached = (i: number) => trans?.[i]?.map(c => c.t).join(' ') || '';
+        const need = texts.filter((_, i) => !cached(i));
+        const got = need.length ? await translateLines(need) : new Map<string, string>();
+        const fa = texts.map((t, i) => cached(i) || got.get(t) || '');
+        const plain: TrChunk[][] = fa.map(t => (t ? [{ t, g: [] }] : []));
+        const save = (r: TrChunk[][]) => { setTrans(r); patchRecord(archiveId.current, { trans: r }); };
+        save(plain);
+        if (fa.some(t => !t)) { setTrErr('بخشی از متن ترجمه نشد؛ دوباره امتحان کن.'); return; }
+        if (engine === 'google') return;
+        const out = [...plain];
+        const bare = (x: string) => x.replace(/\s/g, '');
+        try {
+          let start = 0;
+          for (const group of groups) {
+            const from = start; start += group.length;
+            const body = group.map((t, i) => `GERMAN ${t.map((w, j) => `${j}:${w}`).join(' ')}\nPERSIAN ${fa[from + i]}`).join('\n\n');
+            const al = await askJson<TrChunk[][]>(
+              `Align a German text with its existing Persian translation. Do NOT change the Persian text: only split each paragraph into short consecutive chunks. Each chunk has "t" (copied Persian words) and "g" (array of the German token indexes it translates).\nReturn ONLY JSON: {"paragraphs":[{"chunks":[{"t":"...","g":[0,1]}]}]} with exactly ${group.length} paragraphs.\n\n${body}`,
+              trCheck(group.length), { timeoutMs: 60000, cacheKey: 'hal:' + hash(body) }
+            );
+            al.forEach((p, i) => { if (bare(p.map(c => c.t).join('')) === bare(fa[from + i])) out[from + i] = p; });
+          }
+        } catch { setTrErr('ترجمه آماده است، ولی هم‌ترازی واژه‌ها انجام نشد.'); }
+        save(out);
+        return;
+      }
       const res: TrChunk[][] = [];
       for (let g = 0; g < groups.length; g++) {
         const group = groups[g];
@@ -755,7 +788,7 @@ Return ONLY JSON: {"paragraphs":[{"chunks":[{"t":"...","g":[0,1]}]}]} with exact
         ));
       }
       setTrans(res); patchRecord(archiveId.current, { trans: res });
-    } catch (e: any) { setTrErr(describeAiError(e)); } finally { setTrBusy(false); }
+    } catch (e: any) { setTrErr(e?.code ? describeAiError(e) : e?.message || describeAiError(e)); } finally { setTrBusy(false); }
   };
   const toggleTr = () => {
     const nv = !showTr; setShowTr(nv); setHov(null);
@@ -1173,6 +1206,7 @@ Return ONLY JSON: {"paragraphs":[{"chunks":[{"t":"...","g":[0,1]}]}]} with exact
               {showTranscript && (
                 <>
                   <p className="text-2xs text-primary">💡 روی هر واژه بزن تا معنی‌اش را ببینی و به واژه‌نامه اضافه کنی. با نگه‌داشتن موس روی واژه، معادل فارسی‌اش هم روشن می‌شود.</p>
+                  {showTr && getTrEngine() === 'google' && <p className="text-2xs text-muted">حالت گوگل: ترجمه بدون تطبیق واژه‌به‌واژه نمایش داده می‌شود.</p>}
                   {trErr && <div className="p-2 bg-red-50 text-red-700 rounded-xl text-xs">{trErr}</div>}
                   <div className="space-y-4">
                     {paras.map((toks, pi) => (

@@ -248,6 +248,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       )}
       {show('learning') && (
         <>
+          <div className="bg-card border border-line rounded-2xl p-6 shadow-sm space-y-3">
+            <label htmlFor="tr-engine" className="block font-extrabold text-base md:text-lg">موتور ترجمه</label>
+            <p className="text-xs text-muted">ترجمهٔ فارسی متن‌های هورن، Shadowing، Lesen و پادکست</p>
+            <select id="tr-engine" value={settings.trEngine ?? 'auto'} onChange={e => onUpdateSettings({ trEngine: e.target.value as AppSettings['trEngine'] })}
+              className="w-full rounded-xl border border-line bg-card p-2.5 text-sm font-bold">
+              <option value="auto">هر دو: اول گوگل، بعد هوش مصنوعی</option>
+              <option value="google">فقط گوگل ترنسلیت</option>
+              <option value="ai">فقط هوش مصنوعی</option>
+            </select>
+          </div>
           <div className="bg-card border border-slate-200/90 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-5 transition-all">
             <div className="flex items-center gap-3.5 border-b border-slate-100 dark:border-slate-800 pb-4">
               <div className="w-10 h-10 rounded-2xl bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 flex items-center justify-center text-xl shadow-inner">📊</div>

@@ -1,4 +1,5 @@
 import { dayStart } from './utils/dates';
+import { setTrEngine } from './utils/faTranslate';
 import { VIP_MAX, VIP_EVENT } from './components/VipStar';
 /**
  * @license
@@ -153,6 +154,7 @@ export default function App() {
     });
   }, []);
   useEffect(() => { setUserName(state.set.userName); }, [state.set.userName]);
+  setTrEngine(state.set.trEngine); // پیش از رندر فرزندها تا انتخاب فوراً اعمال شود
   const [extData, setExtData] = useState(() => getExtData());
   const [currentTab, setCurrentTab] = useState<NavTab>('dash');
   // تنظیمات دیگر پوشش تمام‌صفحه نیست — یک تب واقعی است تا منوی تب‌های پایین موقع تنظیمات هم دیده شود

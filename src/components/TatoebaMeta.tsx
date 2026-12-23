@@ -7,6 +7,7 @@
 import React, { useState } from 'react';
 import { generateText, hasApiKey, describeAiError } from '../utils/aiProvider';
 import { getExplain, saveExplain } from '../utils/aiCache';
+import { translateLines } from '../utils/faTranslate';
 import { showToast } from '../utils/feedback';
 
 interface TatoebaMetaProps {
@@ -15,11 +16,13 @@ interface TatoebaMetaProps {
   text: string;
   /** ترجمهٔ فارسی اگر از قبل هست */
   fa?: string;
+  /** در Lesen: موتور ترجمهٔ تنظیمات */
+  useEngine?: boolean;
   /** وقتی ترجمه گرفته شد (تا والد آن را نگه دارد) */
   onTranslated?: (fa: string) => void;
 }
 
-export const TatoebaMeta: React.FC<TatoebaMetaProps> = ({ id, text, fa, onTranslated, }) => {
+export const TatoebaMeta: React.FC<TatoebaMetaProps> = ({ id, text, fa, useEngine, onTranslated, }) => {
   const [localFa, setLocalFa] = useState('');
   const [busy, setBusy] = useState(false);
   const shown = fa || localFa;
@@ -30,6 +33,10 @@ export const TatoebaMeta: React.FC<TatoebaMetaProps> = ({ id, text, fa, onTransl
     try {
       const saved = await getExplain('tr', [text]);
       if (saved) { setLocalFa(saved); onTranslated?.(saved); return; }
+      if (useEngine) {
+        const got = (await translateLines([text])).get(text)!;
+        saveExplain('tr', [text], got); setLocalFa(got); onTranslated?.(got); return;
+      }
       if (!hasApiKey()) { showToast('برای ترجمه، کلید هوش مصنوعی را در تنظیمات وارد کن.', true); return; }
       const raw = await generateText(
         `Translate this German sentence into natural Persian (Farsi). Return ONLY the Persian translation, nothing else.\n\n${text}`,

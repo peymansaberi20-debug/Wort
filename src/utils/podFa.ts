@@ -4,6 +4,7 @@
  */
 import { useEffect, useState } from 'react';
 import { generateText, unwrapChatText } from './aiProvider';
+import { translateLines } from './faTranslate';
 
 const KEY = 'wb_pod_fa_v1';
 const MAX_ITEMS = 6000;
@@ -63,13 +64,16 @@ async function ask(part: string[]): Promise<[string, string][]> {
   return [...got].map(([i, fa]) => [part[i], fa]);
 }
 
+const translate = async (part: string[]): Promise<[string, string][]> =>
+  [...await translateLines(part, async rest => new Map(await ask(rest)))];
+
 const single = new Map<string, Promise<void>>();
 /** ترجمهٔ یک جمله، همان لحظه */
 export function translateOne(de: string): Promise<void> {
   if (getFa(de)) return Promise.resolve();
   let p = single.get(de);
   if (!p) {
-    p = ask([de]).then(saveMany).finally(() => single.delete(de));
+    p = translate([de]).then(saveMany).finally(() => single.delete(de));
     single.set(de, p);
   }
   return p;
@@ -103,7 +107,7 @@ export async function translateAll(epId: number, texts: string[]) {
     if (!part.length) break;
     try {
       const before = left().length;
-      const got = await ask(part);
+      const got = await translate(part);
       saveMany(got); // حتی اگر توقف زده شده باشد، آنچه رسیده ذخیره می‌شود
       empty = left().length < before ? 0 : empty + 1;
       if (empty >= 3) throw new Error('بخشی از متن ترجمه نشد.');

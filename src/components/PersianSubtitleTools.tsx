@@ -2,7 +2,8 @@
 import React, { useRef, useState } from 'react';
 import { btnPrimary } from './ui';
 import { downsubUrl, fetchSubs, getSubKey, toSrt } from '../utils/shadowFetchSubs';
-import { aiFa, gtxFa } from '../utils/shadowFa';
+import { getTrEngine } from '../utils/faTranslate';
+import { aiFa, autoFa } from '../utils/shadowFa';
 import { parseTranscript, type Seg } from '../utils/shadowSubtitles';
 import { chunkSegs, chunkText } from '../utils/shadowChunk';
 
@@ -97,8 +98,8 @@ export const PersianSubtitleTools: React.FC<Props> = ({ ytId, de, segs = [], onT
     >
       <div className="text-xs font-bold">زیرنویس فارسی</div>
       {ytId && <button type="button" className={`${btnPrimary} w-full`} disabled={!!busy} onClick={getDirect}>{busy || 'دریافت مستقیم زیرنویس فارسی'}</button>}
-      <button type="button" className={`${btnPrimary} w-full`} disabled={!!busy} onClick={() => void translate(gtxFa)}>{busy || '⚡ ترجمهٔ سریع فارسی (رایگان، بدون کلید)'}</button>
-      {(offerAi || !ytId) && (
+      {getTrEngine() !== 'ai' && <button type="button" className={`${btnPrimary} w-full`} disabled={!!busy} onClick={() => void translate(autoFa)}>{busy || '⚡ ترجمهٔ سریع فارسی (رایگان، بدون کلید)'}</button>}
+      {getTrEngine() !== 'google' && ((offerAi || !ytId) || getTrEngine() === 'ai') && (
         <button type="button" className="w-full rounded-xl py-2 text-xs font-bold border border-primary text-primary" disabled={!!busy} onClick={() => void translate(aiFa)}>{busy || 'ترجمهٔ فارسی با هوش مصنوعی'}</button>
       )}
       <label className="block rounded-xl border-2 border-dashed border-primary/50 py-2 text-center text-xs font-bold text-primary cursor-pointer">

@@ -136,6 +136,8 @@ export interface AppSettings {
   dashLayout?: 'tabs' | 'classic';
   /** منوی گوشی: 'tree' = با پنل درختی (پیش‌فرض) — 'simple' = فقط تب‌های پایین */
   mobileMenu?: 'simple' | 'tree';
+  /** موتور ترجمهٔ متن‌ها (پیش‌فرض auto) */
+  trEngine?: 'auto' | 'google' | 'ai';
   /** زمان آخرین تغییر تنظیمات توسط کاربر — در همگام‌سازی، نسخهٔ تازه‌تر برنده است */
   setAt?: number;
 }
