@@ -51,7 +51,7 @@ import { getTrEngine, googleLines, aiLines, GOOGLE_FAIL } from '../utils/faTrans
 import { PersianSubtitleTools } from './PersianSubtitleTools';
 import { fetchSubs, getSubKey } from '../utils/shadowFetchSubs';
 import { transcribeWithGemini, ShadowAiError } from '../utils/shadowAI';
-import { ShadowingCropper } from './ShadowingCropper';
+import { ShadowingCropper, ZoomFrame } from './ShadowingCropper';
 import {
   learnedCount, loadClips, mediaDelete, mediaGet, mediaPut, newClipId, packPeaks, saveClips, unpackPeaks, upsertClip,
   type ShadowClip, type ShadowGenre, type ShadowRating, type ShadowSource
@@ -213,7 +213,11 @@ const MediaStage: React.FC<StageProps> = ({ clip, src, onDriver, onEnded, onErro
     };
   }, [ytId]);
 
-  if (ytId) return <div ref={boxRef} className="w-full aspect-video rounded-xl overflow-hidden bg-black mx-auto md:max-w-[calc(38dvh*16/9)] lg:max-w-[calc((100dvh-17rem)*16/9)]" />;
+  if (ytId) return (
+    <ZoomFrame key={ytId} initialHeight={null} autoClass="md:max-w-[calc(38dvh*16/9)] lg:max-w-[calc(max(16rem,100dvh-25rem)*16/9)]">
+      <div ref={boxRef} className="w-full h-full" />
+    </ZoomFrame>
+  );
   const common = { src: src || undefined, preload: 'auto' as const, onEnded: () => cb.current.onEnded(), onError: () => { if (src) cb.current.onError('پخش فایل/لینک ممکن نشد (قالب پشتیبانی نمی‌شود یا لینک بسته است).'); } };
   return clip.kind === 'video'
     ? <ShadowingCropper
@@ -1174,8 +1178,8 @@ const PlayView: React.FC<{
   };
 
   return (
-    <div dir="ltr" className="space-y-1.5 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:h-[calc(100dvh-5.5rem-env(safe-area-inset-top,0px))]">
-      <div ref={topRef} dir="rtl" className="sticky top-14 z-20 bg-page pb-1 lg:static lg:min-h-0 lg:overflow-y-auto lg:flex lg:flex-col lg:[justify-content:safe_center]">
+    <div dir="ltr" className="space-y-1.5 lg:space-y-0 lg:relative lg:grid lg:grid-cols-2 lg:gap-4 lg:h-[calc(100dvh-5.5rem-env(safe-area-inset-top,0px))]">
+      <div ref={topRef} dir="rtl" className="sticky top-14 z-20 bg-page pb-1 lg:static lg:min-h-0 lg:mb-16 lg:overflow-y-auto lg:flex lg:flex-col lg:[justify-content:safe_center]">
       <MediaStage
         clip={clip} src={src} onDriver={handleDriver}
         onEnded={() => { setPlaying(false); segEndRef.current(); }}
@@ -1386,7 +1390,7 @@ const PlayView: React.FC<{
         </ModalBackdrop>
         );
       })()}
-      <div className="sticky bottom-0 z-20 grid grid-cols-3 gap-2 bg-card border-t border-line pt-2" style={{ paddingBottom: 'calc(0.5rem + env(safe-area-inset-bottom, 0px))' }}>
+      <div className="sticky bottom-0 z-20 grid grid-cols-3 gap-2 bg-card border-t border-line pt-2 lg:absolute lg:left-0 lg:w-[calc(50%-0.5rem)]" style={{ paddingBottom: 'calc(0.5rem + env(safe-area-inset-bottom, 0px))' }}>
         <button type="button" onClick={() => playSeg(idx)} disabled={!ready} className="rounded-xl border border-line py-2 text-xs font-bold flex items-center justify-center gap-1.5 disabled:opacity-40"><RotateCcw size={18} /> تکرار</button>
         <button type="button" onClick={mic} disabled={listening} className={`${btnPrimary} !rounded-xl !py-2 flex items-center justify-center gap-1.5 ${rec === 'rec' ? 'animate-pulse !bg-rose-600' : ''}`}>
           {listening ? <><Mic size={18} /> گوش می‌دهم…</> : rec === 'rec' ? <><Square size={18} /> توقف</> : <><Mic size={18} /> میکروفون</>}

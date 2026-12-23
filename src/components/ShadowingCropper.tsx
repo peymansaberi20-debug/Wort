@@ -1,5 +1,6 @@
 /**
  * ShadowingCropper — کادر برش CSS روی <video> واقعی
+ * ZoomFrame (پنجرهٔ نمایش: اندازه، نسبت، زوم، جابه‌جایی) برای یوتیوب هم استفاده می‌شود.
  * چرا CSS و نه react-easy-crop؟ چون MediaDriver باید به همان <video> واقعی وصل شود
  * تا کنترل‌های play/pause/seek در PlayView کار کنند.
  */
@@ -13,82 +14,100 @@ const ASPECT_PRESETS = [
   { label: '9:16', value: 9 / 16 },
 ];
 
-interface Props {
-  videoSrc: string;
-  onDriver?: (d: MediaDriver | null) => void;
-  onEnded?: () => void;
-  onError?: (msg: string) => void;
+const MIN_H = 120;
+const maxH = () => window.innerHeight * 0.8;
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+/** حد جابه‌جایی: ۲۰٪ + بخشی که زوم بیرون از کادر برده است */
+const panLimit = (z: number) => (z - 1) / 2 + 0.2;
+
+interface FrameProps {
+  children: React.ReactNode;
+  /** ارتفاع اولیه؛ null یعنی اندازهٔ خودکار با autoClass */
+  initialHeight: number | null;
+  autoClass?: string;
+  /** لایهٔ کشیدن همیشه فعال باشد؛ برای یوتیوب فقط هنگام زوم تا کلیک روی خود پخش‌کننده کار کند */
+  dragAlways?: boolean;
 }
 
-export const ShadowingCropper: React.FC<Props> = ({ videoSrc, onDriver, onEnded, onError }) => {
+export const ZoomFrame: React.FC<FrameProps> = ({ children, initialHeight, autoClass = '', dragAlways }) => {
   const [aspect, setAspect] = useState(16 / 9);
   const [offset, setOffset] = useState({ x: 0, y: 0 }); // درصد جابه‌جایی ویدیو (0 = مرکز)
   const [zoom, setZoom] = useState(1);
-  const [containerHeight, setContainerHeight] = useState(320);
+  const [height, setHeight] = useState<number | null>(initialHeight);
 
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
-  const cb = useRef({ onDriver, onEnded, onError });
-  cb.current = { onDriver, onEnded, onError };
+  const curH = () => boxRef.current?.offsetHeight || height || 320;
+  const resize = (h: number) => setHeight(clamp(h, MIN_H, maxH()));
 
-  // اتصال MediaDriver به <video> واقعی
+  const changeZoom = useCallback((z: number) => {
+    const next = clamp(Math.round(z * 10) / 10, 1, 3);
+    const lim = panLimit(next);
+    setZoom(next);
+    setOffset(o => ({ x: clamp(o.x, -lim, lim), y: clamp(o.y, -lim, lim) }));
+  }, []);
+
+  // Ctrl + چرخ ماوس (یا pinch روی تاچ‌پد) = زوم؛ چرخ ساده صفحه را اسکرول می‌کند
+  const zoomRef = useRef(zoom); zoomRef.current = zoom;
   useEffect(() => {
-    const el = videoRef.current;
+    const el = boxRef.current;
     if (!el) return;
-    cb.current.onDriver?.(htmlDriver(el));
-    return () => cb.current.onDriver?.(null);
-  }, [videoSrc]);
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      changeZoom(zoomRef.current + (e.deltaY < 0 ? 0.1 : -0.1));
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [changeZoom]);
 
-  // --- کشیدن دستهٔ پایین برای تغییر ارتفاع ---
+  // --- کشیدن دستهٔ پایین برای تغییر اندازه ---
   const dragH = useRef<{ startY: number; startH: number } | null>(null);
-  const onHDown = useCallback((e: React.PointerEvent) => {
+  const onHDown = (e: React.PointerEvent) => {
     e.preventDefault(); e.stopPropagation();
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
-    dragH.current = { startY: e.clientY, startH: containerHeight };
-  }, [containerHeight]);
-  const onHMove = useCallback((e: React.PointerEvent) => {
-    if (!dragH.current) return;
-    const dy = e.clientY - dragH.current.startY;
-    const next = Math.max(160, Math.min(window.innerHeight * 0.8, dragH.current.startH + dy));
-    setContainerHeight(next);
-  }, []);
-  const onHUp = useCallback((e: React.PointerEvent) => {
-    dragH.current = null;
-    (e.target as HTMLElement).releasePointerCapture(e.pointerId);
-  }, []);
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragH.current = { startY: e.clientY, startH: curH() };
+  };
+  const onHMove = (e: React.PointerEvent) => {
+    if (dragH.current) resize(dragH.current.startH + e.clientY - dragH.current.startY);
+  };
+  const onHUp = () => { dragH.current = null; };
 
-  // --- کشیدن خود ویدیو برای جابه‌جایی (اجازهٔ خروج ۲۰٪ از چپ/راست) ---
+  // --- کشیدن تصویر برای جابه‌جایی ---
   const dragV = useRef<{ startX: number; startY: number; startOff: { x: number; y: number } } | null>(null);
-  const onVDown = useCallback((e: React.PointerEvent) => {
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+  const onVDown = (e: React.PointerEvent) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
     dragV.current = { startX: e.clientX, startY: e.clientY, startOff: { ...offset } };
-  }, [offset]);
-  const onVMove = useCallback((e: React.PointerEvent) => {
+  };
+  const onVMove = (e: React.PointerEvent) => {
     if (!dragV.current || !boxRef.current) return;
     const rect = boxRef.current.getBoundingClientRect();
-    const dx = (e.clientX - dragV.current.startX) / rect.width;
-    const dy = (e.clientY - dragV.current.startY) / rect.height;
-    // محدودهٔ مجاز: افقی ±۰٫۲ (۲۰٪)، عمودی ±۰٫۲
-    const nx = Math.max(-0.2, Math.min(0.2, dragV.current.startOff.x + dx));
-    const ny = Math.max(-0.2, Math.min(0.2, dragV.current.startOff.y + dy));
-    setOffset({ x: nx, y: ny });
-  }, []);
-  const onVUp = useCallback((e: React.PointerEvent) => {
-    dragV.current = null;
-    (e.target as HTMLElement).releasePointerCapture(e.pointerId);
-  }, []);
+    const lim = panLimit(zoom);
+    setOffset({
+      x: clamp(dragV.current.startOff.x + (e.clientX - dragV.current.startX) / rect.width, -lim, lim),
+      y: clamp(dragV.current.startOff.y + (e.clientY - dragV.current.startY) / rect.height, -lim, lim),
+    });
+  };
+  const onVUp = () => { dragV.current = null; };
 
-  const reset = () => { setOffset({ x: 0, y: 0 }); setZoom(1); };
+  const reset = () => { setOffset({ x: 0, y: 0 }); setZoom(1); setHeight(initialHeight); };
+  const pickAspect = (a: number) => {
+    setAspect(a); setOffset({ x: 0, y: 0 }); setZoom(1);
+    // ارتفاع خودکار تا کادر دقیقاً همین نسبت را بگیرد
+    resize((rootRef.current?.clientWidth || 0) / a);
+  };
+  const moved = zoom !== 1 || offset.x !== 0 || offset.y !== 0;
+  const btn = 'px-2 py-1 rounded-lg text-2xs font-bold border border-slate-200 dark:border-slate-700 text-slate-500';
 
   return (
-    <div className="w-full space-y-2" dir="ltr">
-      {/* انتخابگر نسبت ابعاد */}
+    <div ref={rootRef} className="w-full space-y-2" dir="ltr">
+      {/* انتخابگر نسبت ابعاد و اندازهٔ پنجره */}
       <div className="flex gap-1.5 flex-wrap items-center">
         {ASPECT_PRESETS.map((p) => (
           <button
             key={p.label}
             type="button"
-            onClick={() => { setAspect(p.value); reset(); }}
+            onClick={() => pickAspect(p.value)}
             className={`px-2.5 py-1 rounded-lg text-2xs font-bold border-2 transition ${
               Math.abs(aspect - p.value) < 0.01
                 ? 'border-primary bg-primary/10 text-primary'
@@ -96,41 +115,37 @@ export const ShadowingCropper: React.FC<Props> = ({ videoSrc, onDriver, onEnded,
             }`}
           >{p.label}</button>
         ))}
-        <button type="button" onClick={reset} className="px-2 py-1 rounded-lg text-2xs font-bold border border-slate-200 dark:border-slate-700 text-slate-500">بازنشانی</button>
+        <button type="button" onClick={reset} className={btn}>بازنشانی</button>
+        <button type="button" onClick={() => resize(curH() - 40)} aria-label="کوچک‌تر کردن پنجره" className={`${btn} ml-auto`}>پنجره −</button>
+        <button type="button" onClick={() => resize(curH() + 40)} aria-label="بزرگ‌تر کردن پنجره" className={btn}>پنجره +</button>
       </div>
 
-      {/* کانتینر برش */}
+      {/* پنجرهٔ نمایش */}
       <div
         ref={boxRef}
-        style={{ height: containerHeight, aspectRatio: String(aspect) }}
-        className="relative w-full bg-black rounded-xl overflow-hidden mx-auto max-w-full"
+        style={height === null
+          ? { aspectRatio: String(aspect) }
+          : { height, width: `min(100%, ${Math.round(height * aspect)}px)` }}
+        className={`relative bg-black rounded-xl overflow-hidden mx-auto max-w-full ${height === null ? `w-full ${autoClass}` : ''}`}
       >
-        <video
-          ref={videoRef}
-          src={videoSrc}
-          playsInline
-          preload="auto"
-          onEnded={() => cb.current.onEnded?.()}
-          onError={() => cb.current.onError?.('پخش ویدیو ممکن نشد')}
-          onPointerDown={onVDown}
-          onPointerMove={onVMove}
-          onPointerUp={onVUp}
-          onPointerCancel={onVUp}
-          style={{
-            position: 'absolute',
-            left: '50%', top: '50%',
-            transform: `translate(calc(-50% + ${offset.x * 100}%), calc(-50% + ${offset.y * 100}%)) scale(${zoom})`,
-            width: '100%', height: '100%',
-            objectFit: 'contain',
-            touchAction: 'none',
-            cursor: 'grab',
-          }}
-        />
-        {/* کادر برش (خط‌چین) */}
+        <div
+          className="absolute inset-0"
+          style={moved ? { transform: `translate(${offset.x * 100}%, ${offset.y * 100}%) scale(${zoom})` } : undefined}
+        >
+          {children}
+        </div>
+        {(dragAlways || zoom > 1) && (
+          <div
+            onPointerDown={onVDown} onPointerMove={onVMove} onPointerUp={onVUp} onPointerCancel={onVUp}
+            className="absolute inset-0 cursor-grab active:cursor-grabbing"
+            style={{ touchAction: 'none' }}
+          />
+        )}
+        {/* کادر برش */}
         <div className="absolute inset-0 pointer-events-none border-2 border-primary/60 rounded-xl" />
       </div>
 
-      {/* دستهٔ کشیدن ارتفاع */}
+      {/* دستهٔ کشیدن اندازه */}
       <div
         onPointerDown={onHDown}
         onPointerMove={onHMove}
@@ -148,11 +163,46 @@ export const ShadowingCropper: React.FC<Props> = ({ videoSrc, onDriver, onEnded,
         <input
           type="range" min={1} max={3} step={0.1}
           value={zoom}
-          onChange={(e) => setZoom(Number(e.target.value))}
+          onChange={(e) => changeZoom(Number(e.target.value))}
           className="flex-1" dir="ltr"
         />
         <span className="text-2xs font-bold w-8 text-center" dir="ltr">{zoom.toFixed(1)}×</span>
       </div>
     </div>
+  );
+};
+
+interface Props {
+  videoSrc: string;
+  onDriver?: (d: MediaDriver | null) => void;
+  onEnded?: () => void;
+  onError?: (msg: string) => void;
+}
+
+export const ShadowingCropper: React.FC<Props> = ({ videoSrc, onDriver, onEnded, onError }) => {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const cb = useRef({ onDriver, onEnded, onError });
+  cb.current = { onDriver, onEnded, onError };
+
+  // اتصال MediaDriver به <video> واقعی
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!el) return;
+    cb.current.onDriver?.(htmlDriver(el));
+    return () => cb.current.onDriver?.(null);
+  }, [videoSrc]);
+
+  return (
+    <ZoomFrame initialHeight={320} dragAlways>
+      <video
+        ref={videoRef}
+        src={videoSrc || undefined}
+        playsInline
+        preload="auto"
+        onEnded={() => cb.current.onEnded?.()}
+        onError={() => cb.current.onError?.('پخش ویدیو ممکن نشد')}
+        className="w-full h-full object-contain"
+      />
+    </ZoomFrame>
   );
 };
