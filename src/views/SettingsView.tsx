@@ -249,14 +249,25 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {show('learning') && (
         <>
           <div className="bg-card border border-line rounded-2xl p-6 shadow-sm space-y-3">
-            <label htmlFor="tr-engine" className="block font-extrabold text-base md:text-lg">موتور ترجمه</label>
+            <h3 id="tr-engine-label" className="block font-extrabold text-base md:text-lg">موتور ترجمه</h3>
             <p className="text-xs text-muted">ترجمهٔ فارسی متن‌های هورن، Shadowing، Lesen و پادکست</p>
-            <select id="tr-engine" value={settings.trEngine ?? 'auto'} onChange={e => onUpdateSettings({ trEngine: e.target.value as AppSettings['trEngine'] })}
-              className="w-full rounded-xl border border-line bg-card p-2.5 text-sm font-bold">
-              <option value="auto">هر دو: اول گوگل، بعد هوش مصنوعی</option>
-              <option value="google">فقط گوگل ترنسلیت</option>
-              <option value="ai">فقط هوش مصنوعی</option>
-            </select>
+            <div role="radiogroup" aria-labelledby="tr-engine-label" className="grid grid-cols-1 md:grid-cols-3 gap-2">
+              {([
+                ['auto', 'هر دو: اول گوگل، بعد هوش مصنوعی'],
+                ['google', 'فقط گوگل ترنسلیت'],
+                ['ai', 'فقط هوش مصنوعی'],
+              ] as const).map(([value, label]) => {
+                const checked = (settings.trEngine ?? 'auto') === value;
+                return (
+                  <label key={value} className={`flex items-center gap-2 rounded-xl border p-2.5 text-sm font-bold cursor-pointer transition ${checked ? 'border-primary-500 bg-primary-50 dark:bg-primary-950/60' : 'border-line bg-card'}`}>
+                    <input type="radio" name="tr-engine" value={value} checked={checked}
+                      onChange={() => onUpdateSettings({ trEngine: value })}
+                      className="shrink-0 w-4 h-4 accent-primary-600" />
+                    <span>{label}</span>
+                  </label>
+                );
+              })}
+            </div>
           </div>
           <div className="bg-card border border-slate-200/90 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-5 transition-all">
             <div className="flex items-center gap-3.5 border-b border-slate-100 dark:border-slate-800 pb-4">
