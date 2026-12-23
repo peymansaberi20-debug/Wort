@@ -1,5 +1,5 @@
 /** Colour palettes (themes). The actual colour values live in src/styles/tokens.css and src/styles/themes-extra.css. */
-export type PaletteId = 'germany' | 'paper' | 'forest' | 'anthracite' | 'nordsee' | 'sunny' | 'indigo' | 'oled' | 'contrast';
+export type PaletteId = 'germany' | 'paper' | 'forest' | 'anthracite' | 'nordsee' | 'sunny' | 'indigo' | 'oled' | 'contrast' | 'plum';
 
 export interface PaletteInfo {
   id: PaletteId;
@@ -27,6 +27,7 @@ export const PALETTES: PaletteInfo[] = [
   { id: 'indigo', fa: 'ایندیگو', de: 'Indigo', desc: 'سفید تمیز با رنگ اصلی بنفش‌آبی — ظاهر مدرن و خنثی مثل Linear و Notion', meta: { light: '#4F46E5', dark: '#0E1015' } },
   { id: 'oled', fa: 'تاریک OLED', de: 'OLED Schwarz', desc: 'مشکی واقعی — مصرف باتری کمتر و مطالعهٔ شبانه روی گوشی‌های OLED (همیشه تیره)', meta: { light: '#000000', dark: '#000000' }, darkOnly: true },
   { id: 'contrast', fa: 'کنتراست بالا', de: 'Hoher Kontrast', desc: 'متن و حاشیه‌های پررنگ برای دسترس‌پذیری و چشم‌های خسته', meta: { light: '#0000B8', dark: '#000000' } },
+  { id: 'plum', fa: 'آلوی ملایم', de: 'Sanfte Pflaume', desc: 'آلویی و خاکی گرم روی زمینهٔ یاسی — آرام و مناسب استفادهٔ طولانی', meta: { light: '#6B4E7D', dark: '#19171D' } },
 ];
 
 export function isPaletteId(v: unknown): v is PaletteId {

@@ -95,7 +95,7 @@ export interface IrrReviewItem {
 
 export interface AppSettings {
   theme: 'light' | 'dark' | 'green'; // 'green' = night reading (dark + green tint)
-  palette?: 'germany' | 'paper' | 'forest' | 'anthracite' | 'nordsee' | 'sunny' | 'indigo' | 'oled' | 'contrast'; // colour palette (see utils/palettes.ts); default 'paper'
+  palette?: 'germany' | 'paper' | 'forest' | 'anthracite' | 'nordsee' | 'sunny' | 'indigo' | 'oled' | 'contrast' | 'plum'; // colour palette (see utils/palettes.ts); default 'paper'
   dir: 'de' | 'fa' | 'rand';
   nw: number; // new words per day 0-500
   rv: number; // reviews per day 0-500

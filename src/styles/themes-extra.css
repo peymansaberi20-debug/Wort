@@ -5,6 +5,7 @@
      indigo    F  «ایندیگو»      سفید تمیز + بنفش‌آبی (روشن و تیره)
      oled      G  «تاریک OLED»   مشکی واقعی (فقط تیره)
      contrast  H  «کنتراست بالا» روشن: سفید/مشکی — تیره: مشکی/سفید/زرد
+     plum      I  «آلوی ملایم»   آلویی و خاکی گرم (روشن و تیره)
 
    هیچ‌کدام از پنج پالت قبلی تغییر نکرده‌اند: همهٔ مقدارهای جدید با fallback
    برابر مقدار قبلی تعریف شده‌اند.
@@ -274,6 +275,68 @@ html.dark [data-palette="contrast"] {
   --c-s800: #5A5A5A;
   --c-s900: #1F1F1F;
   --c-s950: #0A0A0A;
+}
+
+/* ---------- I — Plum (light) ----------
+   آلویی ملایم + خاکیِ گرم روی خاکستریِ یاسی؛ بدون سفید و مشکی خالص، برای استفادهٔ طولانی */
+[data-palette="plum"] {
+  --c-page: #F5F3F6;
+  --c-card: #FEFDFE;
+  --c-sunken: #EEEBF0;
+  --c-ink: #2B2731;
+  --c-muted: #575160;
+  --c-subtle: #6F6879;
+  --c-line: #E1DCE5;
+  --c-primary: #6B4E7D;
+  --c-primary-solid: #6B4E7D;
+  --c-primary-strong: #573E67;
+  --c-primary-soft: #EFE9F3;
+  --c-accent: #8F5636;
+  --c-accent-solid: #96603F;
+  --c-accent-soft: #F6E9E0;
+  --c-on-accent: #FFFFFF;
+  --c-danger: #A83E3E;
+  --c-danger-soft: #F8E8E8;
+  --c-shadow: 52 40 66;
+  --c-shadow-a: .07;
+  --c-meta: #6B4E7D;
+  --c-tint: #FEFDFE;
+  /* خاکستری‌های خنثی با ته‌رنگ خیلی ملایم یاسی */
+  --c-s50: #F9F8FA;
+  --c-s100: #F1EFF3;
+  --c-s200: #E2DEE6;
+  --c-s300: #CBC5D1;
+  --c-s400: #9C95A5;
+  --c-s500: #726B7C;
+  --c-s600: #575160;
+  --c-s700: #413C49;
+  --c-s800: #2D2933;
+  --c-s900: #1F1C24;
+  --c-s950: #141218;
+}
+/* ---------- I — Plum (dark) ---------- */
+html.dark[data-palette="plum"],
+html.dark [data-palette="plum"] {
+  --c-page: #19171D;
+  --c-card: #222027;
+  --c-sunken: #1D1B22;
+  --c-ink: #E8E4ED;
+  --c-muted: #B7B0C0;
+  --c-subtle: #9C95A8;
+  --c-line: #38343F;
+  --c-primary: #BCA3D0;
+  --c-primary-solid: #755A8B;
+  --c-primary-strong: #634B77;
+  --c-primary-soft: #30283A;
+  --c-accent: #D9A582;
+  --c-accent-solid: #8E5D3F;
+  --c-accent-soft: #35281F;
+  --c-on-accent: #FFFFFF;
+  --c-danger: #EC9893;
+  --c-danger-soft: #3A2224;
+  --c-shadow: 0 0 0;
+  --c-shadow-a: .4;
+  --c-meta: #19171D;
 }
 
 /* ---------- Tailwind theme: ramps now follow the palette ----------
