@@ -1,8 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Play, Minus, Plus } from 'lucide-react';
 import type { Episode, Range } from '../../utils/podcasts';
 import { findTranscript } from '../../utils/podcasts';
-import { parseTranscript } from '../../utils/shadowSubtitles';
+import { mergeCues, parseTranscript } from '../../utils/shadowSubtitles';
+import { useFa } from '../../utils/podFa';
+import { FaBar, FaLine } from './PodFa';
 import { cachedTx, mergeWhisper, restoreOwnText, saveTx, type Tx } from '../../utils/podTx';
 import { transcribe, aiRange, DECLINED } from '../../utils/whisper';
 import { ClickableWords, OPEN_LOOKUP_EVENT } from '../WordLookup';
@@ -16,6 +18,17 @@ const tap = (word: string, sentence: string, playing: boolean) => {
   window.dispatchEvent(new CustomEvent(OPEN_LOOKUP_EVENT, { detail: { word, sentence, onClosed: playing ? () => void resume() : undefined } }));
 };
 
+/** متن ساده‌ای که پاراگراف خیلی بلند دارد به تکه‌های چندجمله‌ای شکسته می‌شود */
+const shortParts = (line: string): string[] => {
+  if (line.length <= 400) return [line];
+  const out: string[] = [];
+  for (const s of line.split(/(?<=[.!?…])\s+/)) {
+    const last = out.length - 1;
+    if (last >= 0 && out[last].length + s.length < 300) out[last] += ` ${s}`; else out.push(s);
+  }
+  return out;
+};
+
 export const PodTranscript: React.FC<{ ep: Episode }> = ({ ep }) => {
   const pod = usePod();
   const [tx, setTx] = useState<Tx | null>(() => cachedTx(ep.id));
@@ -24,6 +37,12 @@ export const PodTranscript: React.FC<{ ep: Episode }> = ({ ep }) => {
   const [follow, setFollow] = useState(true);
   const box = useRef<HTMLDivElement>(null);
   const job = useRef<AbortController | null>(null);
+  const faJob = useFa();
+  const [showFa, setShowFa] = useState(false);
+  // تکه‌های ناقص زیرنویس به جملهٔ کامل وصل می‌شوند (متن ذخیره‌شده دست نمی‌خورد)
+  const segs = useMemo(() => mergeCues(tx?.segs || []), [tx?.segs]);
+  const lines = useMemo(() => (tx?.lines || []).flatMap(shortParts), [tx?.lines]);
+  const texts = segs.length ? segs.map(s => s.de) : lines;
   const update = (t: Tx) => { setTx(t); if (!t.none) saveTx(ep.id, t); };
 
   // متن ناشر رایگان است و خودکار خوانده می‌شود؛ Whisper هرگز خودکار اجرا نمی‌شود
@@ -63,7 +82,7 @@ export const PodTranscript: React.FC<{ ep: Episode }> = ({ ep }) => {
 
   const off = tx?.offset || 0;
   let active = -1;
-  tx?.segs.forEach((s, i) => { if (s.start + off <= pod.time + 0.2) active = i; });
+  segs.forEach((s, i) => { if (s.start + off <= pod.time + 0.2) active = i; });
   useEffect(() => {
     const c = box.current, el = c?.querySelector<HTMLElement>(`[data-i="${active}"]`);
     if (follow && c && el) c.scrollTo({ top: el.offsetTop - c.clientHeight / 3, behavior: 'smooth' });
@@ -82,14 +101,23 @@ export const PodTranscript: React.FC<{ ep: Episode }> = ({ ep }) => {
           <button data-no-ico type="button" aria-label="متن دیرتر" onClick={() => update({ ...tx, offset: off + 0.5 })} className={small}><Plus size={12} /></button>
         </div>
       )}
+      {!!texts.length && <FaBar epId={ep.id} texts={texts} job={faJob} showAll={showFa} onShowAll={setShowFa} />}
       <div ref={box} className="relative flex-1 min-h-0 overflow-y-auto space-y-1 overscroll-contain">
-        {tx?.segs.map((s, i) => (
+        {segs.map((s, i) => (
           <div key={`${s.start}-${i}`} data-i={i} dir="ltr" className={`flex gap-2 rounded-xl p-2 text-left ${i === active ? 'bg-primary-soft text-ink text-lg font-bold' : 'text-muted text-base'}`}>
             <button data-no-ico type="button" aria-label="پخش از این جمله" onClick={() => play(ep, s.start + off)} className="shrink-0 w-7 h-7 rounded-full border border-line flex items-center justify-center text-primary"><Play size={12} /></button>
-            <p className="min-w-0 leading-8"><ClickableWords text={s.de} onWord={w => tap(w, s.de, pod.playing)} /></p>
+            <div className="min-w-0 flex-1">
+              <p className="leading-8"><ClickableWords text={s.de} onWord={w => tap(w, s.de, pod.playing)} /></p>
+              <FaLine de={s.de} showAll={showFa} />
+            </div>
           </div>
         ))}
-        {tx?.lines.map((l, i) => <p key={i} dir="ltr" className="text-left text-base leading-8 p-2"><ClickableWords text={l} onWord={w => tap(w, l, pod.playing)} /></p>)}
+        {lines.map((l, i) => (
+          <div key={`${i}-${l.length}`} className="p-2">
+            <p dir="ltr" className="text-left text-base leading-8"><ClickableWords text={l} onWord={w => tap(w, l, pod.playing)} /></p>
+            <FaLine de={l} showAll={showFa} />
+          </div>
+        ))}
         {tx?.none && !busy && <p className="text-sm text-muted text-center leading-7 py-6">ناشر برای این قسمت متنی نگذاشته است.</p>}
       </div>
       {err && <p className="text-xs font-bold text-danger">{err}</p>}
