@@ -152,7 +152,7 @@ export const PodDock: React.FC<{ onSend: Send; onShow: () => void }> = ({ onSend
   return (
     <>
       <div aria-hidden className="h-28" />
-      <div dir="rtl" data-no-swipe data-pod-dock className="fixed z-[35] inset-x-2 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] md:bottom-4 md:left-4 md:right-auto md:w-96 rounded-2xl bg-card border border-line shadow-lg overflow-hidden">
+      <div dir="rtl" data-no-swipe data-pod-dock className="fixed z-[35] inset-x-2 bottom-[calc(5.25rem+env(safe-area-inset-bottom)+var(--pod-bar,0px))] md:bottom-4 md:left-4 md:right-auto md:w-96 rounded-2xl bg-card border border-line shadow-lg overflow-hidden">
         <div className="flex items-center gap-2 p-2">
           <button data-no-ico type="button" onClick={() => setOpen(true)} className="flex-1 min-w-0 flex items-center gap-2 text-right" aria-label="باز کردن پخش‌کننده">
             <Art src={pod.ep.art} className="w-11 h-11 rounded-xl shrink-0" />
