@@ -8,7 +8,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import { createPortal } from 'react-dom';
 import { ChevronDown, ListTree, X, CornerDownLeft } from 'lucide-react';
 import { getNavTree, type NavAction, type NavNode } from '../data/navTree';
-import { ancestors, loadLast, LastBadge, BRANCH_LINE, useActiveKey, type NavTreeProps } from './NavTree';
+import { ancestors, loadLast, LastBadge, BRANCH_LINE, levelCls, useActiveKey, type NavTreeProps } from './NavTree';
 
 interface Props extends NavTreeProps {
   /** کلید ریشه‌ای که باز شده ('prac' …) */
@@ -64,15 +64,15 @@ export const NavSheet: React.FC<Props> = ({ rootKey, onClose, onPick, ...loc }) 
     return n;
   });
 
-  const rowCls = (isBranch: boolean, selected: boolean, isActive: boolean) =>
-    `w-full min-h-11 flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-right transition-colors active:scale-[.99] ${isBranch
-      ? `${BRANCH_LINE} ${selected ? 'bg-primary/10 text-primary' : 'text-ink active:bg-sunken'}`
-      : isActive ? 'bg-primary-solid text-white shadow-sm' : 'text-ink active:bg-sunken'}`;
+  const rowCls = (isBranch: boolean, selected: boolean, isActive: boolean, level: number) =>
+    `w-full min-h-11 flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-right transition active:scale-[.99] ${isBranch ? BRANCH_LINE : ''} ${isActive
+      ? 'bg-primary-solid text-white shadow-sm'
+      : `${levelCls(level)} ${selected ? 'text-primary' : 'text-ink'}`}`;
 
   /** ردیف «باز کردن خودِ این بخش» برای شاخه‌هایی که صفحهٔ خودشان را دارند */
-  const openPageRow = (node: NavNode) => (
+  const openPageRow = (node: NavNode, level: number) => (
     <li key={`${node.key}:open`}>
-      <button type="button" onClick={() => onPick(node.action)} className="w-full min-h-11 flex items-center gap-2.5 rounded-xl px-2.5 text-right text-xs font-bold text-primary active:bg-primary-soft">
+      <button type="button" onClick={() => onPick(node.action)} className={`w-full min-h-11 flex items-center gap-2.5 rounded-xl px-2.5 text-right text-xs font-bold text-primary ${levelCls(level)}`}>
         <span className="w-6 flex justify-center"><CornerDownLeft size={15} /></span>
         <span>رفتن به صفحهٔ <bdi>{node.label}</bdi></span>
       </button>
@@ -85,6 +85,8 @@ export const NavSheet: React.FC<Props> = ({ rootKey, onClose, onPick, ...loc }) 
     const onPath = !isActive && activeKey.startsWith(node.key + '/');
     const isLast = !node.children && last[node.key.split('/')[0]] === node.key;
     // فقط بخش‌های تمرین (تب‌ها و دسته/گروه‌های گرامر) صفحهٔ فهرست خودشان را دارند
+    // وقتی فقط یک دسته نمایش داده می‌شود، ردیف‌هایش پلهٔ اول‌اند
+    const level = depth + (all ? 0 : 1);
     const hasPage = node.action.tab === 'prac' && node.key !== 'prac';
     return (
       <li key={node.key}>
@@ -95,7 +97,7 @@ export const NavSheet: React.FC<Props> = ({ rootKey, onClose, onPick, ...loc }) 
           aria-expanded={node.children ? isOpen : undefined}
           onClick={() => (node.children ? toggle(node.key) : onPick(node.action))}
           data-nav-last={isLast}
-          className={rowCls(!!node.children, isOpen || isActive || onPath, isActive)}
+          className={rowCls(!!node.children, isOpen || isActive || onPath, isActive, level)}
         >
           {node.icon
             ? <span aria-hidden="true" className="flex-none w-6 text-center text-base">{node.icon}</span>
@@ -108,7 +110,7 @@ export const NavSheet: React.FC<Props> = ({ rootKey, onClose, onPick, ...loc }) 
         </button>
         {isOpen && (
           <ul className="ms-[1.35rem] ps-2 border-s border-line my-0.5 space-y-0.5">
-            {hasPage && openPageRow(node)}
+            {hasPage && openPageRow(node, level + 1)}
             {node.children!.map(c => renderNode(c, depth + 1))}
           </ul>
         )}

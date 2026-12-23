@@ -1291,7 +1291,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
       />
 
       {/* Main Container */}
-      <div className="flex-1 max-w-[88rem] w-full mx-auto p-3.5 md:p-6 grid grid-cols-1 md:grid-cols-[clamp(230px,36vw,544px)_minmax(0,1fr)] gap-5 pb-24 md:pb-12">
+      <div className="flex-1 max-w-[88rem] w-full mx-auto p-3.5 md:p-6 grid grid-cols-1 md:grid-cols-[var(--wb-nav-w,270px)_minmax(0,1fr)] gap-5 pb-24 md:pb-12">
         {/* Desktop Sidebar / Mobile Nav */}
         <Navigation
           currentTab={currentTab}

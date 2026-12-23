@@ -5,7 +5,7 @@
  *  • بخشی که از هر جای برنامه باز شود، مسیرش در درخت باز و هایلایت می‌شود
  *  • ارتفاع ثابت با اسکرول داخلی؛ صفحه کش نمی‌آید
  */
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronsDownUp } from 'lucide-react';
 import { getNavTree, type NavAction, type NavNode } from '../data/navTree';
 import { useNavState } from '../utils/navBus';
@@ -115,6 +115,80 @@ export function useActiveKey(tree: NavNode[], { currentTab, settingsSection, run
   return activeKey;
 }
 
+/** رنگ زیرزمینهٔ هر پله (index.css) */
+export const levelCls = (level: number) => `wb-lv${Math.min(level, 5)}`;
+
+// ── پهنای منوی کامپیوتر: خودکار بر اساس بلندترین متن + تغییر دستی با موس ──
+const WIDTH_KEY = 'wb_nav_tree_width';
+const MIN_W = 220;
+const STD_W = 270;
+const maxW = () => Math.min(560, Math.round(window.innerWidth * 0.46));
+const loadWidth = (): number | null => {
+  try { const v = Number(localStorage.getItem(WIDTH_KEY)); return v >= MIN_W ? v : null; } catch { return null; }
+};
+
+function useNavWidth(open: Set<string>, activeKey: string) {
+  const navRef = useRef<HTMLElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  /** حداقل پهنایی که کاربر با موس انتخاب کرده */
+  const [base, setBase] = useState<number | null>(loadWidth);
+  /** پهنای دقیقِ دستی تا باز/بسته شدن بعدی شاخه‌ها */
+  const [manual, setManual] = useState<number | null>(null);
+  const [need, setNeed] = useState(STD_W);
+  const [, setTick] = useState(0);
+
+  const measure = () => {
+    const ul = listRef.current, nav = navRef.current;
+    const box = ul?.parentElement;
+    if (!ul || !box || !nav || !nav.offsetParent) return;
+    ul.style.width = 'max-content';
+    const natural = ul.offsetWidth;
+    ul.style.width = '';
+    const cs = getComputedStyle(box);
+    const extra = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + (box.offsetWidth - box.clientWidth) + 3;
+    setNeed(Math.ceil(natural + extra));
+  };
+
+  useEffect(() => { setManual(null); }, [open]);
+  useLayoutEffect(measure, [open, activeKey]);
+  useEffect(() => {
+    const onResize = () => { measure(); setTick(t => t + 1); };
+    window.addEventListener('resize', onResize);
+    // تغییر اندازهٔ فونت یا بارگذاری فونت
+    const ro = new ResizeObserver(() => measure());
+    if (listRef.current) ro.observe(listRef.current);
+    document.fonts?.ready.then(measure);
+    return () => { window.removeEventListener('resize', onResize); ro.disconnect(); };
+  }, []);
+
+  const width = Math.max(MIN_W, Math.min(maxW(), manual ?? Math.max(need, base ?? STD_W)));
+  useLayoutEffect(() => { document.documentElement.style.setProperty('--wb-nav-w', `${width}px`); }, [width]);
+
+  const resize = (w: number) => {
+    const v = Math.round(Math.max(MIN_W, Math.min(maxW(), w)));
+    setManual(v); setBase(v);
+    try { localStorage.setItem(WIDTH_KEY, String(v)); } catch { /* ignore */ }
+  };
+  const reset = () => {
+    setManual(null); setBase(null);
+    try { localStorage.removeItem(WIDTH_KEY); } catch { /* ignore */ }
+  };
+
+  // منو سمت راست است: لبهٔ چپ را می‌کشیم
+  const handle = {
+    onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); },
+    onPointerMove: (e: React.PointerEvent<HTMLDivElement>) => {
+      if (e.currentTarget.hasPointerCapture(e.pointerId) && navRef.current) resize(navRef.current.getBoundingClientRect().right - e.clientX);
+    },
+    onDoubleClick: reset,
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); resize(width + (e.key === 'ArrowLeft' ? 16 : -16)); }
+    },
+  };
+
+  return { navRef, listRef, width, handle };
+}
+
 export const NavTree: React.FC<NavTreeProps> = props => {
   const { onGo } = props;
   const tree = useMemo(getNavTree, []);
@@ -147,6 +221,8 @@ export const NavTree: React.FC<NavTreeProps> = props => {
     return () => window.clearTimeout(t);
   }, [activeKey]);
 
+  const { navRef, listRef, width, handle } = useNavWidth(open, activeKey);
+
   const toggle = (key: string) => setOpen(prev => {
     const n = new Set(prev);
     if (n.has(key)) n.delete(key); else n.add(key);
@@ -172,9 +248,9 @@ export const NavTree: React.FC<NavTreeProps> = props => {
       <li key={node.key}>
         <div
           data-nav-active={isActive}
-          className={`group flex items-center rounded-lg transition-colors ${node.children
-            ? `${BRANCH_LINE} ${isOpen || isActive || onPath ? 'bg-primary/10 text-primary' : 'text-ink hover:bg-sunken'}`
-            : isActive ? 'bg-primary-solid text-white shadow-sm' : 'text-ink hover:bg-sunken'}`}
+          className={`group flex items-center rounded-lg transition ${node.children ? BRANCH_LINE : ''} ${isActive
+            ? 'bg-primary-solid text-white shadow-sm'
+            : `${levelCls(depth)} wb-lv-hover ${isOpen || onPath ? 'text-primary' : 'text-ink'}`}`}
         >
           <button
             type="button"
@@ -186,7 +262,7 @@ export const NavTree: React.FC<NavTreeProps> = props => {
             {node.icon
               ? <span aria-hidden="true" className={`flex-none w-5 text-center ${top ? 'text-base' : 'text-sm'}`}>{node.icon}</span>
               : <span aria-hidden="true" className={`flex-none mx-[0.4375rem] h-1.5 w-1.5 rounded-full ${node.muted ? 'border border-current opacity-50' : 'bg-current opacity-60'}`} />}
-            <span className="min-w-0 flex-1 leading-5 break-words">
+            <span className="min-w-0 flex-1 leading-5 truncate">
               {node.ltr ? <bdi dir="ltr">{node.label}</bdi> : node.label}
             </span>
             {isLast && <LastBadge />}
@@ -197,7 +273,7 @@ export const NavTree: React.FC<NavTreeProps> = props => {
               onClick={() => toggle(node.key)}
               aria-expanded={isOpen}
               aria-label={`${isOpen ? 'بستن' : 'باز کردن'} ${node.label}`}
-              className={`flex-none self-stretch w-8 flex items-center justify-center rounded-lg transition-colors ${isActive && !node.children ? 'hover:bg-white/20' : 'text-muted hover:bg-primary-soft hover:text-primary'}`}
+              className={`flex-none self-stretch w-8 flex items-center justify-center rounded-lg transition-colors ${isActive ? 'hover:bg-white/20' : 'text-muted hover:bg-primary-soft hover:text-primary'}`}
             >
               <ChevronLeft size={15} strokeWidth={2.4} className={`transition-transform duration-200 motion-reduce:transition-none ${isOpen ? '-rotate-90' : ''}`} />
             </button>
@@ -213,9 +289,23 @@ export const NavTree: React.FC<NavTreeProps> = props => {
   };
 
   return (
+    <div className="hidden md:block self-start sticky top-[5.25rem] min-w-0">
+    <div
+      {...handle}
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="تغییر پهنای منو"
+      aria-valuenow={width}
+      tabIndex={0}
+      title="برای تغییر پهنا بکشید؛ دوبار کلیک: حالت خودکار"
+      className="group/rz absolute inset-y-0 -left-4 w-3 flex justify-center cursor-col-resize touch-none select-none"
+    >
+      <span className="w-1 h-full rounded-full group-hover/rz:bg-primary/40 group-active/rz:bg-primary/60" />
+    </div>
     <nav
+      ref={navRef}
       aria-label="منوی درختی برنامه"
-      className="hidden md:flex flex-col self-start sticky top-[5.25rem] max-h-[calc(100dvh-6.25rem)] min-w-0 bg-card border border-line rounded-2xl shadow-sm overflow-hidden"
+      className="flex flex-col max-h-[calc(100dvh-6.25rem)] min-w-0 bg-card border border-line rounded-2xl shadow-sm overflow-hidden"
     >
       <div className="flex-none flex items-center justify-between gap-2 px-3 py-1.5 border-b border-line">
         <span className="text-xs font-bold text-muted">فهرست برنامه</span>
@@ -231,8 +321,9 @@ export const NavTree: React.FC<NavTreeProps> = props => {
         </button>
       </div>
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5 [scrollbar-width:thin]">
-        <ul className="space-y-0.5">{tree.map(n => renderNode(n, 0))}</ul>
+        <ul ref={listRef} className="space-y-0.5">{tree.map(n => renderNode(n, 0))}</ul>
       </div>
     </nav>
+    </div>
   );
 };
