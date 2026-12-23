@@ -68,8 +68,8 @@ export const ExerciseHeader: React.FC<{
   tools?: React.ReactNode; extra?: React.ReactNode; trailing?: React.ReactNode; className?: string;
 }> = ({ title, onClose, onBack, onPrint, onHelp, tools, extra, trailing, className }) => (
   <div className={`flex items-center justify-between gap-2 ${EXERCISE_HEADER_CLS}${className ? ` ${className}` : ''}`} dir="rtl" data-ex-header="">
-    <h3 className="font-extrabold text-base min-w-0 break-words">{title}</h3>
-    <div className="flex items-center gap-2 flex-shrink-0" dir="ltr">
+    <h3 className="font-extrabold text-base min-w-0">{title}</h3>
+    <div className="flex items-center gap-2 max-[430px]:gap-1 flex-shrink-0" dir="ltr">
       {onBack
         ? <IconBtn onClick={onBack} title="بازگشت" exit><ArrowRight size={18} className="text-red-500" /></IconBtn>
         : onClose && <IconBtn onClick={onClose} title="خروج از تمرین"><X size={18} className="text-red-500" /></IconBtn>}

@@ -2,6 +2,7 @@ import { isPluralWord } from '../utils/pluralWord';
 import { useNavReport, useNavTarget } from '../utils/navBus';
 import { MoreExamplesBtn, VideoBtn } from '../components/MoreExamples';
 import { VipStar, vipFirst } from '../components/VipStar';
+import { FitWord } from '../components/FitWord';
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -273,15 +274,18 @@ const GRAM_SELF_MODES: ExerciseMode[] = ['vprep', 'prepcase', 'wsh', 'konnektore
 const isGramSelfMode = (m: ExerciseMode | null): boolean => !!m && GRAM_SELF_MODES.includes(m);
 
 /**
- * FlashWordText — متن واژهٔ فلش‌کارت با اندازه ثابت (بدون کوچک‌شدن).
+ * FlashWordText — متن واژهٔ فلش‌کارت؛ اندازهٔ عادی ثابت است و فقط اگر جا نشود FitWord کوچکش می‌کند.
  * همهٔ کلمات (اسم، فعل و ...) اندازه یکسانی بزرگ و درشت دارند.
  * اگر کلمه طولانی بود، خط می‌شکند به جای کوچک‌شدن فونت.
  * کلمه‌ها قابل لمس (روی هر واژهٔ آلمانی کلیک → WordLookupModal).
  */
 const FlashWordText: React.FC<{ text: string; className?: string; onWord?: (w: string) => void }> = ({ text, className, onWord }) => {
   return (
-    <span className={`${className} whitespace-normal break-words`} dir="ltr">
-      {onWord ? <ClickableWords text={text} onWord={onWord} /> : text}
+    <span className={`${className} text-center`} dir="ltr">
+      {onWord ? <ClickableWords text={text} onWord={onWord} /> : text.trim().split(/\s+/).map((t, i) => (
+        // هر کلمه یک تکهٔ نشکستنی است؛ خط فقط بین کلمه‌ها عوض می‌شود
+        <React.Fragment key={i}>{i > 0 && ' '}<span className="inline-block whitespace-nowrap">{t}</span></React.Fragment>
+      ))}
     </span>
   );
 };
@@ -2786,6 +2790,9 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
           const w = currentItem as Word;
           const isFaDir = currentCardDir === 'fa';
           const artCls = isPluralWord(w) ? 'text-slate-500 dark:text-slate-400' : w.art === 'der' ? 'text-blue-600 dark:text-blue-400' : w.art === 'die' ? 'text-pink-600 dark:text-pink-400' : 'text-emerald-600 dark:text-emerald-400';
+          // ترجمهٔ فارسی: تا ۳۰ نویسه اندازهٔ عادی؛ بلندتر کمی کوچک‌تر (روی هر دو طرف کارت یکسان)
+          const faLen = (w.fa || '').trim().length;
+          const faSize = faLen > 60 ? 'text-xl md:text-2xl' : faLen > 30 ? 'text-2xl md:text-3xl' : 'text-3xl md:text-4xl';
           const speakWord = (e: React.MouseEvent) => { e.stopPropagation(); speak(fullWord(w), { rate: settings?.rate, vreg: settings?.vreg, voiceName: settings?.voice }); };
           
           const gradeBtn = (g: 0 | 1 | 2 | 3, label: string, cls: string) => (
@@ -2797,7 +2804,21 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
 
           return (
             <div className="space-y-2">
-              <div className="flex justify-end"><VipStar word={w} /></div>
+              {/* ردیف بالای کارت: آیکون‌های پشت کارت از سمت راست، ستارهٔ واژهٔ حیاتی سمت چپ.
+                  هر آیکون در span خودش است تا ترتیب ثابت بماند (order لایهٔ ایکون آن‌ها را جابه‌جا نکند). ارتفاع ثابت = کارت نمی‌پرد. */}
+              <div className="flex items-center justify-between gap-2 min-h-9">
+                <div className="flex items-center gap-1" data-no-lookup>
+                  {isCardRevealed && (
+                    <>
+                      {w.ex2 && <span className="inline-flex"><button type="button" title="تلفظ مثال" aria-label="تلفظ مثال" onClick={() => speak(w.ex2, { rate: settings?.rate, vreg: settings?.vreg, voiceName: settings?.voice })} className="text-sm">🔊</button></span>}
+                      <span className="inline-flex"><MoreExamplesBtn wordId={w.id} /></span>
+                      <span className="inline-flex"><VideoBtn query={w.de} onOpen={() => setYouglishWord(w)} /></span>
+                      <span className="inline-flex"><button type="button" data-ico="chat" title="چت با معلم" aria-label="چت با معلم" onClick={() => setChatWord(w)}><MessageCircle /></button></span>
+                    </>
+                  )}
+                </div>
+                <VipStar word={w} />
+              </div>
               <div key={currentKey} className="fc-scene transition-all duration-300" style={{ height: 'min(42dvh, 380px)', minHeight: 260 }}>
                 <div className={'fc-card h-full transition-transform duration-500 ' + (isCardRevealed ? 'flipped' : '')}>
                   <div data-no-lookup className="fc-face fc-skin rounded-2xl flex flex-col items-center justify-center gap-3 p-6 text-center cursor-pointer select-none" onClick={() => { if (!isCardRevealed) handleRevealCard(); }}>
@@ -2812,9 +2833,9 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                               const vp = headVPFor(w);
                               return vp ? (
                                 // درخواست کاربر: اندازهٔ واژهٔ آلمانی با/بدون حرف اضافه یکسان — همین اندازه روی پشت کارت هم هست
-                                <VerbPhrase vp={vp} className="text-4xl md:text-5xl text-slate-900 dark:text-slate-100 flex-wrap" />
+                                <FitWord><VerbPhrase vp={vp} className="text-4xl md:text-5xl text-slate-900 dark:text-slate-100 flex-wrap justify-center" /></FitWord>
                               ) : (
-                                <FlashWordText text={w.de} className="text-4xl md:text-5xl font-extrabold font-sans text-slate-900 dark:text-slate-100" />
+                                <FitWord><FlashWordText text={w.de} className="text-4xl md:text-5xl font-extrabold font-sans text-slate-900 dark:text-slate-100" /></FitWord>
                               );
                             })()}
                           </div>
@@ -2830,7 +2851,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                     ) : (
                       <>
                         {/* فونت نمایشی فارسی (B Titr/Lalezar) — اندازهٔ ترجمه با اندازهٔ پشت کارت یکسان */}
-                        <div className="font-fa-display text-3xl md:text-4xl text-slate-900 dark:text-slate-100" dir="rtl">{w.fa}</div>
+                        <div className={`font-fa-display ${faSize} text-slate-900 dark:text-slate-100`} dir="rtl">{w.fa}</div>
                         {w.pos && <span className="text-sm text-muted bg-slate-100 dark:bg-slate-800 px-3 py-1 rounded-full">{w.pos}</span>}
                       </>
                     )}
@@ -2839,7 +2860,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
 
                   <div className="fc-face fc-back fc-skin rounded-2xl p-5 flex flex-col justify-center items-center text-center select-none" onClick={() => { if (isCardRevealed) setRevealedCardId(null); }}>
                     {!isFaDir ? (
-                      <div className="font-fa-display text-3xl md:text-4xl text-slate-900 dark:text-slate-100 mb-3" dir="rtl">{w.fa}</div>
+                      <div className={`font-fa-display ${faSize} text-slate-900 dark:text-slate-100 mb-3`} dir="rtl">{w.fa}</div>
                     ) : (
                       <div className="flex items-center justify-center gap-2 flex-wrap mb-3" dir="ltr">
                         {w.art && <span className={`font-bold text-xl ${artCls}`}>{w.art}</span>}
@@ -2847,19 +2868,15 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                           const vp = headVPFor(w);
                           return vp ? (
                             // اندازهٔ واژه روی پشت کارت = اندازهٔ روی کارت
-                            <VerbPhrase vp={vp} className="text-4xl md:text-5xl text-slate-900 dark:text-slate-100 flex-wrap" />
+                            <FitWord><VerbPhrase vp={vp} className="text-4xl md:text-5xl text-slate-900 dark:text-slate-100 flex-wrap justify-center" /></FitWord>
                           ) : (
-                            <FlashWordText text={w.de} className="text-4xl md:text-5xl font-extrabold font-sans text-slate-900 dark:text-slate-100" />
+                            <FitWord><FlashWordText text={w.de} className="text-4xl md:text-5xl font-extrabold font-sans text-slate-900 dark:text-slate-100" /></FitWord>
                           );
                         })()}
                         <button onClick={speakWord} className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-sm flex items-center justify-center">🔊</button>
                         <button onClick={(e) => { e.stopPropagation(); setShadowWord(w); }} title="تمرین تلفظ" className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center transition active:scale-90"><Mic size={16} className="text-rose-600" /></button>
                       </div>
                     )}
-
-                    {/* چت با معلم دربارهٔ همین واژه — ایکون گوشهٔ بالا-راست پشت کارت؛ با لمس پاپ‌آپ باز می‌شود */}
-                    <button type="button" data-ico="chat" onClick={(e) => { e.stopPropagation(); setChatWord(w); }}
-                      className="absolute top-3 right-3 z-10" aria-label="chat"><MessageCircle /></button>
 
                     {/* تصویر واژه: کوچک، گوشهٔ بالا-چپ؛ absolute است پس اندازهٔ کارت هیچ تغییری نمی‌کند. با لمس، بزرگ می‌شود */}
                     {w.img && (
@@ -2874,15 +2891,9 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                       </button>
                     )}
                     {/* روی پشت کارت فقط مثال دوم با ترجمه می‌آید؛ تعریف و مثال اول در «توضیحات بیشتر» هستند (درخواست #۳) */}
-                    {!w.ex2 && (
-                      <div className="w-full max-w-md flex justify-end gap-1" data-no-lookup onClick={e => e.stopPropagation()}>{isCardRevealed && <VideoBtn query={w.de} onOpen={() => setYouglishWord(w)} />}<MoreExamplesBtn wordId={w.id} /></div>
-                    )}
                     {w.ex2 && (
                       <div className="w-full max-w-md bg-card p-3 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1">
-                        <div className="flex items-center justify-between gap-2" dir="ltr">
-                          <p className="text-sm font-semibold text-slate-800 dark:text-slate-200 text-left"><ClickableWords text={w.ex2} onWord={t => openWordLookup(t, w.lvl, w.cat)} /></p>
-                          <span className="flex items-center gap-1 flex-shrink-0">{isCardRevealed && <VideoBtn query={w.de} onOpen={() => setYouglishWord(w)} />}<MoreExamplesBtn wordId={w.id} /><button onClick={(e) => { e.stopPropagation(); speak(w.ex2, { rate: settings?.rate, vreg: settings?.vreg, voiceName: settings?.voice }); }} className="text-sm">🔊</button></span>
-                        </div>
+                        <p className="text-sm font-semibold text-slate-800 dark:text-slate-200 text-left" dir="ltr"><ClickableWords text={w.ex2} onWord={t => openWordLookup(t, w.lvl, w.cat)} /></p>
                         {w.ex2Fa && <p className="text-sm text-slate-600 dark:text-slate-300 text-right font-medium">{w.ex2Fa}</p>}
                       </div>
                     )}
