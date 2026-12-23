@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { askConfirm } from '../utils/feedback';
 import { getHoerenFormat, questionCount } from '../data/hoerenFormats';
 import { buildOfficialExam, orderedQuestions, type OfficialPart } from '../utils/hoerenExam';
 import { HoerenTextPlayer } from './HoerenTextPlayer';
@@ -658,6 +659,11 @@ Ausgabe NUR als JSON: {"results":[{"id":"gap-0","points":1,"feedback":"Begründu
   const usePodcast = async (ep: Episode, range: Range) => {
     const { signal } = (podJob.current = new AbortController());
     setError('');
+    const prior = savedExercises.find(r => r.srcAudio?.split('#')[0] === ep.url || r.timed?.src === ep.url);
+    if (prior) {
+      if (await askConfirm('قبلاً ساخته شده', 'از این پادکست قبلاً تمرین Hören ساخته شده. می‌خواهی وارد همان تمرین شوی؟', 'ورود به تمرین')) { setPodOpen(false); openArchivedFresh(prior); return; }
+      if (!await askConfirm('ساخت تمرین تازه', 'یک تمرین تازه از همین قسمت آماده شود؟', 'بساز')) return;
+    }
     try {
       setPodBusy('در حال پیدا کردن متن ناشر…');
       const found = await findTranscript(ep);

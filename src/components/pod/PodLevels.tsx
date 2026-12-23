@@ -6,7 +6,7 @@ import { Art } from './Art';
 import { IDEAS } from '../PodcastPicker';
 import type { Show } from '../../utils/podcasts';
 
-type Props = { ideas: Record<string, Show>; onPick: (term: string) => void };
+type Props = { ideas: Record<string, Show>; onPick: (term: string) => void; keep?: (term: string) => boolean };
 
 const pos: Record<string, number> = {};
 /** جای اسکرول پس از برگشت از صفحهٔ پادکست حفظ می‌شود */
@@ -24,7 +24,7 @@ const Tile: React.FC<{ name: string; show?: Show; onOpen: () => void; className?
   </button>
 );
 
-export const LevelRows: React.FC<Props & { onOpenLevel: (l: string) => void }> = ({ ideas, onPick, onOpenLevel }) => (
+export const LevelRows: React.FC<Props & { onOpenLevel: (l: string) => void }> = ({ ideas, onPick, onOpenLevel, keep = () => true }) => (
   <div className="space-y-4">
     {IDEAS.map(([level, list]) => (
       <div key={level} className="space-y-2">
@@ -33,14 +33,14 @@ export const LevelRows: React.FC<Props & { onOpenLevel: (l: string) => void }> =
           <span className="flex items-center gap-0.5 text-xs font-bold text-primary">دیدن همه<ChevronLeft size={16} /></span>
         </button>
         <Keep id={level} x dir="ltr" data-no-swipe className="flex gap-3 overflow-x-auto overscroll-x-contain snap-x pb-1">
-          {list.map(([name, term]) => <Tile key={term} name={name} show={ideas[term]} onOpen={() => onPick(term)} className="w-32 shrink-0 snap-start" />)}
+          {list.filter(x => keep(x[1])).map(([name, term]) => <Tile key={term} name={name} show={ideas[term]} onOpen={() => onPick(term)} className="w-32 shrink-0 snap-start" />)}
         </Keep>
       </div>
     ))}
   </div>
 );
 
-export const LevelSheet: React.FC<Props & { level: string; onClose: () => void }> = ({ level, ideas, onPick, onClose }) => {
+export const LevelSheet: React.FC<Props & { level: string; onClose: () => void }> = ({ level, ideas, onPick, onClose, keep = () => true }) => {
   useEffect(() => {
     const before = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -54,7 +54,7 @@ export const LevelSheet: React.FC<Props & { level: string; onClose: () => void }
       </div>
       <Keep id={`sheet-${level}`} className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pb-6">
         <div className="max-w-md mx-auto grid grid-cols-2 gap-3">
-          {(IDEAS.find(x => x[0] === level)?.[1] || []).map(([name, term]) => <Tile key={term} name={name} show={ideas[term]} onOpen={() => onPick(term)} />)}
+          {(IDEAS.find(x => x[0] === level)?.[1] || []).filter(x => keep(x[1])).map(([name, term]) => <Tile key={term} name={name} show={ideas[term]} onOpen={() => onPick(term)} />)}
         </div>
       </Keep>
     </div>,

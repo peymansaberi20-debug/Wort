@@ -4,7 +4,7 @@ import { alignFa, splitByParts } from '../../utils/podAlign';
 import { getTrEngine } from '../../utils/faTranslate';
 
 /** خط ترجمه زیر هر جمله: مخفی = یک خط مات؛ لمس = ترجمه (اگر نبود همان لحظه ساخته می‌شود) */
-export const FaLine: React.FC<{ de: string; showAll: boolean; word?: string }> = ({ de, showAll, word }) => {
+export const FaLine: React.FC<{ de: string; showAll: boolean; word?: string; live?: string }> = ({ de, showAll, word, live }) => {
   const fa = getFa(de);
   const [open, setOpen] = useState(showAll);
   const [busy, setBusy] = useState(false);
@@ -23,8 +23,9 @@ export const FaLine: React.FC<{ de: string; showAll: boolean; word?: string }> =
       .catch((e: any) => on && setMatch({ word, parts: [], note: e?.message || 'پیدا کردن معادل ناموفق بود' }));
     return () => { on = false; };
   }, [word, shown, fa]);
-  const marked = () => (match?.word === word && match?.parts.length
-    ? splitByParts(fa, match.parts).map((p, i) => (p.hit ? <mark key={i} className="rounded bg-amber-300 text-slate-900">{p.text}</mark> : p.text))
+  const hits = match?.word === word && match?.parts.length ? match.parts : live ? [live] : [];
+  const marked = () => (hits.length
+    ? splitByParts(fa, hits).map((p, i) => (p.hit ? <mark key={i} className="rounded bg-amber-300 text-slate-900">{p.text}</mark> : p.text))
     : fa);
 
   const click = async () => {

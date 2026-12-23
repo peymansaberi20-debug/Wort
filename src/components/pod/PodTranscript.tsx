@@ -3,16 +3,17 @@ import { Play, Minus, Plus, Repeat, Bookmark } from 'lucide-react';
 import type { Episode, Range } from '../../utils/podcasts';
 import { findTranscript } from '../../utils/podcasts';
 import { mergeCues, parseTranscript } from '../../utils/shadowSubtitles';
-import { getFa, useFa } from '../../utils/podFa';
+import { getFa, translateOne, useFa } from '../../utils/podFa';
 import { FaBar, FaLine } from './PodFa';
+import { wordAt, useWordMap } from '../../utils/podWords';
 import { cachedTx, mergeWhisper, restoreOwnText, saveTx, type Tx } from '../../utils/podTx';
 import { transcribe, aiRange, DECLINED } from '../../utils/whisper';
 import { ClickableWords, OPEN_LOOKUP_EVENT } from '../WordLookup';
 import { useKnownWords } from '../../utils/knownWords';
 import { normToken } from '../../utils/shadowScore';
-import { pause, play, resume, usePod, setCues, setLoop, setStudy } from '../../utils/podPlayer';
+import { pause, play, resume, usePod, setCues, setLoop } from '../../utils/podPlayer';
 
-import { addMark, fold, useMarks } from '../../utils/podStudy';
+import { addMark, fold, get, put, useMarks } from '../../utils/podStudy';
 
 export { cachedTx };
 export type { Tx };
@@ -129,6 +130,13 @@ export const PodTranscript: React.FC<{ ep: Episode }> = ({ ep }) => {
     if (follow && !q && c && el) c.scrollTo({ top: el.offsetTop - c.clientHeight / 3, behavior: 'smooth' });
   }, [active, follow]);
 
+  const [karaoke, setKaraoke] = useState(() => get('wb_pod_karaoke_v1', true));
+  const cur = karaoke && active >= 0 ? segs[active] : undefined;
+  const curFa = cur ? getFa(cur.de) : '';
+  useEffect(() => { if (cur && !curFa && pod.playing) void translateOne(cur.de).catch(() => { /* بدون ترجمه */ }); }, [cur?.de, pod.playing]);
+  const word = cur ? wordAt(cur.de, (pod.time - off - cur.start) / Math.max(0.5, Math.min(cur.end, segs[active + 1]?.start ?? cur.end) - cur.start)) : -1;
+  const faPart = useWordMap(cur?.de || '', curFa, word);
+
   const isWhisperEp = !!tx && (!!tx.ai.length || (!tx.segs.length && !tx.lines.length));
   const small = 'px-3 py-1.5 rounded-full border border-line bg-card text-xs font-bold';
   return (
@@ -142,18 +150,7 @@ export const PodTranscript: React.FC<{ ep: Episode }> = ({ ep }) => {
           <button data-no-ico type="button" aria-label="متن دیرتر" onClick={() => update({ ...tx, offset: off + 0.5 })} className={small}><Plus size={12} /></button>
         </div>
       )}
-      {!!cueList.length && (
-        <div className="flex items-center gap-2 text-2xs font-bold text-muted">
-          <label className="flex items-center gap-1.5"><input type="checkbox" checked={pod.auto} onChange={e => setStudy({ auto: e.target.checked })} />توقف بعد از هر جمله</label>
-          {pod.auto && (
-            <select aria-label="ادامهٔ پخش" value={pod.gap} onChange={e => setStudy({ gap: +e.target.value })} className="bg-card border border-line rounded-full px-2 py-1">
-              <option value={0}>ادامه با دکمهٔ پخش</option>
-              {[2, 3, 4, 6, 8, 10, 15].map(n => <option key={n} value={n}>ادامه بعد از {n} ثانیه</option>)}
-              <option value={-1}>به اندازهٔ خود جمله</option>
-            </select>
-          )}
-        </div>
-      )}
+      {!!cueList.length && <label className="flex items-center gap-1.5 text-2xs font-bold text-muted"><input type="checkbox" checked={karaoke} onChange={e => { setKaraoke(e.target.checked); put('wb_pod_karaoke_v1', e.target.checked); }} />هایلایت هم‌زمان واژه و ترجمه</label>}
       {!!texts.length && <input dir="auto" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="جستجو در متن (آلمانی یا فارسی)…" className="w-full shrink-0 bg-card border border-line rounded-xl px-3 py-2 text-xs outline-none" />}
       {!!q && <p className="text-2xs text-muted">{found} مورد. جستجوی فارسی فقط جمله‌های ترجمه‌شده را پیدا می‌کند.</p>}
       {!!texts.length && <FaBar epId={ep.id} texts={texts} job={faJob} showAll={showFa} onShowAll={setShowFa} />}
@@ -169,8 +166,8 @@ export const PodTranscript: React.FC<{ ep: Episode }> = ({ ep }) => {
               <button data-no-ico type="button" aria-label="ذخیرهٔ این جمله" onClick={() => addMark(ep, s.start + off, s.de)} className={`${tool} ${isMarked(s.de) ? 'text-primary' : ''}`}><Bookmark size={12} fill={isMarked(s.de) ? 'currentColor' : 'none'} /></button>
             </div>
             <div className="min-w-0 flex-1">
-              <p data-de={s.de} className="leading-8"><ClickableWords wordClass={newWord} text={s.de} onWord={w => tap(w, s.de, pod.playing)} /></p>
-              <FaLine de={s.de} showAll={showFa || !!q} word={pickedIn(s.de)} />
+              <p data-de={s.de} className="leading-8"><ClickableWords wordClass={newWord} text={s.de} active={cur && i === active ? word : -1} onWord={w => tap(w, s.de, pod.playing)} /></p>
+              <FaLine de={s.de} showAll={showFa || !!q || (!!cur && i === active)} word={pickedIn(s.de)} live={cur && i === active ? faPart : ''} />
             </div>
           </div>
         ))}

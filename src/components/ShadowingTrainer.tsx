@@ -533,7 +533,12 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
       const name = ep.title + rangeLabel(range);
       // اگر قبلاً ساخته شده، همان کلیپ با پیشرفتش باز می‌شود
       const old = loadClips().find(c => (c.source?.type === 'url' && c.source.url === ep.url && c.title === name) || c.title === aiName(ep, range));
-      if (old) { markDone(ep); onCreated(old, true); return; }
+      const prior = old || loadClips().find(c => (c.source?.type === 'url' && c.source.url === ep.url) || c.title.startsWith(ep.title));
+      if (prior) {
+        if (await askConfirm('قبلاً ساخته شده', 'از این پادکست قبلاً تمرین Shadowing ساخته شده. می‌خواهی وارد همان تمرین شوی؟', 'ورود به تمرین')) { markDone(ep); onCreated(prior, true); return; }
+        // همان بازه دوباره ساخته نمی‌شود تا تمرین تکراری نشود
+        if (old || !await askConfirm('ساخت تمرین تازه', 'یک تمرین تازه از این قسمت (مثلاً بازهٔ دیگر) ساخته شود؟', 'بساز')) return;
+      }
       setBusy('در حال پیدا کردن متن ناشر…');
       const found = await findTranscript(ep);
       if (signal.aborted) return;

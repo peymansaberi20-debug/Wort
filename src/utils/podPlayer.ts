@@ -9,11 +9,13 @@ import { POD_SYNCED_EVENT, markPod } from './podSync';
 import { get, put } from './podStudy';
 
 export interface Progress { ep: Episode; pos: number; dur: number; at: number; done?: boolean }
+export type Repeat = 'off' | 'one' | 'queue' | 'show';
+const REPEAT = 'wb_pod_repeat_v1';
 export interface PodState {
   ep: Episode | null; playing: boolean; loading: boolean; error: string;
   time: number; dur: number; rate: number; queue: Episode[]; recent: Progress[];
   sleep: number | 'end' | null; open: boolean; loved: Episode[];
-  loop: { a: number; b?: number } | null; auto: boolean; gap: number;
+  loop: { a: number; b?: number } | null; auto: boolean; gap: number; repeat: Repeat;
 }
 
 const LOVED = 'wb_podcast_fav_ep_v1';
@@ -30,7 +32,7 @@ const rateFor = (show: string) => get<Record<string, number>>(RATE_BY, {})[show]
 const pref = get(PREF, { auto: false, gap: 4 });
 let state: PodState = {
   ep: null, playing: false, loading: false, error: '', time: 0, dur: 0, sleep: null, open: false,
-  rate: baseRate, loop: null, auto: pref.auto, gap: pref.gap, queue: saved.queue || [], recent: saved.recent || [], loved: loadLoved(),
+  rate: baseRate, loop: null, auto: pref.auto, gap: pref.gap, repeat: get<Repeat>(REPEAT, 'off'), queue: saved.queue || [], recent: saved.recent || [], loved: loadLoved(),
 };
 const subs = new Set<() => void>();
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify({ rate: baseRate, queue: state.queue, recent: state.recent })); } catch { /* حافظه پر */ } };
@@ -137,7 +139,7 @@ const el = () => {
     if (state.loop?.b != null) { a.currentTime = state.loop.a; void a.play(); return; }
     remember(true);
     if (state.sleep === 'end') { set({ sleep: null }); return; }
-    next(); // هم‌زمان و بدون await تا در صفحهٔ قفل هم قسمت بعد شروع شود
+    advance(); // هم‌زمان و بدون await تا در صفحهٔ قفل هم قسمت بعد شروع شود
   });
   // هر صدا/ویدیوی دیگر برنامه پخش شود، پادکست می‌ایستد
   document.addEventListener('play', () => { if (!a.paused) a.pause(); }, true);
@@ -147,6 +149,35 @@ const el = () => {
 /** فهرستی که قسمت فعلی از آن پخش شده؛ «قبلی/بعدی» روی آن حرکت می‌کند */
 let ctx: Episode[] = [];
 let stepping = false;
+
+/* ── تکرار قسمت‌ها؛ فهرست پادکست از قبل آماده می‌شود تا در صفحهٔ قفل بدون انتظار ادامه دهد ── */
+let showList: Episode[] = [];
+const same = (a: Episode, b: Episode) => a.id === b.id || a.url === b.url;
+const loadShowList = async () => {
+  const ep = state.ep;
+  if (!ep || state.repeat !== 'show' || showList.some(x => same(x, ep))) return;
+  if (ctx.some(x => same(x, ep)) && ctx.every(x => x.show === ep.show)) { showList = ctx; return; }
+  try { const s = await findShow(ep); if (s) showList = (await allEpisodes(s)).list; } catch { /* آفلاین */ }
+};
+export const setRepeat = (repeat: Repeat) => { set({ repeat }); put(REPEAT, repeat); void loadShowList(); };
+function advance() {
+  const ep = state.ep;
+  if (!ep || !audio) return;
+  if (state.repeat === 'one') { audio.currentTime = 0; void resume(); return; }
+  if (state.repeat === 'queue') {
+    const { desc, ...lite } = ep;
+    const q = [...state.queue.filter(x => x.id !== ep.id), lite];
+    markPod(`q:${ep.id}`, lite); reorder(q);
+    if (q.length === 1) { set({ queue: [] }); persist(); audio.currentTime = 0; void resume(); markPod(`q:${ep.id}`, null); return; }
+    return next();
+  }
+  if (state.repeat === 'show') {
+    const i = showList.findIndex(x => same(x, ep));
+    if (i >= 0 && showList.length > 1) return play(showList[(i + 1) % showList.length]);
+    if (i >= 0) { audio.currentTime = 0; void resume(); return; }
+  }
+  next();
+}
 
 export function play(ep: Episode, at?: number, list?: Episode[]) {
   const a = el();
@@ -163,6 +194,7 @@ export function play(ep: Episode, at?: number, list?: Episode[]) {
   } else if (at != null) { leaveLoop(at); a.currentTime = at; }
   session();
   void resume();
+  void loadShowList();
 }
 export const resume = () => el().play().catch(() => set({ loading: false, playing: false }));
 export const pause = () => { cancelWait(); audio?.pause(); };

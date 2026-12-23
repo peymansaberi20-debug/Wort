@@ -1,3 +1,4 @@
+import type { Episode } from '../../utils/podcasts';
 import React from 'react';
 import { ArrowUp, ArrowDown, Play, Trash2 } from 'lucide-react';
 import { clock } from './Art';
@@ -11,8 +12,9 @@ export const QueueArrows: React.FC<{ id: number; i: number; n: number }> = ({ id
   </div>
 );
 
-export const MarkList: React.FC = () => {
-  const marks = useMarks();
+export const MarkList: React.FC<{ keep?: (e: Episode) => boolean }> = ({ keep }) => {
+  const all = useMarks();
+  const marks = keep ? all.filter(m => keep(m.ep)) : all;
   if (!marks.length) return <p className="text-sm text-muted text-center py-6">در پخش‌کننده، نشان کنار هر جمله یا «نشان این لحظه» را بزن.</p>;
   return (
     <>

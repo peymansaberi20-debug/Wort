@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { ChevronDown, Play, Pause, RotateCcw, RotateCw, SkipForward, SkipBack, List, Heart, X, Moon, Gauge, ListMusic, Mic, Headphones, Bookmark, Repeat } from 'lucide-react';
+import { ChevronDown, Play, Pause, RotateCcw, RotateCw, SkipForward, SkipBack, List, Heart, X, Moon, Gauge, ListMusic, Mic, Headphones, Bookmark, Repeat, Repeat1 } from 'lucide-react';
 import { Art, clock } from './Art';
 import { PodTranscript, cachedTx } from './PodTranscript';
 import { findShow } from '../../utils/podcasts';
 import type { Episode, HandoffTo, Range } from '../../utils/podcasts';
-import { enqueue, next, play, seek, setOpen, setRate, setSleep, skip, stop, toggle, usePod, step, toggleLove, requestShow, cycleAB, clearQueue } from '../../utils/podPlayer';
+import { enqueue, next, play, seek, setOpen, setRate, setSleep, skip, stop, toggle, usePod, step, toggleLove, requestShow, cycleAB, clearQueue, setStudy, setRepeat, type Repeat as RepeatMode } from '../../utils/podPlayer';
 import { addMark } from '../../utils/podStudy';
 import { QueueArrows } from './PodStudy';
 
@@ -42,6 +42,7 @@ const Full: React.FC<{ onSend: Send; onShow: () => void }> = ({ onSend, onShow }
     if (!s) return setFailed(true);
     close(); setTimeout(() => { onShow(); requestShow(s); }, 80);
   };
+  const mini = 'flex items-center gap-1 px-2 py-1.5 rounded-full border border-line bg-card text-2xs font-bold';
   const pill = 'flex items-center gap-1.5 px-3 py-2 rounded-full border border-line bg-card text-xs font-bold';
 
   return (
@@ -93,9 +94,27 @@ const Full: React.FC<{ onSend: Send; onShow: () => void }> = ({ onSend, onShow }
         <div className="py-3 space-y-2">
           {failed && <p className="text-xs font-bold text-danger text-center">صفحهٔ این پادکست پیدا نشد؛ اتصال را بررسی کن.</p>}
           {pod.error && <p className="text-xs font-bold text-danger text-center">{pod.error}</p>}
-          <div className="flex justify-center gap-2">
-            <button data-no-ico type="button" aria-pressed={!!pod.loop} onClick={cycleAB} className={`${pill} ${pod.loop ? 'text-primary' : ''}`}><Repeat size={14} />{!pod.loop ? 'تکرار: شروع A' : pod.loop.b == null ? `پایان B (A ${clock(pod.loop.a)})` : 'پایان تکرار'}</button>
-            <button data-no-ico type="button" onClick={() => { addMark(ep, pod.time); setMarked(true); setTimeout(() => setMarked(false), 1500); }} className={pill}><Bookmark size={14} />{marked ? 'ذخیره شد' : 'نشان این لحظه'}</button>
+          <div className="flex justify-center items-center gap-1 whitespace-nowrap">
+            <button data-no-ico type="button" aria-pressed={!!pod.loop} onClick={cycleAB} className={`${mini} ${pod.loop ? 'text-primary' : ''}`}><Repeat size={13} />{!pod.loop ? 'تکرار: شروع A' : pod.loop.b == null ? `پایان B (${clock(pod.loop.a)})` : 'پایان تکرار'}</button>
+            {!!cachedTx(ep.id)?.segs.length && (
+              <div className={`${mini} ${pod.auto ? 'text-primary' : ''}`}>
+                <label className="flex items-center gap-1"><input type="checkbox" checked={pod.auto} onChange={e => setStudy({ auto: e.target.checked })} />توقف هر جمله</label>
+                {pod.auto && (
+                  <select aria-label="ادامهٔ پخش" value={pod.gap} onChange={e => setStudy({ gap: +e.target.value })} className="bg-transparent outline-none max-w-16">
+                    <option value={0}>دستی</option>{[2, 3, 4, 6, 8, 10, 15].map(n => <option key={n} value={n}>{n} ث</option>)}<option value={-1}>قدر جمله</option>
+                  </select>
+                )}
+              </div>
+            )}
+            <button data-no-ico type="button" aria-label="نشان این لحظه" onClick={() => { addMark(ep, pod.time); setMarked(true); setTimeout(() => setMarked(false), 1500); }} className={mini}><Bookmark size={13} fill={marked ? 'currentColor' : 'none'} />{marked ? 'شد' : 'نشان'}</button>
+          </div>
+          <div className="flex justify-center">
+            <label className={`${mini} ${pod.repeat !== 'off' ? 'text-primary' : ''}`}>
+              {pod.repeat === 'one' ? <Repeat1 size={14} /> : <Repeat size={14} />}تکرار:
+              <select aria-label="تکرار قسمت‌ها" value={pod.repeat} onChange={e => setRepeat(e.target.value as RepeatMode)} className="bg-transparent outline-none">
+                <option value="off">هیچ‌کدام</option><option value="one">همین قسمت</option><option value="queue">همهٔ لیست پخش</option><option value="show">همهٔ قسمت‌های این پادکست</option>
+              </select>
+            </label>
           </div>
           <div dir="ltr">
             <input type="range" aria-label="موقعیت پخش" min={0} max={dur} step={1} value={Math.min(pod.time, dur)} onChange={e => seek(+e.target.value)} className="w-full accent-[var(--color-primary-solid)]" />
