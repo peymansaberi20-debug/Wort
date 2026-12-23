@@ -518,7 +518,7 @@ Return ONLY a JSON array, no Markdown:
       </header>
       )}
 
-      <main className={embedded ? 'w-full space-y-4 p-3' : 'flex-1 max-w-3xl w-full mx-auto p-3.5 md:p-6 space-y-4 pb-16'}>
+      <main className={embedded ? 'w-full space-y-4 p-3' : 'flex-1 max-w-none w-full mx-auto p-3.5 md:p-6 space-y-4 pb-16'}>
         {/* Step 1 — source */}
         <div className="bg-card border border-line rounded-2xl p-4 space-y-3">
           <button onClick={() => setInputOpen(o => !o)} className="w-full flex items-center justify-between text-sm md:text-base font-bold"><span>۱. ورودی را انتخاب کن</span><span className="text-xs text-muted">{inputOpen ? '▲ بستن' : '▼ باز کردن'}</span></button>

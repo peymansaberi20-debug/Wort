@@ -566,7 +566,7 @@ export const VerbPrep: React.FC<{ onQuickAddWord?: (w: Partial<Word>) => boolean
   };
 
   return (
-    <div className="space-y-4 text-right max-w-3xl mx-auto">
+    <div className="space-y-4 text-right max-w-none mx-auto">
       {showTabBar !== false && <div className="flex gap-2">{Tab('practice', '🎯 تمرین')}{Tab('learn', '📚 یادگیری')}</div>}
 
       {/* ---------------- LEARN ---------------- */}

@@ -832,7 +832,7 @@ ${numbered}`,
   }
 
   return (
-    <div className="space-y-4 text-right max-w-2xl mx-auto pb-10" dir="rtl">
+    <div className="space-y-4 text-right max-w-none mx-auto pb-10" dir="rtl">
       {viewMode === 'menu' && (
         <div className="space-y-3">
           <ExerciseHeader title="🎧 Hörverstehen" onClose={onClose} />

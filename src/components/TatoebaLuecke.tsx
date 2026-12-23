@@ -150,7 +150,7 @@ export const TatoebaLuecke: React.FC<TatoebaLueckeProps> = ({ words, onViewWord,
 
   /* ───────── اجرا ───────── */
   return (
-    <div className="space-y-3 text-right max-w-xl mx-auto">
+    <div className="space-y-3 text-right max-w-none mx-auto">
       <div className="flex justify-between text-xs font-bold text-muted">
         <span>جمله {toFa(idx + 1)} از {toFa(items.length)}</span>
         <span>امتیاز: {toFa(score)}</span>

@@ -157,7 +157,7 @@ export const SynAntList: React.FC<{ words: Word[]; active?: boolean }> = ({ word
   const th2 = 'sticky z-10 bg-slate-50 dark:bg-slate-800 border-b border-line px-2 text-center text-[10px] font-bold text-muted';
   const td = 'border-b border-line px-2.5 py-2 align-top text-sm';
   return (
-    <div className="space-y-3 text-right max-w-2xl mx-auto pb-10" dir="rtl">
+    <div className="space-y-3 text-right max-w-none mx-auto pb-10" dir="rtl">
       <div className={card + ' space-y-4'}>
         <SynAntFilters words={words} src={src} onSrc={setSrc} counts={counts} unit="سطر"
           cats={catSel} onCats={setCatSel} level={level} onLevel={setLevel} kinds={kinds} onKinds={setKinds} />

@@ -423,7 +423,7 @@ export const ComprehensiveExam: React.FC<Props> = ({ words, onExit, embedded }) 
   /* ───────────────────── SETUP ───────────────────── */
   if (phase === 'setup') {
     return (
-      <div className="space-y-3 text-right max-w-2xl mx-auto" dir="rtl">
+      <div className="space-y-3 text-right max-w-none mx-auto" dir="rtl">
         {!embedded && <ExerciseHeader title="🧪 آزمون واژگان و گرامر" onClose={onExit} />}
         <div className={card + ' space-y-4'}>
           <p className="text-xs text-muted leading-7">
@@ -462,7 +462,7 @@ export const ComprehensiveExam: React.FC<Props> = ({ words, onExit, embedded }) 
   /* ───────────────────── BETWEEN (section summary) ───────────────────── */
   if (phase === 'between') {
     return (
-      <div className="space-y-3 text-right max-w-2xl mx-auto" dir="rtl">
+      <div className="space-y-3 text-right max-w-none mx-auto" dir="rtl">
         <div className={card + ' text-center'}>
           <div className="text-4xl mb-2">✅</div>
           <div className="font-extrabold text-base">بخش «{cur.label}» تمام شد</div>
@@ -482,7 +482,7 @@ export const ComprehensiveExam: React.FC<Props> = ({ words, onExit, embedded }) 
     const lastEntry = toEntry(last);
     const prevEntry = findPrevious(entries, lastEntry);
     return (
-      <div className="space-y-3 text-right max-w-2xl mx-auto" dir="rtl">
+      <div className="space-y-3 text-right max-w-none mx-auto" dir="rtl">
         <div className={card + ' text-center'}>
           <div className="text-5xl">{last.passed ? '🏆' : '💪'}</div>
           <div className="font-extrabold text-lg mt-2">آزمون به پایان رسید</div>
@@ -511,7 +511,7 @@ export const ComprehensiveExam: React.FC<Props> = ({ words, onExit, embedded }) 
   /* ───────────────────── RUNNING ───────────────────── */
   if (!cur || !curItem) return null;
   return (
-    <div className="space-y-3 text-right max-w-2xl mx-auto" dir="rtl">
+    <div className="space-y-3 text-right max-w-none mx-auto" dir="rtl">
       {/* نوار بالا: بخش + تایمر + خروج */}
       <div className="flex items-center justify-between gap-2 text-xs font-bold">
         <span className="px-3 py-1.5 rounded-xl bg-primary-solid text-white flex items-center gap-1.5">

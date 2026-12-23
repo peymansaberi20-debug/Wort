@@ -231,7 +231,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       <div className="sticky top-16 md:top-[4.5rem] z-20 -mx-2 px-2 py-2 bg-page">
         <MainTabBar tabs={tabs} active={active} onSelect={id => onNavigateSection(id)} />
       </div>
-      <div className="space-y-6 max-w-3xl mx-auto pb-12">
+      <div className="space-y-6 max-w-none mx-auto pb-12">
       {show('cloud') && (renderCloud ? renderCloud() : null)}
       {show('appearance') && (
         <>

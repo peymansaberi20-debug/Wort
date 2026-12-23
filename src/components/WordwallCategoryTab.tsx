@@ -43,7 +43,7 @@ export default function WordwallCategoryTab({ topics, label, onClose, rest = fal
   const safe = { paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' };
 
   return (<ModalBackdrop layer="top" onClose={onClose} closeOnBackdrop={false} className="overflow-y-auto bg-card text-slate-900 dark:text-slate-100 text-right" style={safe}>
-      <div className="max-w-2xl mx-auto p-3 space-y-3">
+      <div className="max-w-none mx-auto p-3 space-y-3">
         <Header icon="🎮" title={`بازی و گرامر — ${label}`} onClose={onClose} />
         {err && <p className="text-xs text-red-600">{err}</p>}
         {data && !sections.length && <p className="text-2xs text-muted">هنوز بازی‌ای برای این تب ذخیره نشده. با دکمهٔ 🎮 کنار هر تب گرامر بازی اضافه کن؛ خودکار همین‌جا هم نشان داده می‌شود.</p>}

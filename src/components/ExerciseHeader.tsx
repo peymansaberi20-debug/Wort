@@ -17,7 +17,7 @@ import { IconBtn } from './IconBtn';
 export const EXERCISE_HEADER_CLS = 'mt-2 mb-3';
 
 /** پوستهٔ یکسان همهٔ صفحه‌های تمرین (صفحهٔ ورود، جلسه، نتیجه، آرشیو): عرض و فاصلهٔ ثابت */
-export const EXERCISE_PAGE_CLS = 'relative z-0 space-y-3 text-right max-w-2xl mx-auto pb-10';
+export const EXERCISE_PAGE_CLS = 'relative z-0 space-y-3 text-right max-w-none mx-auto pb-10';
 
 /* ───────────── وضعیت سربرگ (فلش برگشت / پرینتر) که تمرین‌های داخلی اعلام می‌کنند ───────────── */
 export interface HeaderSpec { back?: (() => void) | null; print?: (() => void) | null }

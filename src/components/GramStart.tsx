@@ -49,7 +49,7 @@ export const GramStart: React.FC<{
   const tabs = ([['learn', '📖 آموزش'], ['practice', '✍️ تمرین'], ['list', ex ? '📋 لیست' : '🔍 جستجو']] as const).filter(t => t[0] !== 'list' || hasList);
   return (
     <GameTabProvider mode={mode}>
-    <div className="space-y-3 text-right max-w-2xl mx-auto" dir="rtl">
+    <div className="space-y-3 text-right max-w-none mx-auto" dir="rtl">
       <ExerciseHeader title={info.title} onBack={onClose} onHelp={onHelp} />
       <div className="bg-card border border-line rounded-2xl p-1.5 flex gap-1.5">
         {tabs.map(([id, label]) => (

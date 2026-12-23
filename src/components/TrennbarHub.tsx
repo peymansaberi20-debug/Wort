@@ -224,7 +224,7 @@ export const TrennbarHub: React.FC<{ }> = ({ }) => {
     <button key={id} onClick={() => setTab(id)} className={`py-2.5 rounded-xl text-xs font-bold ${tab === id ? 'bg-primary-solid text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800 text-muted'}`}>{label}</button>
   );
   return (
-    <div className="space-y-3 text-right max-w-2xl mx-auto">
+    <div className="space-y-3 text-right max-w-none mx-auto">
       {!running && (
         <div className="bg-card border border-line rounded-2xl p-1.5 grid grid-flow-col auto-cols-fr gap-1.5">
           {btn('learn', '📖 آموزش')}

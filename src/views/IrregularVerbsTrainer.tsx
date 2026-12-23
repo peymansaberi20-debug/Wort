@@ -492,14 +492,14 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ se
   });
 
   /* ── تب «بازی» ── */
-  if (phase === 'games') return <div className="space-y-3 text-right max-w-2xl mx-auto">{irrSwitch}<GameTabPanel /></div>;
+  if (phase === 'games') return <div className="space-y-3 text-right max-w-none mx-auto">{irrSwitch}<GameTabPanel /></div>;
 
   /* ── صفحهٔ انتخاب سطح (تب «تمرین») ── */
   if (phase === 'setup') {
     return (
       <>
         {irrPrintPreview}
-        <div className="space-y-3 text-right max-w-2xl mx-auto">
+        <div className="space-y-3 text-right max-w-none mx-auto">
           {irrSwitch}
           <div className="bg-card border border-line rounded-2xl p-4 space-y-3">
             <Section n="۱" label="سطح">
@@ -549,13 +549,13 @@ export const IrregularVerbsTrainer: React.FC<IrregularVerbsTrainerProps> = ({ se
   }
 
   /* ── برگهٔ مرور کل سطح ── */
-  if (phase === 'learn') return <div className="space-y-3 text-right max-w-2xl mx-auto">{irrSwitch}<IrrLearnGuide /></div>;
+  if (phase === 'learn') return <div className="space-y-3 text-right max-w-none mx-auto">{irrSwitch}<IrrLearnGuide /></div>;
 
   if (phase === 'table') {
     return (
       <>
         {irrPrintPreview}
-        <div className="space-y-3 text-right max-w-2xl mx-auto">
+        <div className="space-y-3 text-right max-w-none mx-auto">
         {irrSwitch}
         <div className="bg-card border border-line rounded-2xl p-3">
           <LevelChips value={tblSel} onChange={l => setTblSel(l as IrrLvl | typeof ALL_LVL)} levels={[ALL_LVL, ...(IRR_LVL_ORDER as unknown as string[])]} />

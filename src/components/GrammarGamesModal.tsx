@@ -87,7 +87,7 @@ export default function GrammarGamesModal({ leaf, onClose, inline = false }: { l
 
   return wrap(
     <>
-      <div className={inline ? 'space-y-3' : 'max-w-2xl mx-auto p-3 space-y-3'}>
+      <div className={inline ? 'space-y-3' : 'max-w-none mx-auto p-3 space-y-3'}>
         {!inline && <Header icon="🎮" title={`بازی و گرامر — ${leafTitle(leaf)}`} onClose={onClose} />}
 
         <div className="flex gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label="سطح">
@@ -137,7 +137,7 @@ export default function GrammarGamesModal({ leaf, onClose, inline = false }: { l
 
       {searching && (
         <ModalBackdrop layer="top" onClose={() => setSearching(false)} closeOnBackdrop={false} className={shell} style={safe}>
-          <div className="max-w-2xl mx-auto p-3 space-y-3">
+          <div className="max-w-none mx-auto p-3 space-y-3">
             <Header icon="🔎" title="جستجوی جدید" onClose={() => setSearching(false)} />
             <p className="text-2xs text-muted" dir="ltr">{level || 'All levels'} · {topic}</p>
             {cx

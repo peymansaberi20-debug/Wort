@@ -43,7 +43,7 @@ const Full: React.FC<{ onSend: Send; onShow: () => void }> = ({ onSend, onShow }
 
   return (
     <div role="dialog" aria-modal="true" aria-label="پخش‌کنندهٔ پادکست" dir="rtl" className="fixed inset-0 z-[900] bg-page flex flex-col" style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
-      <div className="w-full max-w-4xl mx-auto flex flex-col flex-1 min-h-0 px-4">
+      <div className="w-full max-w-none mx-auto flex flex-col flex-1 min-h-0 px-4">
         <div className="flex items-center gap-2 py-3">
           <button data-no-ico type="button" aria-label="کوچک کردن" onClick={close} className={`${round} w-10 h-10 bg-card border border-line`}><ChevronDown size={20} /></button>
           <button data-no-ico type="button" aria-label="صفحهٔ این پادکست و فهرست قسمت‌ها" disabled={finding} onClick={toShow} className={`${round} w-10 h-10 bg-card border border-line ${finding ? 'animate-pulse' : ''}`}><List size={20} /></button>

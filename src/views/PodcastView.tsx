@@ -220,7 +220,7 @@ export const PodcastView: React.FC = () => {
   const checking = !!found && onlyText && probed.some(s => has[s.id] === undefined);
 
   if (show) return (
-    <div className="space-y-4 max-w-3xl mx-auto" dir="rtl">
+    <div className="space-y-4 max-w-none mx-auto" dir="rtl">
       <button data-no-ico type="button" onClick={() => { if (window.history.state?.wbPodLvl) window.history.back(); else { setShow(null); setMsg(''); } }} className="flex items-center gap-1 text-sm font-bold text-primary"><ChevronRight size={18} />بازگشت</button>
       <ShowHero show={show} fav={isFav} onFav={() => setFavs(toggleFav(show))} />
       <div className="flex items-center gap-2 bg-card border border-line rounded-2xl px-3">
@@ -244,7 +244,7 @@ export const PodcastView: React.FC = () => {
   );
 
   return (
-    <div className="space-y-5 max-w-3xl mx-auto" dir="rtl">
+    <div className="space-y-5 max-w-none mx-auto" dir="rtl">
       <header>
         <h1 className="text-2xl font-extrabold">پادکست‌ها</h1>
         <p className="text-xs text-muted mt-1">آلمانی گوش بده، متن را ببین و واژه‌های تازه را ذخیره کن.</p>

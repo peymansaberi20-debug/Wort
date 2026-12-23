@@ -492,7 +492,7 @@ Antworte NUR mit einem JSON-Array: [{"prompt":"...","answer":"...","opts":["..",
   );
 
   return (
-    <div className="space-y-3 text-right max-w-2xl mx-auto">
+    <div className="space-y-3 text-right max-w-none mx-auto">
       {/* سوئیچ آموزش/تمرین — در حین اجرای آزمون پنهان */}
       {phase === 'home' && !topic.lessonOnly && !only && (
         <div className="bg-card border border-line rounded-2xl p-1.5 grid grid-flow-col auto-cols-fr gap-1.5">

@@ -319,7 +319,7 @@ export const PrepCaseTable: React.FC<{ }> = ({ }) => {
   );
 
   return (
-    <div className="space-y-3 text-right max-w-3xl mx-auto">
+    <div className="space-y-3 text-right max-w-none mx-auto">
       {/* راهنمای کوتاه: علامت در واژگان چطور دیده می‌شود */}
       <div className="bg-card border border-line rounded-2xl p-3 text-xs leading-6">
         <b className="block text-sm mb-1">📐 حرف اضافه + حالت دستوری</b>

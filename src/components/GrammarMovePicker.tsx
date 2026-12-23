@@ -10,7 +10,7 @@ export default function GrammarMovePicker({ count, fromTopic, onPick, onClose }:
   const row = 'w-full rounded-xl border border-line px-3 py-3 text-right text-sm font-bold flex items-center justify-between gap-2';
   const de = (t: string) => <span dir="ltr" className="block font-sans text-2xs font-semibold text-muted">{t}</span>;
   return (<ModalBackdrop layer="top" onClose={onClose} closeOnBackdrop={false} className="overflow-y-auto bg-card text-slate-900 dark:text-slate-100 text-right" style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
-      <div className="max-w-2xl mx-auto p-3 space-y-2">
+      <div className="max-w-none mx-auto p-3 space-y-2">
         <Header icon="✂️" title={`انتقال ${count} بازی به…`} onClose={onClose} />
         {GRAM_CATEGORIES.map(c => (
           <div key={c.id} className="space-y-1.5">

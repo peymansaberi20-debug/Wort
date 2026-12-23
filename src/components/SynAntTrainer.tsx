@@ -135,7 +135,7 @@ const SynAntPractice: React.FC<Props & { bankVer: number }> = ({ words, focusIds
 
   if (phase === 'setup') {
     return (
-      <div className="space-y-3 text-right max-w-2xl mx-auto pb-10" dir="rtl">
+      <div className="space-y-3 text-right max-w-none mx-auto pb-10" dir="rtl">
         <div className={card + ' space-y-4'}>
           {header}
           {focus && <div className="text-xs leading-6 p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-200">تمرین اختصاصی روی {toFa(focus.size)} واژهٔ انتخاب‌شده (بدون بانک داخلی).</div>}
@@ -160,7 +160,7 @@ const SynAntPractice: React.FC<Props & { bankVer: number }> = ({ words, focusIds
   if (phase === 'done') {
     const total = score.ok + score.bad;
     return (
-      <div className="space-y-3 text-right max-w-2xl mx-auto pb-10" dir="rtl">
+      <div className="space-y-3 text-right max-w-none mx-auto pb-10" dir="rtl">
         <div className={card + ' space-y-4'}>
           {header}
           <FbScoreBar summary={fbSummaryFrom(score.ok, total)} />
@@ -185,7 +185,7 @@ const SynAntPractice: React.FC<Props & { bankVer: number }> = ({ words, focusIds
   const isAnt = cur.kind === 'ant';
   const pct = Math.round((idx / queue.length) * 100);
   return (
-    <div className="space-y-3 text-right max-w-2xl mx-auto pb-10" dir="rtl">
+    <div className="space-y-3 text-right max-w-none mx-auto pb-10" dir="rtl">
       <div className={card + ' space-y-4'}>
         {header}
         <div className="space-y-1">
@@ -272,7 +272,7 @@ export const SynAntTrainer: React.FC<Props> = (props) => {
   const t = hasFocus ? 'practice' : tab;
   return (
     <HeaderScope>{({ back, print }) => (
-    <div className="space-y-3 text-right max-w-2xl mx-auto" dir="rtl">
+    <div className="space-y-3 text-right max-w-none mx-auto" dir="rtl">
       <ExerciseHeader title="↔️ مترادف و متضاد" {...(back && t === 'practice' ? { onBack: back } : { onClose: props.onClose })} onPrint={print ?? undefined} onHelp={props.onHelp} />
       {!hasFocus && (
         <div className="bg-card border border-line rounded-2xl p-1.5 flex gap-1.5">

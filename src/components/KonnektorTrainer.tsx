@@ -574,7 +574,7 @@ export const KonnektorTrainer: React.FC<KonnektorTrainerProps> = ({ words, onQui
   );
 
   return (
-    <div className="space-y-3 text-right max-w-2xl mx-auto pb-10" dir="rtl">
+    <div className="space-y-3 text-right max-w-none mx-auto pb-10" dir="rtl">
       {/* پیکربندی: سطح + تعداد جای خالی + موضوع → دکمهٔ ساخت تمرین (پوستهٔ یکدست، بدون تیتر اضافه) */}
       <div className="konn-interactive bg-card border border-line rounded-2xl p-4 space-y-4 shadow-sm">
         <Section n="۱" label="سطح">
@@ -667,7 +667,7 @@ export const KonnektorTrainer: React.FC<KonnektorTrainerProps> = ({ words, onQui
             <button type="button" data-back-exit onClick={() => setExOpen(false)} aria-label="بازگشت" title="بازگشت به تنظیمات تمرین" className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center flex-shrink-0"><ArrowRight size={18} /></button>
           </div>
 
-          <div className="max-w-3xl mx-auto p-3 md:p-5 pb-24 space-y-3">
+          <div className="max-w-none mx-auto p-3 md:p-5 pb-24 space-y-3">
             {/* تمرین جاری — جای‌گذاری کلمات */}
             <div className="konn-interactive bg-card border border-line rounded-2xl p-4 shadow-sm space-y-3">
               {/* جعبه کلمات (Pool) برای کشیدن یا کلیک */}

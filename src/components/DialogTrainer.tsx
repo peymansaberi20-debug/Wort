@@ -360,7 +360,7 @@ Antworte NUR mit JSON: {"score":0,"feedbackFa":"…","correctedDe":"…"}`;
   /* ─────────── SETUP / DONE ─────────── */
   if ((!curItem && items.length === 0) || done) {
     return (
-      <div className="space-y-3 text-right max-w-2xl mx-auto">
+      <div className="space-y-3 text-right max-w-none mx-auto">
         <div className={card}>
           <div className="flex items-center justify-between">
             <h3 className="font-extrabold text-base flex items-center gap-2"><span>🎭</span> تمرین دیالوگ و مکالمه</h3>
@@ -409,7 +409,7 @@ Antworte NUR mit JSON: {"score":0,"feedbackFa":"…","correctedDe":"…"}`;
   if (!curItem || !curTurn) return null;
   const aTurnsShown = curItem.turns.slice(0, turnIdx + 1);
   return (
-    <div className="space-y-3 text-right max-w-2xl mx-auto">
+    <div className="space-y-3 text-right max-w-none mx-auto">
       <div className="flex justify-between text-xs font-bold text-muted">
         <span>{curItem.scenario} <span className="text-2xs opacity-75">({curItem.scenarioFa})</span></span>
         <span>دیالوگ {toFa(items.indexOf(curItem) + 1)} از {toFa(items.length)} • نوبت B {toFa(curBTurnIdx + 1)}/{toFa(bTurnIndices.length)}</span>

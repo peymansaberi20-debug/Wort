@@ -1291,7 +1291,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
       />
 
       {/* Main Container */}
-      <div className="flex-1 max-w-[88rem] w-full mx-auto p-3.5 md:p-6 grid grid-cols-1 md:grid-cols-[var(--wb-nav-w,270px)_minmax(0,1fr)] gap-5 pb-24 md:pb-12">
+      <div className="flex-1 max-w-none w-full mx-auto p-3.5 md:p-6 grid grid-cols-1 md:grid-cols-[var(--wb-nav-w,270px)_minmax(0,1fr)] gap-5 pb-24 md:pb-12">
         {/* Desktop Sidebar / Mobile Nav */}
         <Navigation
           currentTab={currentTab}
@@ -1625,8 +1625,8 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
               با جابجایی تب اصلی یا زیرتب‌های گرامر فقط نمایش عوض می‌شود و تمرین باز می‌ماند.
               بستن واقعی فقط با ضربدرِ تمرین است (handleSelectExercise → ریست همان تمرین). */}
           <div className={(!activeExercise || exerciseSuspended || exerciseHidden || exMenuMode) ? 'hidden' : ''}>
-            {/* عرض تمرین‌های گرامر مثل قبل (max-w-2xl) — همه زیر یک پوسته */}
-            <div className="max-w-2xl mx-auto">
+            {/* تمرین‌های گرامر: تمام‌عرض — همه زیر یک پوسته */}
+            <div className="max-w-none mx-auto">
               <GramPanel mode="vprep" vTab={vprepTab} active={activeExercise === 'vprep'} onClose={() => handleSelectExercise(null)} onHelp={setActiveHelpTopic}>
                 <VerbPrepHub tab={vprepTab} onTab={setVprepTab}
                   worksheet={<div className="space-y-2">

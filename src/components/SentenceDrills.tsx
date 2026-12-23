@@ -409,7 +409,7 @@ Antworte NUR mit einem JSON-Array: [{"de":"...","fa":"...","distractors":["...",
   /* ── پیکربندی یکدست: نوع جمله‌ها + (سطح و تعداد برای AI) ── */
   if (screen === 'config') {
     return (
-      <div className="space-y-3 text-right max-w-xl mx-auto">
+      <div className="space-y-3 text-right max-w-none mx-auto">
         <div className="bg-card border border-line rounded-2xl p-4 space-y-4 shadow-sm">
           <Section n="۱" label="جمله‌ها از کجا بیایند؟">
             <div className="grid grid-cols-2 gap-2">
@@ -484,7 +484,7 @@ Antworte NUR mit einem JSON-Array: [{"de":"...","fa":"...","distractors":["...",
   /** تعداد جای خالی = تعداد واژه‌های جمله (درخواست کاربر) */
   const blanks = split(cur.de).length;
   return (
-    <div className="space-y-3 text-right max-w-xl mx-auto">
+    <div className="space-y-3 text-right max-w-none mx-auto">
       <div className="flex justify-between text-xs font-bold text-muted"><span>جمله {toFa(idx + 1)} از {toFa(queue.length)}</span><span>امتیاز: {toFa(score)}</span></div>
       <div className={card}>
         {/* بنر بالای هر تمرین: «۳ کلمه اضافی برای آزمایش شما اضافه شده» (درخواست کاربر) */}
@@ -629,7 +629,7 @@ export const Diktat: React.FC<DrillProps> = (props) => {
   const srcBtn = (on: boolean) => `py-2 px-2 rounded-xl text-xs font-bold border transition ${on ? 'bg-primary-solid text-white border-transparent' : 'bg-slate-50 dark:bg-sunken border-line dark:border-line'}`;
   return (
     <div className="space-y-3">
-      <div className="max-w-xl mx-auto bg-card border border-line rounded-2xl p-3 space-y-2 text-right">
+      <div className="max-w-none mx-auto bg-card border border-line rounded-2xl p-3 space-y-2 text-right">
         <div className="grid grid-cols-2 gap-2">
           <button onClick={() => setSrc('own')} className={srcBtn(src === 'own')}>📚 مثال‌های من</button>
           <button onClick={() => setSrc('tat')} className={srcBtn(src === 'tat')}>🌍 جمله‌های واقعی</button>
@@ -651,7 +651,7 @@ export const Diktat: React.FC<DrillProps> = (props) => {
         <DiktatCore key={`tat-${lvl}-${round}`} {...props} itemsOverride={tat} />
       )}
       {src === 'tat' && (
-        <p className="max-w-xl mx-auto text-credit text-muted text-center">جمله‌ها از Tatoeba.org — CC BY 2.0 FR</p>
+        <p className="max-w-none mx-auto text-credit text-muted text-center">جمله‌ها از Tatoeba.org — CC BY 2.0 FR</p>
       )}
     </div>
   );
@@ -697,7 +697,7 @@ const DiktatCore: React.FC<DrillProps & { itemsOverride?: Item[] }> = ({ words, 
 
   if (done) return <Done score={Math.round(total / queue.length)} total={100} onAgain={restart} label={`دقت میانگین: ${toFa(Math.round(total / queue.length))}٪`} />;
   return (
-    <div className="space-y-3 text-right max-w-xl mx-auto">
+    <div className="space-y-3 text-right max-w-none mx-auto">
       <div className="flex justify-between text-xs font-bold text-muted"><span>جمله {toFa(idx + 1)} از {toFa(queue.length)}</span><span>میانگین دقت: {idx + (res ? 1 : 0) ? Math.round(total / (idx + (res ? 1 : 0))) : 0}٪</span></div>
       <div className={card}>
         <div className="text-xs font-bold text-primary">🎧 جمله را بشنو و دقیقاً بنویس (با حروف بزرگ اسم‌ها و نشانه‌گذاری)</div>

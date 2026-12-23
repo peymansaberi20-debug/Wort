@@ -364,7 +364,7 @@ Return ONLY a valid JSON object (no markdown, no extra text):
   const availableLevels: ('A1' | 'A2' | 'B1' | 'B2' | 'C1')[] = examOrg === 'EPD' ? ['B2', 'C1'] : ['A1', 'A2', 'B1', 'B2', 'C1'];
 
   return (
-    <div className="space-y-4 text-right max-w-2xl mx-auto pb-10" dir="rtl">
+    <div className="space-y-4 text-right max-w-none mx-auto pb-10" dir="rtl">
       {/* سربرگ یکسان با بقیهٔ تمرین‌ها: فلش برگشت (یک صفحه به عقب) + پرینتر کنار هم */}
       {!run && view !== 'menu' && (
         <ExerciseHeader

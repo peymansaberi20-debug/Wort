@@ -576,7 +576,7 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onClose, o
   // ───────── تنظیمات + تمرین‌های ذخیره‌شده ─────────
   if (phase === 'setup') {
     return (
-      <div className="space-y-3 text-right max-w-2xl mx-auto pb-10" dir="rtl">
+      <div className="space-y-3 text-right max-w-none mx-auto pb-10" dir="rtl">
         {printNode}
         {header}
         <div className={card + ' space-y-4'}>
@@ -657,7 +657,7 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onClose, o
     const tot = totalSlots(review.qs);
     const pct = tot ? Math.round((t.ok / tot) * 100) : 0;
     return (
-      <div className="space-y-3 text-right max-w-2xl mx-auto pb-10" dir="rtl">
+      <div className="space-y-3 text-right max-w-none mx-auto pb-10" dir="rtl">
         {printNode}
         {header}
         <div className={card + ' space-y-3'}>
@@ -715,7 +715,7 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onClose, o
   if (phase === 'done' || !cur) {
     const total = score.ok + score.bad;
     return (
-      <div className="space-y-3 text-right max-w-2xl mx-auto pb-10" dir="rtl">
+      <div className="space-y-3 text-right max-w-none mx-auto pb-10" dir="rtl">
         {printNode}
         {header}
         <div className={card + ' space-y-4'}>
@@ -759,7 +759,7 @@ export const WordFamilyTrainer: React.FC<Props> = ({ words, onRecord, onClose, o
   const askedRoles = ROLES.filter(r => r !== cur.givenRole && slotsOfRole(r).length > 0);
 
   return (
-    <div className="space-y-3 text-right max-w-2xl mx-auto pb-10" dir="rtl">
+    <div className="space-y-3 text-right max-w-none mx-auto pb-10" dir="rtl">
       {header}
       <div className={card + ' space-y-4'}>
         <div className="space-y-1.5">

@@ -316,7 +316,7 @@ export const B2GrammarHub: React.FC<Props> = ({ mode, onRunningChange }) => {
   /* ─────────── SETUP / DONE ─────────── */
   if (items.length === 0 || done) {
     return (
-      <div className="space-y-3 text-right max-w-2xl mx-auto">
+      <div className="space-y-3 text-right max-w-none mx-auto">
         <div className={card}>
           <p className="text-xs text-muted leading-7">{meta.desc}</p>
           {done && (
@@ -375,7 +375,7 @@ export const B2GrammarHub: React.FC<Props> = ({ mode, onRunningChange }) => {
 
   /* ─────────── RUN ─────────── */
   return (
-    <div className="space-y-3 text-right max-w-2xl mx-auto">
+    <div className="space-y-3 text-right max-w-none mx-auto">
       <div className="flex justify-between text-xs font-bold text-muted">
         <span>سؤال {toFa(idx + 1)} از {toFa(items.length)}</span>
         <span>امتیاز: {toFa(score)}</span>

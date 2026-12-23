@@ -79,7 +79,7 @@ export const KonjPassivHub: React.FC<{ mode: KPMode; }> = ({ mode, }) => {
   const [kind, setKind] = useState<'write' | 'quiz'>('write');
   const [running, setRunning] = useState(false);
   return (
-    <div className="space-y-3 text-right max-w-2xl mx-auto">
+    <div className="space-y-3 text-right max-w-none mx-auto">
       {!running && <div className="bg-card border border-line rounded-2xl p-1.5 grid grid-flow-col auto-cols-fr gap-1.5">
         <button className={chip(tab === 'learn')} onClick={() => setTab('learn')}>📖 آموزش</button>
         <button className={chip(tab === 'practice')} onClick={() => setTab('practice')}>✍️ تمرین</button>

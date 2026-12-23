@@ -59,7 +59,7 @@ export const AddWordHost: React.FC<Props> = ({
 
   return (
     <ModalBackdrop onClose={close} closeOnBackdrop={false} className="overflow-y-auto bg-black/60" aria-label="افزودن واژه">
-      <div className="max-w-2xl mx-auto px-3 md:px-6 pt-4 pb-24">
+      <div className="max-w-none mx-auto px-3 md:px-6 pt-4 pb-24">
         <VocabularyView
           key={session}
           addOnly

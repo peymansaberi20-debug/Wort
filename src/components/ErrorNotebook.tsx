@@ -49,7 +49,7 @@ export const ErrorNotebook: React.FC<{ }> = ({ }) => {
   // ---------- overview ----------
   if (!queue || (queue && idx >= queue.length && queue.length === 0)) {
     return (
-      <div className="space-y-4 text-right max-w-3xl mx-auto">
+      <div className="space-y-4 text-right max-w-none mx-auto">
         <div className={card}>
           <div className="font-extrabold text-sm">📓 دفتر خطاهای من</div>
           <p className="text-xs leading-6 text-muted">جمله‌هایی که در «تصحیح نوشتار» غلط نوشته‌ای خودکار اینجا جمع می‌شوند و با فاصله‌گذاری هوشمند دوباره از تو پرسیده می‌شوند، تا همان خطا تکرار نشود.</p>
@@ -76,7 +76,7 @@ export const ErrorNotebook: React.FC<{ }> = ({ }) => {
   // ---------- finished ----------
   if (idx >= queue.length) {
     return (
-      <div className={card + ' text-center max-w-3xl mx-auto'}>
+      <div className={card + ' text-center max-w-none mx-auto'}>
         <div className="text-4xl">🎉</div>
         <div className="font-extrabold">مرور تمام شد</div>
         <div className="text-sm">درست: <b className="text-emerald-600">{score.ok}</b> — غلط: <b className="text-rose-600">{score.bad}</b></div>
@@ -88,7 +88,7 @@ export const ErrorNotebook: React.FC<{ }> = ({ }) => {
 
   // ---------- question ----------
   return (
-    <div className="space-y-3 text-right max-w-3xl mx-auto">
+    <div className="space-y-3 text-right max-w-none mx-auto">
       <div className="flex items-center justify-between text-xs font-bold text-muted">
         <span>{idx + 1} / {queue.length}{all ? ' (تمرین آزاد)' : ''}</span>
         <button onClick={del} className="text-red-600">🗑 حذف از دفتر</button>

@@ -650,7 +650,7 @@ Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"v
   );
 
   return (
-    <div className="space-y-4 text-right max-w-2xl mx-auto pb-10" dir="rtl">
+    <div className="space-y-4 text-right max-w-none mx-auto pb-10" dir="rtl">
       {/* سربرگ یکسان با بقیهٔ تمرین‌ها: هر صفحهٔ داخلی فلش برگشت دارد و با هر بار زدن فقط یک صفحه برمی‌گردد */}
       {!exam && screen !== 'hub' && (
         <ExerciseHeader

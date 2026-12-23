@@ -32,7 +32,7 @@ export const VerbPrepHub: React.FC<Props> = ({ tab, onTab, lesson, renderVerbs, 
   );
   return (
     <div className="space-y-3 text-right">
-      <div className="bg-card border border-line rounded-2xl p-1.5 grid grid-cols-4 gap-1.5 max-w-2xl mx-auto">
+      <div className="bg-card border border-line rounded-2xl p-1.5 grid grid-cols-4 gap-1.5 max-w-none mx-auto">
         {btn('lesson', '📖 آموزش')}
         {btn('learn', '📋 لیست', tab === 'learn' || tab === 'add')}
         {btn('practice', '✍️ تمرین')}
@@ -40,7 +40,7 @@ export const VerbPrepHub: React.FC<Props> = ({ tab, onTab, lesson, renderVerbs, 
       </div>
       <div className={tab === 'lesson' ? '' : 'hidden'}>{lesson}</div>
       {tab === 'practice' && (
-        <div className="grid grid-cols-2 gap-1.5 max-w-2xl mx-auto">
+        <div className="grid grid-cols-2 gap-1.5 max-w-none mx-auto">
           <button type="button" onClick={() => setSub(1)} className={cls(sub === 1)}>تمرین ۱: انتخابی</button>
           <button type="button" onClick={() => setSub(2)} className={cls(sub === 2)}>تمرین ۲: برگهٔ معلم</button>
         </div>

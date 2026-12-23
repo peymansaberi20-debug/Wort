@@ -259,7 +259,7 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; headerS
       </div>
       {shadowLink && (
         <ModalBackdrop onClose={() => setShadowLink('')} closeOnBackdrop={false} role="presentation" className="overflow-y-auto bg-page text-ink">
-          <div className="max-w-2xl mx-auto p-3 pb-24 space-y-3" role="dialog" aria-modal="true">
+          <div className="max-w-none mx-auto p-3 pb-24 space-y-3" role="dialog" aria-modal="true">
             <Suspense fallback={<p className="text-xs text-muted text-center">در حال بارگذاری…</p>}>
               <ShadowingTrainer initialLink={shadowLink} onClose={() => setShadowLink('')} />
             </Suspense>
@@ -277,7 +277,7 @@ export const YouGlishModal: React.FC<{ query: string; onClose: () => void }> = (
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   return (
   <ModalBackdrop onClose={onClose} closeOnBackdrop={false} role="presentation" className="overflow-y-auto bg-page text-ink">
-    <div className="max-w-2xl mx-auto p-3 pb-24 space-y-3" role="dialog" aria-modal="true" aria-label="YouGlish">
+    <div className="max-w-none mx-auto p-3 pb-24 space-y-3" role="dialog" aria-modal="true" aria-label="YouGlish">
       <div className="flex items-center justify-between gap-2" dir="rtl">
         <h3 className="font-extrabold text-base">در ویدیو بشنو</h3>
         <div className="flex items-center gap-2">
