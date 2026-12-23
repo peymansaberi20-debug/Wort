@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal, flushSync } from 'react-dom';
 import { Search, Play, Pause, Star, ListPlus, ListCheck, ChevronRight, FileText, X, Heart } from 'lucide-react';
 import { Art } from '../components/pod/Art';
 import { IDEAS } from '../components/PodcastPicker';
@@ -12,12 +13,13 @@ import { get, put, useMarks } from '../utils/podStudy';
 import { POD_SYNCED_EVENT } from '../utils/podSync';
 import { fuzzySearch, score, seenShows } from '../utils/podFuzzy';
 import { useTextOnly } from '../utils/podTextOnly';
-import { BottomDock, Card, CompactGrid, ContinueTiles, Heading } from '../components/pod/PodHome';
+import { setPodSearchTab } from '../utils/podDockLayout';
+import { Card, CompactGrid, ContinueTiles, Heading } from '../components/pod/PodHome';
 
 const ART_KEY = 'wb_pod_ideas_v1';
 const ideaCache = (): Record<string, Show> => { try { return JSON.parse(localStorage.getItem(ART_KEY) || '{}'); } catch { return {}; } };
 /** بین رفت‌وبرگشت تب‌ها جای کاربر حفظ شود */
-let memo: { q: string; found: Show[] | null; show: Show | null; sheet: string; tab: string; y: number } = { q: '', found: null, show: null, sheet: '', tab: '', y: 0 };
+let memo: { q: string; found: Show[] | null; show: Show | null; sheet: string; tab: string; y: number; searching: boolean } = { q: '', found: null, show: null, sheet: '', tab: '', y: 0, searching: false };
 
 const h2 = 'text-base font-extrabold';
 
@@ -90,7 +92,11 @@ export const PodcastView: React.FC = () => {
   const [sheet, setSheet] = useState(memo.sheet);
   const [tab, setTab] = useState<Tab | ''>(memo.tab as Tab | '');
   const [history, setHistory] = useState(recentQ);
-  memo = { q, found, show, sheet, tab, y: memo.y };
+  const [searching, setSearching] = useState(memo.searching);
+  const input = useRef<HTMLInputElement>(null);
+  memo = { q, found, show, sheet, tab, y: memo.y, searching };
+  // مینی‌پلیر در این تب جمع می‌شود و کنار دکمهٔ جستجو می‌نشیند
+  useEffect(() => setPodSearchTab(true), []);
   const wasShow = useRef(!!show);
   // مرورگر خودش اسکرول را جابه‌جا نکند؛ برگشت از صفحهٔ پادکست ← همان جای قبلی
   useEffect(() => {
@@ -196,7 +202,7 @@ export const PodcastView: React.FC = () => {
     (document.activeElement as HTMLElement | null)?.blur();
     const h = [term.trim(), ...recentQ().filter(x => x !== term.trim())].slice(0, 6);
     write(Q_KEY, JSON.stringify(h)); setHistory(h);
-    typed.current = false; setQ(term); setShow(null); setFound(null); setSheet(''); setTab(''); setProbe(PROBE); setMsg('در حال جستجو…');
+    typed.current = false; setSearching(true); setQ(term); setShow(null); setFound(null); setSheet(''); setTab(''); setProbe(PROBE); setMsg('در حال جستجو…');
     const id = ++seq.current;
     try { const l = await fuzzySearch(term, [...favs, ...Object.values(ideas)]); if (id !== seq.current) return; setFound(l); setMsg(l.length ? '' : 'چیزی پیدا نشد'); }
     catch { if (id === seq.current) setMsg('جستجو ناموفق بود؛ اتصال را بررسی کن.'); }
@@ -262,7 +268,7 @@ export const PodcastView: React.FC = () => {
   const showCard = (s: Show): Card => {
     const e = vFresh.find(x => x.show === s.title);
     return {
-      key: String(s.id), art: s.art, title: e?.title || s.title, onTitle: () => open(s),
+      key: String(s.id), art: s.art, show: s.title, title: e?.title || 'Neueste Folge', mins: e?.mins, onTitle: () => open(s),
       onPlay: e ? () => start(e, vFresh) : async () => {
         setMsg('در حال گرفتن تازه‌ترین قسمت…');
         try {
@@ -274,13 +280,13 @@ export const PodcastView: React.FC = () => {
       },
     };
   };
-  const epCard = (list: Episode[]) => (e: Episode): Card => ({ key: String(e.id), art: e.art, title: e.title, onPlay: () => start(e, list) });
+  const epCard = (list: Episode[]) => (e: Episode): Card => ({ key: String(e.id), art: e.art, show: e.show, title: e.title, mins: e.mins, onPlay: () => start(e, list) });
   const vMarks = marks.filter(m => t.ep(m.ep));
   const cards: Record<Tab, Card[]> = {
     abos: vFavs.map(showCard),
     fav: vLoved.map(epCard(vLoved)),
     neu: vFresh.map(epCard(vFresh)),
-    mark: vMarks.map(m => ({ key: String(m.id), art: m.ep.art, title: m.text || m.ep.title, onPlay: () => start(m.ep, undefined, m.t) })),
+    mark: vMarks.map(m => ({ key: String(m.id), art: m.ep.art, show: m.ep.show, title: m.text || m.ep.title, mins: m.ep.mins, onPlay: () => start(m.ep, undefined, m.t) })),
   };
   const emptyText: Record<Tab, string> = {
     abos: 'هنوز پادکستی را دنبال نکرده‌ای.',
@@ -288,6 +294,25 @@ export const PodcastView: React.FC = () => {
     neu: favs.length ? 'قسمت تازه‌ای نیست یا هنوز در حال دریافت است.' : 'با دنبال کردن پادکست‌ها، قسمت‌های تازه اینجا می‌آیند.',
     mark: 'در پخش‌کننده، نشان کنار هر جمله یا «نشان این لحظه» را بزن.',
   };
+
+  const clearSearch = () => { typed.current = false; seq.current++; setFound(null); setQ(''); setMsg(''); };
+  const closeSearch = () => { clearSearch(); setSearching(false); };
+  /** فوکوس باید در همان لمس انجام شود تا صفحه‌کلید iOS باز شود */
+  const openSearch = () => {
+    flushSync(() => { setSearching(true); setShow(null); setTab(''); setSheet(''); setMsg(''); });
+    window.scrollTo({ top: 0 });
+    input.current?.focus({ preventScroll: true });
+  };
+  const fab = createPortal(
+    <button data-no-ico data-pod-fab type="button" aria-label={searching && !show ? 'بستن جستجو' : 'جستجو'} aria-expanded={searching && !show} onClick={searching && !show ? closeSearch : openSearch}
+      className="fixed z-[35] right-2 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] md:right-[calc(var(--wb-nav-w,270px)+2.75rem)] md:bottom-4 w-14 h-14 rounded-2xl bg-primary-solid text-white shadow-lg flex items-center justify-center active:scale-95">
+      {searching && !show ? <X size={24} /> : <Search size={24} />}
+    </button>,
+    document.body,
+  );
+  const onlyBox = (
+    <label className="flex items-center gap-2 text-xs font-bold text-muted mt-2"><input type="checkbox" checked={onlyText} onChange={e => { setOnlyText(e.target.checked); write(ONLY_KEY, e.target.checked ? '1' : ''); }} />فقط متن‌دارها (همهٔ فهرست‌ها و جستجو){checking || t.busy ? ' (در حال بررسی…)' : ''}</label>
+  );
 
   if (show) return (
     <div className="space-y-4 max-w-none mx-auto" dir="rtl">
@@ -313,21 +338,24 @@ export const PodcastView: React.FC = () => {
         {list.slice(0, count).map(e => <Row key={e.id} e={e} kind={kinds[e.id]} list={list} />)}
         {list.length > count && <button data-no-ico type="button" onClick={() => setCount(c => c + 30)} className={`${chip(false)} w-full`}>قسمت‌های بیشتر</button>}
       </div>
+      <div aria-hidden className="h-16" />
+      {fab}
     </div>
   );
 
   return (
     <div className="space-y-5 max-w-none mx-auto" dir="rtl">
-      <header>
-        <h1 className="text-2xl font-extrabold">پادکست‌ها</h1>
-        <p className="text-xs text-muted mt-1">آلمانی گوش بده، متن را ببین و واژه‌های تازه را ذخیره کن.</p>
+      <header className={searching ? 'sticky top-16 md:top-[4.5rem] z-10 bg-page -mx-1 px-1 py-2' : ''}>
+        {!searching && <h1 className="text-2xl font-extrabold">پادکست‌ها</h1>}
+        {searching && (
+          <div className="flex items-center gap-2 bg-card border border-line rounded-xl px-3">
+            <button data-no-ico type="button" aria-label="جستجو کن" onClick={() => search()} className="shrink-0 p-2 -mr-2 text-primary active:scale-90"><Search size={20} /></button>
+            <input ref={input} dir="auto" value={q} onChange={e => { typed.current = true; setTab(''); window.scrollTo({ top: 0 }); setQ(e.target.value); }} onKeyDown={e => { if (e.key === 'Enter') search(); if (e.key === 'Escape') closeSearch(); }} enterKeyHint="search" placeholder="جستجوی پادکست آلمانی…" className="flex-1 min-w-0 bg-transparent py-2 text-base outline-none" />
+            {(found || q) && <button data-no-ico type="button" aria-label="پاک کردن جستجو" onClick={() => { clearSearch(); input.current?.focus(); }} className="p-1 text-muted"><X size={16} /></button>}
+          </div>
+        )}
+        {onlyBox}
       </header>
-      {!found && !!history.length && (
-        <div data-no-swipe className="flex gap-2 overflow-x-auto" dir="rtl">
-          {history.map(h => <button data-no-ico key={h} type="button" dir="auto" onClick={() => search(h)} className={`${chip(false)} shrink-0 whitespace-nowrap`}>{h}</button>)}
-          <button data-no-ico type="button" aria-label="پاک کردن تاریخچهٔ جستجو" onClick={() => { write(Q_KEY, '[]'); setHistory([]); }} className="shrink-0 p-1 text-muted"><X size={14} /></button>
-        </div>
-      )}
       {msg && <p className="text-sm font-bold text-primary">{msg}</p>}
 
       {found && onlyText && !checking && !!found.length && probed.every(s => has[s.id] !== true) && <p className="text-sm text-muted">هیچ پادکست متن‌داری در این نتایج نبود؛ تیک را بردار یا عبارت دیگری جستجو کن.</p>}
@@ -369,17 +397,8 @@ export const PodcastView: React.FC = () => {
           {sheet && <LevelSheet keep={onlyText ? term => t.show(ideas[term]) : undefined} level={sheet} ideas={ideas} onClose={closeSheet} onPick={pickIdea} />}
         </>
       )}
-      <BottomDock>
-      <div className="flex items-center gap-2 bg-card border border-line rounded-xl px-3">
-        <button data-no-ico type="button" aria-label="جستجو" onClick={() => search()} className="shrink-0 p-2 -mr-2 text-primary active:scale-90"><Search size={20} /></button>
-        <input dir="auto" value={q} onChange={e => { typed.current = true; setTab(''); window.scrollTo({ top: 0 }); setQ(e.target.value); }} onKeyDown={e => e.key === 'Enter' && search()} enterKeyHint="search" placeholder="جستجوی پادکست آلمانی…" className="flex-1 min-w-0 bg-transparent py-2 text-base outline-none" />
-        {(found || q) && <button data-no-ico type="button" aria-label="پاک کردن جستجو" onClick={() => { typed.current = false; seq.current++; setFound(null); setQ(''); setMsg(''); }} className="p-1 text-muted"><X size={16} /></button>}
-      </div>
-      <label className="flex items-center gap-2 text-xs font-bold"><input type="checkbox" checked={onlyText} onChange={e => { setOnlyText(e.target.checked); write(ONLY_KEY, e.target.checked ? '1' : ''); }} />فقط متن‌دارها (همهٔ فهرست‌ها و جستجو){checking || t.busy ? ' (در حال بررسی…)' : ''}</label>
-        <div dir="ltr" className="grid grid-cols-4 gap-1.5">
-          {TABS.map(([k, l]) => <button data-no-ico key={k} type="button" aria-pressed={tab === k} onClick={() => { typed.current = false; seq.current++; setFound(null); setQ(''); setMsg(''); openList(k); }} className={oneLine(tab === k)}>{l}</button>)}
-        </div>
-      </BottomDock>
+      <div aria-hidden className="h-16" />
+      {fab}
     </div>
   );
 };

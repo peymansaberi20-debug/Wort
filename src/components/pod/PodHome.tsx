@@ -1,5 +1,4 @@
-import React, { useLayoutEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import React from 'react';
 import { ChevronRight, Ellipsis, Heart, ListCheck, ListPlus, ListStart, Pause, Play } from 'lucide-react';
 import { Art } from './Art';
 import { Episode } from '../../utils/podcasts';
@@ -60,20 +59,21 @@ export const ContinueTiles: React.FC<{ items: { ep: Episode; pos: number; dur: n
   );
 };
 
-export type Card = { key: string; art?: string; title: string; onPlay: () => void; onTitle?: () => void };
+export type Card = { key: string; art?: string; show: string; title: string; mins?: number; onPlay: () => void; onTitle?: () => void };
 
-/** کارت‌های فشرده: دو ستون، دو ردیف، اسکرول افقی */
+/** کارت‌های فشرده: دو ردیف، اسکرول افقی؛ حدود ۱۰٪ کارت بعدی دیده می‌شود */
 export const CompactGrid: React.FC<{ cards: Card[]; onMore: () => void }> = ({ cards, onMore }) => (
-  <div data-no-swipe dir="ltr" className="grid grid-flow-col grid-rows-[repeat(2,auto)] justify-start auto-cols-[calc(50%-0.25rem)] md:auto-cols-[16rem] gap-2 overflow-x-auto snap-x snap-mandatory">
+  <div data-no-swipe dir="ltr" className="grid grid-flow-col grid-rows-[repeat(2,auto)] justify-start auto-cols-[calc((100%-0.5rem)/1.1)] md:auto-cols-[22rem] gap-2 overflow-x-auto snap-x snap-mandatory">
     {cards.slice(0, 30).map((c, i) => (
-      <article key={c.key} className={`${cards.length < 3 && i ? 'row-start-1' : ''} snap-start min-w-0 flex gap-2 p-1.5 rounded-xl border border-line bg-card text-left`}>
+      <article key={c.key} className={`${cards.length < 3 && i ? 'row-start-1' : ''} snap-start min-w-0 flex gap-3 p-2 rounded-xl border border-line bg-card text-left`}>
         <button data-no-ico type="button" aria-label={c.title} onClick={c.onTitle || c.onPlay} className="shrink-0 self-center">
-          <Art src={c.art} className="w-14 h-14 rounded-lg shadow" />
+          <Art src={c.art} className="w-20 h-20 rounded-lg shadow" />
         </button>
         <div className="flex-1 min-w-0 flex flex-col justify-between gap-1">
-          <button data-no-ico type="button" onClick={c.onTitle || c.onPlay} className="text-left text-2xs font-bold leading-tight line-clamp-2 min-h-[2lh]">{c.title}</button>
+          <p className="text-2xs text-muted truncate">{c.show}</p>
+          <button data-no-ico type="button" onClick={c.onTitle || c.onPlay} className="text-left text-xs font-bold leading-snug min-h-[2lh]"><span className="line-clamp-2 [overflow-wrap:anywhere]">{c.title}</span></button>
           <div className="flex items-center justify-between">
-            <button data-no-ico type="button" aria-label={`پخش ${c.title}`} onClick={c.onPlay} className="h-7 px-3 flex items-center rounded-full bg-primary-soft text-primary"><Play size={12} fill="currentColor" /></button>
+            <button data-no-ico type="button" aria-label={`پخش ${c.title}`} onClick={c.onPlay} className="h-7 px-3 flex items-center gap-1.5 rounded-full bg-primary-soft text-primary text-2xs font-bold"><Play size={12} fill="currentColor" />{!!c.mins && `${c.mins} min`}</button>
             <button data-no-ico type="button" aria-label="نمایش فهرست" onClick={onMore} className="w-7 h-7 flex items-center justify-center text-muted"><Ellipsis size={16} /></button>
           </div>
         </div>
@@ -81,26 +81,3 @@ export const CompactGrid: React.FC<{ cards: Card[]; onMore: () => void }> = ({ c
     ))}
   </div>
 );
-
-const WIDE = '(min-width: 768px)';
-/** موبایل: ثابت بالای منوی اصلی (مینی‌پلیر بالاتر می‌رود)؛ دسکتاپ: پایین همین بخش */
-export const BottomDock: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [wide, setWide] = useState(() => window.matchMedia(WIDE).matches);
-  const ref = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const m = window.matchMedia(WIDE), on = () => setWide(m.matches);
-    m.addEventListener('change', on);
-    return () => m.removeEventListener('change', on);
-  }, []);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (wide || !el) return;
-    const root = document.documentElement;
-    const set = () => { root.style.setProperty('--pod-bar', `${el.offsetHeight}px`); document.body.style.paddingBottom = `${el.offsetHeight}px`; };
-    const ro = new ResizeObserver(set);
-    ro.observe(el); set();
-    return () => { ro.disconnect(); root.style.removeProperty('--pod-bar'); document.body.style.paddingBottom = ''; };
-  }, [wide]);
-  const dock = <div ref={ref} dir="rtl" data-no-swipe className="space-y-2 p-2 rounded-2xl border border-line bg-card shadow-lg max-md:fixed max-md:inset-x-2 max-md:z-30 max-md:bottom-[calc(4.75rem+env(safe-area-inset-bottom))]">{children}</div>;
-  return wide ? dock : createPortal(dock, document.body);
-};

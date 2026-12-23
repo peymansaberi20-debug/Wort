@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { usePodSearchTab } from '../../utils/podDockLayout';
 import { ChevronDown, Play, Pause, RotateCcw, RotateCw, SkipForward, SkipBack, List, Heart, X, Moon, Gauge, ListMusic, Mic, Headphones, Bookmark, Repeat, Repeat1 } from 'lucide-react';
 import { Art, clock } from './Art';
 import { PodTranscript, cachedTx } from './PodTranscript';
@@ -148,11 +149,23 @@ const Full: React.FC<{ onSend: Send; onShow: () => void }> = ({ onSend, onShow }
 /** پخش‌کنندهٔ کوچک + کامل؛ یک بار در App */
 export const PodDock: React.FC<{ onSend: Send; onShow: () => void }> = ({ onSend, onShow }) => {
   const pod = usePod();
+  const compact = usePodSearchTab();
   if (!pod.ep) return null;
   return (
     <>
-      <div aria-hidden className="h-28" />
-      <div dir="rtl" data-no-swipe data-pod-dock className="fixed z-[35] inset-x-2 bottom-[calc(5.25rem+env(safe-area-inset-bottom)+var(--pod-bar,0px))] md:bottom-4 md:left-4 md:right-auto md:w-96 rounded-2xl bg-card border border-line shadow-lg overflow-hidden">
+      <div aria-hidden className={compact ? 'h-4' : 'h-28'} />
+      {compact ? (
+      <div dir="ltr" data-no-swipe data-pod-dock className="fixed z-[35] left-2 right-[4.5rem] bottom-[calc(5.25rem+env(safe-area-inset-bottom))] md:bottom-4 md:left-auto md:right-[calc(var(--wb-nav-w,270px)+6.75rem)] md:w-96 h-14 rounded-2xl bg-card border border-line shadow-lg overflow-hidden flex items-center gap-1 px-1.5">
+        <button data-no-ico type="button" onClick={() => setOpen(true)} className="flex-1 min-w-0 flex items-center gap-2 text-left" aria-label="باز کردن پخش‌کننده">
+          <Art src={pod.ep.art} className="w-10 h-10 rounded-lg shrink-0" />
+          <span className="min-w-0"><span className="block text-xs font-bold truncate">{pod.ep.title}</span><span dir="auto" className={`block text-2xs truncate ${pod.error ? 'text-danger font-bold' : 'text-muted'}`}>{pod.error || pod.ep.show}</span></span>
+        </button>
+        <button data-no-ico type="button" aria-label={pod.playing ? 'توقف' : 'پخش'} onClick={toggle} className={`${round} shrink-0 w-10 h-10 bg-primary-solid text-white ${pod.loading ? 'animate-pulse' : ''}`}>{pod.playing ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}</button>
+        <button data-no-ico type="button" aria-label="بستن" onClick={stop} className={`${round} shrink-0 w-8 h-8 text-muted`}><X size={16} /></button>
+        <span aria-hidden className="absolute left-0 bottom-0 h-0.5 bg-primary-solid" style={{ width: `${Math.min(100, (pod.time / (pod.dur || 1)) * 100)}%` }} />
+      </div>
+      ) : (
+      <div dir="rtl" data-no-swipe data-pod-dock className="fixed z-[35] inset-x-2 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] md:bottom-4 md:left-6 md:right-[calc(var(--wb-nav-w,270px)+2.75rem)] rounded-2xl bg-card border border-line shadow-lg overflow-hidden">
         <div className="flex items-center gap-2 p-2">
           <button data-no-ico type="button" onClick={() => setOpen(true)} className="flex-1 min-w-0 flex items-center gap-2 text-right" aria-label="باز کردن پخش‌کننده">
             <Art src={pod.ep.art} className="w-11 h-11 rounded-xl shrink-0" />
@@ -172,6 +185,7 @@ export const PodDock: React.FC<{ onSend: Send; onShow: () => void }> = ({ onSend
           <span>{clock(pod.dur)}</span>
         </div>
       </div>
+      )}
       {pod.open && <Full onSend={onSend} onShow={onShow} />}
     </>
   );
