@@ -1,5 +1,5 @@
-/** تست Präsens از ویکی‌واژه: npx tsx scripts/test-wikt-conj.ts */
-import { wiktParsePage, wiktConjFor, conjDiffers, applyWiktFacts, keepAuxFromWikt } from '../src/utils/wiktionary';
+/** تست Präsens از ویکی‌واژه: npx tsx src/tests/test-wikt-conj.ts */
+import { wiktParsePage, wiktConjFor, conjDiffers, applyWiktFacts, keepAuxFromWikt } from '../utils/wiktionary';
 
 let fail = 0;
 const eq = (name: string, got: unknown, want: unknown) => {

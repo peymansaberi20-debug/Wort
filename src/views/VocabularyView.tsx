@@ -1584,7 +1584,6 @@ words={words}
 onSaveWord={onSaveWord}
 onOpenForm={() => { const t = quickAdd; setQuickAdd(null); openFormFromSearch(t.de, t.art); }}
 onClose={() => setQuickAdd(null)}
-onShowToast={onShowToast}
 />
 )}
 {tab === 'list' && qtOpen && searchQuery.trim() && (
@@ -1594,7 +1593,6 @@ words={words}
 onClose={() => setQtOpen(false)}
 onSaveWord={onSaveWord}
 onSelectWord={onSelectWord}
-onShowToast={onShowToast}
 />
 )}
 {/* Add / Edit Word Form Accordion */}
@@ -2641,7 +2639,6 @@ onShowToast={onShowToast}
           openFamilyId={openFamilyId}
           onOpenFamilyChange={handleOpenFamilyChange}
           onSelectWord={onSelectWord}
-          onShowToast={onShowToast}
           onAddWord={(de, art, fa, pos) => {
             // درخواست کاربر ۲: باز کردن فرم افزودن واژه با de و art از پیش پر شده
             // درخواست کاربر این دور: قبل از بستن کارت خانواده، آن را به‌عنوان مقصد بازگشت ذخیره کن

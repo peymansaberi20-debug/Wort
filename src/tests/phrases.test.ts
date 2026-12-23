@@ -5,7 +5,7 @@ import { makeCloze, judgeCloze, judgeFull, grade, buildQueue, expectedFull, Phra
 
 test('phrasebank: all kinds present, ids unique, every item has de+fa and a valid category', () => {
   const kinds = new Set(PHRASES.map(p => p.kind));
-  assert.deepEqual([...kinds].sort(), ['kolloc', 'nvv', 'redemittel']);
+  assert.deepEqual([...kinds].sort(), ['idiom', 'kolloc', 'nvv', 'redemittel']);
   assert.equal(new Set(PHRASES.map(p => p.id)).size, PHRASES.length);
   PHRASES.forEach(p => {
     assert.ok(p.de && p.fa, p.id);

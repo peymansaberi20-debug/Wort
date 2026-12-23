@@ -3,6 +3,7 @@ import type { Word } from '../types';
 import { VocabularyView } from '../views/VocabularyView';
 
 import { ModalBackdrop } from './ModalBackdrop';
+import { showToast } from '../utils/feedback';
 /**
  * پنجرهٔ سراسری «افزودن واژه»
  *
@@ -78,6 +79,7 @@ export const AddWordHost: React.FC<Props> = ({
           onOpenWordManager={() => {}}
           onOpenGroupImport={() => {}}
           onOpenHelp={onOpenHelp}
+          onShowToast={showToast}
         />
       </div>
     </ModalBackdrop>
