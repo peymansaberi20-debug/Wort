@@ -608,6 +608,8 @@ Ausgabe NUR als JSON: {"results":[{"id":"gap-0","points":1,"feedback":"Begründu
 
   const [podOpen, setPodOpen] = useState(false);
   const [podBusy, setPodBusy] = useState('');
+  const [podSeen, setPodSeen] = useState(false);
+  if (podOpen && !podSeen) setPodSeen(true);
   const podJob = useRef<AbortController | null>(null);
   const cancelPodcast = () => { podJob.current?.abort(); setPodBusy(''); };
   const usePodcast = async (ep: Episode, range: Range) => {
@@ -809,11 +811,6 @@ ${numbered}`,
     ? (right ? 'bg-emerald-600 text-white border-emerald-600' : sel ? 'bg-red-600 text-white border-red-600' : 'bg-card dark:bg-slate-800 border-slate-200 opacity-70')
     : (sel ? 'bg-primary-solid text-white border-primary' : 'bg-card dark:bg-slate-800 border-slate-200');
   const box = 'bg-card border border-line rounded-2xl p-4';
-  const noHelpChip = (
-    <button onClick={() => setNoHelp(!noHelp)} className={`px-3 py-1.5 rounded-full text-xs font-bold border ${noHelp ? 'bg-rose-600 text-white border-rose-600' : 'bg-card dark:bg-card border-line dark:border-line'}`}>
-      🚫 حالت بدون کمک {noHelp ? '(روشن)' : ''}
-    </button>
-  );
 
   // ---- full-exam: waiting / error screen before the exercise is ready ----
   if (exam && viewMode !== 'exercise') {
@@ -870,8 +867,19 @@ ${numbered}`,
             </div>
           </div>
 
-          <button type="button" onClick={() => setPodOpen(o => !o)} className="w-full p-2.5 rounded-xl border border-line text-sm font-bold">🎙 ساخت از پادکست {podOpen ? '▴' : '▾'}</button>
-          {podOpen && <PodcastPicker action="🎧 ساخت تمرین Hören" busy={podBusy} onPick={usePodcast} onCancel={cancelPodcast} />}
+          <div role="tablist" className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-sunken border border-line">
+            {([[false, '✍️ ساخت دستی'], [true, '🎙 ساخت از پادکست']] as const).map(([pod, label]) => (
+              <button key={label} type="button" role="tab" aria-selected={podOpen === pod} onClick={() => setPodOpen(pod)}
+                className={`min-h-[44px] rounded-xl text-sm font-bold ${podOpen === pod ? 'bg-primary-solid text-white shadow-sm' : 'text-muted'}`}>{label}</button>
+            ))}
+          </div>
+
+          {/* پس از اولین بازدید باز می‌ماند تا انتخاب کاربر با جابه‌جایی بین تب‌ها از بین نرود */}
+          {podSeen && <div hidden={!podOpen}><PodcastPicker tidy action="🎧 ساخت تمرین Hören" busy={podBusy} onPick={usePodcast} onCancel={cancelPodcast} /></div>}
+          {podOpen && error && <div className="p-3 bg-red-50 text-red-700 rounded-xl text-xs">{error}</div>}
+
+          {!podOpen && <>
+          {podBusy && <div className="text-xs font-bold text-primary">{podBusy}</div>}
 
           <div className="p-3 rounded-2xl bg-primary-50/70 dark:bg-primary-950/30 border border-primary-200 dark:border-primary-900 space-y-2">
             <div className="text-xs font-bold">✨ متن ندارید؟ موضوع بدهید تا برایتان بسازد (با سطح بالا):</div>
@@ -896,14 +904,13 @@ ${numbered}`,
             <input dir="ltr" value={srcInput} onChange={e => setSrcInput(e.target.value)} placeholder="https://example.com/audio.mp3" className="w-full bg-slate-50 dark:bg-sunken border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-sans outline-none" />
           </div>
 
-          <div className="flex items-center justify-between gap-2">{noHelpChip}<span className="text-2xs text-muted">بدون ترجمه، حداکثر ۲ بار پخش، متن تا پایان مخفی</span></div>
-
           {error && <div className="p-3 bg-red-50 text-red-700 rounded-xl text-xs">{error}</div>}
 
           <button onClick={() => void generate()} disabled={loading}
             className="w-full bg-primary-solid text-white py-3.5 rounded-xl font-bold text-sm shadow-md disabled:opacity-50">
             {loading ? 'در حال ساخت آزمون و سؤالات...' : 'تولید تمرین و سؤالات هوشمند 🚀'}
           </button>
+          </>}
         </div>
         </>
       )}
