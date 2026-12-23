@@ -2,7 +2,8 @@
 import React, { useEffect, useState } from 'react';
 import { btnPrimary, card, inp } from './ui';
 import { fromLibrary, listLibrary, type LibraryItem } from '../utils/shadowLibrary';
-import { GenreChips, genreLabel, normGenre } from './GenreChips';
+import { GenreChips } from './GenreChips';
+import { genreLabel, resolveCat, useCats } from '../utils/shadowCats';
 import { LevelChips } from './LevelChips';
 import { ClipThumb } from './ClipThumb';
 import { PublicClipPreview } from './PublicClipPreview';
@@ -26,8 +27,10 @@ export const PublicLibrary: React.FC<{ mine: ShadowClip[]; onAdd: (c: ShadowClip
     return () => { alive = false; };
   }, [max]);
 
+  const cats = useCats();
+  const wanted = resolveCat(genre, cats);
   const have = new Set(mine.flatMap(c => [c.id, c.libId]));
-  const shown = (items || []).filter(i => (!lvl || i.lvl === lvl) && (!genre || normGenre(i.genre) === normGenre(genre)) && i.title.toLowerCase().includes(q.trim().toLowerCase()));
+  const shown = (items || []).filter(i => (!lvl || i.lvl === lvl) && (!wanted || resolveCat(i.genre, cats) === wanted) && i.title.toLowerCase().includes(q.trim().toLowerCase()));
 
   return (
     <div className="space-y-2">
@@ -44,7 +47,7 @@ export const PublicLibrary: React.FC<{ mine: ShadowClip[]; onAdd: (c: ShadowClip
           <ClipThumb clip={i} />
           <div className="min-w-0 flex-1">
             <div dir="auto" className="text-sm font-bold truncate">{i.title}</div>
-            <div className="text-2xs text-muted">{i.lvl || 'بدون سطح'} · {i.genre ? `${genreLabel(i.genre)} · ` : ''} {i.segs.length.toLocaleString('fa')} جمله · {i.segs.some(s => s.de) ? 'با متن' : 'بدون متن'}</div>
+            <div className="text-2xs text-muted">{i.lvl || 'بدون سطح'} · {genreLabel(i.genre) ? `${genreLabel(i.genre)} · ` : ''} {i.segs.length.toLocaleString('fa')} جمله · {i.segs.some(s => s.de) ? 'با متن' : 'بدون متن'}</div>
           </div>
           <button type="button" className={btnPrimary} disabled={have.has(i.id)} onClick={() => setPreview(i)}>
             {have.has(i.id) ? 'اضافه شده' : 'افزودن'}

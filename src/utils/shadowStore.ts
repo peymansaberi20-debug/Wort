@@ -18,7 +18,8 @@ export type ShadowSource =
   | { type: 'youtube'; id: string; url: string }
   | { type: 'url'; url: string; stream?: boolean; tv?: boolean };
 
-export type ShadowGenre = 'film' | 'anim' | 'exam' | 'hoeren' | 'news' | 'podcast' | 'daily';
+/** شناسهٔ دسته: film | anim | exam | hoeren (قدیمی) | news | podcast | daily | cat_… (ساختهٔ کاربر) */
+export type ShadowGenre = string;
 
 export interface ShadowClip {
   id: string;

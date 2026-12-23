@@ -21,7 +21,9 @@ export const KOMP_KEYS = ['wb_komp_user_v1', 'wb_komp_extra_v1', 'wb_komp_histor
 /** کلیپ‌های تب Shadowing — فقط متادیتا (جمله‌ها، زمان‌ها، پیشرفت)؛ فایل صوتی/ویدیویی در IndexedDB همان دستگاه می‌ماند */
 export const SHADOW_CLIPS = 'wb_shadow_clips_v1';
 export const SHADOW_DELETED = 'wb_shadow_deleted_v1';
-export const EXTRA_KEYS = [ARCHIVE_HOEREN, ARCHIVE_LESEN, RESULTS_LESEN, ERROR_BOOK, EXAM_HISTORY, PHRASE_SRS, PHRASE_USER, SHADOW_CLIPS, SHADOW_DELETED, ...KOMP_KEYS, POD_SYNC];
+/** دسته‌های «نوع» در Shadowing: تغییر نام، دستهٔ تازه، حذف و ادغام */
+export const SHADOW_CATS = 'wb_shadow_cats_v1';
+export const EXTRA_KEYS = [ARCHIVE_HOEREN, ARCHIVE_LESEN, RESULTS_LESEN, ERROR_BOOK, EXAM_HISTORY, PHRASE_SRS, PHRASE_USER, SHADOW_CLIPS, SHADOW_DELETED, SHADOW_CATS, ...KOMP_KEYS, POD_SYNC];
 export const EXTRAS_EVENT = 'wb-extras-changed';
 
 export const loadList = <T,>(key: string): T[] => {

@@ -23,7 +23,8 @@ import type { Word } from '../types';
 import { ExerciseHeader } from './ExerciseHeader';
 import { IconBtn } from './IconBtn';
 import { LevelChips, LEVEL_LIST, useLevel } from './LevelChips';
-import { GenreChips, genreLabel, normGenre } from './GenreChips';
+import { GenreChips } from './GenreChips';
+import { genreLabel, resolveCat, useCats } from '../utils/shadowCats';
 import { PitchCompare } from './PitchCompare';
 import { SkillQuestTimer } from './SkillQuestTimer';
 import { card, cardStack, chip, inp, btnPrimary } from './ui';
@@ -371,7 +372,9 @@ const Library: React.FC<{
   const [q, setQ] = useState('');
   const [genreRaw, setGenre] = useLevel('wb_shadow_genre');
   const genre = genreRaw as ShadowGenre | '';
-  const shown = clips.filter(c => (!lvl || c.lvl === lvl) && (!genre || normGenre(c.genre) === normGenre(genre)) && c.title.toLowerCase().includes(q.trim().toLowerCase()));
+  const cats = useCats();
+  const wanted = resolveCat(genre, cats);
+  const shown = clips.filter(c => (!lvl || c.lvl === lvl) && (!wanted || resolveCat(c.genre, cats) === wanted) && c.title.toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <div className="space-y-3">
       <input dir="auto" type="search" className={inp} value={q} onChange={e => setQ(e.target.value)} placeholder="جستجو در تمرین‌ها" />
