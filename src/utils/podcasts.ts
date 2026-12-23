@@ -1,5 +1,6 @@
 /** پادکست: جستجو و قسمت‌ها از فهرست Apple (بدون کلید)؛ صدا از سرور ناشر. */
 import { parseTranscript } from './shadowSubtitles';
+import { markPod } from './podSync';
 
 export interface Show { id: number; title: string; by: string; art: string; feed?: string }
 export interface Episode { id: number; title: string; url: string; date: string; mins: number; show: string; feed?: string; desc?: string; page?: string; art?: string }
@@ -20,7 +21,7 @@ const FAV = 'wb_podcast_fav_v1';
 const read = <T,>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) || '') as T; } catch { return d; } };
 const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* حافظه پر */ } };
 export const favShows = () => read<Show[]>(FAV, []);
-export const toggleFav = (s: Show) => { const l = favShows(); const n = l.some(x => x.id === s.id) ? l.filter(x => x.id !== s.id) : [s, ...l]; write(FAV, n); return n; };
+export const toggleFav = (s: Show) => { const l = favShows(); const had = l.some(x => x.id === s.id); const n = had ? l.filter(x => x.id !== s.id) : [s, ...l]; write(FAV, n); markPod(`fav:${s.id}`, had ? null : s); return n; };
 
 /** پادکستِ صاحبِ یک قسمت: اول دنبال‌شده‌ها، بعد جستجوی Apple */
 export async function findShow(ep: Episode): Promise<Show | null> {
@@ -163,7 +164,9 @@ const DONE = 'wb_podcast_done_v1';
 export const doneEpisodes = () => read<(Episode & { at: number })[]>(DONE, []);
 export const markDone = (ep: Episode) => {
   const { desc, ...rest } = ep;
-  write(DONE, [{ ...rest, at: Date.now() }, ...doneEpisodes().filter(x => x.id !== ep.id)].slice(0, 100));
+  const item = { ...rest, at: Date.now() };
+  write(DONE, [item, ...doneEpisodes().filter(x => x.id !== ep.id)].slice(0, 100));
+  markPod(`done:${ep.id}`, item);
 };
 
 /** قسمت‌های ۱۴ روز اخیر از پادکست‌های ستاره‌دار که هنوز تمرین نشده‌اند */

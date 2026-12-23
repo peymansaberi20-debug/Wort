@@ -6,7 +6,9 @@ import { Episode, Show, TextKind, allEpisodes, favShows, findShow, freshEpisodes
 import { LevelRows, LevelSheet } from '../components/pod/PodLevels';
 import { ShowHero } from '../components/pod/ShowHero';
 import { hasOwnText, syncOwnTexts, useOwnText } from '../utils/podTx';
-import { enqueue, play, setOpen as openPlayer, toggle, usePod, toggleLove, takeShow, SHOW_EVENT } from '../utils/podPlayer';
+import { enqueue, play, setOpen as openPlayer, toggle, usePod, toggleLove, takeShow, SHOW_EVENT, reloadPod } from '../utils/podPlayer';
+import { POD_SYNCED_EVENT } from '../utils/podSync';
+import { useFillHeight } from '../utils/useFillHeight';
 
 const ART_KEY = 'wb_pod_ideas_v1';
 const ideaCache = (): Record<string, Show> => { try { return JSON.parse(localStorage.getItem(ART_KEY) || '{}'); } catch { return {}; } };
@@ -98,6 +100,13 @@ export const PodcastView: React.FC = () => {
   }, [show]);
   useOwnText();
   useEffect(() => { syncOwnTexts(); }, []);
+  // دادهٔ رسیده از دستگاه دیگر (همگام‌سازی ابری) بدون تازه‌سازی صفحه دیده شود
+  useEffect(() => {
+    const on = () => setFavs(favShows());
+    reloadPod(); on();
+    window.addEventListener(POD_SYNCED_EVENT, on);
+    return () => window.removeEventListener(POD_SYNCED_EVENT, on);
+  }, []);
   const [epQ, setEpQ] = useState('');
   const [partial, setPartial] = useState(false);
   const [probe, setProbe] = useState(PROBE);
@@ -111,6 +120,8 @@ export const PodcastView: React.FC = () => {
   const [onlyText, setOnlyText] = useState(false);
   const [has, setHas] = useState<Record<number, boolean | null>>({});
   const [msg, setMsg] = useState('');
+  const listBox = useFillHeight(!!show);
+  useEffect(() => { listBox.node.current?.scrollTo({ top: 0 }); }, [show?.id, filter, epQ]);
 
   useEffect(() => { let on = true; freshEpisodes(favShows()).then(l => on && setFresh(l)).catch(() => { /* آفلاین */ }); return () => { on = false; }; }, [favs]);
 
@@ -224,8 +235,11 @@ export const PodcastView: React.FC = () => {
       {msg && <p className="text-sm font-bold text-primary">{msg}</p>}
       {!!eps.length && <p className="text-2xs font-bold text-muted">{list.length.toLocaleString('fa')} قسمت{partial ? ' · فهرست کامل ناشر در دسترس نبود؛ شاید قسمت‌های قدیمی‌تر دیده نشوند.' : ''}</p>}
       {filter === 'fav' && !!eps.length && !list.length && <p className="text-sm text-muted">{epQ ? 'در محبوب‌ها چیزی پیدا نشد.' : 'هنوز قسمتی از این پادکست در محبوب‌ها نیست؛ قلب کنار هر قسمت را بزن.'}</p>}
-      <div className="space-y-2">{list.slice(0, count).map(e => <Row key={e.id} e={e} kind={kinds[e.id]} list={list} />)}</div>
-      {list.length > count && <button data-no-ico type="button" onClick={() => setCount(c => c + 30)} className={`${chip(false)} w-full`}>قسمت‌های بیشتر</button>}
+      {/* فهرست قسمت‌ها تا پایین صفحهٔ دیده‌شده؛ بقیه با اسکرول داخلی */}
+      <div ref={listBox.ref} className="space-y-2 overflow-y-auto overscroll-contain">
+        {list.slice(0, count).map(e => <Row key={e.id} e={e} kind={kinds[e.id]} list={list} />)}
+        {list.length > count && <button data-no-ico type="button" onClick={() => setCount(c => c + 30)} className={`${chip(false)} w-full`}>قسمت‌های بیشتر</button>}
+      </div>
     </div>
   );
 

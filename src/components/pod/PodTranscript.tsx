@@ -8,6 +8,8 @@ import { FaBar, FaLine } from './PodFa';
 import { cachedTx, mergeWhisper, restoreOwnText, saveTx, type Tx } from '../../utils/podTx';
 import { transcribe, aiRange, DECLINED } from '../../utils/whisper';
 import { ClickableWords, OPEN_LOOKUP_EVENT } from '../WordLookup';
+import { useKnownWords } from '../../utils/knownWords';
+import { normToken } from '../../utils/shadowScore';
 import { pause, play, resume, usePod } from '../../utils/podPlayer';
 
 export { cachedTx };
@@ -29,6 +31,26 @@ const shortParts = (line: string): string[] => {
   return out;
 };
 
+/** واژه‌ای که کاربر با نگه‌داشتن (یا کشیدن موس) در متن آلمانی انتخاب کرده */
+const usePickedWord = (box: React.RefObject<HTMLDivElement | null>) => {
+  const [picked, setPicked] = useState<{ line: string; word: string } | null>(null);
+  useEffect(() => {
+    let timer = 0;
+    const read = () => {
+      const sel = window.getSelection();
+      const text = sel && !sel.isCollapsed ? sel.toString().replace(/\s+/g, ' ').replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '') : '';
+      const at = (n: Node | null | undefined) => (n instanceof Element ? n : n?.parentElement)?.closest<HTMLElement>('[data-de]');
+      const line = at(sel?.anchorNode);
+      const ok = text.length >= 2 && text.split(' ').length <= 6 && !!line && line === at(sel?.focusNode) && !!box.current?.contains(line);
+      setPicked(p => (!ok ? null : p?.word === text && p.line === line!.dataset.de ? p : { line: line!.dataset.de!, word: text }));
+    };
+    const later = () => { clearTimeout(timer); timer = window.setTimeout(read, 300); };
+    document.addEventListener('selectionchange', later);
+    return () => { clearTimeout(timer); document.removeEventListener('selectionchange', later); };
+  }, []);
+  return picked;
+};
+
 export const PodTranscript: React.FC<{ ep: Episode }> = ({ ep }) => {
   const pod = usePod();
   const [tx, setTx] = useState<Tx | null>(() => cachedTx(ep.id));
@@ -38,6 +60,14 @@ export const PodTranscript: React.FC<{ ep: Episode }> = ({ ep }) => {
   const box = useRef<HTMLDivElement>(null);
   const job = useRef<AbortController | null>(null);
   const faJob = useFa();
+  const known = useKnownWords();
+  /** زیر واژه‌هایی که در «واژگان» نیستند نقطه‌چین (همان قالب تمرین Shadowing) */
+  const newWord = (raw: string) => {
+    const n = normToken(raw);
+    return n.length >= 2 && /\p{L}/u.test(n) && !known.has(n) ? 'underline decoration-dotted decoration-primary underline-offset-8' : '';
+  };
+  const picked = usePickedWord(box);
+  const pickedIn = (de: string) => (picked?.line === de ? picked.word : '');
   const [showFa, setShowFa] = useState(false);
   // تکه‌های ناقص زیرنویس به جملهٔ کامل وصل می‌شوند (متن ذخیره‌شده دست نمی‌خورد)
   const segs = useMemo(() => mergeCues(tx?.segs || []), [tx?.segs]);
@@ -107,15 +137,15 @@ export const PodTranscript: React.FC<{ ep: Episode }> = ({ ep }) => {
           <div key={`${s.start}-${i}`} data-i={i} dir="ltr" className={`flex gap-2 rounded-xl p-2 text-left ${i === active ? 'bg-primary-soft text-ink text-lg font-bold' : 'text-muted text-base'}`}>
             <button data-no-ico type="button" aria-label="پخش از این جمله" onClick={() => play(ep, s.start + off)} className="shrink-0 w-7 h-7 rounded-full border border-line flex items-center justify-center text-primary"><Play size={12} /></button>
             <div className="min-w-0 flex-1">
-              <p className="leading-8"><ClickableWords text={s.de} onWord={w => tap(w, s.de, pod.playing)} /></p>
-              <FaLine de={s.de} showAll={showFa} />
+              <p data-de={s.de} className="leading-8"><ClickableWords wordClass={newWord} text={s.de} onWord={w => tap(w, s.de, pod.playing)} /></p>
+              <FaLine de={s.de} showAll={showFa} word={pickedIn(s.de)} />
             </div>
           </div>
         ))}
         {lines.map((l, i) => (
           <div key={`${i}-${l.length}`} className="p-2">
-            <p dir="ltr" className="text-left text-base leading-8"><ClickableWords text={l} onWord={w => tap(w, l, pod.playing)} /></p>
-            <FaLine de={l} showAll={showFa} />
+            <p data-de={l} dir="ltr" className="text-left text-base leading-8"><ClickableWords wordClass={newWord} text={l} onWord={w => tap(w, l, pod.playing)} /></p>
+            <FaLine de={l} showAll={showFa} word={pickedIn(l)} />
           </div>
         ))}
         {tx?.none && !busy && <p className="text-sm text-muted text-center leading-7 py-6">ناشر برای این قسمت متنی نگذاشته است.</p>}

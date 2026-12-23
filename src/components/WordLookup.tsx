@@ -31,7 +31,7 @@ export const ClickableText: React.FC<{ text: string; onWord: (w: string) => void
  * (خط رنگی تفاوت‌ها، بولدها، …) هم بدون شکستن چیدمان قابل استفاده باشد.
  * ظاهر واژه‌ها عادی می‌ماند؛ فقط هنگام هاور کمی زمینه می‌گیرد (بدون خط نقطه‌چین).
  */
-export const ClickableWords: React.FC<{ text: string; onWord: (w: string) => void; disabled?: boolean; className?: string }> = ({ text, onWord, disabled, className }) => {
+export const ClickableWords: React.FC<{ text: string; onWord: (w: string) => void; disabled?: boolean; className?: string; wordClass?: (w: string) => string }> = ({ text, onWord, disabled, className, wordClass }) => {
   if (!text) return null;
   const toks = text.split(/(\s+)/);
   return (
@@ -43,7 +43,7 @@ export const ClickableWords: React.FC<{ text: string; onWord: (w: string) => voi
           <span
             key={ti}
             onClick={e => { e.stopPropagation(); const w = cleanToken(tok); if (w.length >= 2) onWord(w); }}
-            className={`cursor-pointer rounded-lg px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition ${className || ''}`}
+            className={`cursor-pointer rounded-lg px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition ${className || ''} ${wordClass?.(tok) || ''}`}
           >{tok}</span>
         );
       })}

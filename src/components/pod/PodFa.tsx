@@ -1,14 +1,29 @@
 import React, { useEffect, useState } from 'react';
 import { getFa, stopAll, translateAll, translateOne, type FaJob } from '../../utils/podFa';
+import { alignFa, splitByParts } from '../../utils/podAlign';
 
 /** خط ترجمه زیر هر جمله: مخفی = یک خط مات؛ لمس = ترجمه (اگر نبود همان لحظه ساخته می‌شود) */
-export const FaLine: React.FC<{ de: string; showAll: boolean }> = ({ de, showAll }) => {
+export const FaLine: React.FC<{ de: string; showAll: boolean; word?: string }> = ({ de, showAll, word }) => {
   const fa = getFa(de);
   const [open, setOpen] = useState(showAll);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   useEffect(() => setOpen(showAll), [showAll]);
   const shown = !!fa && open;
+  // هم‌معنیِ واژهٔ انتخاب‌شده در ترجمه
+  const [match, setMatch] = useState<{ word: string; parts: string[]; note: string } | null>(null);
+  useEffect(() => {
+    let on = true;
+    setMatch(null);
+    if (!word || !shown) return;
+    alignFa(de, fa, word)
+      .then(parts => on && setMatch({ word, parts, note: parts.length ? '' : 'معادل جداگانه‌ای در ترجمه پیدا نشد' }))
+      .catch((e: any) => on && setMatch({ word, parts: [], note: e?.message || 'پیدا کردن معادل ناموفق بود' }));
+    return () => { on = false; };
+  }, [word, shown, fa]);
+  const marked = () => (match?.word === word && match?.parts.length
+    ? splitByParts(fa, match.parts).map((p, i) => (p.hit ? <mark key={i} className="rounded bg-amber-300 text-slate-900">{p.text}</mark> : p.text))
+    : fa);
 
   const click = async () => {
     if (fa) return setOpen(!open);
@@ -22,10 +37,11 @@ export const FaLine: React.FC<{ de: string; showAll: boolean }> = ({ de, showAll
     <div data-no-lookup dir="rtl">
       <button data-no-ico type="button" disabled={busy} aria-expanded={shown} aria-label={shown ? 'مخفی کردن ترجمه' : 'نمایش ترجمهٔ فارسی'} onClick={click} className="block w-full text-right py-1 overflow-hidden">
         {busy ? <span className="block text-xs font-bold text-primary animate-pulse">در حال ترجمه…</span>
-          : shown ? <span className="block text-sm font-normal text-muted leading-7">{fa}</span>
+          : shown ? <span className="block text-sm font-normal text-muted leading-7">{marked()}</span>
             : <span aria-hidden className="block truncate text-sm font-normal text-muted leading-7 select-none blur-[5px] opacity-70">{fa || 'ترجمهٔ فارسی این جمله با یک لمس اینجا دیده می‌شود'}</span>}
       </button>
       {err && <p className="text-2xs font-bold text-danger">{err}</p>}
+      {!!word && shown && match?.word === word && match.note && <p className="text-2xs text-muted">{match.note}</p>}
     </div>
   );
 };

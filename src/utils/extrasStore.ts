@@ -8,6 +8,7 @@
  * ذخیره‌سازی پشت localStorage به IndexedDB می‌رود (kvStore.ts)؛ سهمیهٔ ۵MB دیگر مشکل نیست.
  */
 import { STORAGE_ERROR_EVENT } from './kvStore';
+import { POD_SYNC, capturePods, applyPods } from './podSync';
 
 export const ARCHIVE_HOEREN = 'hoeren_trainer_archive_list_v3';
 export const ARCHIVE_LESEN = 'wb_lesen_exam_archive_v1';
@@ -20,7 +21,7 @@ export const KOMP_KEYS = ['wb_komp_user_v1', 'wb_komp_extra_v1', 'wb_komp_histor
 /** کلیپ‌های تب Shadowing — فقط متادیتا (جمله‌ها، زمان‌ها، پیشرفت)؛ فایل صوتی/ویدیویی در IndexedDB همان دستگاه می‌ماند */
 export const SHADOW_CLIPS = 'wb_shadow_clips_v1';
 export const SHADOW_DELETED = 'wb_shadow_deleted_v1';
-export const EXTRA_KEYS = [ARCHIVE_HOEREN, ARCHIVE_LESEN, RESULTS_LESEN, ERROR_BOOK, EXAM_HISTORY, PHRASE_SRS, PHRASE_USER, SHADOW_CLIPS, SHADOW_DELETED, ...KOMP_KEYS];
+export const EXTRA_KEYS = [ARCHIVE_HOEREN, ARCHIVE_LESEN, RESULTS_LESEN, ERROR_BOOK, EXAM_HISTORY, PHRASE_SRS, PHRASE_USER, SHADOW_CLIPS, SHADOW_DELETED, ...KOMP_KEYS, POD_SYNC];
 export const EXTRAS_EVENT = 'wb-extras-changed';
 
 export const loadList = <T,>(key: string): T[] => {
@@ -58,6 +59,7 @@ export const saveList = (key: string, list: any[], silent = false): void => {
 };
 
 export const collectExtras = (): Record<string, any[]> => {
+  capturePods();
   const o: Record<string, any[]> = {};
   EXTRA_KEYS.forEach(k => { const l = loadList<any>(k); if (l.length) o[k] = l; });
   return o;
@@ -66,6 +68,7 @@ export const collectExtras = (): Record<string, any[]> => {
 /** Union by id (local wins). Never deletes local data. */
 export const restoreExtras = (x?: Record<string, any>) => {
   if (!x) return;
+  capturePods();
   EXTRA_KEYS.forEach(k => {
     const inc = Array.isArray(x[k]) ? x[k] : [];
     if (!inc.length) return;
@@ -82,6 +85,7 @@ export const restoreExtras = (x?: Record<string, any>) => {
     });
     if (add.length || changed) saveList(k, [...next, ...add], true);
   });
+  applyPods();
 };
 
 /** امضای ارزان (فقط طول رشته‌ها، بدون پارس JSON) برای تشخیص تغییر فهرست‌ها */
@@ -91,6 +95,7 @@ export const extrasSig = (): string => {
 
 /** آیا چیزی در این دستگاه هست که در نسخهٔ ابری نیست؟ (برای تصمیم به آپلود دوباره) */
 export const extrasMissingIn = (cloud?: Record<string, any[]>): boolean => {
+  capturePods();
   for (const k of EXTRA_KEYS) {
     const loc = loadList<any>(k).filter(i => i && i.id);
     if (!loc.length) continue;

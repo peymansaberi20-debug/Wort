@@ -5,6 +5,7 @@
  */
 import { useSyncExternalStore } from 'react';
 import { Episode, Show, allEpisodes, findShow } from './podcasts';
+import { POD_SYNCED_EVENT, markPod } from './podSync';
 
 export interface Progress { ep: Episode; pos: number; dur: number; at: number; done?: boolean }
 export interface PodState {
@@ -32,7 +33,8 @@ let audio: HTMLAudioElement | null = null;
 let lastSave = 0;
 const ms = () => (typeof navigator !== 'undefined' && 'mediaSession' in navigator ? navigator.mediaSession : null);
 
-const remember = (done = false) => {
+/** silent = ذخیرهٔ دوره‌ای هنگام پخش؛ آپلود فوری به ابر لازم نیست */
+const remember = (done = false, silent = false) => {
   const { ep } = state;
   if (!ep || !audio) return;
   if (!done && audio.currentTime < 1) return;
@@ -40,6 +42,7 @@ const remember = (done = false) => {
   const item: Progress = { ep: lite, pos: done ? 0 : audio.currentTime, dur: audio.duration || ep.mins * 60, at: Date.now(), done };
   set({ recent: [item, ...state.recent.filter(r => r.ep.id !== ep.id)].slice(0, 40) });
   persist();
+  markPod(`prog:${ep.id}`, item, silent);
 };
 
 const position = () => {
@@ -82,7 +85,7 @@ const el = () => {
     set({ time: a.currentTime });
     // تایمر خواب اینجا بررسی می‌شود چون setTimeout در پس‌زمینه کند می‌شود
     if (typeof state.sleep === 'number' && Date.now() >= state.sleep) { set({ sleep: null }); a.pause(); }
-    if (Date.now() - lastSave > 5000) { lastSave = Date.now(); remember(); }
+    if (Date.now() - lastSave > 5000) { lastSave = Date.now(); remember(false, true); }
   });
   on('ended', () => {
     remember(true);
@@ -125,11 +128,12 @@ export const enqueue = (ep: Episode) => {
   const has = state.queue.some(q => q.id === ep.id);
   set({ queue: has ? state.queue.filter(q => q.id !== ep.id) : [...state.queue, ep] });
   persist(); session();
+  markPod(`q:${ep.id}`, has ? null : ep);
 };
 export function next() {
   const [head, ...rest] = state.queue;
   if (!head) return;
-  set({ queue: rest }); persist(); play(head);
+  set({ queue: rest }); persist(); markPod(`q:${head.id}`, null); play(head);
 }
 /** قبلی/بعدی: «بعدی» اول از صف؛ وگرنه قسمت کناری در فهرست (بعدی = پایین‌تر). */
 export async function step(dir: 1 | -1) {
@@ -155,10 +159,16 @@ export async function step(dir: 1 | -1) {
 
 export const toggleLove = (ep: Episode) => {
   const { desc, ...lite } = ep;
-  const loved = state.loved.some(x => x.id === ep.id) ? state.loved.filter(x => x.id !== ep.id) : [lite, ...state.loved];
+  const had = state.loved.some(x => x.id === ep.id);
+  const loved = had ? state.loved.filter(x => x.id !== ep.id) : [lite, ...state.loved];
   set({ loved });
   try { localStorage.setItem(LOVED, JSON.stringify(loved)); } catch { /* حافظه پر */ }
+  markPod(`love:${ep.id}`, had ? null : lite);
 };
+
+/** بعد از رسیدن داده از دستگاه دیگر، فهرست‌های پخش‌کننده دوباره خوانده می‌شوند */
+export const reloadPod = () => { const s = load(); set({ loved: loadLoved(), queue: s.queue || [], recent: s.recent || [] }); };
+if (typeof window !== 'undefined') window.addEventListener(POD_SYNCED_EVENT, reloadPod);
 
 /* ── درخواست باز کردن صفحهٔ یک پادکست (از پخش‌کننده) ── */
 export const SHOW_EVENT = 'wb-pod-show';
