@@ -6,7 +6,9 @@ import { Episode, Show, TextKind, allEpisodes, favShows, findShow, freshEpisodes
 import { LevelRows, LevelSheet } from '../components/pod/PodLevels';
 import { ShowHero } from '../components/pod/ShowHero';
 import { hasOwnText, syncOwnTexts, useOwnText } from '../utils/podTx';
-import { enqueue, play, setOpen as openPlayer, toggle, usePod, toggleLove, takeShow, SHOW_EVENT, reloadPod } from '../utils/podPlayer';
+import { enqueue, play, setOpen as openPlayer, toggle, usePod, toggleLove, takeShow, SHOW_EVENT, reloadPod, playNext, clearQueue } from '../utils/podPlayer';
+import { MarkList, QueueArrows } from '../components/pod/PodStudy';
+import { get, put, useMarks } from '../utils/podStudy';
 import { POD_SYNCED_EVENT } from '../utils/podSync';
 import { useFillHeight } from '../utils/useFillHeight';
 
@@ -17,7 +19,7 @@ let memo: { q: string; found: Show[] | null; show: Show | null; sheet: string; t
 
 const h2 = 'text-base font-extrabold';
 
-const TABS = [['abos', 'Abos'], ['fav', 'Favoriten'], ['weiter', 'Weiter'], ['neu', 'Neu']] as const;
+const TABS = [['abos', 'Abos'], ['fav', 'Favoriten'], ['weiter', 'Weiter'], ['neu', 'Neu'], ['mark', 'Gemerkt']] as const;
 type Tab = typeof TABS[number][0];
 const TAB_KEY = 'wb_pod_tab_v1';
 const Q_KEY = 'wb_pod_q_v1';
@@ -51,6 +53,7 @@ const Row: React.FC<{ e: Episode; kind?: TextKind; list?: Episode[]; onShow?: (e
           <span>{e.date}</span>{!!e.mins && <span>{e.mins} دقیقه</span>}
           {kind && <span className={`flex items-center gap-1 px-1.5 rounded-full ${kind === 'none' || kind === 'unknown' ? 'bg-sunken' : 'bg-primary-soft text-primary font-bold'}`}><FileText size={10} />{own ? 'متن دارد' : kind === 'timed' ? 'متن همگام' : kind === 'text' ? 'متن دارد' : kind === 'none' ? 'بدون متن' : 'نامعلوم'}</span>}
           {prog?.done && <span className="text-primary font-bold">✓ شنیده شد</span>}
+          {!current && <button data-no-ico type="button" onClick={() => playNext(e)} className="font-bold text-primary">پخش بعدی</button>}
         </p>
         {pct > 0.01 && !prog?.done && <div dir="ltr" className="h-1 mt-1.5 rounded-full bg-sunken"><div className="h-full rounded-full bg-primary-solid" style={{ width: `${Math.min(100, pct * 100)}%` }} /></div>}
       </div>
@@ -75,6 +78,8 @@ const grid = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3';
 
 export const PodcastView: React.FC = () => {
   const pod = usePod();
+  const marks = useMarks();
+  const [oldIds, setOldIds] = useState(() => get<number[]>('wb_pod_oldfirst_v1', []));
   const [q, setQ] = useState(memo.q);
   const [found, setFound] = useState<Show[] | null>(memo.found);
   const [show, setShow] = useState<Show | null>(memo.show);
@@ -207,7 +212,9 @@ export const PodcastView: React.FC = () => {
   const pickIdea = (term: string) => (ideas[term] ? open(ideas[term]) : search(term));
   const isFav = !!show && favs.some(f => f.id === show.id);
   const words = fold(epQ).split(/\s+/).filter(Boolean);
-  const list = eps.filter(e => {
+  const oldFirst = !!show && oldIds.includes(show.id);
+  const toggleOrder = () => { if (!show) return; const n = oldFirst ? oldIds.filter(x => x !== show.id) : [...oldIds, show.id]; setOldIds(n); put('wb_pod_oldfirst_v1', n); setCount(30); listBox.node.current?.scrollTo({ top: 0 }); };
+  const list = (oldFirst ? [...eps].reverse() : eps).filter(e => {
     const kind = hasOwnText(e) ? 'timed' : kinds[e.id];
     if (filter === 'fav') { if (!pod.loved.some(x => x.id === e.id)) return false; }
     else if (filter !== 'all' && !(kind && kind !== 'unknown' && (filter === 'none') === (kind === 'none'))) return false;
@@ -230,6 +237,7 @@ export const PodcastView: React.FC = () => {
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {([['all', 'همه'], ['text', '📄 متن‌دار'], ['none', 'بدون متن'], ['fav', '♥ محبوب‌ها']] as const).map(([k, l]) => <button data-no-ico key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)} className={chip(filter === k)}>{l}</button>)}
+        <button data-no-ico type="button" onClick={toggleOrder} className={chip(oldFirst)}>{oldFirst ? '↑ قدیمی‌ترین اول' : '↓ جدیدترین اول'}</button>
         {!!eps.length && !Object.keys(kinds).length && <span className="text-2xs text-muted">در حال بررسی متن‌ها…</span>}
       </div>
       {msg && <p className="text-sm font-bold text-primary">{msg}</p>}
@@ -275,9 +283,9 @@ export const PodcastView: React.FC = () => {
       ) : (
         <>
           <section className="space-y-3">
-            <div role="tablist" dir="rtl" className="grid grid-cols-4 gap-1.5">
+            <div role="tablist" dir="rtl" className="grid grid-cols-5 gap-1.5">
               {TABS.map(([k, l]) => {
-                const n = { abos: favs.length, fav: pod.loved.length, weiter: cont.length, neu: fresh.length }[k];
+                const n = { abos: favs.length, fav: pod.loved.length, weiter: cont.length, neu: fresh.length, mark: marks.length }[k];
                 return (
                   <button data-no-ico key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => { setTab(k); write(TAB_KEY, k); }} className={`h-12 min-w-0 flex flex-col items-center justify-center rounded-xl border leading-tight ${tab === k ? 'bg-sky-500/15 border-sky-500/40 text-ink' : 'bg-card border-line text-muted'}`}>
                     <span dir="ltr" className="text-xs font-extrabold">{l}</span>
@@ -290,10 +298,11 @@ export const PodcastView: React.FC = () => {
               {tab === 'abos' && (favs.length ? <div className={grid}>{favs.map(s => <Cover key={s.id} s={s} onOpen={() => open(s)} />)}</div> : <Empty>هنوز پادکستی را دنبال نکرده‌ای.</Empty>)}
               {tab === 'fav' && (pod.loved.length ? pod.loved.map(e => <Row key={e.id} e={e} list={pod.loved} onShow={openFrom} />) : <Empty>قلب کنار هر قسمت را بزن تا اینجا بیاید.</Empty>)}
               {tab === 'weiter' && (cont.length ? cont.map(r => <Row key={r.ep.id} e={r.ep} onShow={openFrom} />) : <Empty>قسمت نیمه‌تمامی نداری.</Empty>)}
+              {tab === 'mark' && <MarkList />}
               {tab === 'neu' && (fresh.length ? fresh.map(e => <Row key={e.id} e={e} onShow={openFrom} />) : <Empty>{favs.length ? 'قسمت تازه‌ای نیست یا هنوز در حال دریافت است.' : 'با دنبال کردن پادکست‌ها، قسمت‌های تازه اینجا می‌آیند.'}</Empty>)}
             </div>
           </section>
-          {!!pod.queue.length && <section className="space-y-2"><h2 className={h2}>صف پخش</h2>{pod.queue.map(e => <Row key={e.id} e={e} onShow={openFrom} />)}</section>}
+          {!!pod.queue.length && <section className="space-y-2"><div className="flex justify-between items-center"><h2 className={h2}>صف پخش</h2><button data-no-ico type="button" onClick={clearQueue} className="text-xs font-bold text-danger">خالی کردن صف</button></div>{pod.queue.map((e, i) => <div key={e.id} className="flex gap-1"><QueueArrows id={e.id} i={i} n={pod.queue.length} /><div className="flex-1 min-w-0"><Row e={e} onShow={openFrom} /></div></div>)}</section>}
           <section className="space-y-3">
             <h2 className={h2}>پیشنهاد بر اساس سطح</h2>
             <LevelRows ideas={ideas} onOpenLevel={setSheet} onPick={pickIdea} />

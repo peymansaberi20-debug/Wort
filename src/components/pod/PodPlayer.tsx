@@ -1,13 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { ChevronDown, Play, Pause, RotateCcw, RotateCw, SkipForward, SkipBack, List, Heart, X, Moon, Gauge, ListMusic, Mic, Headphones } from 'lucide-react';
+import { ChevronDown, Play, Pause, RotateCcw, RotateCw, SkipForward, SkipBack, List, Heart, X, Moon, Gauge, ListMusic, Mic, Headphones, Bookmark, Repeat } from 'lucide-react';
 import { Art, clock } from './Art';
 import { PodTranscript, cachedTx } from './PodTranscript';
 import { findShow } from '../../utils/podcasts';
 import type { Episode, HandoffTo, Range } from '../../utils/podcasts';
-import { enqueue, next, play, seek, setOpen, setRate, setSleep, skip, stop, toggle, usePod, step, toggleLove, requestShow } from '../../utils/podPlayer';
+import { enqueue, next, play, seek, setOpen, setRate, setSleep, skip, stop, toggle, usePod, step, toggleLove, requestShow, cycleAB, clearQueue } from '../../utils/podPlayer';
+import { addMark } from '../../utils/podStudy';
+import { QueueArrows } from './PodStudy';
 
 type Send = (to: HandoffTo, ep: Episode, range: Range) => void;
-const RATES = [0.6, 0.75, 0.85, 1, 1.15, 1.25, 1.5, 2];
+const RATES = [0.5, 0.6, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.4, 1.5, 1.6, 1.75, 2, 2.25, 2.5, 3];
 const round = 'rounded-full flex items-center justify-center active:scale-95 transition';
 
 const Full: React.FC<{ onSend: Send; onShow: () => void }> = ({ onSend, onShow }) => {
@@ -28,6 +30,7 @@ const Full: React.FC<{ onSend: Send; onShow: () => void }> = ({ onSend, onShow }
     const r = cachedTx(ep.id)?.ai.at(-1) || { from: 0, to: 0 }; // همان بازهٔ Whisper ← از حافظه، بدون سهمیه
     close(); setTimeout(() => onSend(to, ep, r), 80);
   };
+  const [marked, setMarked] = useState(false);
   const dur = pod.dur || 1;
   const loved = pod.loved.some(x => x.id === ep.id);
   const [finding, setFinding] = useState(false);
@@ -72,11 +75,13 @@ const Full: React.FC<{ onSend: Send; onShow: () => void }> = ({ onSend, onShow }
             {tab === 'queue' ? (
               <div className="h-full overflow-y-auto space-y-2">
                 {!pod.queue.length && <p className="text-sm text-muted text-center py-8">صف پخش خالی است. از فهرست قسمت‌ها «افزودن به صف» را بزن.</p>}
-                {pod.queue.map(q => (
+                {!!pod.queue.length && <button data-no-ico type="button" onClick={clearQueue} className="text-xs font-bold text-danger">خالی کردن صف</button>}
+                {pod.queue.map((q, i) => (
                   <div key={q.id} className="flex items-center gap-2 p-2 rounded-2xl bg-card border border-line">
                     <button data-no-ico type="button" onClick={() => { enqueue(q); play(q); }} dir="ltr" className="flex-1 min-w-0 flex items-center gap-2 text-left">
                       <Art src={q.art} className="w-11 h-11 rounded-lg" /><span className="text-xs font-bold line-clamp-2">{q.title}</span>
                     </button>
+                    <QueueArrows id={q.id} i={i} n={pod.queue.length} />
                     <button data-no-ico type="button" aria-label="حذف از صف" onClick={() => enqueue(q)} className="p-2 text-muted"><X size={16} /></button>
                   </div>
                 ))}
@@ -88,6 +93,10 @@ const Full: React.FC<{ onSend: Send; onShow: () => void }> = ({ onSend, onShow }
         <div className="py-3 space-y-2">
           {failed && <p className="text-xs font-bold text-danger text-center">صفحهٔ این پادکست پیدا نشد؛ اتصال را بررسی کن.</p>}
           {pod.error && <p className="text-xs font-bold text-danger text-center">{pod.error}</p>}
+          <div className="flex justify-center gap-2">
+            <button data-no-ico type="button" aria-pressed={!!pod.loop} onClick={cycleAB} className={`${pill} ${pod.loop ? 'text-primary' : ''}`}><Repeat size={14} />{!pod.loop ? 'تکرار: شروع A' : pod.loop.b == null ? `پایان B (A ${clock(pod.loop.a)})` : 'پایان تکرار'}</button>
+            <button data-no-ico type="button" onClick={() => { addMark(ep, pod.time); setMarked(true); setTimeout(() => setMarked(false), 1500); }} className={pill}><Bookmark size={14} />{marked ? 'ذخیره شد' : 'نشان این لحظه'}</button>
+          </div>
           <div dir="ltr">
             <input type="range" aria-label="موقعیت پخش" min={0} max={dur} step={1} value={Math.min(pod.time, dur)} onChange={e => seek(+e.target.value)} className="w-full accent-[var(--color-primary-solid)]" />
             <div className="flex justify-between text-2xs text-muted tabular-nums"><span>{clock(pod.time)}</span><span>-{clock(dur - pod.time)}</span></div>

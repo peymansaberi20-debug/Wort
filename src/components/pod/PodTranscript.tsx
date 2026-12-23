@@ -1,16 +1,18 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Play, Minus, Plus } from 'lucide-react';
+import { Play, Minus, Plus, Repeat, Bookmark } from 'lucide-react';
 import type { Episode, Range } from '../../utils/podcasts';
 import { findTranscript } from '../../utils/podcasts';
 import { mergeCues, parseTranscript } from '../../utils/shadowSubtitles';
-import { useFa } from '../../utils/podFa';
+import { getFa, useFa } from '../../utils/podFa';
 import { FaBar, FaLine } from './PodFa';
 import { cachedTx, mergeWhisper, restoreOwnText, saveTx, type Tx } from '../../utils/podTx';
 import { transcribe, aiRange, DECLINED } from '../../utils/whisper';
 import { ClickableWords, OPEN_LOOKUP_EVENT } from '../WordLookup';
 import { useKnownWords } from '../../utils/knownWords';
 import { normToken } from '../../utils/shadowScore';
-import { pause, play, resume, usePod } from '../../utils/podPlayer';
+import { pause, play, resume, usePod, setCues, setLoop, setStudy } from '../../utils/podPlayer';
+
+import { addMark, fold, useMarks } from '../../utils/podStudy';
 
 export { cachedTx };
 export type { Tx };
@@ -73,6 +75,13 @@ export const PodTranscript: React.FC<{ ep: Episode }> = ({ ep }) => {
   const segs = useMemo(() => mergeCues(tx?.segs || []), [tx?.segs]);
   const lines = useMemo(() => (tx?.lines || []).flatMap(shortParts), [tx?.lines]);
   const texts = segs.length ? segs.map(s => s.de) : lines;
+  const [query, setQuery] = useState('');
+  const marks = useMarks();
+  const isMarked = (text: string) => marks.some(m => m.ep.id === ep.id && m.text === text);
+  const q = fold(query.trim());
+  const match = (de: string) => !q || fold(de).includes(q) || fold(getFa(de)).includes(q);
+  const found = q ? texts.filter(match).length : 0;
+  const tool = 'w-7 h-7 rounded-full border border-line flex items-center justify-center';
   const update = (t: Tx) => { setTx(t); if (!t.none) saveTx(ep.id, t); };
 
   // متن ناشر رایگان است و خودکار خوانده می‌شود؛ Whisper هرگز خودکار اجرا نمی‌شود
@@ -113,9 +122,11 @@ export const PodTranscript: React.FC<{ ep: Episode }> = ({ ep }) => {
   const off = tx?.offset || 0;
   let active = -1;
   segs.forEach((s, i) => { if (s.start + off <= pod.time + 0.2) active = i; });
+  const cueList = useMemo(() => segs.map((s, i) => ({ a: s.start + off, b: Math.min(s.end, segs[i + 1]?.start ?? s.end) + off })), [segs, off]);
+  useEffect(() => setCues(ep.id, cueList), [ep.id, cueList]);
   useEffect(() => {
     const c = box.current, el = c?.querySelector<HTMLElement>(`[data-i="${active}"]`);
-    if (follow && c && el) c.scrollTo({ top: el.offsetTop - c.clientHeight / 3, behavior: 'smooth' });
+    if (follow && !q && c && el) c.scrollTo({ top: el.offsetTop - c.clientHeight / 3, behavior: 'smooth' });
   }, [active, follow]);
 
   const isWhisperEp = !!tx && (!!tx.ai.length || (!tx.segs.length && !tx.lines.length));
@@ -131,21 +142,43 @@ export const PodTranscript: React.FC<{ ep: Episode }> = ({ ep }) => {
           <button data-no-ico type="button" aria-label="متن دیرتر" onClick={() => update({ ...tx, offset: off + 0.5 })} className={small}><Plus size={12} /></button>
         </div>
       )}
+      {!!cueList.length && (
+        <div className="flex items-center gap-2 text-2xs font-bold text-muted">
+          <label className="flex items-center gap-1.5"><input type="checkbox" checked={pod.auto} onChange={e => setStudy({ auto: e.target.checked })} />توقف بعد از هر جمله</label>
+          {pod.auto && (
+            <select aria-label="ادامهٔ پخش" value={pod.gap} onChange={e => setStudy({ gap: +e.target.value })} className="bg-card border border-line rounded-full px-2 py-1">
+              <option value={0}>ادامه با دکمهٔ پخش</option>
+              {[2, 3, 4, 6, 8, 10, 15].map(n => <option key={n} value={n}>ادامه بعد از {n} ثانیه</option>)}
+              <option value={-1}>به اندازهٔ خود جمله</option>
+            </select>
+          )}
+        </div>
+      )}
+      {!!texts.length && <input dir="auto" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="جستجو در متن (آلمانی یا فارسی)…" className="w-full shrink-0 bg-card border border-line rounded-xl px-3 py-2 text-xs outline-none" />}
+      {!!q && <p className="text-2xs text-muted">{found} مورد. جستجوی فارسی فقط جمله‌های ترجمه‌شده را پیدا می‌کند.</p>}
       {!!texts.length && <FaBar epId={ep.id} texts={texts} job={faJob} showAll={showFa} onShowAll={setShowFa} />}
       <div ref={box} className="relative flex-1 min-h-0 overflow-y-auto space-y-1 overscroll-contain">
-        {segs.map((s, i) => (
+        {segs.map((s, i) => match(s.de) && (
           <div key={`${s.start}-${i}`} data-i={i} dir="ltr" className={`flex gap-2 rounded-xl p-2 text-left ${i === active ? 'bg-primary-soft text-ink text-lg font-bold' : 'text-muted text-base'}`}>
-            <button data-no-ico type="button" aria-label="پخش از این جمله" onClick={() => play(ep, s.start + off)} className="shrink-0 w-7 h-7 rounded-full border border-line flex items-center justify-center text-primary"><Play size={12} /></button>
+            <div className="shrink-0 flex flex-col gap-1">
+              <button data-no-ico type="button" aria-label="پخش از این جمله" onClick={() => play(ep, s.start + off)} className={`${tool} text-primary`}><Play size={12} /></button>
+              {(() => {
+                const { a, b } = cueList[i], on = pod.loop?.a === a && pod.loop?.b === b;
+                return <button data-no-ico type="button" aria-label="تکرار این جمله" aria-pressed={on} onClick={() => { if (on) return setLoop(null); play(ep, a); setLoop({ a, b }); }} className={`${tool} ${on ? 'bg-primary-solid text-white' : ''}`}><Repeat size={12} /></button>;
+              })()}
+              <button data-no-ico type="button" aria-label="ذخیرهٔ این جمله" onClick={() => addMark(ep, s.start + off, s.de)} className={`${tool} ${isMarked(s.de) ? 'text-primary' : ''}`}><Bookmark size={12} fill={isMarked(s.de) ? 'currentColor' : 'none'} /></button>
+            </div>
             <div className="min-w-0 flex-1">
               <p data-de={s.de} className="leading-8"><ClickableWords wordClass={newWord} text={s.de} onWord={w => tap(w, s.de, pod.playing)} /></p>
-              <FaLine de={s.de} showAll={showFa} word={pickedIn(s.de)} />
+              <FaLine de={s.de} showAll={showFa || !!q} word={pickedIn(s.de)} />
             </div>
           </div>
         ))}
-        {lines.map((l, i) => (
+        {lines.map((l, i) => match(l) && (
           <div key={`${i}-${l.length}`} className="p-2">
+            <button data-no-ico type="button" aria-label="ذخیرهٔ این بند" onClick={() => addMark(ep, pod.time, l)} className={`${tool} ${isMarked(l) ? 'text-primary' : ''}`}><Bookmark size={12} /></button>
             <p data-de={l} dir="ltr" className="text-left text-base leading-8"><ClickableWords wordClass={newWord} text={l} onWord={w => tap(w, l, pod.playing)} /></p>
-            <FaLine de={l} showAll={showFa} word={pickedIn(l)} />
+            <FaLine de={l} showAll={showFa || !!q} word={pickedIn(l)} />
           </div>
         ))}
         {tx?.none && !busy && <p className="text-sm text-muted text-center leading-7 py-6">ناشر برای این قسمت متنی نگذاشته است.</p>}

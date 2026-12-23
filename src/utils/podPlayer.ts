@@ -6,12 +6,14 @@
 import { useSyncExternalStore } from 'react';
 import { Episode, Show, allEpisodes, findShow } from './podcasts';
 import { POD_SYNCED_EVENT, markPod } from './podSync';
+import { get, put } from './podStudy';
 
 export interface Progress { ep: Episode; pos: number; dur: number; at: number; done?: boolean }
 export interface PodState {
   ep: Episode | null; playing: boolean; loading: boolean; error: string;
   time: number; dur: number; rate: number; queue: Episode[]; recent: Progress[];
   sleep: number | 'end' | null; open: boolean; loved: Episode[];
+  loop: { a: number; b?: number } | null; auto: boolean; gap: number;
 }
 
 const LOVED = 'wb_podcast_fav_ep_v1';
@@ -20,12 +22,18 @@ const loadLoved = (): Episode[] => { try { return JSON.parse(localStorage.getIte
 const KEY = 'wb_pod_state_v1';
 const load = (): Partial<PodState> => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } };
 const saved = load();
+const RATE_BY = 'wb_pod_rates_v1';
+const PREF = 'wb_pod_study_v1';
+const baseRate = saved.rate || 1;
+const rateFor = (show: string) => get<Record<string, number>>(RATE_BY, {})[show] || baseRate;
+/** gap = ثانیهٔ مکث بعد از هر جمله؛ 0 = ادامه با دست؛ -1 = به اندازهٔ خود جمله */
+const pref = get(PREF, { auto: false, gap: 4 });
 let state: PodState = {
   ep: null, playing: false, loading: false, error: '', time: 0, dur: 0, sleep: null, open: false,
-  rate: saved.rate || 1, queue: saved.queue || [], recent: saved.recent || [], loved: loadLoved(),
+  rate: baseRate, loop: null, auto: pref.auto, gap: pref.gap, queue: saved.queue || [], recent: saved.recent || [], loved: loadLoved(),
 };
 const subs = new Set<() => void>();
-const persist = () => { try { localStorage.setItem(KEY, JSON.stringify({ rate: state.rate, queue: state.queue, recent: state.recent })); } catch { /* حافظه پر */ } };
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify({ rate: baseRate, queue: state.queue, recent: state.recent })); } catch { /* حافظه پر */ } };
 const set = (p: Partial<PodState>) => { state = { ...state, ...p }; subs.forEach(f => f()); };
 export const usePod = () => useSyncExternalStore(f => { subs.add(f); return () => { subs.delete(f); }; }, () => state);
 
@@ -67,13 +75,51 @@ const session = () => {
   on('nexttrack', state.queue.length ? () => next() : null);
 };
 
+/* ── تکرار و توقف خودکار ── */
+export interface Cue { a: number; b: number }
+let cues: { id: number; list: Cue[] } = { id: 0, list: [] };
+let stopAt: Cue | null = null;
+let ticker = 0;
+let waiting = 0;
+const cancelWait = () => { clearTimeout(waiting); waiting = 0; };
+export const setCues = (id: number, list: Cue[]) => { cues = { id, list }; stopAt = null; };
+const tick = () => {
+  if (!audio || audio.paused || audio.seeking) return;
+  const t = audio.currentTime, l = state.loop;
+  if (l?.b != null) { if (t >= l.b || t < l.a - 0.5) audio.currentTime = l.a; return; }
+  if (!state.auto || cues.id !== state.ep?.id) return;
+  stopAt ||= cues.list.find(c => c.b > t + 0.15) || null;
+  if (!stopAt || t < stopAt.b - 0.1) return;
+  const len = stopAt.b - stopAt.a;
+  stopAt = null;
+  audio.pause();
+  const sec = state.gap < 0 ? len / state.rate + 1 : state.gap;
+  if (sec) waiting = window.setTimeout(() => void resume(), sec * 1000);
+};
+export const setStudy = (p: { auto?: boolean; gap?: number }) => {
+  cancelWait(); stopAt = null; set(p); put(PREF, { auto: state.auto, gap: state.gap });
+};
+export const setLoop = (loop: PodState['loop']) => {
+  set({ loop }); stopAt = null;
+  if (loop?.b != null) { cancelWait(); seek(loop.a); void resume(); }
+};
+/** دکمهٔ A–B: بار اول A، بار دوم B، بار سوم پاک */
+export const cycleAB = () => {
+  const t = audio?.currentTime || 0, l = state.loop;
+  if (!l) set({ loop: { a: t } });
+  else if (l.b == null && t > l.a + 0.5) setLoop({ a: l.a, b: t });
+  else set({ loop: null });
+};
+const leaveLoop = (t: number) => { const l = state.loop; if (l && (t < l.a - 0.5 || (l.b != null && t > l.b))) set({ loop: null }); };
+
 const el = () => {
   if (audio) return audio;
   const a = (audio = new Audio());
   a.preload = 'metadata';
   const on = (e: string, f: () => void) => a.addEventListener(e, f);
-  on('play', () => { set({ playing: true, error: '' }); const m = ms(); if (m) m.playbackState = 'playing'; position(); });
-  on('pause', () => { set({ playing: false, loading: false }); const m = ms(); if (m) m.playbackState = 'paused'; remember(); });
+  on('seeking', () => { stopAt = null; });
+  on('play', () => { cancelWait(); clearInterval(ticker); ticker = window.setInterval(tick, 100); set({ playing: true, error: '' }); const m = ms(); if (m) m.playbackState = 'playing'; position(); });
+  on('pause', () => { clearInterval(ticker); set({ playing: false, loading: false }); const m = ms(); if (m) m.playbackState = 'paused'; remember(); });
   on('waiting', () => set({ loading: true }));
   on('playing', () => set({ loading: false }));
   on('canplay', () => set({ loading: false }));
@@ -88,6 +134,7 @@ const el = () => {
     if (Date.now() - lastSave > 5000) { lastSave = Date.now(); remember(false, true); }
   });
   on('ended', () => {
+    if (state.loop?.b != null) { a.currentTime = state.loop.a; void a.play(); return; }
     remember(true);
     if (state.sleep === 'end') { set({ sleep: null }); return; }
     next(); // هم‌زمان و بدون await تا در صفحهٔ قفل هم قسمت بعد شروع شود
@@ -104,24 +151,27 @@ let stepping = false;
 export function play(ep: Episode, at?: number, list?: Episode[]) {
   const a = el();
   if (list) ctx = list;
+  cancelWait();
   if (state.ep?.id !== ep.id) {
     remember();
     const prev = state.recent.find(r => r.ep.id === ep.id);
     const start = at ?? (prev && !prev.done ? prev.pos : 0);
-    set({ ep, time: start, dur: ep.mins * 60, error: '', loading: true });
+    set({ ep, loop: null, rate: rateFor(ep.show), time: start, dur: ep.mins * 60, error: '', loading: true });
     a.src = start > 1 ? `${ep.url}#t=${Math.floor(start)}` : ep.url;
     if (start > 1) a.addEventListener('loadedmetadata', () => { if (state.ep?.id === ep.id && Math.abs(a.currentTime - start) > 3) a.currentTime = start; }, { once: true });
     a.defaultPlaybackRate = a.playbackRate = state.rate;
-  } else if (at != null) a.currentTime = at;
+  } else if (at != null) { leaveLoop(at); a.currentTime = at; }
   session();
   void resume();
 }
 export const resume = () => el().play().catch(() => set({ loading: false, playing: false }));
-export const pause = () => audio?.pause();
+export const pause = () => { cancelWait(); audio?.pause(); };
 export const toggle = () => (state.playing ? pause() : void resume());
-export const seek = (t: number) => { if (!audio) return; audio.currentTime = Math.max(0, Math.min(t, audio.duration || t)); set({ time: audio.currentTime }); };
+export const seek = (t: number) => { if (!audio) return; cancelWait(); leaveLoop(t); audio.currentTime = Math.max(0, Math.min(t, audio.duration || t)); set({ time: audio.currentTime }); };
 export const skip = (d: number) => seek((audio?.currentTime || 0) + d);
-export const setRate = (rate: number) => { if (audio) audio.defaultPlaybackRate = audio.playbackRate = rate; set({ rate }); persist(); };
+export const setRate = (rate: number) => { if (audio) audio.defaultPlaybackRate = audio.playbackRate = rate; set({ rate });
+  if (state.ep) put(RATE_BY, { ...get<Record<string, number>>(RATE_BY, {}), [state.ep.show]: rate });
+};
 export const setSleep = (min: number | 'end' | null) => set({ sleep: typeof min === 'number' ? Date.now() + min * 60000 : min });
 export const setOpen = (open: boolean) => set({ open });
 export const enqueue = (ep: Episode) => {
@@ -130,6 +180,14 @@ export const enqueue = (ep: Episode) => {
   persist(); session();
   markPod(`q:${ep.id}`, has ? null : ep);
 };
+const reorder = (queue: Episode[]) => { set({ queue }); persist(); session(); markPod('qorder', queue.map(q => q.id)); };
+export const moveQueue = (id: number, d: 1 | -1) => {
+  const q = [...state.queue], i = q.findIndex(x => x.id === id), j = i + d;
+  if (i < 0 || j < 0 || j >= q.length) return;
+  [q[i], q[j]] = [q[j], q[i]]; reorder(q);
+};
+export const playNext = (ep: Episode) => { markPod(`q:${ep.id}`, ep); reorder([ep, ...state.queue.filter(q => q.id !== ep.id)]); };
+export const clearQueue = () => { state.queue.forEach(q => markPod(`q:${q.id}`, null)); reorder([]); };
 export function next() {
   const [head, ...rest] = state.queue;
   if (!head) return;
@@ -177,7 +235,8 @@ export const requestShow = (s: Show) => { wanted = s; window.dispatchEvent(new E
 export const takeShow = () => { const s = wanted; wanted = null; return s; };
 
 export function stop() {
+  cancelWait();
   if (audio) { remember(); audio.pause(); audio.removeAttribute('src'); audio.load(); }
   const m = ms(); if (m) { m.metadata = null; m.playbackState = 'none'; }
-  set({ ep: null, open: false, playing: false, time: 0, sleep: null });
+  set({ ep: null, loop: null, open: false, playing: false, time: 0, sleep: null });
 }

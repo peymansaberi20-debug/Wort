@@ -85,8 +85,13 @@ export function applyPods(): void {
   save(FAV, fav, members(fav, 'fav:', true));
   save(LOVED, loved, members(loved, 'love:', true));
   save(DONE, done, latest(done, 'done:', x => x.id, 100));
+  const marks = read<any[]>('wb_pod_marks_v1', []);
+  const gone = new Set(of('mark:').filter(e => e.del).map(e => e.id.slice(5)));
+  save('wb_pod_marks_v1', marks, latest(marks.filter(m => !gone.has(String(m.id))), 'mark:', x => x.id, 1000));
   const st = read<any>(STATE, {});
+  const order: number[] = list.find(e => e.id === 'qorder')?.v || [];
+  const at = (e: any) => { const i = order.indexOf(e.id); return i < 0 ? order.length : i; };
   const queue = st.queue || [], recent = st.recent || [];
-  save(STATE, { ...st, queue, recent }, { ...st, queue: members(queue, 'q:', false), recent: latest(recent, 'prog:', r => r.ep.id, 40) });
+  save(STATE, { ...st, queue, recent }, { ...st, queue: members(queue, 'q:', false).sort((a, b) => at(a) - at(b)), recent: latest(recent, 'prog:', r => r.ep.id, 40) });
   if (changed) emit(POD_SYNCED_EVENT);
 }
