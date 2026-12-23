@@ -1,6 +1,7 @@
 /** وقتی ناشر متنی ندارد: متن‌سازی بازه با Whisper (worker-whisper/) */
 import type { Episode, Range } from './podcasts';
 import { askConfirm } from './feedback';
+import { mergeWhisper } from './podTx';
 
 export const DECLINED = 'متن‌سازی لغو شد';
 
@@ -25,7 +26,9 @@ export async function transcribe(ep: Episode, range: Range, signal?: AbortSignal
     await cache?.put(key, res.clone()).catch(() => { /* حافظه پر */ });
   }
   const form = await res.formData();
-  return { srt: String(form.get('srt')), audio: form.get('audio') as Blob };
+  const srt = String(form.get('srt'));
+  mergeWhisper(ep, srt, r); // هر جا ساخته شود (پادکست، Shadowing، Hören) قسمت «متن‌دار» می‌شود
+  return { srt, audio: form.get('audio') as Blob };
 }
 
 /** دقیقهٔ باقی‌ماندهٔ امروز از سقف خود Worker؛ null یعنی در دسترس نیست */

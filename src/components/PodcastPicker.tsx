@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { getQuota } from '../utils/whisper';
-import { Episode, Range, Show, TextKind, doneEpisodes, episodes, favShows, freshEpisodes, searchShows, textKinds, toggleFav } from '../utils/podcasts';
+import { hasOwnText, syncOwnTexts, useOwnText } from '../utils/podTx';
+import { Episode, Range, Show, TextKind, doneEpisodes, allEpisodes, favShows, freshEpisodes, searchShows, textKinds, toggleFav } from '../utils/podcasts';
 
 /** سطح‌ها تقریبی‌اند؛ وضعیت متن هر قسمت با نشان 📄 دیده می‌شود */
 /** [نام در فهرست، عبارت جستجو] */
@@ -38,6 +39,9 @@ const BADGE: Record<TextKind, string> = { timed: '📄 متن زمان‌دار'
 const chip = 'px-2.5 py-1 rounded-full border border-line text-2xs font-bold';
 
 export const PodcastPicker: React.FC<{ action: string; busy?: string; onPick: (e: Episode, r: Range) => void; onCancel: () => void }> = ({ action, busy, onPick, onCancel }) => {
+  useOwnText();
+  useEffect(() => { syncOwnTexts(); }, []);
+  const [shown, setShown] = useState(30);
   const [asking, setAsking] = useState<number | null>(null);
   const [quota, setQuota] = useState<{ left: number; max: number } | null>(null);
   useEffect(() => { let on = true; if (!busy) getQuota().then(x => on && setQuota(x)); return () => { on = false; }; }, [busy]);
@@ -81,7 +85,7 @@ export const PodcastPicker: React.FC<{ action: string; busy?: string; onPick: (e
   const card = (e: Episode) => (
     <div key={e.id} className="p-2 rounded-xl border border-line bg-card space-y-1.5">
       <div dir="ltr" className="text-xs font-bold text-left">{e.title}</div>
-      <div className="text-2xs text-muted">{done.has(e.id) && '✓ تمرین شده · '}{e.date}{e.mins ? ` · ${e.mins} دقیقه` : ''}{kinds[e.id] ? ` · ${BADGE[kinds[e.id]]}` : ''}</div>
+      <div className="text-2xs text-muted">{done.has(e.id) && '✓ تمرین شده · '}{e.date}{e.mins ? ` · ${e.mins} دقیقه` : ''}{hasOwnText(e) ? ' · 📄 متن دارد (ساختهٔ خودت)' : kinds[e.id] ? ` · ${BADGE[kinds[e.id]]}` : ''}</div>
       <audio controls preload="none" src={e.url} className="w-full h-8" />
       {asking !== e.id ? (
         <button type="button" disabled={!!busy} onClick={() => setAsking(e.id)} className={`${chip} text-primary disabled:opacity-40`}>{action}</button>
@@ -90,7 +94,7 @@ export const PodcastPicker: React.FC<{ action: string; busy?: string; onPick: (e
       ) : (
         <div className="space-y-1.5 text-2xs">
           {rangeInputs}
-          <div className="text-muted">{kinds[e.id] === 'none' ? 'بدون متن: خالی = ۵ دقیقهٔ اول، حداکثر ۱۰ دقیقه؛ از سهمیه کم می‌شود.' : 'خالی = کل قسمت. اگر ناشر متن نداشته باشد: ۵ دقیقهٔ اول، حداکثر ۱۰.'}</div>
+          <div className="text-muted">{kinds[e.id] === 'none' && !hasOwnText(e) ? 'بدون متن: خالی = ۵ دقیقهٔ اول، حداکثر ۱۰ دقیقه؛ از سهمیه کم می‌شود.' : 'خالی = کل قسمت. اگر ناشر متن نداشته باشد: ۵ دقیقهٔ اول، حداکثر ۱۰.'}</div>
           <div className="flex gap-2">
             <button type="button" onClick={() => pick(e)} className={`${chip} text-primary`}>▶ شروع ساخت</button>
             <button type="button" onClick={() => setAsking(null)} className={chip}>انصراف</button>
@@ -111,7 +115,7 @@ export const PodcastPicker: React.FC<{ action: string; busy?: string; onPick: (e
     try { setMsg((await f()) ? '' : 'چیزی پیدا نشد'); } catch (e: any) { setMsg(e?.message || 'خطا'); }
   };
   const search = (term: string) => { if (!term.trim()) return; setQ(term); setOpen(null); run(async () => { const l = await searchShows(term); setShows(l); return l.length; }); };
-  const openShow = (s: Show) => { setOpen(s); setEps([]); run(async () => { const l = await episodes(s.id); setEps(l); return l.length; }); };
+  const openShow = (s: Show) => { setOpen(s); setEps([]); setShown(30); run(async () => { const { list } = await allEpisodes(s, setEps); setEps(list); return list.length; }); };
 
   return (
     <div className="space-y-2" dir="rtl">
@@ -146,8 +150,9 @@ export const PodcastPicker: React.FC<{ action: string; busy?: string; onPick: (e
             فقط قسمت‌های متن‌دار{checking ? ' (در حال بررسی…)' : ''}
           </label>
           <div className="max-h-96 overflow-y-auto space-y-2">
-            {eps.filter(e => !onlyText || (kinds[e.id] && kinds[e.id] !== 'none')).map(card)}
-            {onlyText && !checking && eps.every(e => kinds[e.id] === 'none') && <div className="text-xs text-muted">هیچ قسمت متن‌داری پیدا نشد.</div>}
+            {eps.filter(e => !onlyText || hasOwnText(e) || (kinds[e.id] && kinds[e.id] !== 'none')).slice(0, shown).map(card)}
+            {eps.filter(e => !onlyText || hasOwnText(e) || (kinds[e.id] && kinds[e.id] !== 'none')).length > shown && <button type="button" onClick={() => setShown(n => n + 30)} className={`${chip} w-full`}>قسمت‌های بیشتر</button>}
+            {onlyText && !checking && !eps.some(hasOwnText) && eps.every(e => kinds[e.id] === 'none') && <div className="text-xs text-muted">هیچ قسمت متن‌داری پیدا نشد.</div>}
           </div>
         </>
       ) : (

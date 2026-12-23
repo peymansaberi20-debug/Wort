@@ -7,8 +7,9 @@ export interface Episode { id: number; title: string; url: string; date: string;
 const get = async (u: string) => { const r = await fetch(u); if (!r.ok) throw new Error('جستجوی پادکست ناموفق بود'); return (await r.json()).results || []; };
 const toShow = (x: any): Show => ({ id: x.collectionId, title: x.collectionName, by: x.artistName, art: (x.artworkUrl100 || '').replace('100x100', '600x600'), feed: x.feedUrl });
 
-export const searchShows = async (q: string): Promise<Show[]> =>
-  (await get(`https://itunes.apple.com/search?media=podcast&country=DE&limit=20&term=${encodeURIComponent(q)}`)).map(toShow);
+/** 200 = سقف خود Apple */
+export const searchShows = async (q: string, limit = 200): Promise<Show[]> =>
+  (await get(`https://itunes.apple.com/search?media=podcast&country=DE&limit=${limit}&term=${encodeURIComponent(q)}`)).map(toShow);
 
 export const episodes = async (id: number, limit = 40): Promise<Episode[]> =>
   (await get(`https://itunes.apple.com/lookup?id=${id}&country=DE&entity=podcastEpisode&limit=${limit}`))
@@ -82,9 +83,23 @@ export interface PublishedText { text: string; timed: boolean }
  * ترتیب: ۱) برچسب podcast:transcript در RSS  ۲) متن کامل داخل توضیحات قسمت.
  * null یعنی ناشر متنی در دسترس مرورگر نگذاشته است.
  */
-const feedItem = (doc: Document | null, ep: Episode) => doc ? Array.from(doc.getElementsByTagName('item')).find(it =>
-  bare(it.getElementsByTagName('enclosure')[0]?.getAttribute('url') || '') === bare(ep.url)
-  || it.getElementsByTagName('title')[0]?.textContent?.trim() === ep.title.trim()) : undefined;
+/* نمایهٔ هر فید یک بار ساخته می‌شود تا فیدهای چندصدقسمتی گوشی را کند نکنند */
+const indexes = new WeakMap<Document, Map<string, Element>>();
+const feedItem = (doc: Document | null, ep: Episode): Element | undefined => {
+  if (!doc) return undefined;
+  let ix = indexes.get(doc);
+  if (!ix) {
+    ix = new Map();
+    for (const it of Array.from(doc.getElementsByTagName('item'))) {
+      const u = bare(it.getElementsByTagName('enclosure')[0]?.getAttribute('url') || '');
+      const t = it.getElementsByTagName('title')[0]?.textContent?.trim() || '';
+      if (u && !ix.has('u' + u)) ix.set('u' + u, it);
+      if (t && !ix.has('t' + t)) ix.set('t' + t, it);
+    }
+    indexes.set(doc, ix);
+  }
+  return ix.get('u' + bare(ep.url)) || ix.get('t' + ep.title.trim());
+};
 
 const transcriptLinks = (item?: Element) => (item ? Array.from(item.getElementsByTagName('podcast:transcript')) : [])
   .map(e => ({ url: e.getAttribute('url') || '', type: (e.getAttribute('type') || '').toLowerCase(), lang: e.getAttribute('language') || 'de' }))
@@ -92,22 +107,26 @@ const transcriptLinks = (item?: Element) => (item ? Array.from(item.getElementsB
   .sort((a, b) => rank(a.type) - rank(b.type));
 
 const longText = (ep: Episode, item?: Element): string => {
+  const min = Math.max(150, ep.mins * 80);
   const best = [ep.desc || '', item?.getElementsByTagName('content:encoded')[0]?.textContent || '', item?.getElementsByTagName('description')[0]?.textContent || '']
-    .map(htmlToText).sort((a, b) => b.length - a.length)[0];
+    .map(x => (x.length >= min * 2 ? htmlToText(x) : '')).sort((a, b) => b.length - a.length)[0];
   return best && looksFull(best, ep.mins) ? best : '';
 };
 
 export type TextKind = 'timed' | 'text' | 'none' | 'unknown';
 
-/** برای نشان «متن دارد»: فقط فید خوانده می‌شود، فایل متن دانلود نمی‌شود */
+/** برای نشان «متن دارد»: فقط فید خوانده می‌شود، فایل متن دانلود نمی‌شود (دسته‌دسته تا صفحه قفل نشود) */
 export async function textKinds(list: Episode[]): Promise<Record<number, TextKind>> {
-  const doc = list[0]?.feed ? await loadFeed(list[0].feed) : null;
-  return Object.fromEntries(list.map(ep => {
-    const item = feedItem(doc, ep);
+  const feed = list.find(e => e.feed)?.feed;
+  const doc = feed ? await loadFeed(feed) : null;
+  const out: Record<number, TextKind> = {};
+  for (let i = 0; i < list.length; i++) {
+    if (i && i % 100 === 0) await new Promise(r => setTimeout(r));
+    const ep = list[i], item = feedItem(doc, ep);
     const links = transcriptLinks(item);
-    const kind: TextKind = links.some(l => /srt|subrip|vtt|json/.test(l.type)) ? 'timed' : links.length || longText(ep, item) ? 'text' : doc ? 'none' : 'unknown';
-    return [ep.id, kind];
-  }));
+    out[ep.id] = links.some(l => /srt|subrip|vtt|json/.test(l.type)) ? 'timed' : links.length || longText(ep, item) ? 'text' : doc ? 'none' : 'unknown';
+  }
+  return out;
 }
 
 /**
@@ -178,3 +197,43 @@ export const setHandoff = (to: HandoffTo, ep: Episode, range: Range) => {
 };
 export const peekHandoff = (to: HandoffTo) => handoff?.to === to;
 export const takeHandoff = (to: HandoffTo) => { const h = handoff?.to === to ? handoff : null; if (h) handoff = null; return h; };
+
+/* ── همهٔ قسمت‌ها: Apple حداکثر ۲۰۰ تا می‌دهد؛ بقیه از خود فید RSS ── */
+
+/** شناسهٔ پایدار (منفی، تا با شناسه‌های Apple قاطی نشود) */
+const hashId = (x: string) => { let h = 5381; for (let i = 0; i < x.length; i++) h = (Math.imul(h, 33) + x.charCodeAt(i)) | 0; return -(Math.abs(h) || 1); };
+
+const fromFeed = (doc: Document, show: Show, feed: string): Episode[] =>
+  Array.from(doc.getElementsByTagName('item')).flatMap(it => {
+    const tag = (n: string) => it.getElementsByTagName(n)[0];
+    const url = (tag('enclosure')?.getAttribute('url') || '').replace(/^http:/, 'https:');
+    if (!/^https:/.test(url)) return [];
+    const day = new Date(tag('pubDate')?.textContent || '');
+    const secs = (tag('itunes:duration')?.textContent || '').split(':').map(Number).reduce((a, b) => a * 60 + (b || 0), 0);
+    return [{
+      id: hashId(bare(url)), title: tag('title')?.textContent?.trim() || url, url,
+      date: Number.isNaN(day.getTime()) ? '' : day.toISOString().slice(0, 10), mins: Math.round(secs / 60),
+      show: show.title, feed, desc: tag('description')?.textContent || '', art: tag('itunes:image')?.getAttribute('href') || show.art,
+    }];
+  });
+
+/**
+ * اول فهرست Apple (سریع) با onPart داده می‌شود، بعد با قسمت‌های فید کامل می‌شود.
+ * partial = فید خوانده نشد و ممکن است قسمت‌های قدیمی‌تر جا مانده باشند.
+ */
+export async function allEpisodes(show: Show, onPart?: (l: Episode[]) => void): Promise<{ list: Episode[]; partial: boolean }> {
+  let failed: unknown = null;
+  const apple = await episodes(show.id, 200).catch(e => { failed = e; return [] as Episode[]; });
+  if (apple.length) onPart?.(apple);
+  const feed = show.feed || apple.find(e => e.feed)?.feed;
+  const doc = feed ? await loadFeed(feed) : null;
+  if (!doc) { if (failed) throw failed; return { list: apple, partial: true }; }
+  const urls = new Set(apple.map(e => bare(e.url)));
+  const names = new Set(apple.map(e => `${e.title.trim()}|${e.date}`));
+  const rest = fromFeed(doc, show, feed!).filter(e => {
+    const u = bare(e.url), n = `${e.title}|${e.date}`;
+    if (urls.has(u) || names.has(n)) return false;
+    urls.add(u); return true;
+  });
+  return { list: [...apple, ...rest].sort((a, b) => b.date.localeCompare(a.date)), partial: false };
+}

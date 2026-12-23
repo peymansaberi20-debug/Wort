@@ -2,16 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Play, Minus, Plus } from 'lucide-react';
 import type { Episode, Range } from '../../utils/podcasts';
 import { findTranscript } from '../../utils/podcasts';
-import { parseTranscript, type Seg } from '../../utils/shadowSubtitles';
+import { parseTranscript } from '../../utils/shadowSubtitles';
+import { cachedTx, mergeWhisper, restoreOwnText, saveTx, type Tx } from '../../utils/podTx';
 import { transcribe, aiRange, DECLINED } from '../../utils/whisper';
 import { ClickableWords, OPEN_LOOKUP_EVENT } from '../WordLookup';
 import { pause, play, resume, usePod } from '../../utils/podPlayer';
 
-export interface Tx { segs: Seg[]; lines: string[]; ai: { from: number; to: number }[]; offset: number; none?: boolean }
-const KEY = 'wb_pod_tx_v1';
-const all = (): [number, Tx][] => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } };
-export const cachedTx = (id: number) => all().find(x => x[0] === id)?.[1] || null;
-const saveTx = (id: number, tx: Tx) => { try { localStorage.setItem(KEY, JSON.stringify([[id, tx], ...all().filter(x => x[0] !== id)].slice(0, 12))); } catch { /* حافظه پر */ } };
+export { cachedTx };
+export type { Tx };
 
 const tap = (word: string, sentence: string, playing: boolean) => {
   pause();
@@ -30,14 +28,21 @@ export const PodTranscript: React.FC<{ ep: Episode }> = ({ ep }) => {
 
   // متن ناشر رایگان است و خودکار خوانده می‌شود؛ Whisper هرگز خودکار اجرا نمی‌شود
   useEffect(() => {
-    if (cachedTx(ep.id)) return;
     let on = true;
-    setBusy('در حال خواندن متن ناشر…');
-    findTranscript(ep).then(found => {
+    if (!cachedTx(ep.id)) (async () => {
+      // اول متنی که خودم قبلاً ساخته‌ام (از کش)، بعد متن ناشر
+      const mine = await restoreOwnText(ep);
+      if (mine) { if (on) setTx(mine); return; }
       if (!on) return;
-      const p = found ? parseTranscript(found.text) : null;
-      update({ segs: p?.kind === 'timed' ? p.segs : [], lines: p?.kind === 'plain' ? p.lines : [], ai: [], offset: 0, none: !p || p.kind === 'empty' });
-    }).catch(() => on && setErr('خواندن متن ناشر ناموفق بود')).finally(() => on && setBusy(''));
+      setBusy('در حال خواندن متن ناشر…');
+      try {
+        const found = await findTranscript(ep);
+        if (!on) return;
+        const p = found ? parseTranscript(found.text) : null;
+        update({ segs: p?.kind === 'timed' ? p.segs : [], lines: p?.kind === 'plain' ? p.lines : [], ai: [], offset: 0, none: !p || p.kind === 'empty' });
+      } catch { if (on) setErr('خواندن متن ناشر ناموفق بود'); }
+      finally { if (on) setBusy(''); }
+    })();
     return () => { on = false; job.current?.abort(); };
   }, [ep.id]);
 
@@ -49,11 +54,9 @@ export const PodTranscript: React.FC<{ ep: Episode }> = ({ ep }) => {
     setErr(''); setBusy('متن‌سازی با Whisper (بعد از تأیید، چند ده ثانیه)…');
     try {
       const out = await transcribe(ep, range, signal);
-      const p = parseTranscript(out.srt), r = aiRange(range);
-      if (p.kind !== 'timed') throw new Error('متنی ساخته نشد');
-      const add = p.segs.map(s => ({ ...s, start: s.start + r.from * 60, end: s.end + r.from * 60 }));
-      const old = (tx?.segs || []).filter(s => s.start < r.from * 60 || s.start >= r.to * 60);
-      update({ segs: [...old, ...add].sort((a, b) => a.start - b.start), lines: [], ai: [...(tx?.ai || []), r], offset: tx?.offset || 0 });
+      const merged = mergeWhisper(ep, out.srt, aiRange(range));
+      if (!merged) throw new Error('متنی ساخته نشد');
+      setTx(merged);
     } catch (e: any) { if (!signal.aborted && e?.message !== DECLINED) setErr(e?.message || 'متن‌سازی ناموفق بود'); }
     finally { if (!signal.aborted) setBusy(''); }
   };
