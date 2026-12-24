@@ -116,12 +116,14 @@ const More: React.FC<{ p: ReturnType<typeof usePaged>; empty: string }> = ({ p, 
   </div>
 );
 const PlaylistVideos: React.FC<{ list: Playlist; c: YtChannel; onWatch: (h: VideoHit) => void }> = ({ list, c, onWatch }) => {
+  const [q, setQ] = useState('');
   const p = usePaged(page => playlistVideos(list.id, c.id, page).then(r => ({ items: r.hits, next: r.next })));
   return (
     <div className="space-y-3">
       <h3 dir="auto" className="text-sm font-extrabold">{list.title}</h3>
+      <input dir="auto" value={q} onChange={e => setQ(e.target.value)} aria-label="جستجو در این پلی‌لیست" placeholder="جستجو در این پلی‌لیست…" className={`${inp} w-full`} />
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" dir="ltr">
-        {(p.items as VideoHit[]).map(h => <VideoCard key={h.id} h={h} progress={0} onWatch={onWatch} />)}
+        {(p.items as VideoHit[]).filter(h => !q.trim() || score(q, h.title) > 0).map(h => <VideoCard key={h.id} h={h} progress={0} onWatch={onWatch} />)}
       </div>
       <More p={p} empty="ویدیویی در این پلی‌لیست نیست." />
     </div>
@@ -130,6 +132,7 @@ const PlaylistVideos: React.FC<{ list: Playlist; c: YtChannel; onWatch: (h: Vide
 const Playlists: React.FC<{ c: YtChannel; onWatch: (h: VideoHit) => void }> = ({ c, onWatch }) => {
   const p = usePaged(page => channelPlaylists(c.id, page).then(r => ({ items: r.list, next: r.next })));
   const [open, setOpen] = useState<Playlist | null>(null);
+  const [q, setQ] = useState('');
   if (open) return (
     <div className="space-y-2">
       <button data-no-ico type="button" onClick={() => setOpen(null)} className="text-xs font-bold text-primary">همهٔ پلی‌لیست‌ها</button>
@@ -138,8 +141,9 @@ const Playlists: React.FC<{ c: YtChannel; onWatch: (h: VideoHit) => void }> = ({
   );
   return (
     <div className="space-y-3">
+      <input dir="auto" value={q} onChange={e => setQ(e.target.value)} aria-label="جستجو در پلی‌لیست‌ها" placeholder="جستجو در پلی‌لیست‌ها…" className={`${inp} w-full`} />
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3" dir="ltr">
-        {(p.items as Playlist[]).map(l => (
+        {(p.items as Playlist[]).filter(l => !q.trim() || score(q, l.title) > 0).map(l => (
           <button data-no-ico key={l.id} type="button" onClick={() => setOpen(l)} className="min-w-0 text-left space-y-1">
             {l.art && <img src={l.art} alt="" referrerPolicy="no-referrer" loading="lazy" className="w-full aspect-video rounded-xl object-cover" />}
             <span className="block text-xs font-bold line-clamp-2 [overflow-wrap:anywhere]">{l.title}</span>
@@ -226,6 +230,7 @@ export const YouTubeChannels: React.FC<{ page?: string; onOpen: (tab: string) =>
         </div>
       )}
       {one && view === 'lists' ? <Playlists c={one} onWatch={onWatch} /> : <>
+      {!!all.length && <input dir="auto" value={q} onChange={e => setQ(e.target.value)} aria-label="جستجو در ویدیوها" placeholder="جستجو در ویدیوها…" className={`${inp} w-full`} />}
       {!ytKey() && !!mine.length && <button type="button" onClick={() => setAdding(true)} className="text-xs font-bold text-primary underline">برای ویدیوهای تازه، کلید یوتیوب را وارد کن</button>}
       {error && <p className="text-xs font-bold text-primary" role="alert">{error}</p>}
       {busy && !all.length && <p className="text-xs text-muted" role="status">در حال گرفتن ویدیوها…</p>}
