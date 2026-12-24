@@ -32,6 +32,9 @@ import type { Word } from '../types';
 // درخواست کاربر ۵: ادغام DialogTrainer — استفاده از همان کامپوننت موجود
 import { DialogTrainer } from './DialogTrainer';
 import { telcB2Parts, telcPoints } from '../data/telcB2Oral';
+import { startPrepAlarm, PrepAlarm } from '../utils/prepAlarm';
+import { PrepTimer } from './PrepTimer';
+import { TelcTeil1Ideas } from './TelcTeil1Ideas';
 
 import { EyeOn } from './EyeGlyph';
 import { ExHero, faNum, ExCard, ExGrid } from './ExUI';
@@ -238,7 +241,7 @@ const DialogSetupScreen: React.FC = () => {
 };
 
 export const SprechenTrainer: React.FC<SprechenTrainerProps> = ({ onClose, onQuickAddWord, words, onViewWord, exam }) => {
-  const [screen, setScreen] = useState<'hub' | 'free_setup' | 'free' | 'exam_setup' | 'exam' | 'report' | 'dialog_setup'>(exam ? 'exam' : 'hub');
+  const [screen, setScreen] = useState<'hub' | 'free_setup' | 'free' | 'exam_setup' | 'prep' | 'exam' | 'report' | 'dialog_setup'>(exam ? 'exam' : 'hub');
   const [prefs, setPrefsState] = useState<Prefs>(loadPrefs);
   const [personaId, setPersonaId] = useState<string>(loadPersona);
   const [topic, setTopic] = useState(FREE_TOPICS[0]);
@@ -264,6 +267,8 @@ export const SprechenTrainer: React.FC<SprechenTrainerProps> = ({ onClose, onQui
   const [report, setReport] = useState<Report | null>(null);
   const [partSecondsLeft, setPartSecondsLeft] = useState<number>(180);
   const [showFa, setShowFa] = useState(false);
+  const [alarm, setAlarm] = useState<PrepAlarm | null>(null);
+  const [showIdeas, setShowIdeas] = useState(false);
   const [noHelp, setNoHelp] = useNoHelp();
   const limited = !!exam || noHelp;
 
@@ -456,11 +461,17 @@ Return ONLY JSON: {"reply":"...","corrected":"...","issues":[{"wrong":"","correc
   };
   sendRef.current = t => { void sendMessage(t); };
 
-  const startExam = async (et: ExamType = examType, lv: Level = examLevel) => {
+  const startExam = async (et: ExamType = examType, lv: Level = examLevel, ready?: Part[]) => {
     unlockAudio();
+    // telc B2: اول ۲۰ دقیقه آماده‌سازی (در «آزمون کامل» نه)
+    if (et === 'Telc' && lv === 'B2' && !exam && !ready) {
+      stopTalking(); setParts(telcB2Parts()); setAlarm(startPrepAlarm(20 * 60)); setScreen('prep'); return;
+    }
+    setShowIdeas(false);
     setScreen('exam'); setReport(null); setErr(''); setMsgs([]); setPartIdx(0); setBusy(true); busyRef.current = true; setShowFa(false); autoEndRef.current = -1;
     let list: Part[] = [];
-    if (et === 'Telc' && lv === 'B2') list = telcB2Parts();
+    if (ready) list = ready;
+    else if (et === 'Telc' && lv === 'B2') list = telcB2Parts();
     else try {
       const r = await askJson<any>(`Design an official German speaking exam simulation for ${et} at level ${lv} (standard format for Germany/Austria). Exactly 3 parts.
 Return ONLY JSON: {"parts":[{"type":"dialog|monolog","title_de":"Teil 1: ...","title_fa":"بخش ۱: ...","task_de":"...","task_fa":"...","points":["..."],"minutes":3,"opening":"..."}]}`, partsCheck, { timeoutMs: 40000 });
@@ -673,10 +684,11 @@ Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"v
             : screen === 'free_setup' ? '💬 موضوع و سطح گفتگو'
             : screen === 'free' ? `💬 ${topicDe(topic)} · ${prefs.level}`
             : screen === 'exam_setup' ? '🎓 تنظیمات آزمون شفاهی (آلمان)'
+            : screen === 'prep' ? '⏳ Vorbereitung (20 Minuten)'
             : screen === 'exam' ? `🎓 ${examType} ${examLevel}`
             : '📊 کارنامه ارزیابی مکالمه'}
           onBack={screen === 'free' ? () => { stopTalking(); goHub(); setScreen('free_setup'); }
-            : screen === 'exam' ? () => { goHub(); setScreen('exam_setup'); }
+            : screen === 'exam' || screen === 'prep' ? () => { goHub(); setScreen('exam_setup'); }
             : goHub}
         />
       )}
@@ -737,6 +749,20 @@ Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"v
         </div>
       )}
 
+      {screen === 'prep' && alarm && (
+        <div className="space-y-3">
+          <PrepTimer alarm={alarm} />
+          {parts.filter(p => p.sheet).map(p => (
+            <div key={p.title_de} className={card + ' space-y-2 text-left font-sans'} dir="ltr">
+              <h4 className="font-extrabold">{p.title_de}</h4>
+              <p className="text-sm leading-6 whitespace-pre-line"><ClickableWords text={p.sheet!} onWord={setLookup} /></p>
+            </div>
+          ))}
+          <TelcTeil1Ideas onWord={setLookup} />
+          <button onClick={() => void startExam('Telc', 'B2', parts)} className="w-full bg-emerald-600 text-white py-3 rounded-xl font-bold text-sm">شروع آزمون شفاهی 🎙️</button>
+        </div>
+      )}
+
       {screen === 'exam' && (
         <div className={card + ' space-y-3'}>
           <div className="flex flex-wrap items-center justify-between gap-2" dir="ltr">
@@ -756,6 +782,12 @@ Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"v
               ? <p className="text-xs text-subtle text-right" dir="rtl">{parts[partIdx]?.task_fa}</p>
               : <button onClick={() => setShowFa(true)} className="text-xs font-bold text-primary"><EyeOn /> نمایش فارسی</button>)}
           </div>
+          {!limited && partIdx === 1 && !!parts[1]?.role && (
+            <>
+              <button onClick={() => setShowIdeas(!showIdeas)} className="text-xs font-bold text-primary">💡 ایده‌های آماده</button>
+              {showIdeas && <TelcTeil1Ideas onWord={setLookup} />}
+            </>
+          )}
           {Chat}
         </div>
       )}
