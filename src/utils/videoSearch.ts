@@ -1,6 +1,6 @@
 /** جستجوی مشترک ویدیو. هیچ محتوایی ذخیره یا کپی نمی‌شود؛ همه از سرور اصلی پخش می‌شود. */
 export type Source = 'mediathek' | 'youtube';
-export interface VideoHit { src: Source; id: string; title: string; by: string; video?: string; subs?: string; page: string; channel?: string; topic?: string; ts?: number; mins?: number }
+export interface VideoHit { src: Source; id: string; title: string; by: string; video?: string; subs?: string; page: string; channel?: string; channelId?: string; topic?: string; ts?: number; mins?: number }
 export interface Cue { start: number; end: number; text: string }
 
 export const ytKey = () => { try { return localStorage.getItem('shadow_yt_key') || ''; } catch { return ''; } };
@@ -33,7 +33,7 @@ export async function searchYouTube(q: string): Promise<VideoHit[]> {
   if (!r.ok) throw new Error('youtube');
   const plain = (s: string) => new DOMParser().parseFromString(s, 'text/html').body.textContent || s;
   return ((await r.json()).items || []).map((i: any) => ({
-    src: 'youtube', id: i.id.videoId, title: plain(i.snippet.title), by: plain(i.snippet.channelTitle), page: `https://www.youtube.com/watch?v=${i.id.videoId}`,
+    src: 'youtube', id: i.id.videoId, title: plain(i.snippet.title), by: plain(i.snippet.channelTitle), channelId: i.snippet.channelId, page: `https://www.youtube.com/watch?v=${i.id.videoId}`,
   }));
 }
 

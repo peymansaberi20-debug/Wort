@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 import { EXTRAS_EVENT, EXTRAS_MERGED_EVENT, VIDEO_LIB, loadList, saveList } from './extrasStore';
 import type { VideoHit } from './videoSearch';
 
-export interface VRec { id: string; updatedAt: number; name?: string; hit?: VideoHit; saved?: boolean; folder?: string; pos?: number; dur?: number; seen?: number; del?: boolean; savedAt?: number; follow?: TvShow }
+export interface VRec { id: string; updatedAt: number; name?: string; hit?: VideoHit; saved?: boolean; folder?: string; pos?: number; dur?: number; seen?: number; del?: boolean; savedAt?: number; follow?: TvShow; yt?: YtChannel }
+export interface YtChannel { id: string; title: string; art: string }
 export interface TvShow { channel: string; topic: string }
 
 export const vid = (h: VideoHit) => `${h.src}:${h.id}`;
@@ -29,6 +30,7 @@ export const showOf = (h: VideoHit): TvShow | null => {
   return channel && topic ? { channel, topic } : null;
 };
 export const followed = (list: VRec[]) => list.filter(r => r.follow && !r.del);
+export const followedChannels = (list: VRec[]) => list.filter(r => r.yt && !r.del).map(r => r.yt!);
 export const toggleFollow = (s: TvShow) => {
   const old = loadLib().find(r => r.id === showId(s));
   patch(showId(s), { follow: { channel: s.channel, topic: s.topic }, del: !!old && !old.del });

@@ -5,6 +5,7 @@ import { CompactGrid, Heading, type Card } from './pod/PodHome';
 import { Art } from './pod/Art';
 import { askConfirm } from '../utils/feedback';
 import { ShowHero } from './pod/ShowHero';
+import { YouTubeChannels } from './YouTubeChannels';
 import { SortSelect } from './SortSelect';
 import { ModalBackdrop } from './ModalBackdrop';
 import { followed, patch, showId, thumbOf, toggleFollow, toggleSave, useVideoLib, vid, type TvShow, type VRec } from '../utils/videoLib';
@@ -138,6 +139,13 @@ export const VideoLibrary: React.FC<{
   const noAbos = 'در جستجوی ویدیو، زیر هر نتیجهٔ تلویزیون «دنبال کردن» را بزن.';
   const noNew = shows.length ? 'هنوز قسمتی دریافت نشده است.' : 'با دنبال کردن برنامه‌ها، قسمت‌های تازه اینجا می‌آیند.';
 
+  if (tab.startsWith('yt:')) return (
+    <div className="space-y-2 pb-16">
+      {back}
+      <YouTubeChannels key={tab} page={tab} onOpen={setTab} onWatch={onWatch} />
+    </div>
+  );
+
   if (page) {
     const source = shows.some(s => showId(s) === tab) ? feed : pageFeed;
     const all = source.episodes(page), list = all.filter(h => match(h.title));
@@ -241,6 +249,7 @@ export const VideoLibrary: React.FC<{
           </div>
         </section>
       )}
+      <YouTubeChannels onOpen={setTab} onWatch={onWatch} />
       <section className="space-y-1.5">
         <Heading title="Abos" count={shows.length} onClick={() => setTab('abos')} />
         {shows.length ? <CompactGrid cards={shows.map(showCard)} onMore={() => setTab('abos')} /> : empty(noAbos)}
