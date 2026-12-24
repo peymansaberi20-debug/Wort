@@ -2299,7 +2299,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
               <span className="text-2xl">‹</span>
             </button>
 
-            <ExSection label="مرور و جلسه‌ها" count={4}>
+            <ExSection label="مرور و جلسه‌ها" count={4} big={false}>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <ExCard index={0} icon="🔁" title="مرور سررسیدها" desc="فقط واژه‌های نیازمند مرور امروز" last={lastMode === 'review'} onClick={() => onSelectMode('review')} />
                 <ExCard index={1} icon="🌟" title="جلسه روزانه" desc="ترکیب سررسیدها + لغات جدید" last={lastMode === 'daily'} onClick={() => onSelectMode('daily')} />

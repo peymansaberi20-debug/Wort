@@ -1,0 +1,19 @@
+/* کاشی‌ها به سبک تب «ویدیو»: یک کاشی بزرگ، سپس کاشی‌های کوچک‌تر */
+.wb-tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .5rem; }
+.wb-tiles > * { grid-column: span var(--span, 3); min-width: 0; }
+.wb-tile { position: relative; overflow: hidden; color: #fff; border-radius: 1rem; background: var(--tile); }
+.wb-tile::after { content: ''; position: absolute; top: -2rem; right: -1.5rem; width: 6rem; height: 6rem; border-radius: 50%; background: rgb(255 255 255 / .09); pointer-events: none; }
+.wb-tiles > :nth-child(6n+1) { --tile: #14365c; }
+.wb-tiles > :nth-child(6n+2) { --tile: #1f4d3a; }
+.wb-tiles > :nth-child(6n+3) { --tile: #8a5a0a; }
+.wb-tiles > :nth-child(6n+4) { --tile: #9a3b22; }
+.wb-tiles > :nth-child(6n+5) { --tile: #3b3f46; }
+.wb-tiles > :nth-child(6n) { --tile: #0b4f6c; }
+
+/* دسته‌های واژگان: بسته = کاشی، باز = فهرست تمام‌عرض */
+.wb-cats.wb-cats > [data-open="false"] { position: relative; overflow: hidden; border: 0; border-radius: 1rem; background: var(--tile); color: #fff; min-height: 7rem; display: flex; }
+.wb-cats.wb-cats > [data-open="false"] > div { flex: 1; flex-direction: column; align-items: stretch; justify-content: space-between; background: transparent; }
+.wb-cats.wb-cats > [data-open="false"] > div > button:first-child { flex-direction: column; align-items: flex-start; justify-content: space-between; }
+.wb-cats.wb-cats > [data-open="false"] span { color: inherit; }
+.wb-cats.wb-cats > [data-open="false"] > div > button:last-child { color: #fff; align-self: flex-end; margin: 0; }
+.wb-cats.wb-cats > [data-open="true"] { grid-column: 1 / -1; }

@@ -4,6 +4,7 @@
 @import "./styles/icons.css";
 @import "./styles/exercises.css";
 @import "./styles/flat-tabs.css";
+@import "./styles/tiles.css";
 
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *, .dark, .dark *):not(.wpr-screen, .wpr-screen *));
 

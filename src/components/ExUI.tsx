@@ -1,4 +1,5 @@
 import React, { useLayoutEffect, useRef } from 'react';
+import { tileSpan } from './tileSpan';
 
 /**
  * ExUI — اجزای مشترک تب «تمرینات»: کارت تمرین، سرفصل بخش، هیروی هر تب،
@@ -70,28 +71,36 @@ export const ExCard: React.FC<{
   <button
     type="button"
     onClick={onClick}
-    className={`w-full text-right border-b border-line py-3.5 flex items-center gap-3 active:bg-sunken ${className}`}
+    className={`wb-tile w-full h-full min-h-[7.5rem] text-right p-3 flex flex-col justify-between gap-2 active:scale-[.98] ${className}`}
   >
-    <span className="w-7 text-center text-lg flex-shrink-0">{icon}</span>
-    <span className="min-w-0 flex-1 block">
-      <b className="text-sm font-bold text-ink block leading-snug">{title}</b>
-      {desc ? <span className="text-xs leading-5 text-muted block mt-0.5">{desc}</span> : null}
+    <span className="w-full flex items-center justify-between">
+      <span className="text-xl">{icon}</span>
+      {last && <span className="relative z-10 text-2xs font-bold bg-white/20 rounded-full px-2 py-0.5">آخرین</span>}
     </span>
-    {last && <span className="text-2xs font-bold text-primary flex-shrink-0">آخرین</span>}
-    <span className="text-subtle text-lg flex-shrink-0">‹</span>
+    <span className="block">
+      <b className="block text-sm font-extrabold leading-snug">{title}</b>
+      {desc ? <span className="block text-2xs leading-4 text-white/85 mt-1 line-clamp-3">{desc}</span> : null}
+    </span>
   </button>
 );
 
-/** سرفصل یک گروه از تمرین‌ها */
-export const ExSection: React.FC<{ label: string; count?: number; tone?: ExTone; children: React.ReactNode }> = ({ label, count, children }) => (
-  <section className="pt-2">
-    <div className="flex items-baseline gap-2">
-      <h3 className="text-lg font-extrabold text-ink">{label}</h3>
-      {count !== undefined && <span className="text-sm text-muted">{faNum(count)}</span>}
-    </div>
-    <div>{children}</div>
-  </section>
-);
+/** سرفصل یک گروه از تمرین‌ها + شبکهٔ کاشی‌ها */
+export const ExSection: React.FC<{ label: string; count?: number; tone?: ExTone; big?: boolean; children: React.ReactNode }> = ({ label, count, big = true, children }) => {
+  let items = React.Children.toArray(children);
+  // اگر کارت‌ها داخل یک div باشند، خود کارت‌ها کاشی می‌شوند
+  if (items.length === 1 && React.isValidElement<{ children?: React.ReactNode }>(items[0]) && items[0].type === 'div') items = React.Children.toArray(items[0].props.children);
+  return (
+    <section className="pt-2 space-y-2">
+      <div className="flex items-baseline gap-2">
+        <h3 className="text-lg font-extrabold text-ink">{label}</h3>
+        {count !== undefined && <span className="text-sm text-muted">{faNum(count)}</span>}
+      </div>
+      <div className="wb-tiles">
+        {items.map((c, i) => <div key={i} style={{ '--span': tileSpan(i, items.length, big) } as React.CSSProperties}>{c}</div>)}
+      </div>
+    </section>
+  );
+};
 
 /** توضیح کوتاه بالای هر تب (نام تب در خود ردیف تب‌ها دیده می‌شود) */
 export const ExHero: React.FC<{ icon: string; title: string; subtitle: string; chips?: string[] }> = ({ subtitle, chips }) => (

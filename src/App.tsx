@@ -162,7 +162,7 @@ export default function App() {
   const [extData, setExtData] = useState(() => getExtData());
   const [currentTab, setCurrentTab] = useState<NavTab>('dash');
   // تنظیمات دیگر پوشش تمام‌صفحه نیست — یک تب واقعی است تا منوی تب‌های پایین موقع تنظیمات هم دیده شود
-  const [settingsSection, setSettingsSection] = useState<string>('cloud');
+  const [settingsSection, setSettingsSection] = useState<string>('home');
   const [overlay, setOverlay] = useState<null | { kind: 'backup' | 'restore' | 'io' }>(null);
   const [historyStack, setHistoryStack] = useState<NavTab[]>([]);
   const [cloudUser, setCloudUser] = useState<any>(null);
@@ -659,7 +659,7 @@ useSwipeNav(handleSwipe, !isDeletionInProgress);
   /** کلیک در منوی درختی دسکتاپ — از همان مسیرهای ناوبری خود برنامه استفاده می‌کند */
   const handleTreeGo = (a: NavAction) => {
     if (a.tab === 'pod' || a.tab === 'video') { navigateToTab(a.tab); return; }
-    if (a.tab === 'set') { setSettingsSection((a.sub || 'cloud') as typeof settingsSection); navigateToTab('set'); return; }
+    if (a.tab === 'set') { setSettingsSection((a.sub || 'home') as typeof settingsSection); navigateToTab('set'); return; }
     if (a.tab === 'dash' || a.tab === 'lib') {
       navigateToTab(a.tab);
       if (a.sub) navSend(a.tab, a.sub);
@@ -1337,7 +1337,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
           mobileTree={state.set.mobileMenu !== 'simple'}
           onSelectTab={tab => {
             // باز شدن تب تنظیمات همیشه با منوی اصلی تنظیمات شروع می‌شود
-            if (tab === 'set') setSettingsSection('cloud');
+            if (tab === 'set') setSettingsSection('home');
             navigateToTab(tab);
           }}
         />

@@ -10,6 +10,7 @@ import { ThemeSettingsSection } from '../components/ThemeSettingsSection';
 import { MobileMenuCard } from '../components/MobileMenuCard';
 import { SettingsSectionCard } from '../components/SettingsSectionCard';
 import { PageTabs, PageTitle } from '../components/PageTabs';
+import { tileSpan } from '../components/tileSpan';
 import { StorageHealthCard } from '../components/StorageHealthCard';
 import { AboutModal } from '../components/AboutModal';
 import { CategoryMultiSelect } from '../components/CategoryMultiSelect';
@@ -221,17 +222,28 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   };
 
   // تب فعال؛ مقدار ناشناخته (مثلاً «menu» قدیمی) به اولین تب می‌رود
-  const active: SettingsTabId = (SETTINGS_TABS.some(t => t.id === section) ? section : 'cloud') as SettingsTabId;
+  const active = (SETTINGS_TABS.some(t => t.id === section) ? section : null) as SettingsTabId | null; // null = صفحهٔ کاشی‌ها
   const show = (k: string) => active === k;
   const tabs = SETTINGS_TABS.map(t => t.id === 'backup' && backupDue ? { ...t, icon: '🔔' } : t);
 
   return (
     <div className="wb-flat space-y-4 text-right" dir="rtl">
       <PageTitle>تنظیمات</PageTitle>
-      {/* نوار تب‌های تنظیمات — همان MainTabBar و همان چسبیدن به بالا که در «تمرین‌ها» و «واژگان» است */}
-      <div className="sticky top-16 md:top-[4.5rem] z-20 -mx-2 px-2 pb-2 bg-page">
-        <PageTabs tabs={tabs} active={active} onSelect={id => onNavigateSection(id)} />
-      </div>
+      {active === null ? (
+        <div className="wb-tiles pb-4">
+          {tabs.map((t, i) => (
+            <button key={t.id} data-no-ico type="button" onClick={() => onNavigateSection(t.id)} style={{ '--span': tileSpan(i, tabs.length) } as React.CSSProperties}
+              className={`wb-tile text-right p-3 flex flex-col justify-between gap-2 active:scale-[.98] ${i === 0 ? 'min-h-[9rem]' : 'min-h-[7rem]'}`}>
+              <span className="text-2xl">{t.icon}</span>
+              <b className={`font-extrabold leading-snug ${i === 0 ? 'text-xl' : 'text-sm'}`}>{t.label}</b>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="sticky top-16 md:top-[4.5rem] z-20 -mx-2 px-2 pb-2 bg-page">
+          <PageTabs tabs={[{ id: 'home', label: '› همه' }, ...tabs]} active={active} onSelect={id => onNavigateSection(id)} />
+        </div>
+      )}
       <div className="space-y-6 max-w-none mx-auto pb-12">
       {show('cloud') && (renderCloud ? renderCloud() : null)}
       {show('appearance') && (
