@@ -1,6 +1,7 @@
 /** آرم شبکه‌ها و عکس قسمت‌ها */
 import React, { useEffect, useRef, useState } from 'react';
 import type { VideoHit } from '../utils/videoSearch';
+import { TV_ART_URL } from '../utils/tvArtUrl';
 import { thumbOf } from '../utils/videoLib';
 
 const DOMAINS: [RegExp, string, string][] = [
@@ -22,7 +23,8 @@ const found = new Map<string, Promise<string>>();
 const official = (page: string) => {
   let p = found.get(page);
   if (!p) {
-    p = location.hostname.endsWith('github.io') ? Promise.resolve('') : fetch(`/api/tv-art?url=${encodeURIComponent(page)}`).then(r => r.json()).then(j => String(j.image || '')).catch(() => '');
+    const api = TV_ART_URL || (location.hostname.endsWith('github.io') ? '' : '/api/tv-art');
+    p = !api ? Promise.resolve('') : fetch(`${api}?url=${encodeURIComponent(page)}`).then(r => r.json()).then(j => String(j.image || '')).catch(() => '');
     found.set(page, p);
   }
   return p;
