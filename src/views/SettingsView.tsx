@@ -228,7 +228,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   return (
     <div className="wb-flat space-y-4 text-right" dir="rtl">
-      <PageTitle>تنظیمات</PageTitle>
+      <PageTitle>Einstellungen</PageTitle>
       {active === null ? (
         <div className="wb-tiles pb-4">
           {tabs.map((t, i) => (

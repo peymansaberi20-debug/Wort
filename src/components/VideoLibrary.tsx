@@ -314,7 +314,7 @@ export const VideoLibrary: React.FC<{
 
   return (
     <div className="space-y-5 pb-16">
-      <div className="flex items-center justify-between gap-2"><h1 className="text-2xl font-extrabold">ویدیوها</h1><ShadowLink onClick={onShadowing} /></div>
+      <div className="flex items-center justify-between gap-2"><h1 className="text-2xl font-extrabold">Videos</h1><ShadowLink onClick={onShadowing} /></div>
       <section className="space-y-2">
         <div dir="ltr" className="flex items-center justify-between gap-2">
           {cont.length ? <Heading title="Weiter" count={cont.length} /> : <span />}

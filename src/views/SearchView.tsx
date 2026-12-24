@@ -104,10 +104,10 @@ const DASH_KW: Record<string, string> = {
 };
 
 const SCOPES: Record<SearchScope, { title: string; quick: string[]; order: string[] }> = {
-  dash: { title: 'داشبورد', quick: ['هدف', 'مرور', 'سخت', 'فراموشی'], order: ['features'] },
-  lib: { title: 'واژگان', quick: ['افزودن', 'صرف فعل', 'دسته', 'تکراری'], order: ['words', 'syn', 'ant', 'irr', 'features'] },
-  prac: { title: 'تمرین‌ها', quick: ['Hören', 'آرتیکل', 'Konjunktiv', 'Shadowing'], order: ['features', 'exercises', 'grammar', 'phrases'] },
-  set: { title: 'تنظیمات', quick: ['تایمر', 'پشتیبان', 'تم تیره', 'صدا'], order: ['features'] },
+  dash: { title: 'Dashboard', quick: ['هدف', 'مرور', 'سخت', 'فراموشی'], order: ['features'] },
+  lib: { title: 'Wortschatz', quick: ['افزودن', 'صرف فعل', 'دسته', 'تکراری'], order: ['words', 'syn', 'ant', 'irr', 'features'] },
+  prac: { title: 'Übungen', quick: ['Hören', 'آرتیکل', 'Konjunktiv', 'Shadowing'], order: ['features', 'exercises', 'grammar', 'phrases'] },
+  set: { title: 'Einstellungen', quick: ['تایمر', 'پشتیبان', 'تم تیره', 'صدا'], order: ['features'] },
 };
 const inScope = (f: Feature, s: SearchScope) => f.to.k === (s === 'prac' ? 'exmain' : s);
 

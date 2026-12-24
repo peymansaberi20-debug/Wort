@@ -2080,7 +2080,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   /** نوار چسبان: تب‌های اصلی + (اختیاری) نوار زیرتب‌های گرامر — همیشه هنگام اسکرول ثابت می‌ماند */
   const renderTabHeader = (extras?: React.ReactNode) => (
     <>
-      <PageTitle>تمرین‌ها</PageTitle>
+      <PageTitle>Übungen</PageTitle>
       <div className="sticky top-16 md:top-[4.5rem] z-20 bg-page -mx-2 px-2 pb-2 space-y-1.5">
         <PageTabs tabs={MAIN_TABS} active={mainTab} onSelect={handleMainTab} />
         {extras}

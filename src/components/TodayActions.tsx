@@ -22,14 +22,11 @@ interface Props {
   onQuest: (q: DailyQuest) => void;
 }
 
-const Row: React.FC<{ title: string; count: React.ReactNode; onClick: () => void; disabled?: boolean }> = ({ title, count, onClick, disabled }) => (
+const Tile: React.FC<{ title: string; count: React.ReactNode; onClick: () => void; disabled?: boolean; wide?: boolean }> = ({ title, count, onClick, disabled, wide }) => (
   <button type="button" data-no-ico onClick={onClick} disabled={disabled}
-    className="w-full min-h-[3rem] py-2 flex items-center justify-between gap-3 text-right !border-x-0 !border-t-0 border-b border-line last:border-b-0 !rounded-none !shadow-none disabled:opacity-50">
-    <span className="text-sm font-bold text-ink min-w-0">{title}</span>
-    <span className="flex items-center gap-2 flex-shrink-0">
-      <span className="text-sm font-extrabold text-primary">{count}</span>
-      <span className="text-muted" aria-hidden="true">‹</span>
-    </span>
+    className={`h-full min-h-[4.5rem] px-2 py-2 flex flex-col items-center justify-center gap-1 text-center bg-card border border-line rounded-2xl active:scale-[0.98] transition disabled:opacity-50 ${wide ? 'col-span-full' : ''}`}>
+    <span className="text-sm font-bold text-ink leading-snug">{title}</span>
+    <span className="text-sm font-extrabold text-primary">{count}</span>
   </button>
 );
 
@@ -55,20 +52,20 @@ export const TodayActions: React.FC<Props> = p => {
         <b className="text-lg font-extrabold">شروع جلسهٔ امروز</b>
         <span className="text-xs opacity-90">{sub}</span>
       </button>
-      <div className="bg-card border border-line rounded-2xl px-3 text-ink">
+      <div className="grid grid-cols-2 md:grid-cols-4 auto-rows-fr gap-2">
         {quest && (
-          <Row
+          <Tile
             title={quest.completed ? 'چالش امروز کامل شد' : `چالش: ${quest.title}`}
             count={quest.completed ? '✓' : `${quest.progress}/${quest.target}`}
             disabled={quest.completed}
             onClick={() => p.onQuest(quest)}
           />
         )}
-        <Row title="مرور سررسید" count={p.dueCount} disabled={!p.dueCount} onClick={p.onDue} />
-        <Row title="نقاط ضعف" count={p.weakCount} disabled={!p.weakCount} onClick={p.onWeak} />
-        <Row title="مرور ۶۰ ثانیه" count="۵ واژه" onClick={p.onQuickReview} />
+        <Tile title="مرور سررسید" count={p.dueCount} disabled={!p.dueCount} onClick={p.onDue} />
+        <Tile title="نقاط ضعف" count={p.weakCount} disabled={!p.weakCount} onClick={p.onWeak} />
+        <Tile title="مرور ۶۰ ثانیه" count="۵ واژه" onClick={p.onQuickReview} />
         {suggestion.action === 'forgotten' && (
-          <Row title="بازیابی واژه‌های فراموش‌شده" count={suggestion.count} onClick={p.onForgotten} />
+          <Tile wide title="بازیابی واژه‌های فراموش‌شده" count={suggestion.count} onClick={p.onForgotten} />
         )}
       </div>
     </div>

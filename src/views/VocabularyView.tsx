@@ -1,4 +1,5 @@
 import { LevelChips } from '../components/LevelChips';
+import { PageTabs, PageTitle } from '../components/PageTabs';
 import { useNavReport, useNavTarget } from '../utils/navBus';
 import { isPluralWord } from '../utils/pluralWord';
 import { VipStar } from '../components/VipStar';
@@ -1514,7 +1515,8 @@ FILE SIZE
 
   return (
     <div className="space-y-4 text-right">
-      {/* Tab bar (same look as the exercises tabs) */}
+      {!addOnly && <PageTitle>Wortschatz</PageTitle>}
+      {/* Tab bar (same look as the dashboard tabs) */}
       <div className={addOnly ? 'hidden' : 'sticky top-16 md:top-[4.5rem] z-20 -mx-2 px-2 py-2 bg-page'}>
         {(() => {
           const go = (id: typeof tab) => { familyEditReturnRef.current = null; familyAddFormRef.current = false; setTab(id); };
@@ -1527,30 +1529,24 @@ FILE SIZE
           const adding = addIds.includes(tab);
           const subIds = adding ? addIds : groups.find(g => g.ids.includes(tab))?.ids ?? [];
           return (
-            <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <div className="flex-1 flex gap-1 p-1 rounded-2xl bg-slate-100 dark:bg-sunken border border-line">
-                  {groups.map(g => {
-                    const on = g.ids.includes(tab);
-                    return (
-                      <button key={g.label} type="button" aria-pressed={on} onClick={() => { if (!on) go(g.ids[0]); }}
-                        className={`flex-1 min-h-[2.5rem] rounded-xl text-sm font-bold transition ${on ? 'bg-card text-primary shadow-sm' : 'text-muted'}`}>
-                        {g.label}
-                      </button>
-                    );
-                  })}
-                </div>
-                <button type="button" aria-pressed={adding} onClick={() => { if (!adding) go('add'); }}
-                  className="min-h-[2.75rem] px-4 rounded-2xl bg-primary-solid text-white text-sm font-bold whitespace-nowrap active:scale-95">
-                  {isEditing ? '✏️ ویرایش' : '➕ افزودن'}
-                </button>
-              </div>
+            <div>
+              <PageTabs
+                tabs={groups.map(g => ({ id: g.label, label: g.label }))}
+                active={groups.find(g => g.ids.includes(tab))?.label ?? null}
+                onSelect={label => { const g = groups.find(x => x.label === label)!; if (!g.ids.includes(tab)) go(g.ids[0]); }}
+                action={
+                  <button type="button" data-no-ico aria-pressed={adding} onClick={() => { if (!adding) go('add'); }}
+                    className="min-h-[2.25rem] mb-1 px-3 rounded-lg bg-primary-solid text-white text-sm font-bold whitespace-nowrap active:scale-95">
+                    {isEditing ? '✏️ ویرایش' : '➕ افزودن'}
+                  </button>
+                }
+              />
               {subIds.length > 1 && (
-                <div className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <div className="flex gap-1.5 pt-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                   {LIB_TABS.filter(t => subIds.includes(t.id)).map(t => (
-                    <button key={t.id} type="button" aria-pressed={tab === t.id} onClick={() => go(t.id)}
-                      className={`flex-none min-h-[2.5rem] px-3.5 rounded-full text-xs font-bold whitespace-nowrap border ${tab === t.id ? 'bg-primary-solid text-white border-transparent' : 'bg-card border-line'}`}>
-                      {isEditing && t.id === 'add' ? '✏️ ویرایش واژه' : `${t.icon} ${t.label}`}
+                    <button key={t.id} data-no-ico type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => go(t.id)}
+                      className={`flex-none px-3 min-h-[2.25rem] rounded-lg text-xs whitespace-nowrap ${tab === t.id ? 'bg-primary-soft text-primary font-extrabold' : 'text-muted font-bold hover:bg-sunken'}`}>
+                      {isEditing && t.id === 'add' ? 'ویرایش واژه' : t.label}
                     </button>
                   ))}
                 </div>

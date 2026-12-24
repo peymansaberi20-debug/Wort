@@ -15,12 +15,12 @@ interface NavigationProps {
 }
 
 const MOBILE_TABS = [
-  { id: 'dash' as const, label: 'داشبورد', Icon: Home },
-  { id: 'prac' as const, label: 'تمرین‌ها', Icon: Dumbbell },
-  { id: 'lib' as const, label: 'واژگان', Icon: BookOpen },
-  { id: 'video' as const, label: 'ویدیو', Icon: Clapperboard },
-  { id: 'pod' as const, label: 'پادکست', Icon: Podcast },
-  { id: 'set' as const, label: 'تنظیمات', Icon: Settings }
+  { id: 'dash' as const, label: 'Dashboard', Icon: Home },
+  { id: 'prac' as const, label: 'Übungen', Icon: Dumbbell },
+  { id: 'lib' as const, label: 'Wortschatz', Icon: BookOpen },
+  { id: 'video' as const, label: 'Videos', Icon: Clapperboard },
+  { id: 'pod' as const, label: 'Podcasts', Icon: Podcast },
+  { id: 'set' as const, label: 'Einstellungen', Icon: Settings }
 ];
 
 export const Navigation: React.FC<NavigationProps> = ({ currentTab, onSelectTab, tree, mobileTree }) => {
@@ -67,7 +67,7 @@ export const Navigation: React.FC<NavigationProps> = ({ currentTab, onSelectTab,
           فضای safe-area (ناوبری ژست‌ها/notch) داخل خود منو با padding جبران می‌شود */}
       <nav
         aria-label="ناوبری اصلی"
-        className="md:hidden fixed inset-x-2 z-40 flex items-center justify-around gap-1 rounded-2xl border border-white/50 dark:border-white/10 bg-card/70 dark:bg-card/80 backdrop-blur-2xl px-2 pt-2 shadow-lg"
+        className="md:hidden fixed inset-x-2 z-40 flex items-center justify-between rounded-2xl border border-white/50 dark:border-white/10 bg-card/70 dark:bg-card/80 backdrop-blur-2xl px-1 pt-2 shadow-lg"
         style={{ bottom: 0, paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 8px)' }}
       >
         {MOBILE_TABS.map(({ id, label, Icon }) => {
@@ -80,7 +80,7 @@ export const Navigation: React.FC<NavigationProps> = ({ currentTab, onSelectTab,
               aria-label={mobileTree && isActive ? `${label} — باز کردن زیرشاخه‌ها` : label}
               aria-haspopup={mobileTree && isActive ? 'dialog' : undefined}
               aria-current={isActive ? 'page' : undefined}
-              className={`relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-full px-0.5 py-1.5 text-center transition-all duration-200 active:scale-95 ${
+              className={`relative flex min-w-0 flex-auto flex-col items-center justify-center gap-1 rounded-full px-0.5 py-1.5 text-center transition-all duration-200 active:scale-95 ${
                 isActive
                   ? 'bg-primary-soft text-primary shadow-inner'
                   : 'text-slate-600 hover:bg-card/45 dark:text-slate-300 dark:hover:bg-card/5'
@@ -89,7 +89,7 @@ export const Navigation: React.FC<NavigationProps> = ({ currentTab, onSelectTab,
               <span className={`flex h-7 w-8 items-center justify-center rounded-xl transition-transform duration-200 ${isActive ? 'scale-105' : ''}`}>
                 <Icon size={22} strokeWidth={isActive ? 2.6 : 2} />
               </span>
-              <span className={`text-[length:min(var(--text-2xs),0.9rem)] leading-tight whitespace-nowrap ${isActive ? 'font-extrabold' : 'font-medium'}`}>
+              <span dir="ltr" className={`text-[length:min(var(--text-2xs),2.8vw)] leading-tight whitespace-nowrap ${isActive ? 'font-extrabold' : 'font-medium'}`}>
                 {label}
               </span>
               {isActive && (mobileTree && id !== 'pod' && id !== 'video'

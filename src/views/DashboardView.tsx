@@ -457,7 +457,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     <DashTabsCtx.Provider value={tabsMode}>
     <div className="space-y-4 text-right">
       {/* سربرگ داشبورد — همان عنوان و تب‌های متنیِ «تمرین‌ها»، با همان چسبیدن به بالا */}
-      <PageTitle>داشبورد</PageTitle>
+      <PageTitle>Dashboard</PageTitle>
       {tabsMode && (
         <div className="sticky top-16 md:top-[4.5rem] z-20 bg-page -mx-2 px-2 pb-2">
           <PageTabs tabs={DASH_GROUPS} active={group.id} onSelect={selectGroup} />
