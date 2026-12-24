@@ -8,6 +8,7 @@ import { showToast } from '../utils/feedback';
 import { CategoryMultiSelect } from './CategoryMultiSelect';
 
 import { ModalBackdrop } from './ModalBackdrop';
+import { getFa, translateOne } from '../utils/podFa';
 export interface QuickAddTarget { de: string; art: string; meaning?: string }
 
 interface Props {
@@ -76,6 +77,22 @@ export const QuickAddPopup: React.FC<Props> = ({ target, words, onSaveWord, onOp
 
   const full = target.art ? `${target.art} ${target.de}` : target.de;
 
+  // ترجمه همین که پنجره باز شد نشان داده می‌شود (همان مسیر و کش حباب زیرنویس)
+  const [fa, setFa] = useState(() => target.meaning || getFa(full));
+  const [faError, setFaError] = useState('');
+  const [faTry, setFaTry] = useState(0);
+  useEffect(() => {
+    const known = target.meaning || getFa(full);
+    setFa(known);
+    setFaError('');
+    if (known) return;
+    let on = true;
+    translateOne(full)
+      .then(() => { if (!on) return; const t = getFa(full); if (t) setFa(t); else setFaError('ترجمه‌ای پیدا نشد.'); })
+      .catch((e: any) => { if (on) setFaError(e?.message || 'ترجمه ناموفق بود.'); });
+    return () => { on = false; };
+  }, [full, target.meaning, faTry]);
+
   const add = async (depth: PromptDepth) => {
     if (busy) return;
     if (cat === '__new' && !newCat.trim()) { setError('نام دستهٔ جدید را بنویس.'); return; }
@@ -103,6 +120,18 @@ export const QuickAddPopup: React.FC<Props> = ({ target, words, onSaveWord, onOp
         <div className="flex items-center justify-between gap-2">
           <div className="text-sm font-bold text-slate-800 dark:text-slate-100">افزودن «<bdi dir="ltr">{full}</bdi>»</div>
           <button type="button" onClick={onClose} aria-label="بستن" className="px-2 py-1 text-lg text-muted">✕</button>
+        </div>
+        <div aria-live="polite" className="rounded-xl border border-line bg-slate-50 dark:bg-sunken p-3 text-center">
+          {fa ? (
+            <p className="text-lg font-bold text-slate-800 dark:text-slate-100">{fa}</p>
+          ) : faError ? (
+            <p className="text-xs text-red-600 dark:text-red-300">
+              {faError}{' '}
+              <button type="button" onClick={() => setFaTry(n => n + 1)} className="underline font-bold">تلاش دوباره</button>
+            </p>
+          ) : (
+            <p className="text-xs text-muted">در حال ترجمه…</p>
+          )}
         </div>
         <QuickAddFields words={words} cat={cat} setCat={setCat} newCat={newCat} setNewCat={setNewCat} busy={busy} onAdd={d => void add(d)} />
         {error && <p className="text-xs text-red-600 dark:text-red-300 text-center">{error}</p>}
