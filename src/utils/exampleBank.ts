@@ -12,6 +12,7 @@
  * ساخته و برای همیشه ذخیره می‌شود تا برای همهٔ کاربران (بدون تماس دوباره) نمایش داده شود.
  * کلید ترجمه همان ('tr', [جمله]) است که TatoebaMeta هم استفاده می‌کند، پس ترجمه‌های قبلی هم مشترک‌اند.
  */
+import { getTrEngine, translateLines, type AiLines } from './faTranslate';
 import type { Word } from '../types';
 import { loadTatoebaPack, tokensOf, wordForms, type TatPack, type TatLevel } from './tatoebaPack';
 import { splitConj, stripHeadAnnotation } from './conjugation';
@@ -191,6 +192,21 @@ export async function translateOnce(de: string): Promise<string> {
   const out = String(raw || '').trim().replace(/^["«“]+|["»”]+$/g, '');
   if (!out) throw new Error('ترجمه‌ای برنگشت.');
   saveExplain('tr', [de], out);
+  return out;
+}
+
+const aiSingle: AiLines = async ([de]) => new Map([[de, await translateOnce(de)]]);
+const engineMemo = new Map<string, string>();
+
+/** ترجمهٔ یک جمله طبق «موتور ترجمه»ی تنظیمات؛ ترجمهٔ ذخیره‌شدهٔ قبلی همیشه اول استفاده می‌شود. */
+export async function translateByEngine(de: string): Promise<string> {
+  const saved = await cachedTranslation(de);
+  if (saved) return saved;
+  // نتیجهٔ گوگل وارد حافظهٔ مشترک نمی‌شود (آن حافظه مخصوص ترجمهٔ هوش مصنوعی است)
+  const key = `${getTrEngine()}|${de}`;
+  const out = engineMemo.get(key) || (await translateLines([de], aiSingle)).get(de);
+  if (!out) throw new Error('ترجمه‌ای برنگشت.');
+  engineMemo.set(key, out);
   return out;
 }
 

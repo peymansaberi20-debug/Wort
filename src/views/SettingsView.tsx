@@ -250,7 +250,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <>
           <div className="bg-card border border-line rounded-2xl p-6 shadow-sm space-y-3">
             <h3 id="tr-engine-label" className="block font-extrabold text-base md:text-lg">موتور ترجمه</h3>
-            <p className="text-xs text-muted">ترجمهٔ فارسی متن‌های هورن، Shadowing، Lesen و پادکست</p>
+            <p className="text-xs text-muted">ترجمهٔ فارسی متن‌های هورن، Shadowing، Lesen، پادکست و YouGlish</p>
             <div role="radiogroup" aria-labelledby="tr-engine-label" className="grid grid-cols-1 md:grid-cols-3 gap-2">
               {([
                 ['auto', 'هر دو: اول گوگل، بعد هوش مصنوعی'],

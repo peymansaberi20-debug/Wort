@@ -12,7 +12,7 @@ import { normToken } from '../utils/shadowScore';
 import { loadYouGlish, youglishQuery, YG_CONSENT_KEY } from '../utils/youglish';
 import { recognizeOnce } from '../utils/pronunciationScore';
 import { markTokens, type MarkResult } from '../utils/shadowScore';
-import { translateOnce } from '../utils/exampleBank';
+import { translateByEngine } from '../utils/exampleBank';
 import { recordPractice } from '../utils/practiceTracker';
 
 const ShadowingTrainer = lazy(() => import('./ShadowingTrainer'));
@@ -128,17 +128,17 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; headerS
     setQFa('');
     if (!ok || !q) return;
     let dead = false;
-    translateOnce(q).then(v => { if (!dead) setQFa(v); }).catch(() => { /* بدون ترجمه */ });
+    translateByEngine(q).then(v => { if (!dead) setQFa(v); }).catch(() => { /* بدون ترجمه */ });
     return () => { dead = true; };
   }, [ok, q]);
 
-  // ترجمهٔ فارسی زیرنویس فعلی (فقط وقتی چشم باز است؛ از حافظهٔ مشترک یا هوش مصنوعی)
+  // ترجمهٔ فارسی زیرنویس فعلی (فقط وقتی چشم باز است؛ طبق موتور ترجمهٔ تنظیمات)
   useEffect(() => {
     setFa('');
     if (!showFa || !caption) return;
     let dead = false;
     const t = window.setTimeout(() => {
-      translateOnce(caption)
+      translateByEngine(caption)
         .then(v => { if (!dead) setFa(v); })
         .catch((e: any) => { if (!dead) setFa(e?.message || 'ترجمه انجام نشد.'); });
     }, 500);
