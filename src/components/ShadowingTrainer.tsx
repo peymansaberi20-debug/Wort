@@ -15,9 +15,10 @@ import { PodcastPicker } from './PodcastPicker';
 import { HANDOFF_EVENT, peekHandoff, takeHandoff, findTranscript, inRange, markDone, rangeLabel, type Episode, type Range } from '../utils/podcasts';
 import { aiName, transcribe } from '../utils/whisper';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Pause, Play, Repeat, RotateCcw, SkipBack, SkipForward, Mic, Square, Trash2, Pencil, Plus, 
-  Eye, EyeOff, Merge, ChevronDown, FolderOpen, Sparkles, Link2, Maximize, X
+  Eye, EyeOff, Merge, ChevronDown, FolderOpen, Sparkles, Link2, Maximize, X, Search
 } from 'lucide-react';
 import type { Word } from '../types';
 import { ExerciseHeader } from './ExerciseHeader';
@@ -234,9 +235,9 @@ const MediaStage: React.FC<StageProps> = ({ clip, src, onDriver, onEnded, onErro
 };
 
 /* ───────────────────────── صفحهٔ اصلی ───────────────────────── */
-interface Props { onClose?: () => void; onBack?: () => void; words?: Word[]; initialLink?: string; startImport?: boolean }
+interface Props { onClose?: () => void; onBack?: () => void; words?: Word[]; initialLink?: string; startImport?: boolean; /** تب «ویدیو»: فهرست بزرگ + پخش مستقیم تمام‌صفحه */ videoTab?: boolean }
 
-export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [], initialLink = '', startImport }) => {
+export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [], initialLink = '', startImport, videoTab }) => {
   /** ویدیویی که قبلاً اضافه شده، دوباره ساخته نمی‌شود */
   const [existing] = useState(() => {
     const id = parseYouTubeId(initialLink);
@@ -275,18 +276,19 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [],
     if (startImport && view === 'import' && onBack) { onBack(); return; }
     // از YouGlish آمده‌ایم: فلشِ صفحهٔ ورود مستقیم به همان‌جا برمی‌گردد
     if (initialLink && onClose && (view === 'import' || (view === 'play' && activeId === existing))) { onClose(); return; }
-    setView(view === 'done' ? 'play' : 'library');
+    setView(view === 'done' && !videoTab ? 'play' : 'library');
   };
   const titles: Record<View, string> = { library: 'Shadowing', import: 'کلیپ جدید', edit: 'ویرایش جمله‌ها', play: active?.title || 'Shadowing', done: 'پایان تمرین', review: 'مرور جمله‌های سخت' };
 
   return (
-    <FullScreen on={view === 'play' || view === 'review'} onClose={back}>
+    <>
+    <FullScreen on={view === 'play' || view === 'review' || (!!videoTab && view !== 'library')} onClose={back} bg={videoTab && view === 'import' ? 'bg-card' : undefined}>
     <div className="space-y-3 text-right" dir="rtl">
-      <SkillQuestTimer kind="speaking" />
-      {/* در صفحهٔ تمرین، سربرگ هنگام اسکرول بالا می‌ماند */}
+      {!(videoTab && view === 'library') && <SkillQuestTimer kind="speaking" />}
+      {videoTab && view === 'library' ? <h1 className="text-2xl font-extrabold">شدوئینگ ویدیو با زیرنویس</h1> : (
       <div className={view === 'play' || view === 'review' ? 'sticky top-0 z-30 bg-page h-14 flex items-center' : ''}>
       <ExerciseHeader
-        title={titles[view]}
+        title={videoTab && view === 'import' ? 'جستجوی ویدیو' : titles[view]}
         onClose={view === 'library' ? onClose : undefined}
         onBack={view === 'library' ? onBack : back}
         onHelp={() => setHelpOpen(h => !h)}
@@ -295,6 +297,7 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [],
         className={view === 'play' || view === 'review' ? 'w-full !my-0 [&_h3]:truncate' : ''}
       />
       </div>
+      )}
       {info && <ModalBackdrop onClose={() => setInfo(false)} className="bg-black/50 flex items-center justify-center p-4"><div className={`${card} max-w-md text-xs leading-6 text-ink`} dir="rtl">ویدیوها مستقیم از سرور ناشر پخش می‌شوند و دانلود نمی‌شوند. با «ساخت تمرین» فقط لینک و متن جمله‌ها در تمرین‌های خودت ذخیره می‌شود. همهٔ حقوق متعلق به ناشر است؛ فقط برای یادگیری شخصی. فهرست تلویزیون: MediathekViewWeb. یوتیوب: <a className="underline" href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">شرایط استفاده</a> · <a className="underline" href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">حریم خصوصی Google</a></div></ModalBackdrop>}
       {helpOpen && (
         <ModalBackdrop onClose={() => setHelpOpen(false)} className="bg-black/50 flex items-center justify-center p-4"><div className={`${card} text-xs leading-6 space-y-1.5 max-w-md max-h-[85dvh] overflow-y-auto text-ink`} dir="rtl">
@@ -308,7 +311,7 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [],
           <p><b>ذخیره:</b> فایل رسانه فقط روی همین دستگاه می‌ماند؛ متن‌ها، لینک‌ها و پیشرفت در پشتیبان و ابر هم هستند. کلیپ‌های لینک‌دار (عنوان، لینک، جمله‌ها) در کتابخانهٔ عمومی برای همه دیده می‌شوند.</p>
         </div></ModalBackdrop>
       )}
-      {view === 'library' && (<>
+      {view === 'library' && !videoTab && (<>
         <div className="grid grid-cols-3 gap-1.5">
           {[false, true].map(v => (
             <button key={String(v)} type="button" aria-pressed={pub === v} onClick={() => setPub(v)} className={`rounded-xl border py-2 text-2xs font-bold ${pub === v ? 'border-primary text-primary' : 'border-line text-muted'}`}>{v ? 'کتابخانهٔ عمومی' : 'تمرین‌های من'}</button>
@@ -328,6 +331,7 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [],
       )}
       {view === 'library' && !pub && (
         <Library
+          video={videoTab}
           clips={clips}
           onOpen={id => { setActiveId(id); setView('play'); }}
           onEdit={id => { setActiveId(id); setView('edit'); }}
@@ -344,13 +348,13 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [],
         />
       )}
       {view === 'import' && (
-        <ImportView initialLink={initialLink} onCreated={(clip, play) => { persist(clip); share(clip); setActiveId(clip.id); setView(play ? 'play' : 'edit'); }} />
+        <ImportView searchOnly={videoTab} initialLink={initialLink} onCreated={(clip, play) => { persist(clip); share(clip); setActiveId(clip.id); setView(play ? 'play' : 'edit'); }} />
       )}
       {view === 'edit' && active && (
         <EditView clip={active} onSave={c => { persist(c); share(c); showToast('ذخیره شد'); setView('play'); }} />
       )}
       {view === 'play' && active && (
-        <PlayView gear={gear} onGearClose={() => setGear(false)} clip={active} words={words} onChange={persist} onFinish={() => setView('done')} onEdit={() => setView('edit')} />
+        <PlayView autoFs={videoTab} onExitFs={videoTab ? () => setView('library') : undefined} gear={gear} onGearClose={() => setGear(false)} clip={active} words={words} onChange={persist} onFinish={() => setView('done')} onEdit={() => setView('edit')} />
       )}
       {view === 'done' && active && (
         <DoneView
@@ -362,6 +366,14 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [],
       )}
     </div>
     </FullScreen>
+    {videoTab && view === 'library' && createPortal(
+      <button data-no-ico data-pod-fab type="button" aria-label="جستجوی ویدیو" onClick={() => setView('import')}
+        className="wb-glass wb-glass-accent fixed z-[35] right-2 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] md:right-[calc(var(--wb-nav-w,270px)+2.75rem)] md:bottom-4 w-14 h-14 rounded-full flex items-center justify-center active:scale-95">
+        <Search size={24} />
+      </button>,
+      document.body,
+    )}
+    </>
   );
 };
 
@@ -369,25 +381,25 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [],
 const clipIcon = (c: ShadowClip) => (c.source?.type === 'youtube' ? '📺' : c.kind === 'video' ? '🎬' : '🎧');
 
 const Library: React.FC<{
-  clips: ShadowClip[]; onOpen: (id: string) => void; onEdit: (id: string) => void; onNew: () => void; onDelete: (id: string) => void;
-}> = ({ clips, onOpen, onEdit, onNew, onDelete }) => {
+  clips: ShadowClip[]; onOpen: (id: string) => void; onEdit: (id: string) => void; onNew: () => void; onDelete: (id: string) => void; video?: boolean;
+}> = ({ clips, onOpen, onEdit, onNew, onDelete, video }) => {
   const [lvl, setLvl] = useLevel('wb_shadow_lvl');
   const [q, setQ] = useState('');
   const [genreRaw, setGenre] = useLevel('wb_shadow_genre');
   const genre = genreRaw as ShadowGenre | '';
   const cats = useCats();
   const wanted = resolveCat(genre, cats);
-  const shown = clips.filter(c => (!lvl || c.lvl === lvl) && (!wanted || resolveCat(c.genre, cats) === wanted) && c.title.toLowerCase().includes(q.trim().toLowerCase()));
+  const shown = clips.filter(c => (!lvl || c.lvl === lvl) && (!wanted || resolveCat(c.genre, cats) === wanted) && (video || c.title.toLowerCase().includes(q.trim().toLowerCase())));
   return (
     <div className="space-y-3">
-      <input dir="auto" type="search" className={inp} value={q} onChange={e => setQ(e.target.value)} placeholder="جستجو در تمرین‌ها" />
+      {!video && <input dir="auto" type="search" className={inp} value={q} onChange={e => setQ(e.target.value)} placeholder="جستجو در تمرین‌ها" />}
       {clips.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
           <LevelChips value={lvl} onChange={setLvl} all label={false} />
           <GenreChips value={genre} onChange={setGenre} all />
         </div>
       )}
-      {clips.length > 0 && !shown.length && <div className="text-xs text-muted text-center py-4">تمرینی با این فیلتر نیست. با دکمهٔ ✏️ می‌توانی نوع و سطح هر کلیپ را تعیین کنی.</div>}
+      {clips.length > 0 && !shown.length && <div className="text-xs text-muted text-center py-4">{video ? 'ویدیویی با این فیلتر نیست.' : 'تمرینی با این فیلتر نیست. با دکمهٔ ✏️ می‌توانی نوع و سطح هر کلیپ را تعیین کنی.'}</div>}
       {clips.length === 0 && (
         <div className={`${card} text-center text-sm text-muted space-y-1 py-8`}>
           <div className="text-3xl">🎙️</div>
@@ -395,27 +407,34 @@ const Library: React.FC<{
           <div className="text-xs">یک فایل یا لینک با صدای طبیعی اضافه کن؛ جمله‌ها را یکی‌یکی می‌شنوی و تکرار می‌کنی.</div>
         </div>
       )}
+      <div className={video ? 'grid gap-3 lg:grid-cols-2 pb-16' : 'contents'}>
       {shown.map(c => {
+        const thumb = `${video ? 'w-48 max-w-[52%]' : 'w-24'} aspect-video rounded-lg flex-shrink-0`;
         const done = learnedCount(c);
         return (
           <div key={c.id} className={`${card} flex items-center gap-3`}>
             <button type="button" onClick={() => onOpen(c.id)} className="flex-1 min-w-0 text-right flex items-center gap-3">
               {c.source?.type === 'youtube'
-                ? <img src={`https://i.ytimg.com/vi/${c.source.id}/mqdefault.jpg`} alt="" loading="lazy" className="w-24 aspect-video rounded-lg object-cover bg-sunken flex-shrink-0" />
-                : <span className="w-24 aspect-video rounded-lg bg-primary-soft flex items-center justify-center text-xl flex-shrink-0">{clipIcon(c)}</span>}
+                ? <img src={`https://i.ytimg.com/vi/${c.source.id}/mqdefault.jpg`} alt="" loading="lazy" className={`${thumb} object-cover bg-sunken`} />
+                : video && c.kind === 'video' && c.source?.type === 'url' && c.source.stream
+                  ? <video src={`${c.source.url}#t=5`} preload="metadata" muted playsInline tabIndex={-1} className={`${thumb} object-cover bg-black pointer-events-none`} />
+                  : <span className={`${thumb} bg-primary-soft flex items-center justify-center ${video ? 'text-4xl' : 'text-xl'}`}>{clipIcon(c)}</span>}
               <span className="min-w-0 flex-1">
-                <span className="block font-bold text-sm truncate" dir="auto">{c.title}</span>
+                <span className={`font-bold text-sm ${video ? 'line-clamp-3' : 'block truncate'}`} dir="auto">{c.title}</span>
                 <span className="block text-2xs text-muted mt-0.5">
                   {c.lvl && <b className="text-primary ml-1.5">{c.lvl}</b>}{c.genre && <span className="ml-1.5">{genreLabel(c.genre)}</span>}{faNum(done)} از {faNum(c.segs.length)} جمله{c.duration ? ` · ${fmt(c.duration)}` : ''}
                 </span>
                 <span className="block h-1.5 rounded-full bg-sunken overflow-hidden mt-1"><span className="block h-full bg-emerald-500" style={{ width: `${c.segs.length ? (done / c.segs.length) * 100 : 0}%` }} /></span>
               </span>
             </button>
+            {!video && <>
             <IconBtn title="ویرایش جمله‌ها" onClick={() => onEdit(c.id)}><Pencil size={16} className="text-primary" /></IconBtn>
             <IconBtn title="حذف" danger onClick={() => onDelete(c.id)}><Trash2 size={16} /></IconBtn>
+            </>}
           </div>
         );
       })}
+      </div>
     </div>
   );
 };
@@ -426,7 +445,7 @@ const NO_TEXT_WARN = 'چون متن وارد نکردی، موقع Shadowing ه�
 type SourceTab = 'file' | 'url' | 'youtube' | 'search' | 'podcast';
 const SOURCE_TABS: [SourceTab, string, string][] = [['file', '📁', 'فایل'], ['url', '🔗', 'لینک فایل'], ['youtube', '▶️', 'لینک یوتیوب'], ['search', '🔎', 'جستجو'], ['podcast', '🎙', 'پادکست']];
 
-const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void; initialLink?: string }> = ({ onCreated, initialLink = '' }) => {
+const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void; initialLink?: string; searchOnly?: boolean }> = ({ onCreated, initialLink = '', searchOnly }) => {
   const [file, setFile] = useState<File | null>(null);
   const [link, setLink] = useState(initialLink);
   const [title, setTitle] = useState('');
@@ -437,7 +456,7 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
   const [merge, setMerge] = useState(true);
   const [busy, setBusy] = useState('');
   const ytId = parseYouTubeId(link);
-  const [tab, setTab] = useState<SourceTab>(() => (peekHandoff('shadow') ? 'podcast' : parseYouTubeId(initialLink) ? 'youtube' : initialLink ? 'url' : 'file'));
+  const [tab, setTab] = useState<SourceTab>(() => (searchOnly ? 'search' : peekHandoff('shadow') ? 'podcast' : parseYouTubeId(initialLink) ? 'youtube' : initialLink ? 'url' : 'file'));
   /** هر منبع جداست؛ با عوض کردن تب، فایل/لینک تب قبلی پنهان باقی نمی‌ماند */
   const switchTab = (t: SourceTab) => { if (t === tab) return; setTab(t); setFile(null); setLink(''); };
   const changeLink = (v: string) => {
@@ -591,6 +610,7 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
 
   // قسمتی که از تب «پادکست» فرستاده شده
   React.useEffect(() => {
+    if (searchOnly) return;
     let t = 0;
     const run = () => { t = window.setTimeout(() => { const h = takeHandoff('shadow'); if (h) { setTab('podcast'); void buildFromEpisode(h.ep, h.range); } }, 0); };
     run();
@@ -656,7 +676,8 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
   return (
     <div className={cardStack}>
       <div className="space-y-2">
-        <div className="text-xs font-bold">۱. منبع صدا را انتخاب کن</div>
+        {searchOnly && tab !== 'search' && <button type="button" onClick={() => switchTab('search')} className="text-sm font-bold text-primary">→ بازگشت به نتایج جستجو</button>}
+        {!searchOnly && <><div className="text-xs font-bold">۱. منبع صدا را انتخاب کن</div>
         <div className="grid grid-cols-5 gap-1">
           {SOURCE_TABS.map(([id, icon, label]) => (
             <button key={id} type="button" aria-pressed={tab === id} onClick={() => switchTab(id)}
@@ -664,7 +685,7 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
               <span className="block text-base" aria-hidden>{icon}</span>{label}
             </button>
           ))}
-        </div>
+        </div></>}
         {tab === 'file' && <>
         <label className={`block rounded-2xl border-2 border-dashed p-2 text-center cursor-pointer transition-colors ${file ? 'border-primary bg-primary-soft' : 'border-primary/50 hover:bg-primary-soft'}`}>
           {file
@@ -898,8 +919,8 @@ const EditView: React.FC<{ clip: ShadowClip; onSave: (c: ShadowClip) => void }> 
 
 /* ───────────────────────── تمرین جمله‌به‌جمله ───────────────────────── */
 const PlayView: React.FC<{
-  clip: ShadowClip; words: Word[]; onChange: (c: ShadowClip) => void; onFinish: () => void; onEdit: () => void; only?: number; gear: boolean; onGearClose: () => void;
-}> = ({ clip, words, onChange, onFinish, onEdit, only, gear, onGearClose }) => {
+  clip: ShadowClip; words: Word[]; onChange: (c: ShadowClip) => void; onFinish: () => void; onEdit: () => void; only?: number; gear: boolean; onGearClose: () => void; autoFs?: boolean; onExitFs?: () => void;
+}> = ({ clip, words, onChange, onFinish, onEdit, only, gear, onGearClose, autoFs, onExitFs }) => {
   const { src, state, reload } = useMediaSource(clip);
   const dRef = useRef<MediaDriver | null>(null);
   const [ready, setReady] = useState(false);
@@ -1101,6 +1122,13 @@ const PlayView: React.FC<{
   const hasVideo = clip.source?.type === 'youtube' || clip.kind === 'video';
   const fsRootRef = useRef<HTMLDivElement>(null);
   const { fs, enterFs, exitFs } = useVideoFullscreen(fsRootRef);
+  /** تب «ویدیو»: مستقیم تمام‌صفحه؛ بستن آن به فهرست برمی‌گردد */
+  const wasFs = useRef(false);
+  useEffect(() => { if (autoFs) enterFs(); }, [autoFs, enterFs]);
+  useEffect(() => {
+    if (fs) wasFs.current = true;
+    else if (wasFs.current) { wasFs.current = false; onExitFs?.(); }
+  }, [fs]);
   const curRef = useRef<HTMLDivElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
   useEffect(() => { const el = curRef.current; if (idx > 0 && el) { el.style.scrollMarginTop = window.matchMedia?.('(min-width: 1024px)').matches ? '0px' : `${(topRef.current?.offsetHeight || 0) + 64}px`; el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }, [idx, fs]);

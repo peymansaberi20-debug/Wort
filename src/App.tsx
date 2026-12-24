@@ -53,6 +53,7 @@ import { startLockWidgetWatcher } from './utils/lockScreenWidget';
 import { Header } from './components/Header';
 import { Navigation, NavTab } from './components/Navigation';
 import { PodcastView } from './views/PodcastView';
+import { ShadowingTrainer } from './components/ShadowingTrainer';
 import { PodDock } from './components/pod/PodPlayer';
 import { usePod } from './utils/podPlayer';
 import { setHandoff } from './utils/podcasts';
@@ -648,7 +649,7 @@ useSwipeNav(handleSwipe, !isDeletionInProgress);
   
   /** کلیک در منوی درختی دسکتاپ — از همان مسیرهای ناوبری خود برنامه استفاده می‌کند */
   const handleTreeGo = (a: NavAction) => {
-    if (a.tab === 'search' || a.tab === 'pod') { navigateToTab(a.tab); return; }
+    if (a.tab === 'search' || a.tab === 'pod' || a.tab === 'video') { navigateToTab(a.tab); return; }
     if (a.tab === 'set') { setSettingsSection((a.sub || 'cloud') as typeof settingsSection); navigateToTab('set'); return; }
     if (a.tab === 'dash' || a.tab === 'lib') {
       navigateToTab(a.tab);
@@ -1542,6 +1543,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
               )}
 
               {/* تب «جستجو»: یک کادر برای واژه‌ها، تمرین‌ها، گرامر و همهٔ بخش‌های برنامه */}
+              {currentTab === 'video' && <ShadowingTrainer videoTab words={state.words} />}
               {currentTab === 'pod' && <PodcastView />}
 
               {currentTab === 'search' && (

@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Home, Dumbbell, BookOpen, Settings, Search, ChevronUp, Podcast } from 'lucide-react';
+import { Home, Dumbbell, BookOpen, Settings, Search, ChevronUp, Podcast, Clapperboard } from 'lucide-react';
 import { NavTree, type NavTreeProps } from './NavTree';
 import { NavSheet } from './NavSheet';
 import type { NavAction } from '../data/navTree';
 
-export type NavTab = 'dash' | 'prac' | 'lib' | 'pod' | 'search' | 'io' | 'set';
+export type NavTab = 'dash' | 'prac' | 'lib' | 'video' | 'pod' | 'search' | 'io' | 'set';
 
 interface NavigationProps {
   tree: Omit<NavTreeProps, 'currentTab'>;
@@ -18,6 +18,7 @@ const MOBILE_TABS = [
   { id: 'dash' as const, label: 'داشبورد', Icon: Home },
   { id: 'prac' as const, label: 'تمرین‌ها', Icon: Dumbbell },
   { id: 'lib' as const, label: 'واژگان', Icon: BookOpen },
+  { id: 'video' as const, label: 'ویدیو', Icon: Clapperboard },
   { id: 'pod' as const, label: 'پادکست', Icon: Podcast },
   { id: 'search' as const, label: 'جستجو', Icon: Search },
   { id: 'set' as const, label: 'تنظیمات', Icon: Settings }
@@ -76,7 +77,7 @@ export const Navigation: React.FC<NavigationProps> = ({ currentTab, onSelectTab,
             <button
               key={id}
               type="button"
-              onClick={() => (mobileTree && isActive && id !== 'pod' ? openSheet(id) : onSelectTab(id))}
+              onClick={() => (mobileTree && isActive && id !== 'pod' && id !== 'video' ? openSheet(id) : onSelectTab(id))}
               aria-label={mobileTree && isActive ? `${label} — باز کردن زیرشاخه‌ها` : label}
               aria-haspopup={mobileTree && isActive ? 'dialog' : undefined}
               aria-current={isActive ? 'page' : undefined}
@@ -92,7 +93,7 @@ export const Navigation: React.FC<NavigationProps> = ({ currentTab, onSelectTab,
               <span className={`text-[length:min(var(--text-2xs),0.9rem)] leading-tight whitespace-nowrap ${isActive ? 'font-extrabold' : 'font-medium'}`}>
                 {label}
               </span>
-              {isActive && (mobileTree && id !== 'pod'
+              {isActive && (mobileTree && id !== 'pod' && id !== 'video'
                 ? <ChevronUp size={14} strokeWidth={3} aria-hidden="true" className="absolute -top-1.5" />
                 : <span className="absolute -top-0.5 h-1 w-1 rounded-full bg-cyan-500" />)}
             </button>
