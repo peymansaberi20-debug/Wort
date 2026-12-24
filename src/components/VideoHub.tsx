@@ -95,7 +95,7 @@ export const VideoHub: React.FC<{ onPractice: Practice }> = ({ onPractice }) => 
         {q && <button type="button" aria-label="پاک کردن" onClick={() => { setQ(''); setHits([]); setMsg(''); }}>✕</button>}
         <button type="button" className={btnPrimary} onClick={run} disabled={busy}>{busy ? '…' : 'جستجو'}</button>
       </div>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {filters.map(([id, label]) => (
           <button key={id} type="button" className={chip(filter === id)} onClick={() => setFilter(id)}>{label}</button>
         ))}
