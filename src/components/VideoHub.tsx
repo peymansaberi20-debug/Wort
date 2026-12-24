@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Link2, Search, Star, X } from 'lucide-react';
+import { Link2, Search, X } from 'lucide-react';
 import { fetchYouTubeTitle, parseYouTubeId } from '../utils/shadowSource';
-import { toggleSave, useVideoLib, vid } from '../utils/videoLib';
+import { vid } from '../utils/videoLib';
 import { VideoWatch, type Practice } from './VideoWatch';
-import { card, chip, inp, btnPrimary } from './ui';
-import { Art } from './pod/Art';
+import { chip, inp, btnPrimary } from './ui';
+import { EmptyState, VideoRow } from './VideoCardParts';
 import { FollowButton } from './FollowButton';
 import { VideoHit, searchMediathek, searchYouTube, ytKey } from '../utils/videoSearch';
 
@@ -16,7 +16,6 @@ let cache = { q: '', filter: 'all' as Filter, hits: [] as VideoHit[] }; // تا 
 
 /** داخل «افزودن کلیپ» نمایش داده می‌شود؛ سربرگ را صفحهٔ میزبان دارد */
 export const VideoHub: React.FC<{ onPractice: Practice; initial?: VideoHit | null; onExit?: () => void }> = ({ onPractice, initial, onExit }) => {
-  const lib = useVideoLib();
   const [q, setQ] = useState(cache.q);
   const [filter, setFilter] = useState<Filter>(cache.filter);
   const [hits, setHits] = useState<VideoHit[]>(cache.hits);
@@ -70,7 +69,7 @@ export const VideoHub: React.FC<{ onPractice: Practice; initial?: VideoHit | nul
         {link && !opening && <button data-no-ico type="button" aria-label="پاک کردن لینک" onClick={() => setLink('')} className="p-1 text-muted shrink-0"><X size={16} /></button>}
       </div>
       {link && !opening && !parseYouTubeId(link) && <p className="text-xs text-danger">این لینک یوتیوب نیست.</p>}
-      <div className="flex flex-wrap gap-2">
+      <div data-no-swipe className="flex gap-2 overflow-x-auto pb-1">
         {filters.map(([id, label]) => (
           <button key={id} type="button" className={chip(filter === id)} onClick={() => setFilter(id)}>{label}</button>
         ))}
@@ -80,20 +79,14 @@ export const VideoHub: React.FC<{ onPractice: Practice; initial?: VideoHit | nul
           <button type="button" className={btnPrimary} onClick={() => { localStorage.setItem('shadow_yt_key', draft.trim()); setKey(draft.trim()); }}>ذخیره</button></div>
       )}
       {msg && <p className="text-xs text-muted">{msg}</p>}
-      <div className="max-h-[55dvh] overflow-y-auto overscroll-contain space-y-2">
-      {shown.map(h => (
-        <div key={h.src + h.id} dir="ltr">
-        <div className="flex items-center gap-1">
-        <button type="button" onClick={() => setSel(h)} className={`${card} !p-2 flex-1 min-w-0 text-left flex gap-2 items-center`} dir="ltr">
-          {h.src === 'youtube' ? <img src={`https://i.ytimg.com/vi/${h.id}/default.jpg`} alt="" loading="lazy" className="w-16 min-[400px]:w-20 aspect-video rounded object-cover shrink-0" /> : <Art tv className="w-16 min-[400px]:w-20 aspect-video rounded shrink-0" />}
-          <span className="flex-1 min-w-0"><span lang="de" className="block text-sm font-bold break-words hyphens-auto">{h.title}</span><span className="block text-2xs text-muted">{h.by}{h.subs ? ' · CC ✓' : ''}</span></span>
-        </button>
-        <button data-no-ico type="button" aria-label="ذخیره" onClick={() => toggleSave(h)} className="p-2 text-primary shrink-0"><Star size={20} fill={lib.some(r => r.id === vid(h) && r.saved) ? 'currentColor' : 'none'} /></button>
+      {busy && <div role="status" aria-label="در حال جستجو" className="space-y-2">{[0, 1, 2].map(i => <div key={i} className="h-24 rounded-2xl bg-sunken animate-pulse" />)}</div>}
+      {!busy && !!hits.length && <p className="text-2xs text-muted">{shown.length.toLocaleString('fa-IR')} نتیجه</p>}
+      {!busy && !!hits.length && !shown.length && <EmptyState text="در این منبع نتیجه‌ای نیست؛ «همه» را انتخاب کن." />}
+      {!busy && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+          {shown.map(h => <VideoRow key={h.src + h.id} hit={h} onOpen={setSel}><FollowButton hit={h} /></VideoRow>)}
         </div>
-        <FollowButton hit={h} />
-        </div>
-      ))}
-      </div>
+      )}
     </div>
   );
 };

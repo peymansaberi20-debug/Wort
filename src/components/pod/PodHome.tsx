@@ -63,7 +63,7 @@ export const ContinueTiles: React.FC<{ items: { ep: Episode; pos: number; dur: n
   );
 };
 
-export type Card = { key: string; art?: string; show: string; title: string; mins?: number; onPlay: () => void; onTitle?: () => void; tv?: boolean };
+export type Card = { key: string; art?: string; show: string; title: string; mins?: number; onPlay: () => void; onTitle?: () => void; tv?: boolean; /** تصویر ۱۶:۹ (ویدیو) */ wide?: boolean };
 
 /** کارت‌های فشرده: دو ردیف، اسکرول افقی؛ حدود ۱۰٪ کارت بعدی دیده می‌شود */
 export const CompactGrid: React.FC<{ cards: Card[]; onMore: () => void }> = ({ cards, onMore }) => (
@@ -71,7 +71,7 @@ export const CompactGrid: React.FC<{ cards: Card[]; onMore: () => void }> = ({ c
     {cards.slice(0, 30).map((c, i) => (
       <article key={c.key} className={`${cards.length < 3 && i ? 'row-start-1' : ''} snap-start min-w-0 flex gap-3 p-2 rounded-xl border border-line bg-card text-left`}>
         <button data-no-ico type="button" aria-label={c.title} onClick={c.onTitle || c.onPlay} className="shrink-0 self-center">
-          <Art src={c.art} tv={c.tv} className="w-20 h-20 rounded-lg shadow" />
+          <Art src={c.art} tv={c.tv} className={`${c.wide ? 'w-28 aspect-video' : 'w-20 h-20'} rounded-lg shadow`} />
         </button>
         <div className="flex-1 min-w-0 flex flex-col justify-between gap-1">
           <p className="text-2xs text-muted truncate">{c.show}</p>

@@ -335,7 +335,7 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [],
         </>
       )}
       {videoTab && view === 'library' && (
-        <VideoLibrary clips={clips} onWatch={h => { setWatch(h); setView('import'); }} onClip={id => { setActiveId(id); setView('play'); }}
+        <VideoLibrary clips={clips} onWatch={h => { setWatch(h); setView('import'); }} onClip={id => { setActiveId(id); setView('play'); }} onSearch={() => { setWatch(null); setView('import'); }}
           renderClips={list => <Library video clips={list} onOpen={id => { setActiveId(id); setView('play'); }} onEdit={() => {}} onNew={() => {}} onDelete={() => {}} extra={c => <FolderSelect id={`clip:${c.id}`} />} />} />
       )}
       {view === 'library' && !pub && !videoTab && (

@@ -1,10 +1,11 @@
 /** کانال‌های یوتیوب در تب ویدیو: نوار کانال‌ها + خوراک، صفحهٔ کانال، افزودن کانال */
 import React, { useEffect, useState } from 'react';
-import { Plus, RefreshCw, Search, Star, X } from 'lucide-react';
+import { Plus, RefreshCw, Search, X } from 'lucide-react';
 import { Heading } from './pod/PodHome';
 import { ModalBackdrop } from './ModalBackdrop';
+import { SaveButton, VideoThumb, watched } from './VideoCardParts';
 import { btnPrimary, inp } from './ui';
-import { followedChannels, toggleSave, useVideoLib, vid, type YtChannel } from '../utils/videoLib';
+import { followedChannels, useVideoLib, vid, type YtChannel } from '../utils/videoLib';
 import { cachedFeed, channelFeed, findChannels, toggleChannel, type Feed } from '../utils/ytChannels';
 import { ytKey, type VideoHit } from '../utils/videoSearch';
 import { score } from '../utils/podFuzzy';
@@ -94,11 +95,10 @@ const AddChannel: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   );
 };
 
-const VideoCard: React.FC<{ h: VideoHit; art?: YtChannel; saved: boolean; onWatch: (h: VideoHit) => void }> = ({ h, art, saved, onWatch }) => (
+const VideoCard: React.FC<{ h: VideoHit; art?: YtChannel; progress: number; onWatch: (h: VideoHit) => void }> = ({ h, art, progress, onWatch }) => (
   <article className="min-w-0 space-y-2">
     <button data-no-ico type="button" aria-label={`پخش ${h.title}`} onClick={() => onWatch(h)} className="relative block w-full">
-      <img src={`https://i.ytimg.com/vi/${h.id}/mqdefault.jpg`} alt="" loading="lazy" className="w-full aspect-video rounded-2xl object-cover" />
-      {!!h.mins && <span className="absolute bottom-2 right-2 px-1.5 rounded-md bg-black/75 text-white text-2xs font-bold">{h.mins} min</span>}
+      <VideoThumb hit={h} progress={progress} className="w-full !rounded-2xl" />
     </button>
     <div className="flex gap-2 text-left">
       {art && <Avatar c={art} size="w-9 h-9" />}
@@ -106,7 +106,7 @@ const VideoCard: React.FC<{ h: VideoHit; art?: YtChannel; saved: boolean; onWatc
         <span className="block text-sm font-bold leading-snug line-clamp-2 [overflow-wrap:anywhere]">{h.title}</span>
         <span className="block text-2xs text-muted truncate">{h.by} · {ago(h.ts)}</span>
       </button>
-      <button data-no-ico type="button" aria-label="ذخیره" aria-pressed={saved} onClick={() => toggleSave(h)} className="self-start p-1 text-primary"><Star size={18} fill={saved ? 'currentColor' : 'none'} /></button>
+      <SaveButton hit={h} />
     </div>
   </article>
 );
@@ -160,7 +160,7 @@ export const YouTubeChannels: React.FC<{ page?: string; onOpen: (tab: string) =>
       {error && <p className="text-xs font-bold text-primary" role="alert">{error}</p>}
       {busy && !all.length && <p className="text-xs text-muted" role="status">در حال گرفتن ویدیوها…</p>}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" dir="ltr">
-        {shown.map(h => <VideoCard key={h.id} h={h} art={mine.find(c => c.id === h.channelId) || one} saved={lib.some(r => r.id === vid(h) && r.saved)} onWatch={onWatch} />)}
+        {shown.map(h => <VideoCard key={h.id} h={h} art={mine.find(c => c.id === h.channelId) || one} progress={watched(lib.find(r => r.id === vid(h)))} onWatch={onWatch} />)}
       </div>
       {(list.length > shown.length || (next && !q)) && (
         <button type="button" disabled={busy} onClick={() => (one ? load(false, next || undefined) : setLimit(n => n + 12))} className="w-full min-h-10 rounded-full bg-primary-soft text-primary text-xs font-bold disabled:opacity-50">ویدیوهای بیشتر</button>
