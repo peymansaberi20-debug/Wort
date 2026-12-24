@@ -14,7 +14,7 @@ import { GramStart, OLD_GRAM, gramHas } from '../components/GramStart';
 import { PraepHub } from '../components/PraepHub';
 import { PrepCaseTable } from '../components/PrepCaseTable';
 import { PageTabs, PageTitle } from '../components/PageTabs';
-import { ExCard, ExSection, ExHero, ScrollRow, faNum, getRecent, pushRecent, markReturn, consumeReturn, type ExTone } from '../components/ExUI';
+import { ExCard, ExGrid, ExSection, ExHero, ScrollRow, faNum, getRecent, pushRecent, markReturn, consumeReturn, type ExTone } from '../components/ExUI';
 import React, { useState, useMemo, useEffect, useLayoutEffect, useRef, lazy, Suspense } from 'react';
 import WordwallCategoryTab from '../components/WordwallCategoryTab';
 import { CategoryMultiSelect } from '../components/CategoryMultiSelect';
@@ -2239,13 +2239,13 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
         {phraseKind === null ? (
           <div className="space-y-5">
             <ExHero icon="💬" title="Redemittel" subtitle="عبارت‌های آماده، ترکیب‌ها و اصطلاحات برای نوشتن و حرف زدن" chips={[`${faNum(PHRASE_ITEMS.length)} بخش`]} />
-            <div className="space-y-2">
+            <ExGrid>
               {PHRASE_ITEMS.map((it, i) => (
                 <ExCard key={it.kind} index={i} tone={i % 2 ? 'accent' : 'primary'} icon={it.icon}
                   title={<span dir="ltr" className="block" style={{ textAlign: 'right' }}>{PHRASE_KIND_LABEL[it.kind]}</span>}
                   desc={it.desc} onClick={() => setPhraseKind(it.kind)} />
               ))}
-            </div>
+            </ExGrid>
           </div>
         ) : (
           <HeaderScope>{({ print, back }) => (

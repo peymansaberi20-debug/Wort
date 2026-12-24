@@ -7,7 +7,7 @@ import React, { useState } from 'react';
 import type { AppSettings, Word } from '../types';
 import { ExamGoalCard } from './ExamGoalCard';
 import { ExerciseHeader, HeaderScope } from './ExerciseHeader';
-import { ExHero, faNum } from './ExUI';
+import { ExHero, faNum, ExCard, ExGrid } from './ExUI';
 import { EXAM_HISTORY, loadList, minutesFor } from '../utils/trainerKit';
 import { card } from './ui';
 
@@ -46,20 +46,9 @@ export const ExamHub: React.FC<{
       {seg === null ? (
         <div className="space-y-3">
           <ExHero icon="🏁" title="Prüfung" subtitle="هدف و برنامهٔ آزمون، شبیه‌سازی کامل ۴ مهارت و آزمون واژگان و گرامر" chips={[`${faNum(SEGS.length)} بخش`]} />
-          {SEGS.map(it => (
-            <button
-              key={it.id}
-              onClick={() => pick(it.id)}
-              className="w-full p-3 rounded-xl bg-card border border-line hover:border-primary text-right transition flex items-center gap-2.5 shadow-sm"
-            >
-              <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">{it.icon}</span>
-              <div className="min-w-0 flex-1">
-                <div className="text-sm font-bold leading-snug">{it.label}</div>
-                <div className="text-2xs leading-5 text-muted mt-0.5">{it.desc}</div>
-              </div>
-              <span className="text-slate-400 text-base flex-shrink-0">›</span>
-            </button>
-          ))}
+          <ExGrid>
+            {SEGS.map(it => <ExCard key={it.id} icon={it.icon} title={it.label} desc={it.desc} onClick={() => pick(it.id)} />)}
+          </ExGrid>
         </div>
       ) : (
         <ExerciseHeader title={`${SEGS.find(x => x.id === seg)?.icon} ${SEGS.find(x => x.id === seg)?.label}`} onBack={back ?? (() => pick(null))} onPrint={print ?? undefined} />

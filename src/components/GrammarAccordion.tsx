@@ -12,6 +12,7 @@ import { GRAM_CATEGORIES, catWwTopics, isEmptyLeaf, type GramCategory, type Gram
 import { navReport, useNavTarget } from '../utils/navBus';
 import { leafGameCount, useWwTopicCounts } from './GrammarCategoryPage';
 
+import { tileSpan } from './tileSpan';
 const faNum = (n: number): string => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
 const KEY = 'wb_gram_acc_v1';
 
@@ -75,26 +76,28 @@ export default function GrammarAccordion({ activeLeafId, onOpenLeaf, onOpenGames
     set(prev => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   return (
-    <div className="space-y-3">
+    <div className="wb-tiles">
       {GRAM_CATEGORIES.map((cat, ci) => {
         const catOpen = openCats.has(cat.id);
         const catGames = catWwTopics(cat).reduce((a, n) => a + (counts[n] || 0), 0);
         return (
-          <div key={cat.id} className="ex-rise space-y-1.5" style={{ '--d': `${Math.min(ci, 8) * 40}ms` } as React.CSSProperties}>
+          <div key={cat.id} className="space-y-1.5" style={{ '--span': catOpen ? 6 : tileSpan(ci, GRAM_CATEGORIES.length) } as React.CSSProperties}>
             {/* سطح ۱: دسته */}
             <button
               onClick={() => { flip(setOpenCats, cat.id); navReport('gram', catOpen ? '' : cat.id); }}
               data-gram={cat.id}
               aria-expanded={catOpen}
-              className={`group w-full bg-card border rounded-xl p-3 hover:border-primary transition-all duration-200 active:scale-[.985] flex items-center gap-2.5 text-right ${catOpen ? 'border-primary shadow-md' : 'border-line shadow-sm'}`}
+              className={`wb-tile w-full min-h-[7.5rem] p-3 flex flex-col justify-between gap-2 text-right active:scale-[.98] ${catOpen ? '' : 'h-full'}`}
             >
-              <span className={`w-11 h-11 rounded-xl flex items-center justify-center text-xl flex-shrink-0 transition-transform duration-200 group-hover:scale-110 ${catOpen ? 'bg-primary-solid text-white' : 'bg-primary-soft text-primary'}`}>{cat.icon}</span>
-              <div className="min-w-0 flex-1">
-                <b className="text-sm font-bold text-slate-900 dark:text-slate-100 block leading-snug">{cat.fa} <span dir="ltr" className="font-sans text-2xs font-semibold text-muted">· {cat.de}</span></b>
-                <span className="text-2xs leading-5 text-muted block mt-0.5">{cat.desc}</span>
-              </div>
-              <span className="text-2xs font-bold text-muted bg-sunken rounded-lg px-2 py-0.5 flex-shrink-0">{faNum(cat.groups.reduce((a, g) => a + g.tabs.length, 0))}</span>
-              <span className={`text-slate-400 text-base flex-shrink-0 transition-transform duration-200 ${catOpen ? 'rotate-90' : '-rotate-90'}`}>›</span>
+              <span className="w-full flex items-center justify-between">
+                <span className="text-xl">{cat.icon}</span>
+                <span className="relative z-10 text-2xs font-bold bg-white/20 rounded-full px-2 py-0.5">{faNum(cat.groups.reduce((a, g) => a + g.tabs.length, 0))}</span>
+              </span>
+              <span className="block">
+                <b className="block text-sm font-extrabold leading-snug">{cat.fa}</b>
+                <span dir="ltr" className="block text-2xs text-white/85 text-right">{cat.de}</span>
+                <span className="block text-2xs leading-4 text-white/85 mt-1 line-clamp-2">{cat.desc}</span>
+              </span>
             </button>
 
             {catOpen && (

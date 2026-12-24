@@ -84,23 +84,28 @@ export const ExCard: React.FC<{
   </button>
 );
 
-/** سرفصل یک گروه از تمرین‌ها + شبکهٔ کاشی‌ها */
-export const ExSection: React.FC<{ label: string; count?: number; tone?: ExTone; big?: boolean; children: React.ReactNode }> = ({ label, count, big = true, children }) => {
+/** شبکهٔ کاشی‌ها: اولی بزرگ، بقیه کوچک‌تر */
+export const ExGrid: React.FC<{ big?: boolean; children: React.ReactNode }> = ({ big = true, children }) => {
   let items = React.Children.toArray(children);
   // اگر کارت‌ها داخل یک div باشند، خود کارت‌ها کاشی می‌شوند
   if (items.length === 1 && React.isValidElement<{ children?: React.ReactNode }>(items[0]) && items[0].type === 'div') items = React.Children.toArray(items[0].props.children);
   return (
-    <section className="pt-2 space-y-2">
-      <div className="flex items-baseline gap-2">
-        <h3 className="text-lg font-extrabold text-ink">{label}</h3>
-        {count !== undefined && <span className="text-sm text-muted">{faNum(count)}</span>}
-      </div>
-      <div className="wb-tiles">
-        {items.map((c, i) => <div key={i} style={{ '--span': tileSpan(i, items.length, big) } as React.CSSProperties}>{c}</div>)}
-      </div>
-    </section>
+    <div className="wb-tiles">
+      {items.map((c, i) => <div key={i} style={{ '--span': tileSpan(i, items.length, big) } as React.CSSProperties}>{c}</div>)}
+    </div>
   );
 };
+
+/** سرفصل یک گروه از تمرین‌ها + شبکهٔ کاشی‌ها */
+export const ExSection: React.FC<{ label: string; count?: number; tone?: ExTone; big?: boolean; children: React.ReactNode }> = ({ label, count, big, children }) => (
+  <section className="pt-2 space-y-2">
+    <div className="flex items-baseline gap-2">
+      <h3 className="text-lg font-extrabold text-ink">{label}</h3>
+      {count !== undefined && <span className="text-sm text-muted">{faNum(count)}</span>}
+    </div>
+    <ExGrid big={big}>{children}</ExGrid>
+  </section>
+);
 
 /** توضیح کوتاه بالای هر تب (نام تب در خود ردیف تب‌ها دیده می‌شود) */
 export const ExHero: React.FC<{ icon: string; title: string; subtitle: string; chips?: string[] }> = ({ subtitle, chips }) => (

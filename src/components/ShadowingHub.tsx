@@ -9,7 +9,7 @@ import { EasySetup } from './EasySetup';
 import { ExerciseHeader } from './ExerciseHeader';
 import { YouGlishPlayer } from './YouGlishPlayer';
 import { FullScreen } from './FullScreen';
-import { ExHero, faNum } from './ExUI';
+import { ExHero, faNum, ExCard, ExGrid } from './ExUI';
 import { card, chip, inp, btnPrimary } from './ui';
 import { youglishQuery, YG_RECENT_KEY } from '../utils/youglish';
 
@@ -75,16 +75,9 @@ export const ShadowingHub: React.FC<Props> = ({ words }) => {
         <ExHero icon="🎙️" title="Shadowing" subtitle="بشنو و جمله‌به‌جمله مثل گویندهٔ واقعی تکرار کن" chips={[`${faNum(items.length)} تمرین`]} />
       </div>
       <EasySetup />
-      {items.map(i => (
-        <button key={i.id} type="button" onClick={() => setMode(i.id)} className="w-full p-3 rounded-xl bg-card border border-line hover:border-primary text-right transition flex items-center gap-2.5 shadow-sm">
-          <span className="w-9 h-9 rounded-xl bg-primary-soft flex items-center justify-center text-lg flex-shrink-0">{i.icon}</span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-bold leading-snug">{i.title}</span>
-            <span className="block text-2xs leading-5 text-muted mt-0.5">{i.desc}</span>
-          </span>
-          <span className="text-slate-400 text-base flex-shrink-0">›</span>
-        </button>
-      ))}
+      <ExGrid>
+        {items.map(i => <ExCard key={i.id} icon={i.icon} title={i.title} desc={i.desc} onClick={() => setMode(i.id)} />)}
+      </ExGrid>
     </div>
   );
 };

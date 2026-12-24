@@ -33,7 +33,7 @@ import type { Word } from '../types';
 import { DialogTrainer } from './DialogTrainer';
 
 import { EyeOn } from './EyeGlyph';
-import { ExHero, faNum } from './ExUI';
+import { ExHero, faNum, ExCard, ExGrid } from './ExUI';
 import { ExerciseHeader } from './ExerciseHeader';
 import { showToast } from '../utils/feedback';
 import { card, chip } from './ui';
@@ -669,22 +669,11 @@ Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"v
         <div className="space-y-3">
           <ExHero icon="🗣️" title="Sprechen" subtitle="مکالمهٔ آزاد، شبیه‌ساز آزمون شفاهی و دیالوگ سناریویی با تصحیح معلم" chips={[`${faNum(3)} تمرین`]} />
           {PrefsUI}
-          <button onClick={() => setScreen('free_setup')} className="w-full p-3 rounded-xl bg-card border border-line hover:border-primary text-right transition flex items-center gap-2.5 shadow-sm">
-  <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">💬</span>
-  <div className="min-w-0 flex-1"><div className="text-sm font-bold leading-snug">Freies Sprechen (مکالمه آزاد)</div><div className="text-2xs leading-5 text-muted mt-0.5">گفتگو با میکروفون، تصحیح لحظه‌ای و شخصیت ثابت</div></div>
-  <span className="text-slate-400 text-base flex-shrink-0">›</span>
-</button>
-          <button onClick={() => setScreen('exam_setup')} className="w-full p-3 rounded-xl bg-card border border-line hover:border-primary text-right transition flex items-center gap-2.5 shadow-sm">
-  <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">🎓</span>
-  <div className="min-w-0 flex-1"><div className="text-sm font-bold leading-snug">Prüfungsmodus (شبیه‌ساز آزمون Goethe / telc)</div><div className="text-2xs leading-5 text-muted mt-0.5">۳ بخش آزمون واقعی، تایمر و ارزیابی استاندارد</div></div>
-  <span className="text-slate-400 text-base flex-shrink-0">›</span>
-</button>
-          {/* درخواست کاربر ۵: ادغام DialogTrainer در SprechenTrainer — مکالمهٔ مبتنی بر سناریو */}
-          <button onClick={() => setScreen('dialog_setup')} className="w-full p-3 rounded-xl bg-card border border-line hover:border-primary text-right transition flex items-center gap-2.5 shadow-sm">
-  <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">🎭</span>
-  <div className="min-w-0 flex-1"><div className="text-sm font-bold leading-snug">Dialog-Simulation (مکالمهٔ سناریویی)</div><div className="text-2xs leading-5 text-muted mt-0.5">سناریوهای واقعی B2 — رستوران، پزشک، مصاحبه شغلی، ... — نقش A از پیش، نقش B را تو تایپ می‌کنی، تصحیح با معلم</div></div>
-  <span className="text-slate-400 text-base flex-shrink-0">›</span>
-</button>
+          <ExGrid>
+            <ExCard icon="💬" title={<>Freies Sprechen (مکالمه آزاد)</>} desc={<>گفتگو با میکروفون، تصحیح لحظه‌ای و شخصیت ثابت</>} onClick={() => setScreen('free_setup')} />
+            <ExCard icon="🎓" title={<>Prüfungsmodus (شبیه‌ساز آزمون Goethe / telc)</>} desc={<>۳ بخش آزمون واقعی، تایمر و ارزیابی استاندارد</>} onClick={() => setScreen('exam_setup')} />
+            <ExCard icon="🎭" title={<>Dialog-Simulation (مکالمهٔ سناریویی)</>} desc={<>سناریوهای واقعی B2 — رستوران، پزشک، مصاحبه شغلی، ... — نقش A از پیش، نقش B را تو تایپ می‌کنی، تصحیح با معلم</>} onClick={() => setScreen('dialog_setup')} />
+          </ExGrid>
         </div>
       )}
 

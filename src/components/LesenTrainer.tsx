@@ -16,7 +16,7 @@ import { TatoebaLuecke } from './TatoebaLuecke';
 import type { Word } from '../types';
 import { Clock, Volume2, Square, Eye, EyeOff, Lightbulb, PauseCircle, Printer } from 'lucide-react';
 import { lesenDetail } from '../utils/skillDetail';
-import { ExHero, faNum } from './ExUI';
+import { ExHero, faNum, ExCard, ExGrid } from './ExUI';
 import { ExerciseHeader } from './ExerciseHeader';
 import { showToast } from '../utils/feedback';
 import { cardBase as card } from './ui';
@@ -384,33 +384,23 @@ Return ONLY a valid JSON object (no markdown, no extra text):
       )}
       {view === 'menu' && (
         <div className="space-y-3">
-          <button onClick={() => setView('creator')} className="w-full p-3 rounded-xl bg-card border border-line hover:border-primary text-right transition flex items-center gap-2.5 shadow-sm">
-  <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">✨</span>
-  <div className="min-w-0 flex-1"><div className="text-sm font-bold leading-snug">ساخت تمرین جدید (Lesen)</div><div className="text-2xs leading-5 text-muted mt-0.5">تولید آزمون‌های استاندارد درک مطلب با معلم و قابلیت Hör-Lesen</div></div>
-  <span className="text-slate-400 text-base flex-shrink-0">›</span>
-</button>
-          <button onClick={() => setView('archive_levels')} className="w-full p-3 rounded-xl bg-card border border-line hover:border-primary text-right transition flex items-center gap-2.5 shadow-sm">
-  <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">🗂</span>
-  <div className="min-w-0 flex-1"><div className="text-sm font-bold leading-snug">تمرین‌های ذخیره‌شده</div><div className="text-2xs leading-5 text-muted mt-0.5">دسترسی به تمام آزمون‌های ساخته‌شده و سوابق مقایسه‌ای</div></div>
-  <span className="text-slate-400 text-base flex-shrink-0">›</span>
-</button>
+          <ExGrid big={false}>
+            <ExCard icon="✨" title={<>ساخت تمرین جدید (Lesen)</>} desc={<>تولید آزمون‌های استاندارد درک مطلب با معلم و قابلیت Hör-Lesen</>} onClick={() => setView('creator')} />
+            <ExCard icon="🗂" title={<>تمرین‌های ذخیره‌شده</>} desc={<>دسترسی به تمام آزمون‌های ساخته‌شده و سوابق مقایسه‌ای</>} onClick={() => setView('archive_levels')} />
+          </ExGrid>
         </div>
       )}
 
       {view === 'menu' && (
-        <button onClick={() => setView('wiki')} className="w-full p-3 rounded-xl bg-card border border-line hover:border-primary text-right transition flex items-center gap-2.5 shadow-sm">
-  <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">📚</span>
-  <div className="min-w-0 flex-1"><div className="text-sm font-bold leading-snug">Lesen با متن واقعی (ویکی‌پدیا)</div><div className="text-2xs leading-5 text-muted mt-0.5">مقالهٔ واقعی را جست‌وجو کن؛ معلم به سطحت می‌رساند و سؤال می‌سازد</div></div>
-  <span className="text-slate-400 text-base flex-shrink-0">›</span>
-</button>
+        <ExGrid big={false}>
+            <ExCard icon="📚" title={<>Lesen با متن واقعی (ویکی‌پدیا)</>} desc={<>مقالهٔ واقعی را جست‌وجو کن؛ معلم به سطحت می‌رساند و سؤال می‌سازد</>} onClick={() => setView('wiki')} />
+          </ExGrid>
       )}
 
       {view === 'menu' && (
-        <button onClick={() => setView('luecke')} className="w-full p-3 rounded-xl bg-card border border-line hover:border-primary text-right transition flex items-center gap-2.5 shadow-sm">
-  <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">🕳️</span>
-  <div className="min-w-0 flex-1"><div className="text-sm font-bold leading-snug">جای خالی با جمله‌های واقعی</div><div className="text-2xs leading-5 text-muted mt-0.5">جمله‌های واقعی Tatoeba؛ کلمهٔ حذف‌شده از واژه‌های خودت</div></div>
-  <span className="text-slate-400 text-base flex-shrink-0">›</span>
-</button>
+        <ExGrid big={false}>
+            <ExCard icon="🕳️" title={<>جای خالی با جمله‌های واقعی</>} desc={<>جمله‌های واقعی Tatoeba؛ کلمهٔ حذف‌شده از واژه‌های خودت</>} onClick={() => setView('luecke')} />
+          </ExGrid>
       )}
 
       {view === 'luecke' && (

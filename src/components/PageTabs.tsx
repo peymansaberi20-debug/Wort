@@ -28,7 +28,7 @@ export function PageTabs<T extends string>({ tabs, active, onSelect, action }: {
           const on = active === t.id;
           return (
             <button key={t.id} data-no-ico type="button" data-active={on} aria-current={on ? 'page' : undefined} onClick={() => onSelect(t.id)}
-              className={`flex-none min-h-[2.75rem] border-b-[3px] text-sm whitespace-nowrap ${on ? 'border-primary text-ink font-extrabold' : 'border-transparent text-muted font-bold'}`}>
+              className={`flex-none min-h-[2.75rem] border-b-[3px] !border-x-0 !border-t-0 !rounded-none !shadow-none !outline-none focus-visible:!outline-2 text-sm whitespace-nowrap ${on ? 'border-primary text-ink font-extrabold' : 'border-transparent text-muted font-bold'}`}>
               {t.label}
               {t.icon === '🔔' && <span className="inline-block w-2 h-2 mr-1.5 rounded-full bg-accent-solid" aria-label="یادآوری" />}
             </button>
