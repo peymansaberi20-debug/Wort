@@ -39,6 +39,7 @@ import { analyzeMedia, probeDuration, type WaveData } from '../utils/shadowWave'
 import { fetchMediaBlob, fetchYouTubeTitle, fileNameFromUrl, fixedWindows, isHttpUrl, kindFromUrlOrType, parseYouTubeId, splitSeg } from '../utils/shadowSource';
 import { htmlDriver, loadYouTubeApi, youTubeDriver, ytErrorMessage, type MediaDriver } from '../utils/shadowDriver';
 import { VideoHub } from './VideoHub';
+import { FolderSelect, VideoLibrary } from './VideoLibrary';
 import type { Cue, VideoHit } from '../utils/videoSearch';
 import { PublicLibrary } from './PublicLibrary';
 import { publishClip } from '../utils/shadowLibrary';
@@ -271,6 +272,7 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [],
   const persist = useCallback((clip: ShadowClip) => { setClips(upsertClip(clip)); }, []);
 
   const [info, setInfo] = useState(false);
+  const [watch, setWatch] = useState<VideoHit | null>(null);
   // صفحهٔ جستجو داخل خود صفحه باز می‌شود؛ پس از بالا شروع شود، نه از جای اسکرول فهرست
   useEffect(() => { if (videoTab && view === 'import') window.scrollTo(0, 0); }, [videoTab, view]);
   const back = () => {
@@ -287,10 +289,10 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [],
     <FullScreen on={view === 'play' || view === 'review' || (!!videoTab && view !== 'library' && view !== 'import')} onClose={back}>
     <div className="space-y-3 text-right" dir="rtl">
       {!(videoTab && view === 'library') && <SkillQuestTimer kind="speaking" />}
-      {videoTab && view === 'library' ? <h1 className="text-2xl font-extrabold">شدوئینگ ویدیو با زیرنویس</h1> : (
+      {videoTab && view === 'library' ? null : (
       <div className={view === 'play' || view === 'review' ? 'sticky top-0 z-30 bg-page h-14 flex items-center' : ''}>
       <ExerciseHeader
-        title={videoTab && view === 'import' ? 'جستجوی ویدیو' : titles[view]}
+        title={videoTab && view === 'import' ? (watch ? 'ویدیو' : 'جستجوی ویدیو') : titles[view]}
         onClose={view === 'library' ? onClose : undefined}
         onBack={view === 'library' ? onBack : back}
         onHelp={() => setHelpOpen(h => !h)}
@@ -331,9 +333,12 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [],
           <PlayView gear={gear} onGearOpen={() => setGear(true)} onGearClose={() => setGear(false)} key={`${qClip.id}-${item.i}`} only={item.i} clip={qClip} words={words} onChange={persist} onFinish={nextReview} onEdit={() => { setActiveId(qClip.id); setView('edit'); }} />
         </>
       )}
-      {view === 'library' && !pub && (
+      {videoTab && view === 'library' && (
+        <VideoLibrary clips={clips} onWatch={h => { setWatch(h); setView('import'); }} onClip={id => { setActiveId(id); setView('play'); }}
+          renderClips={list => <Library video clips={list} onOpen={id => { setActiveId(id); setView('play'); }} onEdit={() => {}} onNew={() => {}} onDelete={() => {}} extra={c => <FolderSelect id={`clip:${c.id}`} />} />} />
+      )}
+      {view === 'library' && !pub && !videoTab && (
         <Library
-          video={videoTab}
           clips={clips}
           onOpen={id => { setActiveId(id); setView('play'); }}
           onEdit={id => { setActiveId(id); setView('edit'); }}
@@ -350,7 +355,7 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [],
         />
       )}
       {view === 'import' && (
-        <ImportView searchOnly={videoTab} initialLink={initialLink} onCreated={(clip, play) => { persist(clip); share(clip); setActiveId(clip.id); setView(play ? 'play' : 'edit'); }} />
+        <ImportView searchOnly={videoTab} watch={watch} onExit={() => { setWatch(null); setView('library'); }} initialLink={initialLink} onCreated={(clip, play) => { persist(clip); share(clip); setActiveId(clip.id); setView(play ? 'play' : 'edit'); }} />
       )}
       {view === 'edit' && active && (
         <EditView clip={active} onSave={c => { persist(c); share(c); showToast('ذخیره شد'); setView('play'); }} />
@@ -369,7 +374,7 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [],
     </div>
     </FullScreen>
     {videoTab && view === 'library' && createPortal(
-      <button data-no-ico data-pod-fab type="button" aria-label="جستجوی ویدیو" onClick={() => setView('import')}
+      <button data-no-ico data-pod-fab type="button" aria-label="جستجوی ویدیو" onClick={() => { setWatch(null); setView('import'); }}
         className="wb-glass wb-glass-accent fixed z-[35] right-2 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] md:right-[calc(var(--wb-nav-w,270px)+2.75rem)] md:bottom-4 w-14 h-14 rounded-full flex items-center justify-center active:scale-95">
         <Search size={24} />
       </button>,
@@ -383,8 +388,8 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [],
 const clipIcon = (c: ShadowClip) => (c.source?.type === 'youtube' ? '📺' : c.kind === 'video' ? '🎬' : '🎧');
 
 const Library: React.FC<{
-  clips: ShadowClip[]; onOpen: (id: string) => void; onEdit: (id: string) => void; onNew: () => void; onDelete: (id: string) => void; video?: boolean;
-}> = ({ clips, onOpen, onEdit, onNew, onDelete, video }) => {
+  clips: ShadowClip[]; onOpen: (id: string) => void; onEdit: (id: string) => void; onNew: () => void; onDelete: (id: string) => void; video?: boolean; extra?: (c: ShadowClip) => React.ReactNode;
+}> = ({ clips, onOpen, onEdit, onNew, onDelete, video, extra }) => {
   const [lvl, setLvl] = useLevel('wb_shadow_lvl');
   const [q, setQ] = useState('');
   const [genreRaw, setGenre] = useLevel('wb_shadow_genre');
@@ -414,7 +419,7 @@ const Library: React.FC<{
         const thumb = `${video ? 'w-48 max-w-[52%]' : 'w-24'} aspect-video rounded-lg flex-shrink-0`;
         const done = learnedCount(c);
         return (
-          <div key={c.id} className={`${card} flex items-center gap-3`}>
+          <div key={c.id} className={`${card} flex items-center gap-3 ${extra ? 'flex-wrap' : ''}`}>
             <button type="button" onClick={() => onOpen(c.id)} className="flex-1 min-w-0 text-right flex items-center gap-3">
               {c.source?.type === 'youtube'
                 ? <img src={`https://i.ytimg.com/vi/${c.source.id}/mqdefault.jpg`} alt="" loading="lazy" className={`${thumb} object-cover bg-sunken`} />
@@ -433,6 +438,7 @@ const Library: React.FC<{
             <IconBtn title="ویرایش جمله‌ها" onClick={() => onEdit(c.id)}><Pencil size={16} className="text-primary" /></IconBtn>
             <IconBtn title="حذف" danger onClick={() => onDelete(c.id)}><Trash2 size={16} /></IconBtn>
             </>}
+            {extra?.(c)}
           </div>
         );
       })}
@@ -447,7 +453,7 @@ const NO_TEXT_WARN = 'چون متن وارد نکردی، موقع Shadowing ه�
 type SourceTab = 'file' | 'url' | 'youtube' | 'search' | 'podcast';
 const SOURCE_TABS: [SourceTab, string, string][] = [['file', '📁', 'فایل'], ['url', '🔗', 'لینک فایل'], ['youtube', '▶️', 'لینک یوتیوب'], ['search', '🔎', 'جستجو'], ['podcast', '🎙', 'پادکست']];
 
-const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void; initialLink?: string; searchOnly?: boolean }> = ({ onCreated, initialLink = '', searchOnly }) => {
+const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void; initialLink?: string; searchOnly?: boolean; watch?: VideoHit | null; onExit?: () => void }> = ({ onCreated, initialLink = '', searchOnly, watch, onExit }) => {
   const [file, setFile] = useState<File | null>(null);
   const [link, setLink] = useState(initialLink);
   const [title, setTitle] = useState('');
@@ -725,7 +731,7 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
         </>}
         {tab === 'podcast' && <PodcastPicker action="🎤 تمرین Shadowing" busy={busy} onPick={buildFromEpisode} onCancel={cancelEpisode} />}
         {tab === 'search' && <>
-          <VideoHub onPractice={buildFromHit} />
+          <VideoHub onPractice={buildFromHit} initial={watch} onExit={onExit} />
         </>}
       </div>
       {tab !== 'search' && tab !== 'podcast' && <>
