@@ -9,7 +9,7 @@ import { loadNotificationSettings, enableNotifications, disableNotifications, up
 import { ThemeSettingsSection } from '../components/ThemeSettingsSection';
 import { MobileMenuCard } from '../components/MobileMenuCard';
 import { SettingsSectionCard } from '../components/SettingsSectionCard';
-import { MainTabBar } from '../components/MainTabBar';
+import { PageTabs, PageTitle } from '../components/PageTabs';
 import { StorageHealthCard } from '../components/StorageHealthCard';
 import { AboutModal } from '../components/AboutModal';
 import { CategoryMultiSelect } from '../components/CategoryMultiSelect';
@@ -226,10 +226,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const tabs = SETTINGS_TABS.map(t => t.id === 'backup' && backupDue ? { ...t, icon: '🔔' } : t);
 
   return (
-    <div className="space-y-4 text-right" dir="rtl">
+    <div className="wb-flat space-y-4 text-right" dir="rtl">
+      <PageTitle>تنظیمات</PageTitle>
       {/* نوار تب‌های تنظیمات — همان MainTabBar و همان چسبیدن به بالا که در «تمرین‌ها» و «واژگان» است */}
-      <div className="sticky top-16 md:top-[4.5rem] z-20 -mx-2 px-2 py-2 bg-page">
-        <MainTabBar tabs={tabs} active={active} onSelect={id => onNavigateSection(id)} />
+      <div className="sticky top-16 md:top-[4.5rem] z-20 -mx-2 px-2 pb-2 bg-page">
+        <PageTabs tabs={tabs} active={active} onSelect={id => onNavigateSection(id)} />
       </div>
       <div className="space-y-6 max-w-none mx-auto pb-12">
       {show('cloud') && (renderCloud ? renderCloud() : null)}

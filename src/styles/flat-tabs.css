@@ -1,0 +1,11 @@
+/* طرح تخت برای تب‌های واژگان، تمرین‌ها و تنظیمات: ردیف‌ها با خط جداکننده به‌جای کارت سایه‌دار */
+.wb-flat [class*="rounded-2xl"][class*="shadow-sm"],
+.wb-flat [class*="rounded-xl"][class*="shadow-sm"][class*="p-6"] {
+  background: transparent;
+  box-shadow: none;
+  border-width: 0 0 1px;
+  border-radius: 0;
+  padding-inline: 0;
+}
+/* کاشی ایموجی کنار سرتیتر کارت‌ها */
+.wb-flat [class~="w-10"][class~="h-10"][class~="shadow-inner"] { display: none; }

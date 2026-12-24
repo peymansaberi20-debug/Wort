@@ -66,52 +66,39 @@ const TONES: Record<ExTone, string> = {
 export const ExCard: React.FC<{
   icon: React.ReactNode; title: React.ReactNode; desc?: React.ReactNode;
   onClick: () => void; index?: number; tone?: ExTone; last?: boolean; className?: string;
-}> = ({ icon, title, desc, onClick, index = 0, tone = 'primary', last, className = '' }) => (
+}> = ({ icon, title, desc, onClick, last, className = '' }) => (
   <button
     type="button"
     onClick={onClick}
-    style={{ '--d': `${Math.min(index, 10) * 45}ms` } as React.CSSProperties}
-    className={`ex-rise group w-full text-right bg-card border rounded-xl p-3 flex items-center gap-3 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:border-primary active:translate-y-0 active:scale-[.985] ${last ? 'border-primary' : 'border-line'} ${className}`}
+    className={`w-full text-right border-b border-line py-3.5 flex items-center gap-3 active:bg-sunken ${className}`}
   >
-    <span className={`w-11 h-11 rounded-xl flex items-center justify-center text-xl flex-shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-6 ${TONES[tone]}`}>{icon}</span>
+    <span className="w-7 text-center text-lg flex-shrink-0">{icon}</span>
     <span className="min-w-0 flex-1 block">
       <b className="text-sm font-bold text-ink block leading-snug">{title}</b>
-      {desc ? <span className="text-2xs leading-5 text-muted block mt-0.5">{desc}</span> : null}
+      {desc ? <span className="text-xs leading-5 text-muted block mt-0.5">{desc}</span> : null}
     </span>
-    {last && <span className="ex-ring text-2xs font-bold bg-primary-soft text-primary rounded-lg px-2 py-0.5 flex-shrink-0">آخرین</span>}
-    <span className="text-subtle text-lg flex-shrink-0 transition-transform duration-200 group-hover:-translate-x-1">›</span>
+    {last && <span className="text-2xs font-bold text-primary flex-shrink-0">آخرین</span>}
+    <span className="text-subtle text-lg flex-shrink-0">‹</span>
   </button>
 );
 
 /** سرفصل یک گروه از تمرین‌ها */
-export const ExSection: React.FC<{ label: string; count?: number; tone?: ExTone; children: React.ReactNode }> = ({ label, count, tone = 'primary', children }) => (
-  <section className="space-y-2">
-    <div className="flex items-center gap-2 px-1">
-      <span className={`w-1.5 h-4 rounded-full ${tone === 'accent' ? 'bg-accent-solid' : 'bg-primary-solid'}`} />
-      <h3 className="text-xs font-extrabold text-ink">{label}</h3>
-      {count !== undefined && <span className="text-2xs font-bold text-muted bg-sunken rounded-lg px-2">{faNum(count)}</span>}
-      <span className="flex-1 h-px bg-line" />
+export const ExSection: React.FC<{ label: string; count?: number; tone?: ExTone; children: React.ReactNode }> = ({ label, count, children }) => (
+  <section className="pt-2">
+    <div className="flex items-baseline gap-2">
+      <h3 className="text-lg font-extrabold text-ink">{label}</h3>
+      {count !== undefined && <span className="text-sm text-muted">{faNum(count)}</span>}
     </div>
-    <div className="space-y-2">{children}</div>
+    <div>{children}</div>
   </section>
 );
 
-/** هیروی بالای هر تب */
-export const ExHero: React.FC<{ icon: string; title: string; subtitle: string; chips?: string[] }> = ({ icon, title, subtitle, chips }) => (
-  <div className="ex-rise ex-shimmer rounded-2xl p-4 text-white shadow-md bg-gradient-to-br from-primary-solid to-primary-strong">
-    <span aria-hidden="true" className="ex-float absolute -top-5 -left-5 w-24 h-24 rounded-full bg-white/10" />
-    <span aria-hidden="true" className="ex-float absolute -bottom-7 left-12 w-16 h-16 rounded-full bg-white/10" style={{ '--d': '1.4s' } as React.CSSProperties} />
-    <div className="relative flex items-center gap-3">
-      <span className="ex-float w-14 h-14 rounded-2xl bg-white/15 flex items-center justify-center text-3xl flex-shrink-0">{icon}</span>
-      <div className="min-w-0 flex-1">
-        <div className="text-lg font-extrabold leading-tight" dir="ltr" style={{ textAlign: 'right' }}>{title}</div>
-        <div className="text-xs text-white/85 mt-1 leading-5">{subtitle}</div>
-        {chips && chips.length > 0 && (
-          <div className="text-2xs mt-2 flex flex-wrap gap-1.5">
-            {chips.map(c => <span key={c} className="bg-white/15 rounded-full px-2.5 py-0.5">{c}</span>)}
-          </div>
-        )}
-      </div>
-    </div>
+/** توضیح کوتاه بالای هر تب (نام تب در خود ردیف تب‌ها دیده می‌شود) */
+export const ExHero: React.FC<{ icon: string; title: string; subtitle: string; chips?: string[] }> = ({ subtitle, chips }) => (
+  <div>
+    <p className="text-sm text-ink leading-6">{subtitle}</p>
+    {chips && chips.length > 0 && (
+      <p className="flex flex-wrap gap-x-4 text-xs text-muted mt-1">{chips.map(c => <span key={c}>{c}</span>)}</p>
+    )}
   </div>
 );

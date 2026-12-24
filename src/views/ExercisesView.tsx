@@ -13,7 +13,7 @@ import { isMidFilled } from '../utils/completion';
 import { GramStart, OLD_GRAM, gramHas } from '../components/GramStart';
 import { PraepHub } from '../components/PraepHub';
 import { PrepCaseTable } from '../components/PrepCaseTable';
-import { MainTabBar } from '../components/MainTabBar';
+import { PageTabs, PageTitle } from '../components/PageTabs';
 import { ExCard, ExSection, ExHero, ScrollRow, faNum, getRecent, pushRecent, markReturn, consumeReturn, type ExTone } from '../components/ExUI';
 import React, { useState, useMemo, useEffect, useLayoutEffect, useRef, lazy, Suspense } from 'react';
 import WordwallCategoryTab from '../components/WordwallCategoryTab';
@@ -2079,10 +2079,13 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   // ⚠️ همهٔ hookها باید بالاتر از این خط باشند؛ از اینجا به بعد return زودهنگام داریم.
   /** نوار چسبان: تب‌های اصلی + (اختیاری) نوار زیرتب‌های گرامر — همیشه هنگام اسکرول ثابت می‌ماند */
   const renderTabHeader = (extras?: React.ReactNode) => (
-    <div className="sticky top-16 md:top-[4.5rem] z-20 bg-page -mx-2 px-2 py-2 space-y-1.5">
-      <MainTabBar tabs={MAIN_TABS} active={mainTab} onSelect={handleMainTab} />
-      {extras}
-    </div>
+    <>
+      <PageTitle>تمرین‌ها</PageTitle>
+      <div className="sticky top-16 md:top-[4.5rem] z-20 bg-page -mx-2 px-2 pb-2 space-y-1.5">
+        <PageTabs tabs={MAIN_TABS} active={mainTab} onSelect={handleMainTab} />
+        {extras}
+      </div>
+    </>
   );
 
   /** زیرتب‌های گرامر برای نوار چسبان: ردیف دسته‌ها + ردیف تب‌های دارای تمرین در دستهٔ نمایش‌داده‌شده (تب‌های خالی فقط در فهرست دسته‌اند) */
@@ -2166,7 +2169,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   // تب‌های مستقل (کامپوننت خودشان همهٔ UI را دارند و از مسیر activeMode نمی‌گذرند)
   if (showMenu && mainTab === 'sprechen') {
     return (
-      <div ref={topRef} className="relative z-0 space-y-4 text-right max-w-none mx-auto pb-10">
+      <div ref={topRef} className="wb-flat relative z-0 space-y-4 text-right max-w-none mx-auto pb-10">
         {renderTabHeader()}
         <Suspense fallback={<LazyFallback label="در حال بارگذاری Sprechen…" />}>
           <SprechenTrainer onClose={() => setMainTab('flash')} onQuickAddWord={onQuickAddWord} words={allWords} onViewWord={onViewWord} />
@@ -2177,7 +2180,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
 
   if (showMenu && mainTab === 'shadowing') {
     return (
-      <div ref={topRef} className="relative z-0 space-y-4 text-right max-w-none mx-auto pb-10">
+      <div ref={topRef} className="wb-flat relative z-0 space-y-4 text-right max-w-none mx-auto pb-10">
         {renderTabHeader()}
         <Suspense fallback={<LazyFallback label="در حال بارگذاری Shadowing…" />}>
           <ShadowingHub onClose={() => setMainTab('flash')} words={allWords} />
@@ -2188,7 +2191,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
 
   if (showMenu && mainTab === 'lesen') {
     return (
-      <div ref={topRef} className="relative z-0 space-y-4 text-right max-w-none mx-auto pb-10">
+      <div ref={topRef} className="wb-flat relative z-0 space-y-4 text-right max-w-none mx-auto pb-10">
         {renderTabHeader()}
         <Suspense fallback={<LazyFallback label="در حال بارگذاری Lesen…" />}>
           <LesenTrainer onClose={() => setMainTab('flash')} onQuickAddWord={onQuickAddWord} words={allWords} onViewWord={onViewWord} />
@@ -2200,7 +2203,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   // درخواست کاربر ۱۳: تب «آزمون جامع» — آزمون چندبخشی از ۵ نوع تمرین موجود (cloze/case/vprep/adjdecl/art)
   if (showMenu && mainTab === 'comp_exam') {
     return (
-      <div ref={topRef} className="relative z-0 space-y-4 text-right max-w-none mx-auto pb-10">
+      <div ref={topRef} className="wb-flat relative z-0 space-y-4 text-right max-w-none mx-auto pb-10">
         {renderTabHeader()}
         {settings ? (
           <ExamHub
@@ -2231,7 +2234,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
       { kind: 'idiom', icon: '🗨️', desc: 'اصطلاحات آلمانی (مهم برای B2)' },
     ];
     return (
-      <div ref={topRef} className="relative z-0 space-y-4 text-right max-w-none mx-auto pb-10">
+      <div ref={topRef} className="wb-flat relative z-0 space-y-4 text-right max-w-none mx-auto pb-10">
         {renderTabHeader()}
         {phraseKind === null ? (
           <div className="space-y-5">
@@ -2260,7 +2263,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
 
   if (showMenu && mainTab === 'hoeren') {
     return (
-      <div ref={topRef} className="relative z-0 space-y-4 text-right max-w-none mx-auto pb-10">
+      <div ref={topRef} className="wb-flat relative z-0 space-y-4 text-right max-w-none mx-auto pb-10">
         {renderTabHeader()}
         <ExHero icon="🎧" title="Hören" subtitle="ساخت تمرین شنیداری، آرشیو و دیکته؛ هر تمرین در صفحهٔ جدا باز می‌شود" chips={[`${faNum(HOEREN_MODES.length)} تمرین`]} />
         {renderModeGroups(HOEREN_MODES, [
@@ -2276,29 +2279,24 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     const hardWordsCount = allWords.filter(w => (w.bad || 0) > 3).length;
 
     return (
-      <div ref={topRef} className="relative z-0 space-y-4 text-right max-w-none mx-auto pb-10">
+      <div ref={topRef} className="wb-flat relative z-0 space-y-4 text-right max-w-none mx-auto pb-10">
         {renderTabHeader()}
 
         {mainTab === 'flash' && (
           <div className="space-y-5">
             <button
               onClick={() => onSelectMode('flash')}
-              className="ex-rise ex-shimmer w-full text-right rounded-2xl p-4 bg-gradient-to-br from-primary-solid to-primary-strong text-white shadow-lg active:scale-[.99] transition"
+              className="w-full text-right flex items-center gap-4 rounded-xl bg-primary-solid text-white px-4 py-5 active:scale-[.99]"
             >
-              <span aria-hidden="true" className="ex-float absolute -top-6 -left-6 w-28 h-28 rounded-full bg-white/10" />
-              <span aria-hidden="true" className="ex-float absolute -bottom-8 left-16 w-20 h-20 rounded-full bg-white/10" style={{ '--d': '1.2s' } as React.CSSProperties} />
-              <div className="relative flex items-center gap-3 w-full">
-                <span className="ex-float w-14 h-14 rounded-2xl bg-white/15 flex items-center justify-center text-3xl flex-shrink-0">🃏</span>
-                <div className="min-w-0 flex-1">
-                  <div className="text-lg font-extrabold">جعبه لایتنر و فلش‌کارت</div>
-                  <div className="text-xs text-white/85 mt-1">مرور هوشمند واژگان با تکرار فاصله‌دار استاندارد</div>
-                  <div className="text-2xs text-white/85 mt-2.5 flex flex-wrap gap-1.5">
-                    <span className="bg-white/15 rounded-full px-2.5 py-0.5">📚 {words.length} واژه آماده مرور</span>
-                    {activeCatCount > 0 && <span className="bg-white/15 rounded-full px-2.5 py-0.5">🗂 {activeCatCount} دستهٔ فعال</span>}
-                  </div>
-                </div>
-                <span className="text-xl text-white/85">‹</span>
-              </div>
+              <span className="min-w-0 flex-1">
+                <span className="block text-xl font-extrabold">جعبه لایتنر و فلش‌کارت</span>
+                <span className="block text-xs text-white/85 mt-1.5">مرور هوشمند واژگان با تکرار فاصله‌دار استاندارد</span>
+                <span className="flex flex-wrap gap-x-4 text-xs font-bold mt-3">
+                  <span>{words.length} واژه آماده مرور</span>
+                  {activeCatCount > 0 && <span>{activeCatCount} دستهٔ فعال</span>}
+                </span>
+              </span>
+              <span className="text-2xl">‹</span>
             </button>
 
             <ExSection label="مرور و جلسه‌ها" count={4}>
@@ -2415,7 +2413,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
 
   if (needsGramStart) {
     return (
-      <div ref={topRef} className="relative z-0 space-y-4 max-w-none mx-auto pb-10">
+      <div ref={topRef} className="wb-flat relative z-0 space-y-4 max-w-none mx-auto pb-10">
         {!showMenu ? gramStickyBars : renderTabHeader(mainTab === 'grammatik' ? gramStickyBars : undefined)}
         <GramStart mode={activeMode!} words={words} level={gramLvl} count={gramCount}
           onLevel={setGramLvl} onCount={setGramCount} onStart={() => setGramStarted(activeMode)} onClose={() => onSelectMode(null)} onHelp={() => onOpenHelp(activeMode!)}
@@ -2581,7 +2579,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   // ترکیب‌های اسم + فعل: همان تمرین تب Redemittel، ولی داخل تب گرامر (نوارها، ضربدر و بازگشتِ گرامر)
   if (activeMode === 'nvv') {
     return (
-      <div ref={topRef} className="relative z-0 space-y-4 text-right max-w-none mx-auto pb-10">
+      <div ref={topRef} className="wb-flat relative z-0 space-y-4 text-right max-w-none mx-auto pb-10">
         {!showMenu ? gramStickyBars : renderTabHeader(mainTab === 'grammatik' ? gramStickyBars : undefined)}
         <HeaderScope>{({ print, back }) => (<>
         <ExerciseHeader title={<span dir="ltr">{PHRASE_KIND_LABEL.nvv}</span>} onBack={back ?? (() => onSelectMode(null))} onPrint={print ?? undefined} />
@@ -2596,7 +2594,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   // تمرین خانوادهٔ واژگان: جلسه، فیلتر دسته و ثبت نتیجه را خودش مدیریت می‌کند (مثل مترادف/متضاد)
   if (activeMode === 'word_family') {
     return (
-      <div ref={topRef} className="relative z-0 space-y-4 text-right max-w-none mx-auto pb-10">
+      <div ref={topRef} className="wb-flat relative z-0 space-y-4 text-right max-w-none mx-auto pb-10">
         {!showMenu ? gramStickyBars : renderTabHeader(mainTab === 'grammatik' ? gramStickyBars : undefined)}
         <WordFamilyTrainer
           words={allWords}
@@ -2613,7 +2611,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   // تمرین Komposita: بانک، جلسه، ساخت با AI و آرشیو را خودش مدیریت می‌کند
   if (activeMode === 'komposita') {
     return (
-      <div ref={topRef} className="relative z-0 space-y-4 text-right max-w-none mx-auto pb-10">
+      <div ref={topRef} className="wb-flat relative z-0 space-y-4 text-right max-w-none mx-auto pb-10">
         {!showMenu ? gramStickyBars : renderTabHeader(mainTab === 'grammatik' ? gramStickyBars : undefined)}
         <KompositaTrainer onClose={() => onSelectMode(null)} onOpenHelp={() => onOpenHelp('komposita')} words={allWords} />
       </div>
@@ -2623,7 +2621,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   // فریم انتقال بین تمرین‌ها: تا صفِ تمرین جدید ساخته شود، کارتِ «تبریک» کهنه فلش نزند
   if (queueMode !== activeMode) {
     return (
-      <div ref={topRef} className="relative z-0 space-y-4 text-right max-w-none mx-auto pb-10" aria-hidden="true">
+      <div ref={topRef} className="wb-flat relative z-0 space-y-4 text-right max-w-none mx-auto pb-10" aria-hidden="true">
         {/* درخواست کاربر: داخل تمرین ردیفِ تب‌های اصلی (Lernkarten/Wortschatz/…) حواس‌پرت‌کن است — فقط نوارهای زیرتب گرامر می‌ماند */}
         {!showMenu ? gramStickyBars : renderTabHeader(mainTab === 'grammatik' ? gramStickyBars : undefined)}
         <div className="min-h-[180px]" />

@@ -1,3 +1,4 @@
+import { PageTabs, PageTitle } from '../components/PageTabs';
 import { LevelChips } from '../components/LevelChips';
 import { useNavReport, useNavTarget } from '../utils/navBus';
 import { isPluralWord } from '../utils/pluralWord';
@@ -1513,9 +1514,10 @@ FILE SIZE
   };
 
   return (
-    <div className="space-y-4 text-right">
+    <div className="wb-flat space-y-4 text-right">
+      {!addOnly && <PageTitle>واژگان</PageTitle>}
       {/* Tab bar (same look as the exercises tabs) */}
-      <div className={addOnly ? 'hidden' : 'sticky top-16 md:top-[4.5rem] z-20 -mx-2 px-2 py-2 bg-page'}>
+      <div className={addOnly ? 'hidden' : 'sticky top-16 md:top-[4.5rem] z-20 -mx-2 px-2 pb-2 bg-page'}>
         {(() => {
           const go = (id: typeof tab) => { familyEditReturnRef.current = null; familyAddFormRef.current = false; setTab(id); };
           const groups: { label: string; ids: (typeof tab)[] }[] = [
@@ -1528,29 +1530,23 @@ FILE SIZE
           const subIds = adding ? addIds : groups.find(g => g.ids.includes(tab))?.ids ?? [];
           return (
             <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <div className="flex-1 flex gap-1 p-1 rounded-2xl bg-slate-100 dark:bg-sunken border border-line">
-                  {groups.map(g => {
-                    const on = g.ids.includes(tab);
-                    return (
-                      <button key={g.label} type="button" aria-pressed={on} onClick={() => { if (!on) go(g.ids[0]); }}
-                        className={`flex-1 min-h-[2.5rem] rounded-xl text-sm font-bold transition ${on ? 'bg-card text-primary shadow-sm' : 'text-muted'}`}>
-                        {g.label}
-                      </button>
-                    );
-                  })}
-                </div>
-                <button type="button" aria-pressed={adding} onClick={() => { if (!adding) go('add'); }}
-                  className="min-h-[2.75rem] px-4 rounded-2xl bg-primary-solid text-white text-sm font-bold whitespace-nowrap active:scale-95">
-                  {isEditing ? '✏️ ویرایش' : '➕ افزودن'}
-                </button>
-              </div>
+              <PageTabs
+                tabs={groups.map(g => ({ id: g.label, label: g.label }))}
+                active={groups.find(g => g.ids.includes(tab))?.label ?? null}
+                onSelect={label => go(groups.find(g => g.label === label)!.ids[0])}
+                action={
+                  <button type="button" aria-pressed={adding} onClick={() => { if (!adding) go('add'); }}
+                    className="flex-none mb-1 min-h-[2.25rem] px-3.5 rounded-full bg-primary-soft text-primary text-sm font-bold whitespace-nowrap active:scale-95">
+                    {isEditing ? 'ویرایش' : '＋ افزودن'}
+                  </button>
+                }
+              />
               {subIds.length > 1 && (
                 <div className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                   {LIB_TABS.filter(t => subIds.includes(t.id)).map(t => (
                     <button key={t.id} type="button" aria-pressed={tab === t.id} onClick={() => go(t.id)}
-                      className={`flex-none min-h-[2.5rem] px-3.5 rounded-full text-xs font-bold whitespace-nowrap border ${tab === t.id ? 'bg-primary-solid text-white border-transparent' : 'bg-card border-line'}`}>
-                      {isEditing && t.id === 'add' ? '✏️ ویرایش واژه' : `${t.icon} ${t.label}`}
+                      className={`flex-none min-h-[2.25rem] px-3 rounded-full text-xs font-bold whitespace-nowrap ${tab === t.id ? 'bg-primary-soft text-primary' : 'text-muted'}`}>
+                      {isEditing && t.id === 'add' ? 'ویرایش واژه' : t.label}
                     </button>
                   ))}
                 </div>
