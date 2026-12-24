@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Star } from 'lucide-react';
+import { Link2, Search, Star, X } from 'lucide-react';
+import { fetchYouTubeTitle, parseYouTubeId } from '../utils/shadowSource';
 import { toggleSave, useVideoLib, vid } from '../utils/videoLib';
 import { VideoWatch, type Practice } from './VideoWatch';
 import { card, chip, inp, btnPrimary } from './ui';
@@ -7,6 +8,8 @@ import { Art } from './pod/Art';
 import { FollowButton } from './FollowButton';
 import { VideoHit, searchMediathek, searchYouTube, ytKey } from '../utils/videoSearch';
 
+const box = 'flex items-center gap-2 h-11 bg-card border border-line rounded-2xl px-3';
+const field = 'flex-1 min-w-0 h-full bg-transparent text-sm outline-none';
 type Filter = 'all' | 'orf' | 'mediathek' | 'youtube';
 
 let cache = { q: '', filter: 'all' as Filter, hits: [] as VideoHit[] }; // تا بستن برنامه
@@ -23,6 +26,19 @@ export const VideoHub: React.FC<{ onPractice: Practice; initial?: VideoHit | nul
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [sel, setSel] = useState<VideoHit | null>(initial || null);
+  const [link, setLink] = useState('');
+  const [opening, setOpening] = useState(false);
+  /** چسباندن لینک یوتیوب → همان صفحهٔ پخش نتیجه‌های جستجو */
+  const openLink = async (v: string) => {
+    setLink(v);
+    const id = parseYouTubeId(v);
+    if (!id || opening) return;
+    setOpening(true); setMsg('');
+    const page = `https://www.youtube.com/watch?v=${id}`;
+    const title = await fetchYouTubeTitle(page).catch(() => '');
+    setOpening(false); setLink('');
+    setSel({ src: 'youtube', id, page, title: title || 'ویدیوی یوتیوب', by: 'YouTube' });
+  };
   const run = async () => {
     if (!q.trim() || busy) return;
     if (!navigator.onLine) { setMsg('اینترنت وصل نیست؛ بعد از وصل‌شدن دوباره جستجو کن.'); return; }
@@ -43,11 +59,17 @@ export const VideoHub: React.FC<{ onPractice: Practice; initial?: VideoHit | nul
   return (
     <div className="space-y-3 text-right" dir="rtl">
       <p className="text-2xs text-muted">تلویزیون آلمان و یوتیوب در یک جستجو</p>
-      <div className="flex gap-2">
-        <input className={`${inp} flex-1`} dir="ltr" value={q} placeholder="z. B. Wohnen, Arbeit" onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === 'Enter' && run()} />
-        {q && <button type="button" aria-label="پاک کردن" onClick={() => { setQ(''); setHits([]); setMsg(''); }}>✕</button>}
-        <button type="button" className={btnPrimary} onClick={run} disabled={busy}>{busy ? '…' : 'جستجو'}</button>
+      <div className={box}>
+        <button data-no-ico type="button" aria-label="جستجو" onClick={run} disabled={busy} className="p-1 text-muted shrink-0 disabled:animate-pulse"><Search size={16} /></button>
+        <input dir="auto" className={field} value={q} enterKeyHint="search" aria-label="جستجوی ویدیو" placeholder="z. B. Wohnen, Arbeit" onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === 'Enter' && run()} />
+        {q && <button data-no-ico type="button" aria-label="پاک کردن" onClick={() => { setQ(''); setHits([]); setMsg(''); }} className="p-1 text-muted shrink-0"><X size={16} /></button>}
       </div>
+      <div className={box}>
+        <Link2 size={16} className={`mx-1 text-muted shrink-0 ${opening ? 'animate-pulse' : ''}`} />
+        <input dir={link ? 'ltr' : 'rtl'} type="url" className={field} value={link} disabled={opening} aria-label="لینک یوتیوب" placeholder="لینک یوتیوب را اینجا بچسبان" onChange={e => openLink(e.target.value)} />
+        {link && !opening && <button data-no-ico type="button" aria-label="پاک کردن لینک" onClick={() => setLink('')} className="p-1 text-muted shrink-0"><X size={16} /></button>}
+      </div>
+      {link && !opening && !parseYouTubeId(link) && <p className="text-xs text-danger">این لینک یوتیوب نیست.</p>}
       <div className="flex flex-wrap gap-2">
         {filters.map(([id, label]) => (
           <button key={id} type="button" className={chip(filter === id)} onClick={() => setFilter(id)}>{label}</button>

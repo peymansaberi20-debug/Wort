@@ -71,7 +71,9 @@ export const FolderSelect: React.FC<{ id: string; className?: string }> = ({ id,
 export const VideoLibrary: React.FC<{
   clips: ShadowClip[]; onWatch: (h: VideoHit) => void; onClip: (id: string) => void;
   renderClips: (list: ShadowClip[]) => React.ReactNode;
-}> = ({ clips, onWatch, onClip, renderClips }) => {
+}> = ({ clips: all, onWatch, onClip, renderClips }) => {
+  // تمرین‌های فقط‌صوتی (بدون تصویر) در تب ویدیو نشان داده نمی‌شوند
+  const clips = all.filter(c => c.kind === 'video' || c.source?.type === 'youtube');
   const lib = useVideoLib();
   const [tab, setTabState] = useState(lastTab);
   const [name, setName] = useState('');
