@@ -40,10 +40,10 @@ const Title: React.FC<{ de: string; fa: string }> = ({ de, fa }) => (
 export const DiscoverHome: React.FC<{ onOpen: (tab: string) => void; onWatch: (h: VideoHit) => void }> = ({ onOpen, onWatch }) => {
   const [hero, ...shows] = SHOWS;
   const tile = (it: Item, cls: string, big?: boolean) => (
-    <button data-no-ico key={it.id} type="button" dir="ltr" lang="de" onClick={() => onOpen(`d:${it.id}`)} style={{ background: it.color }}
+    <button data-no-ico key={it.id} type="button" dir="ltr" onClick={() => onOpen(`d:${it.id}`)} style={{ background: it.color }}
       className={`relative overflow-hidden rounded-2xl text-white text-left p-3 flex flex-col justify-end shadow-sm active:scale-[.98] transition ${cls}`}>
       <span aria-hidden className="absolute -right-6 -top-8 w-28 h-28 rounded-full bg-white/10" />
-      <span className={`font-extrabold leading-tight [overflow-wrap:anywhere] hyphens-auto ${big ? 'text-xl' : 'text-sm'}`}>{it.name}</span>
+      <span className={`font-extrabold leading-tight [overflow-wrap:anywhere] ${big ? 'text-xl' : 'text-sm'}`}>{it.name}</span>
       <span dir="rtl" className="text-2xs text-white/80 text-right self-stretch">{it.note}</span>
     </button>
   );
@@ -52,7 +52,7 @@ export const DiscoverHome: React.FC<{ onOpen: (tab: string) => void; onWatch: (h
       <section className="space-y-2">
         <Title de="Zum Lernen" fa="برای زبان‌آموز" />
         {tile(hero, 'w-full h-32', true)}
-        <div className="grid grid-cols-3 gap-2 md:gap-3">{shows.map(s => tile(s, 'h-28'))}</div>
+        <div className="grid grid-cols-3 gap-2">{shows.map(s => tile(s, 'h-28'))}</div>
       </section>
       <section className="space-y-2">
         <Title de="Deutsch mit der DW" fa="دوره‌های ویدیویی" />
@@ -73,7 +73,7 @@ export const DiscoverHome: React.FC<{ onOpen: (tab: string) => void; onWatch: (h
       </section>
       <section className="space-y-2">
         <Title de="Sender" fa="کانال‌ها" />
-        <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">{SENDER.map(s => (
+        <div className="grid grid-cols-3 gap-2">{SENDER.map(s => (
           <button data-no-ico key={s.id} type="button" onClick={() => onOpen(`d:${s.id}`)} style={{ background: s.color }} className="h-14 rounded-2xl text-white text-base font-extrabold active:scale-95 transition">{s.name}</button>
         ))}</div>
       </section>
@@ -113,7 +113,7 @@ export const DiscoverPage: React.FC<{ tab: string; row: (h: VideoHit) => React.R
       {err ? <p role="alert" className="text-xs font-bold text-primary">دریافت نشد. <button data-no-ico type="button" className="underline" onClick={() => setRetry(n => n + 1)}>تلاش دوباره</button></p>
         : !hits ? <p role="status" className="text-xs text-muted">در حال دریافت…</p>
         : !hits.length ? <p className="text-xs text-muted">چیزی پیدا نشد.{it.yt && !ytKey() ? ' برای این دوره، کلید یوتیوب را در جستجوی ویدیو وارد کن.' : ''}</p>
-        : <div className="grid grid-cols-1 md:grid-cols-2 gap-2">{hits.map(row)}</div>}
+        : hits.map(row)}
     </div>
   );
 };

@@ -2,7 +2,6 @@
 import React, { useState } from 'react';
 import { ChevronRight, Folder, Play, Search, Star, Trash2, X } from 'lucide-react';
 import { CompactGrid, Heading, type Card } from './pod/PodHome';
-import { EmptyState, VideoRow } from './VideoCardParts';
 import { DiscoverHome, DiscoverPage } from './VideoDiscover';
 import { Art } from './pod/Art';
 import { askConfirm } from '../utils/feedback';
@@ -31,6 +30,8 @@ const useOrder = (key: string) => {
   return [v, (o: Order) => { set(o); try { localStorage.setItem(key, o); } catch { /* حافظه پر */ } }] as const;
 };
 const isTvClip = (c: ShadowClip) => c.kind === 'video' && c.source?.type !== 'youtube';
+const meta = (h: VideoHit) => [h.ts ? new Date(h.ts * 1000).toLocaleDateString('de-DE') : '', h.mins ? `${h.mins} min` : ''].filter(Boolean).join(' · ');
+
 export const FolderSelect: React.FC<{ id: string; className?: string }> = ({ id, className = 'max-w-[8rem]' }) => {
   const lib = useVideoLib();
   const folders = lib.filter(r => r.name && !r.del);
@@ -70,9 +71,9 @@ export const FolderSelect: React.FC<{ id: string; className?: string }> = ({ id,
 };
 
 export const VideoLibrary: React.FC<{
-  clips: ShadowClip[]; onWatch: (h: VideoHit) => void; onClip: (id: string) => void; onSearch: () => void;
+  clips: ShadowClip[]; onWatch: (h: VideoHit) => void; onClip: (id: string) => void;
   renderClips: (list: ShadowClip[]) => React.ReactNode;
-}> = ({ clips: all, onWatch, onClip, onSearch, renderClips }) => {
+}> = ({ clips: all, onWatch, onClip, renderClips }) => {
   // تمرین‌های فقط‌صوتی (بدون تصویر) در تب ویدیو نشان داده نمی‌شوند
   const clips = all.filter(c => c.kind === 'video' || c.source?.type === 'youtube');
   const lib = useVideoLib();
@@ -94,15 +95,26 @@ export const VideoLibrary: React.FC<{
   const folder = folders.find(f => f.id === tab);
   const open = ['saved', 'clips', 'abos', 'neu'].includes(tab) || folder || page ? tab : '';
 
-  const videoCard = (r: VRec): Card => ({ key: r.id, wide: true, mins: r.hit!.mins, art: thumbOf(r.hit!), tv: r.hit!.src === 'mediathek', show: r.hit!.by, title: r.hit!.title, onPlay: () => onWatch(r.hit!) });
-  const clipCard = (c: ShadowClip): Card => ({ key: c.id, wide: true, tv: isTvClip(c), art: c.source?.type === 'youtube' ? `https://i.ytimg.com/vi/${c.source.id}/mqdefault.jpg` : undefined, show: [c.lvl, `${c.segs.length} جمله`].filter(Boolean).join(' · '), title: c.title, onPlay: () => onClip(c.id) });
+  const videoCard = (r: VRec): Card => ({ key: r.id, art: thumbOf(r.hit!), tv: r.hit!.src === 'mediathek', show: r.hit!.by, title: r.hit!.title, onPlay: () => onWatch(r.hit!) });
+  const clipCard = (c: ShadowClip): Card => ({ key: c.id, tv: isTvClip(c), art: c.source?.type === 'youtube' ? `https://i.ytimg.com/vi/${c.source.id}/mqdefault.jpg` : undefined, show: [c.lvl, `${c.segs.length} جمله`].filter(Boolean).join(' · '), title: c.title, onPlay: () => onClip(c.id) });
 
   /** ردیف ویدیو؛ برای ذخیره‌ها (r) و قسمت‌های برنامهٔ دنبال‌شده (hit) یکی است */
-  const row = (hit: VideoHit, r?: VRec) => (
-    <VideoRow key={r?.id || vid(hit)} hit={hit} onOpen={onWatch}>{r && <FolderSelect id={r.id} />}</VideoRow>
-  );
-  const rows = 'grid grid-cols-1 md:grid-cols-2 gap-2';
-  const empty = (t: string, search?: boolean) => <EmptyState text={t} onSearch={search ? onSearch : undefined} />;
+  const row = (hit: VideoHit, r?: VRec) => {
+    const on = lib.some(x => x.id === vid(hit) && x.saved);
+    return (
+      <div key={r?.id || vid(hit)} className="flex items-center gap-2 p-2.5 rounded-2xl border border-line bg-card" dir="ltr">
+        <button data-no-ico type="button" aria-label={`پخش ${hit.title}`} onClick={() => onWatch(hit)} className="shrink-0"><Art src={thumbOf(hit)} tv={hit.src === 'mediathek'} className="w-14 h-14 rounded-xl" /></button>
+        <div className="flex-1 min-w-0 text-left">
+          <p className="text-2xs text-muted truncate">{hit.by}</p>
+          <button data-no-ico type="button" onClick={() => onWatch(hit)} className="text-left text-xs font-bold line-clamp-2 [overflow-wrap:anywhere]">{hit.title}</button>
+          {!!meta(hit) && <p className="text-2xs text-muted">{meta(hit)}</p>}
+          {r && <FolderSelect id={r.id} />}
+        </div>
+        <button data-no-ico type="button" aria-label={on ? 'حذف از ذخیره‌ها' : 'ذخیره'} aria-pressed={on} onClick={() => toggleSave(hit)} className="p-2 text-primary shrink-0"><Star size={18} fill={on ? 'currentColor' : 'none'} /></button>
+      </div>
+    );
+  };
+  const empty = (t: string) => <p className="text-xs text-muted">{t}</p>;
   const match = (title: string, by?: string) => !q.trim() || score(q, title, by) > 0;
   const searchBox = (label: string) => (
     <div className="flex items-center gap-2 bg-card border border-line rounded-2xl px-3">
@@ -121,9 +133,9 @@ export const VideoLibrary: React.FC<{
   const showCard = (s: TvShow): Card => {
     const e = feed.episodes(s)[0];
     const openPage = () => setTab(showId(s));
-    return { key: showId(s), wide: true, tv: true, show: `${s.channel} · ${s.topic}`, title: e?.title || 'Neueste Folge', mins: e?.mins, onTitle: openPage, onPlay: e ? () => onWatch(e) : openPage };
+    return { key: showId(s), tv: true, show: `${s.channel} · ${s.topic}`, title: e?.title || 'Neueste Folge', mins: e?.mins, onTitle: openPage, onPlay: e ? () => onWatch(e) : openPage };
   };
-  const epCard = (h: VideoHit): Card => ({ key: vid(h), wide: true, art: thumbOf(h), tv: true, show: h.by, title: h.title, mins: h.mins, onPlay: () => onWatch(h) });
+  const epCard = (h: VideoHit): Card => ({ key: vid(h), tv: true, show: h.by, title: h.title, mins: h.mins, onPlay: () => onWatch(h) });
   const back = <button data-no-ico data-back type="button" onClick={() => setTab(page ? 'abos' : '')} className="flex items-center gap-1 text-sm font-bold text-primary"><ChevronRight size={18} />بازگشت</button>;
   const noAbos = 'در جستجوی ویدیو، زیر هر نتیجهٔ تلویزیون «دنبال کردن» را بزن.';
   const noNew = shows.length ? 'هنوز قسمتی دریافت نشده است.' : 'با دنبال کردن برنامه‌ها، قسمت‌های تازه اینجا می‌آیند.';
@@ -151,7 +163,7 @@ export const VideoLibrary: React.FC<{
         <ShowHero tv show={{ id: 0, title: page.topic, by: page.channel, art: '' }} fav={shows.some(s => showId(s) === tab)} onFav={() => toggleFollow(page)} />
         {searchBox('جستجو در قسمت‌های این برنامه…')}
         {status(source)}
-        <div className={rows}>{list.map(h => row(h))}</div>
+        {list.map(h => row(h))}
         {!list.length && !source.busy && empty(q ? 'چیزی پیدا نشد.' : 'قسمتی پیدا نشد.')}
       </div>
     );
@@ -162,8 +174,8 @@ export const VideoLibrary: React.FC<{
       {back}
       <Heading title={tab === 'abos' ? 'Abos' : 'Neu'} count={tab === 'abos' ? shows.length : feed.newest.length} />
       {status(feed)}
-      {tab === 'neu' ? <div className={rows}>{feed.newest.slice(0, 60).map(h => row(h))}</div> : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+      {tab === 'neu' ? feed.newest.slice(0, 60).map(h => row(h)) : (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-8 gap-3">
           {shows.map(s => (
             <button data-no-ico key={showId(s)} type="button" dir="ltr" onClick={() => setTab(showId(s))} className="min-w-0 flex flex-col justify-start text-left active:scale-95 transition">
               <Art tv className="w-full aspect-square rounded-2xl shadow-sm" />
@@ -205,7 +217,7 @@ export const VideoLibrary: React.FC<{
             <div className="max-w-[14rem]"><SortSelect<Order> value={videoOrder} onChange={setVideoOrder} options={['newest', 'oldest', 'alpha']} /></div>
           </>
         )}
-        {!!vids.length && <div className={rows}>{vids.map(r => row(r.hit!, r))}</div>}
+        {vids.map(r => row(r.hit!, r))}
         {!!cl.length && renderClips(cl)}
         {!vids.length && !cl.length && empty(q ? 'چیزی پیدا نشد.' : 'هنوز چیزی اینجا نیست.')}
       </div>
@@ -218,12 +230,7 @@ export const VideoLibrary: React.FC<{
 
   return (
     <div className="space-y-5 pb-16">
-      <header className="space-y-2">
-        <h1 className="text-2xl font-extrabold">ویدیوها</h1>
-        <button data-no-ico type="button" onClick={onSearch} className="w-full h-11 flex items-center gap-2 px-4 rounded-full border border-line bg-card text-sm text-muted hover:border-primary transition">
-          <Search size={16} className="shrink-0" /><span className="truncate">جستجوی ویدیو یا لینک یوتیوب…</span>
-        </button>
-      </header>
+      <h1 className="text-2xl font-extrabold">ویدیوها</h1>
       {!!cont.length && (
         <section className="space-y-2">
           <Heading title="Weiter" count={cont.length} />
@@ -242,7 +249,6 @@ export const VideoLibrary: React.FC<{
                   <div className="p-3 text-left">
                     <p className="text-2xs text-white/70 truncate">{r.hit!.by}</p>
                     <p className="text-sm font-bold leading-snug line-clamp-2 min-h-[2lh]">{r.hit!.title}</p>
-                    {!!r.dur && <p dir="rtl" className="mt-1 text-2xs text-white/70 text-right">{Math.max(1, Math.round((r.dur - r.pos!) / 60)).toLocaleString('fa-IR')} دقیقه مانده</p>}
                     <div className="mt-2 h-1 rounded-full bg-white/30 overflow-hidden"><div className="h-full bg-white" style={{ width: `${r.dur ? (r.pos! / r.dur) * 100 : 0}%` }} /></div>
                   </div>
                 </article>
@@ -255,7 +261,7 @@ export const VideoLibrary: React.FC<{
       <YouTubeChannels onOpen={setTab} onWatch={onWatch} />
       <section className="space-y-1.5">
         <Heading title="Abos" count={shows.length} onClick={() => setTab('abos')} />
-        {shows.length ? <CompactGrid cards={shows.map(showCard)} onMore={() => setTab('abos')} /> : empty(noAbos, true)}
+        {shows.length ? <CompactGrid cards={shows.map(showCard)} onMore={() => setTab('abos')} /> : empty(noAbos)}
       </section>
       <section className="space-y-1.5">
         <Heading title="Neu" count={feed.newest.length} onClick={() => setTab('neu')} />
@@ -264,14 +270,14 @@ export const VideoLibrary: React.FC<{
       </section>
       <section className="space-y-1.5">
         <Heading title="Gespeichert" count={saved.length} onClick={() => setTab('saved')} />
-        {saved.length ? <CompactGrid cards={saved.map(videoCard)} onMore={() => setTab('saved')} /> : empty('ستارهٔ کنار هر نتیجهٔ جستجو را بزن تا اینجا بیاید.', true)}
+        {saved.length ? <CompactGrid cards={saved.map(videoCard)} onMore={() => setTab('saved')} /> : empty('ستارهٔ کنار هر نتیجهٔ جستجو را بزن تا اینجا بیاید.')}
       </section>
       <section className="space-y-1.5">
         <Heading title="Ordner" count={folders.length} />
         {folders.length > 1 && <div className="max-w-[14rem]"><SortSelect<Order> value={folderOrder} onChange={setFolderOrder} options={['newest', 'oldest', 'alpha', 'count']} /></div>}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 gap-2">
           {sortedFolders.map(f => (
-            <button data-no-ico key={f.id} type="button" onClick={() => setTab(f.id)} className="flex items-center gap-2 p-3 rounded-xl border border-line bg-card text-xs font-bold min-w-0"><Folder size={20} className="text-primary shrink-0" /><span dir="auto" className="flex-1 truncate text-start">{f.name}</span><span className="text-2xs text-muted">{size(f.id).toLocaleString('fa-IR')}</span></button>
+            <button data-no-ico key={f.id} type="button" onClick={() => setTab(f.id)} className="flex items-center gap-2 p-3 rounded-xl border border-line bg-card text-xs font-bold min-w-0"><Folder size={20} className="text-primary shrink-0" /><span dir="auto" className="truncate">{f.name}</span></button>
           ))}
         </div>
         <form className="flex gap-2" onSubmit={e => { e.preventDefault(); if (name.trim()) { patch(`f_${Date.now()}`, { name: name.trim() }); setName(''); } }}>
