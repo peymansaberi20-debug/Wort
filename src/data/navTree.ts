@@ -75,6 +75,7 @@ const practiceChildren = (main: string): NavNode[] | undefined => {
       subNode(main, 'phrase', 'nvv', '🔗', 'Nomen-Verb-Verbindungen', true),
       subNode(main, 'phrase', 'kolloc', '🧩', 'Kollokationen', true),
       subNode(main, 'phrase', 'idiom', '🗨️', 'Redewendungen', true),
+      subNode(main, 'phrase', 'teil1', '💡', 'متن‌های آمادهٔ Teil 1'),
     ];
     case 'schreiben': return SCHREIBEN_MODES.map(m => exNode(main, m));
     case 'hoeren': return HOEREN_MODES.map(m => exNode(main, m));

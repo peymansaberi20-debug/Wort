@@ -29,7 +29,6 @@ import { FbScoreBar, FbWhy } from './FeedbackKit';
 import { fbMake, fbSummaryFrom } from '../utils/feedbackKit';
 import { generateText, hasApiKey, unwrapChatText } from '../utils/aiProvider';
 import { useHeaderSpec } from './ExerciseHeader';
-import { TelcTeil1Ideas } from './TelcTeil1Ideas';
 import { CountChips, LevelChips, PrimaryBtn, PrintPreview, Section, toFa, useConfirm, prG, prFa } from './trainerUI';
 import { PhraseEditor, type PhraseDraft } from './PhraseEditor';
 import { greetFirst } from '../utils/userName';
@@ -508,8 +507,6 @@ export const PhraseTrainer: React.FC<PhraseTrainerProps> = ({ initialKind, initi
             options={(CATS[kind] || []).map(c => ({ id: c.id, label: c.label, count: kindItems.filter(p => p.cat === c.id).length, group: catGroup(kind, c) }))} />
         )}
       </div>
-
-      {view === 'learn' && kind === 'redemittel' && <TelcTeil1Ideas />}
 
       {/* ───────── یادگیری ───────── */}
       {view === 'learn' && (

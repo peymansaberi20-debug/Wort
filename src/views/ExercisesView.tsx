@@ -81,7 +81,8 @@ const ShadowingHub = lazyPreload(() => import('../components/ShadowingHub').then
 const LesenTrainer = lazyPreload(() => import('../components/LesenTrainer').then(m => ({ default: m.LesenTrainer })));
 const ComprehensiveExam = lazyPreload(() => import('../components/ComprehensiveExam').then(m => ({ default: m.ComprehensiveExam })));
 const PhraseTrainer = lazyPreload(() => import('../components/PhraseTrainer').then(m => ({ default: m.PhraseTrainer })));
-const preloadTabChunks = () => { SprechenTrainer.preload(); ShadowingHub.preload(); LesenTrainer.preload(); ComprehensiveExam.preload(); HoerenTrainer.preload(); PhraseTrainer.preload(); };
+const TelcTeil1Ideas = lazyPreload(() => import('../components/TelcTeil1Ideas').then(m => ({ default: m.TelcTeil1Ideas })));
+const preloadTabChunks = () => { SprechenTrainer.preload(); ShadowingHub.preload(); LesenTrainer.preload(); ComprehensiveExam.preload(); HoerenTrainer.preload(); PhraseTrainer.preload(); TelcTeil1Ideas.preload(); };
 import { ExamHub } from '../components/ExamHub';
 import { IdiomTrainer } from '../components/IdiomTrainer';
 import { B2GrammarHub } from '../components/B2GrammarHub';
@@ -2017,8 +2018,8 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     );
   };
         
-  // تب Redemittel: فهرست ۴ تمرین؛ با انتخاب هر کدام در پنجرهٔ جدا (با ضربدر) باز می‌شود
-  const [phraseKind, setPhraseKind] = useState<PhraseKind | null>(null);
+  // تب Redemittel: فهرست ۴ تمرین + متن‌های آمادهٔ Teil 1؛ با انتخاب هر کدام در پنجرهٔ جدا (با ضربدر) باز می‌شود
+  const [phraseKind, setPhraseKind] = useState<PhraseKind | 'teil1' | null>(null);
   // پیش‌بارگذاری تب‌های سنگین در زمان بیکاری تا کلیک روی Sprechen / Lesen / Prüfung بدون مکث باز شود
   useEffect(() => {
     const w = window as any;
@@ -2056,7 +2057,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   useNavReport('prac', mainTab, showMenu);
   useNavReport('phrase', phraseKind ?? '', showMenu && mainTab === 'phrases');
   useNavTarget('prac', t => { preloadTabChunks(); setMainTab(t as MainTab); if (t === 'phrases') setPhraseKind(null); });
-  useNavTarget('phrase', k => setPhraseKind(k as PhraseKind));
+  useNavTarget('phrase', k => setPhraseKind(k as PhraseKind | 'teil1'));
   useNavTarget('gramleaf', id => {
     const hit = ALL_LEAVES.find(h => h.leaf.id === id);
     if (hit) openGramHit(hit);
@@ -2238,14 +2239,25 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
         {renderTabHeader()}
         {phraseKind === null ? (
           <div className="space-y-5">
-            <ExHero icon="💬" title="Redemittel" subtitle="عبارت‌های آماده، ترکیب‌ها و اصطلاحات برای نوشتن و حرف زدن" chips={[`${faNum(PHRASE_ITEMS.length)} بخش`]} />
+            <ExHero icon="💬" title="Redemittel" subtitle="عبارت‌های آماده، ترکیب‌ها و اصطلاحات برای نوشتن و حرف زدن" chips={[`${faNum(PHRASE_ITEMS.length + 1)} بخش`]} />
             <ExGrid>
               {PHRASE_ITEMS.map((it, i) => (
                 <ExCard key={it.kind} index={i} tone={i % 2 ? 'accent' : 'primary'} icon={it.icon}
                   title={<span dir="ltr" className="block" style={{ textAlign: 'right' }}>{PHRASE_KIND_LABEL[it.kind]}</span>}
                   desc={it.desc} onClick={() => setPhraseKind(it.kind)} />
               ))}
+              <ExCard index={PHRASE_ITEMS.length} tone="primary" icon="💡"
+                title="متن‌های آمادهٔ Teil 1"
+                desc="mündlich telc B2 — موضوع را انتخاب کن"
+                onClick={() => setPhraseKind('teil1')} />
             </ExGrid>
+          </div>
+        ) : phraseKind === 'teil1' ? (
+          <div className="space-y-3">
+            <ExerciseHeader title="متن‌های آمادهٔ Teil 1" onBack={() => setPhraseKind(null)} />
+            <Suspense fallback={<LazyFallback label="در حال بارگذاری…" />}>
+              <TelcTeil1Ideas />
+            </Suspense>
           </div>
         ) : (
           <HeaderScope>{({ print, back }) => (

@@ -5,7 +5,7 @@ import { TEIL1 } from '../data/telcB2/parse';
 import { ClickableWords } from './WordLookup';
 import { card, chip } from './ui';
 
-/** متن‌های آمادهٔ Teil 1 (telc B2) — در Redemittel و داخل آزمون */
+/** متن‌های آمادهٔ Teil 1 (telc B2) — کاشی مستقل در تب Redemittel و داخل آزمون */
 export const TelcTeil1Ideas: React.FC<{ onWord?: (w: string) => void }> = ({ onWord }) => {
   const [sel, setSel] = useState<number | null>(null);
   const t = sel === null ? null : TEIL1[sel];
