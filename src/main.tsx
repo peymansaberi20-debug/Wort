@@ -1,3 +1,4 @@
+import { autoUpdate } from './utils/autoUpdate';
 // باید اولین import باشد: لایهٔ ذخیره‌سازی بزرگ‌ظرفیت پشت localStorage (kvStore) پیش از هر ماژول دیگر نصب می‌شود
 import './utils/kvStore';
 import {createRoot} from 'react-dom/client';
@@ -20,3 +21,5 @@ installHScrollLayer(); // اسکرول افقی نوار تب‌ها با چرخ
 initStorage().finally(() => {
   createRoot(document.getElementById('root')!).render(<ErrorBoundary label="برنامه"><App /><FeedbackHost /></ErrorBoundary>);
 });
+
+autoUpdate();

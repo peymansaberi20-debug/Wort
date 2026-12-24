@@ -3,10 +3,13 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 import {defineConfig} from 'vite';
 
+const BUILD = String(Date.now());
+
 export default defineConfig(() => {
   return {
     base: '/Wort/',
-    plugins: [react(), tailwindcss()],
+    define: { __BUILD__: JSON.stringify(BUILD) },
+    plugins: [{ name: 'version-file', generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ v: BUILD }) }); } }, react(), tailwindcss()],
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname || '.', '.'),

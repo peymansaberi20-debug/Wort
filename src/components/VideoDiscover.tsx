@@ -1,12 +1,9 @@
 /** کشف ویدیو: برنامه‌های مناسب زبان‌آموز، دوره‌های DW و کانال‌های تلویزیون. همه از همان VideoHit استفاده می‌کنند. */
-import React, { useEffect, useState } from 'react';
-import { Play, Search } from 'lucide-react';
-import { VideoHit, queryMediathek, searchYouTube, ytKey } from '../utils/videoSearch';
-import { vid } from '../utils/videoLib';
-import { FollowButton } from './FollowButton';
+import React from 'react';
+import { Play } from 'lucide-react';
+import type { VideoHit } from '../utils/videoSearch';
 import { ChannelLogo } from './TvArt';
 import { TvChannel } from './TvChannel';
-import { MoreList } from './MoreList';
 
 interface Item { id: string; name: string; note: string; color: string; q?: string; channel?: string; yt?: string }
 const SHOWS: Item[] = [
@@ -23,24 +20,9 @@ const NICOS = [['A1', '4-eDoThe6qo'], ['A2', 'Lg5P2w_Ro1c'], ['B1', 'LkufozluseI
 const SENDER: Item[] = ([['ZDF', '#b85a10'], ['ARD', '#163a70'], ['DW', '#05506b'], ['ARTE', '#a4421f'], ['KiKA', '#2f6b35'], ['3sat', '#8e1f2b']] as const)
   .map(([n, color]) => ({ id: n, name: n, note: 'تازه‌ترین برنامه‌ها', color, channel: n }));
 const ALL = [...SHOWS, ...COURSES, ...SENDER];
-const cache = new Map<string, VideoHit[]>();
-
-async function load(it: Item, q: string): Promise<VideoHit[]> {
-  const queries = [
-    ...(it.q ? [{ fields: ['title', 'topic'], query: it.q }] : []),
-    ...(q ? [{ fields: ['title', 'topic'], query: q }] : []),
-    ...(it.channel ? [{ fields: ['channel'], query: it.channel }] : []),
-  ];
-  const tv = await queryMediathek(queries, 500).catch(e => { if (it.yt && ytKey()) return []; throw e; });
-  if (tv.length || !it.yt || !ytKey()) return tv;
-  return (await searchYouTube(`${it.yt} ${q}`.trim())).filter(h => /DW|Deutsch/i.test(h.by));
-}
-
 const Title: React.FC<{ de: string; fa: string }> = ({ de, fa }) => (
   <div dir="ltr" className="flex items-baseline justify-between gap-2"><h2 className="text-base font-extrabold">{de}</h2><span dir="rtl" className="text-2xs text-muted">{fa}</span></div>
 );
-
-const isSender = (id: string) => SENDER.some(s => s.id === id);
 
 export const DiscoverHome: React.FC<{ onOpen: (tab: string) => void; onWatch: (h: VideoHit) => void }> = ({ onOpen, onWatch }) => {
   const [hero, ...shows] = SHOWS;
@@ -88,38 +70,5 @@ export const DiscoverHome: React.FC<{ onOpen: (tab: string) => void; onWatch: (h
 
 export const DiscoverPage: React.FC<{ tab: string; row: (h: VideoHit) => React.ReactNode; onWatch: (h: VideoHit) => void }> = ({ tab, row, onWatch }) => {
   const it = ALL.find(x => `d:${x.id}` === tab);
-  const [draft, setDraft] = useState('');
-  const [q, setQ] = useState('');
-  const [hits, setHits] = useState<VideoHit[] | null>(null);
-  const [err, setErr] = useState(false);
-  const [retry, setRetry] = useState(0);
-  useEffect(() => {
-    if (!it || isSender(it.id)) return;
-    let dead = false;
-    const key = `${it.id}|${q}`;
-    setHits(cache.get(key) || null); setErr(false);
-    load(it, q).then(h => { if (h.length) cache.set(key, h); if (!dead) setHits(h); })
-      .catch(() => { if (!dead) setErr(true); });
-    return () => { dead = true; };
-  }, [it, q, retry]);
-  if (!it) return null;
-  if (isSender(it.id)) return <TvChannel channel={it.id} color={it.color} row={row} onWatch={onWatch} />;
-  const follow = it.q && hits?.find(h => h.src === 'mediathek' && h.topic?.toLowerCase().includes(it.q!.toLowerCase()));
-  return (
-    <div className="space-y-2">
-      <header dir="ltr" style={{ background: it.color }} className="rounded-2xl p-4 text-white">
-        <h1 className="text-xl font-extrabold">{it.name}</h1>
-        <p dir="rtl" className="text-2xs text-white/80 text-right">{it.note}</p>
-      </header>
-      {follow && <FollowButton key={vid(follow)} hit={follow} />}
-      <form className="flex items-center gap-2 bg-card border border-line rounded-2xl px-3" onSubmit={e => { e.preventDefault(); setQ(draft.trim()); }}>
-        <button data-no-ico type="submit" aria-label="جستجو" className="text-muted"><Search size={16} /></button>
-        <input dir="auto" value={draft} enterKeyHint="search" onChange={e => { setDraft(e.target.value); if (!e.target.value) setQ(''); }} placeholder={`جستجو در ${it.name}`} className="flex-1 min-w-0 bg-transparent py-2.5 text-sm outline-none" />
-      </form>
-      {err ? <p role="alert" className="text-xs font-bold text-primary">دریافت نشد. <button data-no-ico type="button" className="underline" onClick={() => setRetry(n => n + 1)}>تلاش دوباره</button></p>
-        : !hits ? <p role="status" className="text-xs text-muted">در حال دریافت…</p>
-        : !hits.length ? <p className="text-xs text-muted">چیزی پیدا نشد.{it.yt && !ytKey() ? ' برای این دوره، کلید یوتیوب را در جستجوی ویدیو وارد کن.' : ''}</p>
-        : <MoreList items={hits} render={row} />}
-    </div>
-  );
+  return it ? <TvChannel name={it.name} channel={it.channel} term={it.q} yt={it.yt} color={it.color} row={row} onWatch={onWatch} /> : null;
 };

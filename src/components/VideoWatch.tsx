@@ -238,6 +238,12 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
   const whole = from === 0 && to === last;
 
   const sentences = useMemo(() => full.map(l => l.de), [full]);
+  // فیلم کامل هزاران خط دارد؛ فقط خط‌های دور و بر جملهٔ فعلی ساخته می‌شوند (وگرنه گوشی هنگ می‌کند)
+  const [extra, setExtra] = useState({ up: 0, down: 0 });
+  const base = Math.floor(Math.max(idx, 0) / 20) * 20;
+  const first = Math.max(0, base - 10 - extra.up), end = Math.min(lines.length, base + 30 + extra.down);
+  const long = lines.length > 300;
+  const [analyze, setAnalyze] = useState(false);
   const loadingSubs = hit.src === 'mediathek' && !!hit.subs && !cues.length && !note;
 
   const addSubs = (text: string) => {
@@ -351,12 +357,14 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
             </div>
           )}
           <div ref={list} className="relative max-h-[min(9rem,20dvh)] overflow-y-auto overscroll-contain space-y-1 p-1.5">
-            {lines.map((s, i) => (
+            {first > 0 && <button data-no-ico type="button" onClick={() => setExtra(e => ({ ...e, up: e.up + 40 }))} className="w-full min-h-9 text-xs font-bold text-primary">جمله‌های قبلی</button>}
+            {lines.slice(first, end).map((s, k) => { const i = first + k; return (
               <div key={i} data-i={i} dir="ltr" className={`flex gap-2 p-2 rounded-xl text-left text-sm ${i === idx ? 'bg-primary-soft font-bold' : 'text-muted'}`}>
                 <button data-no-ico type="button" onClick={() => playLine(i)} aria-label={`پخش از جملهٔ ${i + 1}`} className="shrink-0 w-7 h-7 rounded-full border border-line flex items-center justify-center text-primary"><Play size={12} /></button>
                 <FitLine noLookup className="flex-1 leading-7">{prefs.de ? <PeekWords text={s.de} float player={player} resetKey={seq} findWord={findWord} onAdd={quickAdd} onProfile={openProfile} /> : '•••'}</FitLine>
               </div>
-            ))}
+            ); })}
+            {end < lines.length && <button data-no-ico type="button" onClick={() => setExtra(e => ({ ...e, down: e.down + 40 }))} className="w-full min-h-9 text-xs font-bold text-primary">مشاهده بیشتر</button>}
           </div>
         </div>
       )}
@@ -405,7 +413,9 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
       </div>
 
       {lines.length > 0
-        ? <VideoSmart key={sentences[0] + sentences.length} sentences={sentences} />
+        ? long && !analyze
+          ? <button data-no-ico type="button" onClick={() => setAnalyze(true)} className={`${btnPrimary} w-full`}>تحلیل واژه‌های این فیلم</button>
+          : <VideoSmart key={sentences[0] + sentences.length} sentences={sentences} />
         : !loadingSubs && <p className="rounded-2xl border border-line bg-card p-3 text-xs leading-6">این ویدیو زیرنویس زمان‌دار ندارد؛ برآورد سختی، فهرست واژه‌های تازه و کوییز فقط با زیرنویس آلمانی کار می‌کنند.</p>}
     </div>
   );

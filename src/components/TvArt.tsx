@@ -1,6 +1,7 @@
 /** آرم شبکه‌ها و عکس قسمت‌ها */
 import React, { useEffect, useRef, useState } from 'react';
 import type { VideoHit } from '../utils/videoSearch';
+import { thumbOf } from '../utils/videoLib';
 
 const DOMAINS: [RegExp, string, string][] = [
   [/^zdf/i, 'zdf', 'zdf.de'], [/^ard$/i, 'ard', 'ardmediathek.de'], [/^dw/i, 'dw', 'dw.com'],
@@ -21,34 +22,42 @@ const found = new Map<string, Promise<string>>();
 const official = (page: string) => {
   let p = found.get(page);
   if (!p) {
-    p = fetch(`/api/tv-art?url=${encodeURIComponent(page)}`).then(r => r.json()).then(j => String(j.image || '')).catch(() => '');
+    p = location.hostname.endsWith('github.io') ? Promise.resolve('') : fetch(`/api/tv-art?url=${encodeURIComponent(page)}`).then(r => r.json()).then(j => String(j.image || '')).catch(() => '');
     found.set(page, p);
   }
   return p;
 };
 
-/** عکس رسمی قسمت؛ اگر نبود، یک فریم از خود ویدیو. فقط وقتی دیده شود بار می‌شود. */
+/** عکس قسمت. زیر آن همیشه یک کارت خوانا هست تا روی گوشی کاشی خاکستری نماند. */
 export const EpArt: React.FC<{ hit: VideoHit; className?: string }> = ({ hit, className = '' }) => {
   const box = useRef<HTMLSpanElement>(null);
   const [seen, setSeen] = useState(false);
   const [img, setImg] = useState<string | null>(null);
+  const [frame, setFrame] = useState(false);
+  const thumb = thumbOf(hit);
   useEffect(() => {
     if (!box.current || typeof IntersectionObserver === 'undefined') return;
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setSeen(true); io.disconnect(); } }, { rootMargin: '150px' });
+    // بیرون از دید، ویدیو برداشته می‌شود تا حافظهٔ گوشی پر نشود
+    const io = new IntersectionObserver(([e]) => { setSeen(e.isIntersecting); if (!e.isIntersecting) setFrame(false); }, { rootMargin: '100px' });
     io.observe(box.current);
     return () => io.disconnect();
   }, []);
   useEffect(() => {
     let live = true;
     setImg(null);
-    if (seen) official(hit.page).then(u => { if (live) setImg(u); });
+    if (seen && !thumb) official(hit.page).then(u => { if (live) setImg(u); });
     return () => { live = false; };
-  }, [seen, hit.page]);
+  }, [seen, hit.page, thumb]);
   return (
     <span ref={box} className={`relative block overflow-hidden bg-slate-700 ${className}`}>
-      {img ? <img src={img} alt="" onError={() => setImg('')} className="w-full h-full object-cover" />
-        : img === '' && hit.video ? <video src={`${hit.video}#t=45`} muted playsInline preload="metadata" tabIndex={-1} aria-hidden className="w-full h-full object-cover pointer-events-none" />
-        : null}
+      <span aria-hidden className="absolute inset-0 flex items-center justify-center p-2 text-center text-xs font-extrabold text-white/80"><span className="line-clamp-2">{hit.topic || hit.by}</span></span>
+      {thumb || img ? <img src={thumb || img!} alt="" loading="lazy" onError={() => setImg('')} className="relative w-full h-full object-cover" />
+        : seen && img === '' && hit.video ? (
+          // آیفون فریم را فقط بعد از شروع پخشِ بی‌صدا می‌کشد؛ پس پخش و فوراً توقف
+          <video src={`${hit.video}#t=45`} muted autoPlay playsInline preload="metadata" tabIndex={-1} aria-hidden
+            onTimeUpdate={e => { e.currentTarget.pause(); setFrame(true); }}
+            className={`relative w-full h-full object-cover pointer-events-none ${frame ? '' : 'opacity-0'}`} />
+        ) : null}
     </span>
   );
 };
