@@ -1,7 +1,7 @@
 import { ShadowLink } from './TabExtras';
 /** صفحهٔ اصلی تب ویدیو، هم‌شکل تب پادکست: Weiter، Abos، Neu، Gespeichert، Ordner، Übungen */
 import React, { useState } from 'react';
-import { ChevronRight, Folder, Play, Search, Star, Trash2, X } from 'lucide-react';
+import { ChevronRight, Folder, Play, Search, Settings, Star, Trash2, X } from 'lucide-react';
 import { CompactGrid, Heading, type Card } from './pod/PodHome';
 import { DiscoverHome, DiscoverPage } from './VideoDiscover';
 import { Art } from './pod/Art';
@@ -94,7 +94,10 @@ export const VideoLibrary: React.FC<{
   const yt = useFeeds(channels.map(c => c.id));
   const newest = [...feed.newest, ...channels.flatMap(c => yt.feeds[c.id]?.hits || [])].sort((a, b) => (b.ts || 0) - (a.ts || 0));
   const aboCount = shows.length + channels.length;
-  const [foldersOpen, setFoldersOpen] = useState(false);
+  // تنظیمات پوشه‌ها بالای صفحهٔ Ordner
+  const [manage, setManage] = useState(false);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [target, setTarget] = useState('');
   // صفحهٔ برنامه بعد از لغو دنبال‌کردن هم باز می‌ماند
   const page = tab.startsWith('tv:') ? lib.find(r => r.id === tab)?.follow : undefined;
   const pageFeed = useTvFeed(page && !shows.some(s => showId(s) === tab) ? [page] : []);
@@ -102,7 +105,7 @@ export const VideoLibrary: React.FC<{
   const saved = lib.filter(r => r.saved && r.hit).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
   const cont = lib.filter(r => r.hit && r.seen && (r.pos || 0) > 5 && (r.pos || 0) < (r.dur || Infinity) * 0.95).sort((a, b) => b.seen! - a.seen!).slice(0, 10);
   const folder = folders.find(f => f.id === tab);
-  const open = ['saved', 'clips', 'abos', 'neu'].includes(tab) || folder || page ? tab : '';
+  const open = ['saved', 'clips', 'abos', 'neu', 'ordner'].includes(tab) || folder || page ? tab : '';
 
   const videoCard = (r: VRec): Card => ({ key: r.id, art: thumbOf(r.hit!), tv: r.hit!.src === 'mediathek', show: r.hit!.by, title: r.hit!.title, onPlay: () => onWatch(r.hit!) });
   const clipCard = (c: ShadowClip): Card => ({ key: c.id, tv: isTvClip(c), art: c.source?.type === 'youtube' ? `https://i.ytimg.com/vi/${c.source.id}/mqdefault.jpg` : undefined, show: [c.lvl, `${c.segs.length} جمله`].filter(Boolean).join(' · '), title: c.title, onPlay: () => onClip(c.id) });
@@ -127,7 +130,19 @@ export const VideoLibrary: React.FC<{
     if (!(await askConfirm('حذف پوشه', `«${label}» حذف شود؟ ویدیوها پاک نمی‌شوند.`, 'حذف'))) return;
     lib.filter(r => r.folder === id).forEach(r => patch(r.id, { folder: '' }));
     patch(id, { del: true });
-    if (tab === id) setTab('');
+    setPicked(p => p.filter(x => x !== id));
+    if (tab === id) setTab('ordner');
+  };
+  /** محتوای پوشه‌های انتخاب‌شده به پوشهٔ مقصد می‌رود و بقیه حذف می‌شوند */
+  const mergeFolders = async () => {
+    const chosen = folders.filter(f => picked.includes(f.id));
+    const to = chosen.find(f => f.id === target) || chosen[0];
+    if (!to || chosen.length < 2) return;
+    if (!(await askConfirm('ادغام پوشه‌ها', `${chosen.length} پوشه در «${to.name}» ادغام شوند؟ ویدیوها پاک نمی‌شوند.`, 'ادغام'))) return;
+    const rest = chosen.filter(f => f.id !== to.id).map(f => f.id);
+    lib.filter(r => r.folder && rest.includes(r.folder)).forEach(r => patch(r.id, { folder: to.id }));
+    rest.forEach(id => patch(id, { del: true }));
+    setPicked([]); setTarget('');
   };
   const empty = (t: string) => <p className="text-xs text-muted">{t}</p>;
   const match = (title: string, by?: string) => !q.trim() || score(q, title, by) > 0;
@@ -151,7 +166,7 @@ export const VideoLibrary: React.FC<{
     return { key: showId(s), tv: true, show: `${s.channel} · ${s.topic}`, title: e?.title || 'Neueste Folge', mins: e?.mins, onTitle: openPage, onPlay: e ? () => onWatch(e) : openPage };
   };
   const epCard = (h: VideoHit): Card => ({ key: vid(h), art: thumbOf(h), wide: h.src === 'youtube', tv: h.src === 'mediathek', show: h.by, title: h.title, mins: h.mins, onPlay: () => onWatch(h) });
-  const back = <button data-no-ico data-back type="button" onClick={() => setTab(page ? 'abos' : '')} className="flex items-center gap-1 text-sm font-bold text-primary"><ChevronRight size={18} />بازگشت</button>;
+  const back = <button data-no-ico data-back type="button" onClick={() => setTab(page ? 'abos' : folder ? 'ordner' : '')} className="flex items-center gap-1 text-sm font-bold text-primary"><ChevronRight size={18} />بازگشت</button>;
   const channelCard = (c: (typeof channels)[number]): Card => {
     const e = yt.feeds[c.id]?.hits[0];
     const openPage = () => setTab(`yt:${c.id}`);
@@ -218,6 +233,55 @@ export const VideoLibrary: React.FC<{
     </div>
   );
 
+  const size = (id: string) => saved.filter(r => r.folder === id).length + clips.filter(c => lib.some(r => r.id === `clip:${c.id}` && r.folder === id)).length;
+  // زمان ساخت در خود شناسه است (f_…)؛ updatedAt با تغییر نام عوض می‌شود
+  const sortedFolders = ordered([...folders].sort((a, b) => Number(b.id.slice(2)) - Number(a.id.slice(2))), folderOrder, f => f.name!, f => size(f.id));
+
+  if (tab === 'ordner') {
+    const chosen = folders.filter(f => picked.includes(f.id));
+    return (
+      <div className="space-y-3 pb-16">
+        {back}
+        <div dir="ltr" className="flex items-center justify-between gap-2">
+          <Heading title="Ordner" count={folders.length} />
+          <button data-no-ico type="button" aria-pressed={manage} onClick={() => { setManage(!manage); setPicked([]); }} className={`h-10 px-3 flex items-center gap-1.5 rounded-xl text-xs font-bold ${manage ? 'bg-primary-solid text-white' : 'bg-primary-soft text-primary'}`}><Settings size={16} />{manage ? 'پایان' : 'تنظیمات'}</button>
+        </div>
+        {manage && (
+          <div className="space-y-2 rounded-2xl border border-line bg-card p-3">
+            <form className="flex gap-2" onSubmit={e => { e.preventDefault(); const n = name.trim(); if (n && !folders.some(f => f.name === n)) { patch(`f_${Date.now()}`, { name: n }); setName(''); } }}>
+              <input dir="auto" value={name} onChange={e => setName(e.target.value)} aria-label="نام پوشهٔ تازه" placeholder="نام پوشهٔ تازه" className="flex-1 min-w-0 bg-card border border-line rounded-xl px-3 py-2 text-sm" />
+              <button data-no-ico type="submit" disabled={!name.trim()} className="h-10 px-4 rounded-xl bg-primary-solid text-white text-xs font-bold disabled:opacity-40">ساختن</button>
+            </form>
+            <p className="text-2xs text-muted">ویرایش: نام را تغییر بده. ادغام: دست‌کم دو پوشه را تیک بزن.</p>
+            {chosen.length > 1 && (
+              <div className="flex gap-2">
+                <select aria-label="پوشهٔ مقصد" value={chosen.some(f => f.id === target) ? target : chosen[0].id} onChange={e => setTarget(e.target.value)} className="flex-1 min-w-0 bg-card border border-line rounded-xl px-2 text-sm">
+                  {chosen.map(f => <option key={f.id} value={f.id}>ادغام در «{f.name}»</option>)}
+                </select>
+                <button data-no-ico type="button" onClick={mergeFolders} className="h-10 px-4 rounded-xl bg-primary-solid text-white text-xs font-bold">ادغام</button>
+              </div>
+            )}
+          </div>
+        )}
+        {folders.length > 1 && <div className="max-w-[14rem]"><SortSelect<Order> value={folderOrder} onChange={setFolderOrder} options={['newest', 'oldest', 'alpha', 'count']} /></div>}
+        {sortedFolders.map(f => manage ? (
+          <div key={f.id} className="flex items-center gap-2">
+            <input type="checkbox" aria-label={`انتخاب ${f.name} برای ادغام`} checked={picked.includes(f.id)} onChange={e => setPicked(p => e.target.checked ? [...p, f.id] : p.filter(x => x !== f.id))} className="w-5 h-5 shrink-0" />
+            <input dir="auto" aria-label="ویرایش نام پوشه" defaultValue={f.name} key={f.name} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()} onBlur={e => { const n = e.target.value.trim(); if (n && n !== f.name && !folders.some(x => x.name === n)) patch(f.id, { name: n }); else e.target.value = f.name!; }} className="flex-1 min-w-0 bg-card border border-line rounded-xl px-3 py-2 text-sm" />
+            <button data-no-ico type="button" aria-label={`حذف پوشهٔ ${f.name}`} onClick={() => removeFolder(f.id, f.name!)} className="p-2 text-danger shrink-0"><Trash2 size={18} /></button>
+          </div>
+        ) : (
+          <button data-no-ico key={f.id} type="button" onClick={() => setTab(f.id)} className="w-full flex items-center gap-3 p-3 rounded-2xl border border-line bg-card text-right active:scale-[.98] transition">
+            <span className="w-11 h-11 shrink-0 flex items-center justify-center rounded-xl bg-primary-soft text-primary"><Folder size={20} /></span>
+            <span dir="auto" className="flex-1 min-w-0 truncate text-sm font-bold">{f.name}</span>
+            <span className="text-xs text-muted">{size(f.id)} ویدیو</span>
+          </button>
+        ))}
+        {!folders.length && empty('هنوز پوشه‌ای نساخته‌ای. از «تنظیمات» یک پوشه بساز.')}
+      </div>
+    );
+  }
+
   if (open) {
     const inside = new Set(lib.filter(r => r.folder === tab).map(r => r.id));
     const allVids = folder ? saved.filter(r => r.folder === tab) : tab === 'saved' ? saved : [];
@@ -248,17 +312,13 @@ export const VideoLibrary: React.FC<{
     );
   }
 
-  const size = (id: string) => saved.filter(r => r.folder === id).length + clips.filter(c => lib.some(r => r.id === `clip:${c.id}` && r.folder === id)).length;
-  // زمان ساخت در خود شناسه است (f_…)؛ updatedAt با تغییر نام عوض می‌شود
-  const sortedFolders = ordered([...folders].sort((a, b) => Number(b.id.slice(2)) - Number(a.id.slice(2))), folderOrder, f => f.name!, f => size(f.id));
-
   return (
     <div className="space-y-5 pb-16">
       <div className="flex items-center justify-between gap-2"><h1 className="text-2xl font-extrabold">ویدیوها</h1><ShadowLink onClick={onShadowing} /></div>
       <section className="space-y-2">
         <div dir="ltr" className="flex items-center justify-between gap-2">
           {cont.length ? <Heading title="Weiter" count={cont.length} /> : <span />}
-          <Heading title="Ordner" count={folders.length} onClick={() => setFoldersOpen(true)} />
+          <Heading title="Ordner" count={folders.length} onClick={() => { setManage(false); setPicked([]); setTab('ordner'); }} />
         </div>
         {!!cont.length && (
           <div data-no-swipe dir="ltr" className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-1">
@@ -299,31 +359,6 @@ export const VideoLibrary: React.FC<{
         <Heading title="Gespeichert" count={saved.length} onClick={() => setTab('saved')} />
         {saved.length ? <CompactGrid cards={saved.map(videoCard)} onMore={() => setTab('saved')} /> : empty('ستارهٔ کنار هر نتیجهٔ جستجو را بزن تا اینجا بیاید.')}
       </section>
-      {foldersOpen && (
-        <ModalBackdrop onClose={() => setFoldersOpen(false)} isolate className="bg-black/50 flex items-end sm:items-center justify-center" aria-label="پوشه‌ها">
-          <div dir="rtl" className="w-full max-w-md max-h-[80dvh] flex flex-col gap-3 rounded-t-3xl sm:rounded-3xl border border-line bg-card text-ink p-4 text-right">
-            <div className="flex items-center justify-between">
-              <p className="text-sm font-bold">پوشه‌ها</p>
-              <button data-no-ico type="button" aria-label="بستن" onClick={() => setFoldersOpen(false)} className="p-1 text-danger"><X size={18} /></button>
-            </div>
-            <form className="flex gap-2" onSubmit={e => { e.preventDefault(); const n = name.trim(); if (n && !folders.some(f => f.name === n)) { patch(`f_${Date.now()}`, { name: n }); setName(''); } }}>
-              <input dir="auto" value={name} onChange={e => setName(e.target.value)} aria-label="نام پوشهٔ تازه" placeholder="نام پوشهٔ تازه" className="flex-1 min-w-0 bg-card border border-line rounded-xl px-3 py-2 text-sm" />
-              <button data-no-ico type="submit" disabled={!name.trim()} className="h-10 px-4 rounded-xl bg-primary-solid text-white text-xs font-bold disabled:opacity-40">ساختن</button>
-            </form>
-            {folders.length > 1 && <div className="max-w-[14rem]"><SortSelect<Order> value={folderOrder} onChange={setFolderOrder} options={['newest', 'oldest', 'alpha', 'count']} /></div>}
-            <div className="overflow-y-auto overscroll-contain space-y-2">
-              {sortedFolders.map(f => (
-                <div key={f.id} className="flex items-center gap-1.5">
-                  <button data-no-ico type="button" aria-label={`باز کردن ${f.name}`} onClick={() => { setFoldersOpen(false); setTab(f.id); }} className="shrink-0 h-10 px-2 flex items-center gap-1 rounded-xl bg-primary-soft text-primary text-xs font-bold"><Folder size={18} />{size(f.id)}</button>
-                  <input dir="auto" aria-label="ویرایش نام پوشه" defaultValue={f.name} key={f.name} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()} onBlur={e => { const n = e.target.value.trim(); if (n && n !== f.name) patch(f.id, { name: n }); else e.target.value = f.name!; }} className="flex-1 min-w-0 bg-card border border-line rounded-xl px-3 py-2 text-sm" />
-                  <button data-no-ico type="button" aria-label={`حذف پوشهٔ ${f.name}`} onClick={() => removeFolder(f.id, f.name!)} className="p-2 text-danger shrink-0"><Trash2 size={18} /></button>
-                </div>
-              ))}
-              {!folders.length && empty('هنوز پوشه‌ای نساخته‌ای.')}
-            </div>
-          </div>
-        </ModalBackdrop>
-      )}
       <section className="space-y-1.5">
         <Heading title="Übungen" count={clips.length} onClick={() => setTab('clips')} />
         {clips.length ? <CompactGrid cards={clips.map(clipCard)} onMore={() => setTab('clips')} /> : empty('هنوز تمرینی نساخته‌ای.')}
