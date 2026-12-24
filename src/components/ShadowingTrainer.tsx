@@ -18,8 +18,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom';
 import {
   Pause, Play, Repeat, RotateCcw, SkipBack, SkipForward, Mic, Square, Trash2, Pencil, Plus, 
-  Eye, EyeOff, Merge, ChevronDown, FolderOpen, Sparkles, Link2, Maximize, X, Search
-} from 'lucide-react';
+  Eye, EyeOff, Merge, ChevronDown, FolderOpen, Sparkles, Link2, Maximize, X, Search, Settings } from 'lucide-react';
 import type { Word } from '../types';
 import { ExerciseHeader } from './ExerciseHeader';
 import { IconBtn } from './IconBtn';
@@ -272,6 +271,8 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [],
   const persist = useCallback((clip: ShadowClip) => { setClips(upsertClip(clip)); }, []);
 
   const [info, setInfo] = useState(false);
+  // صفحهٔ جستجو داخل خود صفحه باز می‌شود؛ پس از بالا شروع شود، نه از جای اسکرول فهرست
+  useEffect(() => { if (videoTab && view === 'import') window.scrollTo(0, 0); }, [videoTab, view]);
   const back = () => {
     if (startImport && view === 'import' && onBack) { onBack(); return; }
     // از YouGlish آمده‌ایم: فلشِ صفحهٔ ورود مستقیم به همان‌جا برمی‌گردد
@@ -282,7 +283,8 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [],
 
   return (
     <>
-    <FullScreen on={view === 'play' || view === 'review' || (!!videoTab && view !== 'library')} onClose={back} bg={videoTab && view === 'import' ? 'bg-card' : undefined}>
+    {/* تب «ویدیو»: صفحهٔ جستجو تمام‌قد نیست تا هدر برنامه و تب‌های پایین دیده بمانند */}
+    <FullScreen on={view === 'play' || view === 'review' || (!!videoTab && view !== 'library' && view !== 'import')} onClose={back}>
     <div className="space-y-3 text-right" dir="rtl">
       {!(videoTab && view === 'library') && <SkillQuestTimer kind="speaking" />}
       {videoTab && view === 'library' ? <h1 className="text-2xl font-extrabold">شدوئینگ ویدیو با زیرنویس</h1> : (
@@ -326,7 +328,7 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [],
             <span>{faNum(qi + 1)} از {faNum(queue.length)} · {qClip.title}</span>
             <button type="button" onClick={nextReview} className="text-primary font-bold">رد کردن</button>
           </div>
-          <PlayView gear={gear} onGearClose={() => setGear(false)} key={`${qClip.id}-${item.i}`} only={item.i} clip={qClip} words={words} onChange={persist} onFinish={nextReview} onEdit={() => { setActiveId(qClip.id); setView('edit'); }} />
+          <PlayView gear={gear} onGearOpen={() => setGear(true)} onGearClose={() => setGear(false)} key={`${qClip.id}-${item.i}`} only={item.i} clip={qClip} words={words} onChange={persist} onFinish={nextReview} onEdit={() => { setActiveId(qClip.id); setView('edit'); }} />
         </>
       )}
       {view === 'library' && !pub && (
@@ -354,7 +356,7 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [],
         <EditView clip={active} onSave={c => { persist(c); share(c); showToast('ذخیره شد'); setView('play'); }} />
       )}
       {view === 'play' && active && (
-        <PlayView autoFs={videoTab} onExitFs={videoTab ? () => setView('library') : undefined} gear={gear} onGearClose={() => setGear(false)} clip={active} words={words} onChange={persist} onFinish={() => setView('done')} onEdit={() => setView('edit')} />
+        <PlayView autoFs={videoTab} onExitFs={videoTab ? () => setView('library') : undefined} gear={gear} onGearOpen={() => setGear(true)} onGearClose={() => setGear(false)} clip={active} words={words} onChange={persist} onFinish={() => setView('done')} onEdit={() => setView('edit')} />
       )}
       {view === 'done' && active && (
         <DoneView
@@ -919,8 +921,8 @@ const EditView: React.FC<{ clip: ShadowClip; onSave: (c: ShadowClip) => void }> 
 
 /* ───────────────────────── تمرین جمله‌به‌جمله ───────────────────────── */
 const PlayView: React.FC<{
-  clip: ShadowClip; words: Word[]; onChange: (c: ShadowClip) => void; onFinish: () => void; onEdit: () => void; only?: number; gear: boolean; onGearClose: () => void; autoFs?: boolean; onExitFs?: () => void;
-}> = ({ clip, words, onChange, onFinish, onEdit, only, gear, onGearClose, autoFs, onExitFs }) => {
+  clip: ShadowClip; words: Word[]; onChange: (c: ShadowClip) => void; onFinish: () => void; onEdit: () => void; only?: number; gear: boolean; onGearOpen: () => void; onGearClose: () => void; autoFs?: boolean; onExitFs?: () => void;
+}> = ({ clip, words, onChange, onFinish, onEdit, only, gear, onGearOpen, onGearClose, autoFs, onExitFs }) => {
   const { src, state, reload } = useMediaSource(clip);
   const dRef = useRef<MediaDriver | null>(null);
   const [ready, setReady] = useState(false);
@@ -1234,7 +1236,7 @@ const PlayView: React.FC<{
   const transport = (
       <div className="rounded-xl bg-sunken p-1.5 space-y-1" dir="ltr">
         <div className={fs ? '[@media(max-height:500px)]:hidden' : ''}><Wave peaks={peaks} segs={segs} cur={idx} t={t} duration={dur} onSeek={time => { const i = segIndexAt(segs, time); if (i >= 0) playSeg(i); }} /></div>
-        <div className={`flex items-center justify-center gap-4 text-ink ${fs ? '[&>button]:min-w-11 [&>button]:min-h-11 [&>button]:flex [&>button]:items-center [&>button]:justify-center' : ''}`}>
+        <div className={`flex items-center justify-center text-ink ${fs ? 'gap-0.5 min-[400px]:gap-2.5 [&>button]:min-w-10 [&>button]:min-h-11 [&>button]:flex [&>button]:items-center [&>button]:justify-center' : 'gap-4'}`}>
           <button type="button" aria-label="جملهٔ قبل" onClick={goPrev} disabled={idx === 0} className="p-1 disabled:opacity-30"><SkipBack size={17} /></button>
           <button type="button" aria-label="پخش دوباره" onClick={() => { closeFsPanel(); playSeg(idx); }} disabled={!ready} className="p-1 disabled:opacity-30"><RotateCcw size={17} /></button>
           <button type="button" aria-label={playing ? 'توقف' : 'پخش'} onClick={toggle} disabled={!ready} className="w-9 h-9 rounded-full bg-primary-solid text-white flex items-center justify-center disabled:opacity-40">
@@ -1247,6 +1249,8 @@ const PlayView: React.FC<{
               {rec === 'rec' ? <Square size={17} /> : <Mic size={17} />}
             </button>
           )}
+          {/* در تمام‌صفحه سربرگ دیده نمی‌شود؛ پس تنظیمات کنار دکمه‌های پخش است */}
+          {fs && <button type="button" aria-label="تنظیمات ویدیو" title="تنظیمات ویدیو" onClick={onGearOpen}><Settings size={19} /></button>}
         </div>
         {!ready && !stageErr && <div className="text-center text-2xs text-slate-400" dir="rtl">در حال آماده‌سازی پخش‌کننده…</div>}
       </div>
