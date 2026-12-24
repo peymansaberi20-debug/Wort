@@ -16,23 +16,28 @@ const stem = (t: string) => { const s = t.replace(/(sten|ten|test|tet|en|er|es|e
 export const sentencesWords = (text: string): string[] => text.match(/\p{L}+(?:-\p{L}+)*/gu) || [];
 
 export interface NewWord { key: string; word: string; count: number; example: string }
-export interface Analysis { total: number; known: number; pct: number; fresh: NewWord[] }
+/** unique = تعداد واژه‌های یکتای ویدیو؛ pct = (unique − fresh) / unique */
+export interface Analysis { total: number; known: number; unique: number; pct: number; fresh: NewWord[] }
+
+export const coverage = (unique: number, fresh: number) => (unique ? Math.round(((unique - fresh) / unique) * 100) : 0);
 
 /** known = فرم‌های نرمال‌شدهٔ کتابخانه (utils/knownWords) */
 export function analyzeSubs(sentences: string[], known: Set<string>): Analysis {
   const stems = new Set([...known].map(stem));
   const fresh = new Map<string, NewWord>();
+  const unique = new Set<string>();
   let total = 0, ok = 0;
   for (const s of sentences) for (const w of sentencesWords(s)) {
     const key = normToken(w);
     if (key.length < 2) continue;
     total++;
+    unique.add(key);
     if (BASIC.has(key) || known.has(key) || stems.has(stem(key))) { ok++; continue; }
     const old = fresh.get(key);
     if (old) { old.count++; if (w[0] !== old.word[0] && w[0] === w[0].toLowerCase()) old.word = w; }
     else fresh.set(key, { key, word: w, count: 1, example: s });
   }
-  return { total, known: ok, pct: total ? Math.round((ok / total) * 100) : 0, fresh: [...fresh.values()].sort((a, b) => b.count - a.count) };
+  return { total, known: ok, unique: unique.size, pct: coverage(unique.size, fresh.size), fresh: [...fresh.values()].sort((a, b) => b.count - a.count) };
 }
 
 export interface Question { q: string; options: string[]; answer: string }
@@ -70,7 +75,7 @@ export async function aiQuiz(sentences: string[]): Promise<Question[]> {
 }
 
 /** معنی، مصدر/مفرد و آرتیکل واژه‌های انتخابی؛ بدون کلید: ترجمهٔ ساده */
-export async function describeWords(list: NewWord[]): Promise<Partial<Word>[]> {
+export async function describeWords(list: NewWord[], onFound?: (key: string) => void): Promise<Partial<Word>[]> {
   const got = new Map<string, any>();
   if (hasApiKey()) {
     try {
@@ -91,6 +96,7 @@ export async function describeWords(list: NewWord[]): Promise<Partial<Word>[]> {
       r = { de: x.word, fa: getFa(x.word), art: wk?.kind === 'noun' ? wk.art : '', pos: ({ noun: 'اسم', verb: 'فعل', adj: 'صفت' } as Record<string, string>)[wk?.kind || ''] || '' };
     }
     out.push({ de: String(r.de), fa: String(r.fa), art: String(r.art || ''), pos: String(r.pos || ''), ex: x.example, exFa: getFa(x.example), cat: VIDEO_CAT });
+    onFound?.(x.key);
   }
   return out;
 }

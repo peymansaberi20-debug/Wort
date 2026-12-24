@@ -10,7 +10,8 @@ test('score counts running words; new words have frequency and first example', (
   const a = analyzeSubs(['Die Wohnung ist teuer.', 'Teuer, sehr teuer!'], new Set(['wohnung']));
   assert.equal(a.total, 7);
   assert.equal(a.known, 4); // die, Wohnung, ist, sehr
-  assert.equal(a.pct, 57);
+  assert.equal(a.unique, 5);
+  assert.equal(a.pct, 80); // (5 − 1) / 5
   assert.deepEqual(a.fresh.map(f => [f.key, f.count, f.example]), [['teuer', 3, 'Die Wohnung ist teuer.']]);
 });
 

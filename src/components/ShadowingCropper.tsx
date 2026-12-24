@@ -29,9 +29,15 @@ interface FrameProps {
   dragAlways?: boolean;
   /** تمام‌صفحه: ویدیو کل فضا را پر می‌کند (بدون کشیدگی) و ابزارهای کادر پنهان می‌شوند؛ خود ویدیو دوباره mount نمی‌شود */
   fill?: boolean;
+  /** false = ردیف نسبت/اندازه پنهان (زوم و دستهٔ کشیدن روی تصویر می‌مانند) */
+  tools?: boolean;
+  /** سقف ارتفاع کادر، مثلاً برای ویدیوی چسبان */
+  maxHeight?: string;
+  /** ویدیو کنترل‌های خودش را پایین دارد؛ لغزندهٔ زوم بالاتر می‌نشیند */
+  nativeControls?: boolean;
 }
 
-export const ZoomFrame: React.FC<FrameProps> = ({ children, initialHeight, autoClass = '', dragAlways, fill }) => {
+export const ZoomFrame: React.FC<FrameProps> = ({ children, initialHeight, autoClass = '', dragAlways, fill, tools = true, maxHeight, nativeControls }) => {
   const [aspect, setAspect] = useState(16 / 9);
   const [offset, setOffset] = useState({ x: 0, y: 0 }); // درصد جابه‌جایی ویدیو (0 = مرکز)
   const [zoom, setZoom] = useState(1);
@@ -108,7 +114,7 @@ export const ZoomFrame: React.FC<FrameProps> = ({ children, initialHeight, autoC
   return (
     <div ref={rootRef} className={fill ? 'w-full h-full' : 'w-full space-y-2'} dir="ltr">
       {/* انتخابگر نسبت ابعاد و اندازهٔ پنجره */}
-      <div className={fill ? 'hidden' : 'flex gap-1.5 flex-wrap items-center'}>
+      <div className={fill || !tools ? 'hidden' : 'flex gap-1.5 flex-wrap items-center'}>
         {ASPECT_PRESETS.map((p) => (
           <button
             key={p.label}
@@ -130,8 +136,8 @@ export const ZoomFrame: React.FC<FrameProps> = ({ children, initialHeight, autoC
       <div
         ref={boxRef}
         style={fill ? undefined : height === null
-          ? { aspectRatio: String(aspect) }
-          : { height, width: `min(100%, ${Math.round(height * aspect)}px)` }}
+          ? { aspectRatio: String(aspect), maxHeight }
+          : { height, width: `min(100%, ${Math.round(height * aspect)}px)`, maxHeight }}
         className={fill ? 'relative bg-black overflow-hidden w-full h-full' : `relative bg-black rounded-xl overflow-hidden mx-auto max-w-full ${height === null ? `w-full ${autoClass}` : ''}`}
       >
         <div
@@ -153,7 +159,7 @@ export const ZoomFrame: React.FC<FrameProps> = ({ children, initialHeight, autoC
         {!fill && (
           <>
             {/* زوم عمودی، سمت چپ */}
-            <div className="absolute left-1.5 top-1/2 -translate-y-1/2 z-10 h-[80%] max-h-56 flex flex-col items-center gap-1 rounded-full bg-black/50 px-0.5 py-1.5 text-white">
+            <div className={`absolute left-1.5 ${nativeControls ? 'top-1.5 h-[62%]' : 'top-1/2 -translate-y-1/2 h-[80%]'} z-10 max-h-56 flex flex-col items-center gap-1 rounded-full bg-black/50 px-0.5 py-1.5 text-white`}>
               <input
                 type="range" min={1} max={3} step={0.1} value={zoom} aria-label="زوم"
                 onChange={(e) => changeZoom(Number(e.target.value))}

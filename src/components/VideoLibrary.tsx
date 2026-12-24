@@ -6,6 +6,7 @@ import { Art } from './pod/Art';
 import { askConfirm } from '../utils/feedback';
 import { ShowHero } from './pod/ShowHero';
 import { SortSelect } from './SortSelect';
+import { ModalBackdrop } from './ModalBackdrop';
 import { followed, patch, showId, thumbOf, toggleFollow, toggleSave, useVideoLib, vid, type TvShow, type VRec } from '../utils/videoLib';
 import { useTvFeed } from '../utils/tvFeed';
 import { score } from '../utils/podFuzzy';
@@ -29,15 +30,41 @@ const useOrder = (key: string) => {
 const isTvClip = (c: ShadowClip) => c.kind === 'video' && c.source?.type !== 'youtube';
 const meta = (h: VideoHit) => [h.ts ? new Date(h.ts * 1000).toLocaleDateString('de-DE') : '', h.mins ? `${h.mins} min` : ''].filter(Boolean).join(' · ');
 
-export const FolderSelect: React.FC<{ id: string }> = ({ id }) => {
+export const FolderSelect: React.FC<{ id: string; className?: string }> = ({ id, className = 'max-w-[8rem]' }) => {
   const lib = useVideoLib();
   const folders = lib.filter(r => r.name && !r.del);
-  if (!folders.length) return null;
+  const [asking, setAsking] = useState(false);
+  const [name, setName] = useState('');
+  const close = () => { setAsking(false); setName(''); };
+  /** پوشهٔ هم‌نام دوباره ساخته نمی‌شود */
+  const create = () => {
+    const n = name.trim();
+    if (!n) return;
+    let f = folders.find(x => x.name === n)?.id;
+    if (!f) { f = `f_${Date.now()}`; patch(f, { name: n }); }
+    patch(id, { folder: f });
+    close();
+  };
   return (
-    <select aria-label="پوشه" value={lib.find(r => r.id === id)?.folder || ''} onChange={e => patch(id, { folder: e.target.value })} className="max-w-[8rem] bg-card border border-line rounded-lg text-2xs p-1">
-      <option value="">بدون پوشه</option>
-      {folders.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
-    </select>
+    <>
+      <select aria-label="پوشه" value={folders.find(f => f.id === lib.find(r => r.id === id)?.folder)?.id || ''} onChange={e => (e.target.value === '__new' ? setAsking(true) : patch(id, { folder: e.target.value }))} className={`${className} min-w-0 bg-card border border-line rounded-lg text-2xs p-1`}>
+        <option value="">بدون پوشه</option>
+        {folders.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+        <option value="__new">+ پوشهٔ جدید</option>
+      </select>
+      {asking && (
+        <ModalBackdrop onClose={close} isolate className="bg-black/50 flex items-center justify-center p-4" aria-label="پوشهٔ جدید">
+          <form dir="rtl" onSubmit={e => { e.preventDefault(); create(); }} className="w-full max-w-xs rounded-2xl border border-line bg-card text-ink p-4 space-y-3 text-right">
+            <p className="text-sm font-bold">پوشهٔ جدید</p>
+            <input autoFocus dir="auto" value={name} onChange={e => setName(e.target.value)} aria-label="نام پوشه" placeholder="نام پوشه" className="w-full bg-card border border-line rounded-xl px-3 py-2 text-sm outline-none focus:border-primary" />
+            <div className="flex gap-2">
+              <button data-no-ico type="submit" disabled={!name.trim()} className="flex-1 h-10 rounded-xl bg-primary-solid text-white text-xs font-bold disabled:opacity-40">ساختن</button>
+              <button data-no-ico type="button" onClick={close} className="flex-1 h-10 rounded-xl border border-line text-xs font-bold">انصراف</button>
+            </div>
+          </form>
+        </ModalBackdrop>
+      )}
+    </>
   );
 };
 

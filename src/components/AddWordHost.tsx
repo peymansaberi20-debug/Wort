@@ -4,6 +4,7 @@ import { VocabularyView } from '../views/VocabularyView';
 
 import { ModalBackdrop } from './ModalBackdrop';
 import { showToast } from '../utils/feedback';
+import { QuickAddPopup, type QuickAddTarget } from './QuickAddPopup';
 /**
  * پنجرهٔ سراسری «افزودن واژه»
  *
@@ -50,11 +51,28 @@ export const AddWordHost: React.FC<Props> = ({
     return () => window.removeEventListener('wb-open-add-word', onEvt);
   }, []);
 
+  // افزودن سریع (دسته + سبک/نیمه/کامل) از هر صفحه؛ onSaved فقط بعد از ذخیره
+  const [quick, setQuick] = useState<(QuickAddTarget & { onSaved?: () => void }) | null>(null);
   useEffect(() => {
-    onOpenChange?.(!!draft);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draft]);
+    const onQuick = (e: Event) => setQuick((e as CustomEvent<QuickAddTarget & { onSaved?: () => void }>).detail);
+    window.addEventListener('wb-quick-add', onQuick);
+    return () => window.removeEventListener('wb-quick-add', onQuick);
+  }, []);
 
+  useEffect(() => {
+    onOpenChange?.(!!draft || !!quick);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft, quick]);
+
+  if (quick) return (
+    <QuickAddPopup
+      target={quick}
+      words={words}
+      onSaveWord={(data, isEdit) => { onSaveWord(data, isEdit); quick.onSaved?.(); }}
+      onOpenForm={() => { const t = quick; setQuick(null); setDraft({ de: t.de }); setSession(s => s + 1); }}
+      onClose={() => setQuick(null)}
+    />
+  );
   if (!draft) return null;
   const close = () => setDraft(null);
 
