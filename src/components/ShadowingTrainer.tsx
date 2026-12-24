@@ -17,7 +17,7 @@ import { aiName, transcribe } from '../utils/whisper';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Pause, Play, Repeat, RotateCcw, SkipBack, SkipForward, Mic, Square, Trash2, Pencil, Plus, 
-  Eye, EyeOff, Merge, ChevronDown, FolderOpen, Sparkles, Link2
+  Eye, EyeOff, Merge, ChevronDown, FolderOpen, Sparkles, Link2, Maximize, X
 } from 'lucide-react';
 import type { Word } from '../types';
 import { ExerciseHeader } from './ExerciseHeader';
@@ -53,6 +53,7 @@ import { PersianSubtitleTools } from './PersianSubtitleTools';
 import { fetchSubs, getSubKey } from '../utils/shadowFetchSubs';
 import { transcribeWithGemini, ShadowAiError } from '../utils/shadowAI';
 import { ShadowingCropper, ZoomFrame } from './ShadowingCropper';
+import { useVideoFullscreen } from '../utils/useVideoFullscreen';
 import {
   learnedCount, loadClips, mediaDelete, mediaGet, mediaPut, newClipId, packPeaks, saveClips, unpackPeaks, upsertClip,
   type ShadowClip, type ShadowGenre, type ShadowRating, type ShadowSource
@@ -171,8 +172,9 @@ const useMediaSource = (clip: ShadowClip) => {
 interface StageProps {
   clip: ShadowClip; src: string | null;
   onDriver: (d: MediaDriver | null) => void; onEnded: () => void; onError: (msg: string) => void;
+  fill?: boolean;
 }
-const MediaStage: React.FC<StageProps> = ({ clip, src, onDriver, onEnded, onError }) => {
+const MediaStage: React.FC<StageProps> = ({ clip, src, onDriver, onEnded, onError, fill }) => {
   const cb = useRef({ onDriver, onEnded, onError });
   cb.current = { onDriver, onEnded, onError };
   const ytId = clip.source?.type === 'youtube' ? clip.source.id : null;
@@ -215,13 +217,14 @@ const MediaStage: React.FC<StageProps> = ({ clip, src, onDriver, onEnded, onErro
   }, [ytId]);
 
   if (ytId) return (
-    <ZoomFrame key={ytId} initialHeight={null} autoClass="md:max-w-[calc(38dvh*16/9)] lg:max-w-[calc(max(16rem,100dvh-25rem)*16/9)]">
+    <ZoomFrame key={ytId} fill={fill} initialHeight={null} autoClass="md:max-w-[calc(38dvh*16/9)] lg:max-w-[calc(max(16rem,100dvh-25rem)*16/9)]">
       <div ref={boxRef} className="w-full h-full" />
     </ZoomFrame>
   );
   const common = { src: src || undefined, preload: 'auto' as const, onEnded: () => cb.current.onEnded(), onError: () => { if (src) cb.current.onError('پخش فایل/لینک ممکن نشد (قالب پشتیبانی نمی‌شود یا لینک بسته است).'); } };
   return clip.kind === 'video'
     ? <ShadowingCropper
+        fill={fill}
         videoSrc={src || ''}
         onDriver={d => cb.current.onDriver(d)}
         onEnded={() => cb.current.onEnded()}
@@ -1090,9 +1093,12 @@ const PlayView: React.FC<{
     playSeg(idx + 1);
   };
   const goPrev = () => { if (idx > 0) playSeg(idx - 1); };
+  const hasVideo = clip.source?.type === 'youtube' || clip.kind === 'video';
+  const fsRootRef = useRef<HTMLDivElement>(null);
+  const { fs, enterFs, exitFs } = useVideoFullscreen(fsRootRef);
   const curRef = useRef<HTMLDivElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { const el = curRef.current; if (idx > 0 && el) { el.style.scrollMarginTop = window.matchMedia?.('(min-width: 1024px)').matches ? '0px' : `${(topRef.current?.offsetHeight || 0) + 64}px`; el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }, [idx]);
+  useEffect(() => { const el = curRef.current; if (idx > 0 && el) { el.style.scrollMarginTop = window.matchMedia?.('(min-width: 1024px)').matches ? '0px' : `${(topRef.current?.offsetHeight || 0) + 64}px`; el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }, [idx, fs]);
 
   const speak = async () => {
     clearAuto(); dRef.current?.pause(); setPlaying(false);
@@ -1176,25 +1182,26 @@ const PlayView: React.FC<{
     });
   };
 
-  return (
-    <div dir="ltr" className="space-y-1.5 lg:space-y-0 lg:relative lg:grid lg:grid-cols-2 lg:gap-4 lg:h-[calc(100dvh-5.5rem-env(safe-area-inset-top,0px))]">
-      <div ref={topRef} dir="rtl" className="sticky top-14 z-20 bg-page pb-1 lg:static lg:min-h-0 lg:mb-16 lg:overflow-y-auto lg:flex lg:flex-col lg:[justify-content:safe_center]">
-      <MediaStage
-        clip={clip} src={src} onDriver={handleDriver}
-        onEnded={() => { setPlaying(false); segEndRef.current(); }}
-        onError={m => { setStageErr(m); setPlaying(false); }}
-      />
+  const resumeButton = only === undefined && resume > 0 && resume < segs.length && (
+    <button type="button" onClick={() => playSeg(resume)} disabled={!ready} className={`${btnPrimary} w-full !py-1.5`}>ادامه از جملهٔ {faNum(resume + 1)}</button>
+  );
+
+  const modeBar = (
       <div className="flex items-center gap-1.5 justify-center flex-wrap py-1">
         <span className="text-2xs text-muted" dir="ltr">{faNum(idx + 1)}/{faNum(segs.length)}</span>
         {reps > 1 && <span className="text-2xs text-muted">تکرار {faNum(round + 1)}/{faNum(reps)}</span>}
         {([['shadow', 'شدوئینگ'], ['dict', 'دیکته'], ['role', 'نقش‌بازی']] as const).map(([m, label]) => (
           <button key={m} type="button" onClick={() => { pause(); setRes(null); setMode(m); dRef.current?.setMuted(false); }} className={chip(mode === m)}>{label}</button>
         ))}
+        {hasVideo && !fs && <button type="button" onClick={enterFs} className={`${chip(false)} inline-flex items-center gap-1`}><Maximize size={14} /> تمام‌صفحه</button>}
         {mode === 'role' && <button type="button" onClick={() => setSide(v => 1 - v)} className={chip(false)}>نقش من: جمله‌های {side ? 'زوج' : 'فرد'}</button>}
       </div>
+  );
+
+  const transport = (
       <div className="rounded-xl bg-sunken p-1.5 space-y-1" dir="ltr">
-        <Wave peaks={peaks} segs={segs} cur={idx} t={t} duration={dur} onSeek={time => { const i = segIndexAt(segs, time); if (i >= 0) playSeg(i); }} />
-        <div className="flex items-center justify-center gap-4 text-ink">
+        <div className={fs ? '[@media(max-height:500px)]:hidden' : ''}><Wave peaks={peaks} segs={segs} cur={idx} t={t} duration={dur} onSeek={time => { const i = segIndexAt(segs, time); if (i >= 0) playSeg(i); }} /></div>
+        <div className={`flex items-center justify-center gap-4 text-ink ${fs ? '[&>button]:min-w-11 [&>button]:min-h-11 [&>button]:flex [&>button]:items-center [&>button]:justify-center' : ''}`}>
           <button type="button" aria-label="جملهٔ قبل" onClick={goPrev} disabled={idx === 0} className="p-1 disabled:opacity-30"><SkipBack size={17} /></button>
           <button type="button" aria-label="پخش دوباره" onClick={() => playSeg(idx)} disabled={!ready} className="p-1 disabled:opacity-30"><RotateCcw size={17} /></button>
           <button type="button" aria-label={playing ? 'توقف' : 'پخش'} onClick={toggle} disabled={!ready} className="w-9 h-9 rounded-full bg-primary-solid text-white flex items-center justify-center disabled:opacity-40">
@@ -1202,23 +1209,19 @@ const PlayView: React.FC<{
           </button>
           <button type="button" aria-label="تکرار خودکار" onClick={() => setLoop(l => !l)} className={`p-1 rounded-lg ${loop ? 'bg-primary-solid text-white' : ''}`}><Repeat size={17} /></button>
           <button type="button" aria-label="جملهٔ بعد" onClick={() => goNext()} className="p-1"><SkipForward size={17} /></button>
+          {fs && (
+            <button type="button" aria-label={listening ? 'گوش می‌دهم' : rec === 'rec' ? 'توقف ضبط' : 'میکروفون'} onClick={mic} disabled={listening} className={`w-9 h-9 rounded-full border border-line flex items-center justify-center ${listening || rec === 'rec' ? 'animate-pulse bg-rose-600 text-white' : ''}`}>
+              {rec === 'rec' ? <Square size={17} /> : <Mic size={17} />}
+            </button>
+          )}
         </div>
         {!ready && !stageErr && <div className="text-center text-2xs text-slate-400" dir="rtl">در حال آماده‌سازی پخش‌کننده…</div>}
       </div>
+  );
 
-      </div>
-      <div dir="rtl" className="space-y-1.5 lg:space-y-0 lg:flex lg:flex-col lg:min-h-0">
-      <div className="space-y-1.5 lg:flex-1 lg:min-h-0 lg:overflow-y-auto lg:pb-2">
-      {stageErr && <div className="text-xs text-danger text-center leading-5">{stageErr}</div>}
-
-      {only === undefined && resume > 0 && resume < segs.length && (
-        <button type="button" onClick={() => playSeg(resume)} disabled={!ready} className={`${btnPrimary} w-full !py-1.5`}>ادامه از جملهٔ {faNum(resume + 1)}</button>
-      )}
-
-
-      <div className="space-y-1.5">
-        {segs.map((x, i) => only !== undefined && i !== only ? null : i === idx ? (
-          <div key={i} ref={curRef} aria-current="true" className="rounded-xl border-2 border-primary p-1.5 space-y-1.5">
+  /** بدنهٔ کارت جملهٔ فعال؛ هم در فهرست و هم روی ویدیوی تمام‌صفحه */
+  const activeBody = (
+    <>
       {stopped && !res && !watchOnly && (
         <div className="text-center text-xs font-bold text-amber-600">جمله تمام شد: آن را با صدای بلند تکرار کن (دکمهٔ میکروفون) یا رد شو.</div>
       )}
@@ -1279,9 +1282,58 @@ const PlayView: React.FC<{
         <button type="button" onClick={() => goNext(false)} className="rounded-xl py-1.5 px-1 text-2xs sm:text-xs font-bold bg-danger-soft text-danger border border-red-200 dark:border-red-900">نتونستم بگم، بعدی</button>
         <button type="button" onClick={() => goNext(true)} className="rounded-xl py-1.5 px-1 text-2xs sm:text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-300 dark:border-emerald-900">یاد گرفتم، بعدی</button>
       </div>
+    </>
+  );
 
+  return (
+    <div ref={fsRootRef} dir="ltr" role={fs ? 'dialog' : undefined} aria-modal={fs || undefined} aria-label={fs ? 'پخش تمام‌صفحه' : undefined}
+      className={fs ? 'fixed inset-0 z-40 !m-0 flex flex-col bg-black' : 'space-y-1.5 lg:space-y-0 lg:relative lg:grid lg:grid-cols-2 lg:gap-4 lg:h-[calc(100dvh-5.5rem-env(safe-area-inset-top,0px))]'}>
+      <div ref={topRef} dir="rtl" className={fs ? 'flex-1 min-h-0 min-w-0 flex flex-col' : 'sticky top-14 z-20 bg-page pb-1 lg:static lg:min-h-0 lg:mb-16 lg:overflow-y-auto lg:flex lg:flex-col lg:[justify-content:safe_center]'}>
+      {/* جای MediaStage در درخت ثابت است تا با ورود/خروج تمام‌صفحه، پخش قطع نشود */}
+      <div className={fs ? 'relative flex-1 min-h-0' : ''}>
+      <MediaStage
+        clip={clip} src={src} onDriver={handleDriver} fill={fs}
+        onEnded={() => { setPlaying(false); segEndRef.current(); }}
+        onError={m => { setStageErr(m); setPlaying(false); }}
+      />
+      {fs && (
+        <>
+          <button type="button" data-back aria-label="بستن تمام‌صفحه" title="بستن تمام‌صفحه" onClick={exitFs}
+            className="absolute right-2 z-20 w-11 h-11 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black/80"
+            style={{ top: 'calc(0.5rem + env(safe-area-inset-top, 0px))' }}>
+            <X size={22} />
+          </button>
+          <div data-fs-overlay className="absolute inset-x-0 bottom-0 z-10 max-h-[65%] overflow-y-auto overscroll-contain px-2 pb-1">
+            <div className="max-w-2xl mx-auto rounded-xl border-2 border-primary bg-card/90 backdrop-blur-sm text-ink p-1.5 space-y-1.5" aria-current="true">
+              {stageErr && <div className="text-xs text-danger text-center leading-5">{stageErr}</div>}
+              {resumeButton}
+              {activeBody}
+            </div>
           </div>
-        ) : (
+        </>
+      )}
+      </div>
+      <div className={fs ? 'shrink-0 bg-card text-ink border-t border-line px-2' : 'contents'} style={fs ? { paddingBottom: 'calc(0.25rem + env(safe-area-inset-bottom, 0px))' } : undefined}>
+        <div className={fs ? 'max-w-2xl mx-auto [@media(max-height:500px)]:max-w-none [@media(max-height:500px)]:flex [@media(max-height:500px)]:items-center [@media(max-height:500px)]:justify-center [@media(max-height:500px)]:gap-3' : 'contents'}>
+          {modeBar}
+          {transport}
+        </div>
+      </div>
+
+      </div>
+      <div dir="rtl" className={fs ? 'hidden' : 'space-y-1.5 lg:space-y-0 lg:flex lg:flex-col lg:min-h-0'}>
+      <div className="space-y-1.5 lg:flex-1 lg:min-h-0 lg:overflow-y-auto lg:pb-2">
+      {stageErr && <div className="text-xs text-danger text-center leading-5">{stageErr}</div>}
+
+      {resumeButton}
+
+
+      <div className="space-y-1.5">
+        {segs.map((x, i) => only !== undefined && i !== only ? null : i === idx ? (fs ? null : (
+          <div key={i} ref={curRef} aria-current="true" className="rounded-xl border-2 border-primary p-1.5 space-y-1.5">
+            {activeBody}
+          </div>
+        )) : (
           <button key={i} type="button" onClick={() => playSeg(i)} disabled={!ready} className="w-full rounded-xl border border-line bg-card px-3 py-2 text-xs text-muted flex gap-2 text-left" dir="ltr">
             <span>{i + 1}</span>
             <span className="flex-1">{mode !== 'dict' && show === 'always' && x.de.trim() ? x.de : '•••'}</span>

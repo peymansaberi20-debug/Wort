@@ -27,9 +27,11 @@ interface FrameProps {
   autoClass?: string;
   /** لایهٔ کشیدن همیشه فعال باشد؛ برای یوتیوب فقط هنگام زوم تا کلیک روی خود پخش‌کننده کار کند */
   dragAlways?: boolean;
+  /** تمام‌صفحه: ویدیو کل فضا را پر می‌کند (بدون کشیدگی) و ابزارهای کادر پنهان می‌شوند؛ خود ویدیو دوباره mount نمی‌شود */
+  fill?: boolean;
 }
 
-export const ZoomFrame: React.FC<FrameProps> = ({ children, initialHeight, autoClass = '', dragAlways }) => {
+export const ZoomFrame: React.FC<FrameProps> = ({ children, initialHeight, autoClass = '', dragAlways, fill }) => {
   const [aspect, setAspect] = useState(16 / 9);
   const [offset, setOffset] = useState({ x: 0, y: 0 }); // درصد جابه‌جایی ویدیو (0 = مرکز)
   const [zoom, setZoom] = useState(1);
@@ -100,9 +102,9 @@ export const ZoomFrame: React.FC<FrameProps> = ({ children, initialHeight, autoC
   const btn = 'px-2 py-1 rounded-lg text-2xs font-bold border border-slate-200 dark:border-slate-700 text-slate-500';
 
   return (
-    <div ref={rootRef} className="w-full space-y-2" dir="ltr">
+    <div ref={rootRef} className={fill ? 'w-full h-full' : 'w-full space-y-2'} dir="ltr">
       {/* انتخابگر نسبت ابعاد و اندازهٔ پنجره */}
-      <div className="flex gap-1.5 flex-wrap items-center">
+      <div className={fill ? 'hidden' : 'flex gap-1.5 flex-wrap items-center'}>
         {ASPECT_PRESETS.map((p) => (
           <button
             key={p.label}
@@ -123,18 +125,18 @@ export const ZoomFrame: React.FC<FrameProps> = ({ children, initialHeight, autoC
       {/* پنجرهٔ نمایش */}
       <div
         ref={boxRef}
-        style={height === null
+        style={fill ? undefined : height === null
           ? { aspectRatio: String(aspect) }
           : { height, width: `min(100%, ${Math.round(height * aspect)}px)` }}
-        className={`relative bg-black rounded-xl overflow-hidden mx-auto max-w-full ${height === null ? `w-full ${autoClass}` : ''}`}
+        className={fill ? 'relative bg-black overflow-hidden w-full h-full' : `relative bg-black rounded-xl overflow-hidden mx-auto max-w-full ${height === null ? `w-full ${autoClass}` : ''}`}
       >
         <div
           className="absolute inset-0"
-          style={moved ? { transform: `translate(${offset.x * 100}%, ${offset.y * 100}%) scale(${zoom})` } : undefined}
+          style={moved && !fill ? { transform: `translate(${offset.x * 100}%, ${offset.y * 100}%) scale(${zoom})` } : undefined}
         >
           {children}
         </div>
-        {(dragAlways || zoom > 1) && (
+        {!fill && (dragAlways || zoom > 1) && (
           <div
             onPointerDown={onVDown} onPointerMove={onVMove} onPointerUp={onVUp} onPointerCancel={onVUp}
             className="absolute inset-0 cursor-grab active:cursor-grabbing"
@@ -142,7 +144,7 @@ export const ZoomFrame: React.FC<FrameProps> = ({ children, initialHeight, autoC
           />
         )}
         {/* کادر برش */}
-        <div className="absolute inset-0 pointer-events-none border-2 border-primary/60 rounded-xl" />
+        {!fill && <div className="absolute inset-0 pointer-events-none border-2 border-primary/60 rounded-xl" />}
       </div>
 
       {/* دستهٔ کشیدن اندازه */}
@@ -152,13 +154,13 @@ export const ZoomFrame: React.FC<FrameProps> = ({ children, initialHeight, autoC
         onPointerUp={onHUp}
         onPointerCancel={onHUp}
         style={{ touchAction: 'none' }}
-        className="flex items-center justify-center h-7 cursor-row-resize select-none bg-slate-100 dark:bg-slate-800 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition"
+        className={fill ? 'hidden' : 'flex items-center justify-center h-7 cursor-row-resize select-none bg-slate-100 dark:bg-slate-800 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition'}
       >
         <div className="w-12 h-1.5 rounded-full bg-slate-400 dark:bg-slate-500" />
       </div>
 
       {/* زوم */}
-      <div className="flex items-center gap-2">
+      <div className={fill ? 'hidden' : 'flex items-center gap-2'}>
         <span className="text-2xs text-muted">زوم</span>
         <input
           type="range" min={1} max={3} step={0.1}
@@ -177,9 +179,10 @@ interface Props {
   onDriver?: (d: MediaDriver | null) => void;
   onEnded?: () => void;
   onError?: (msg: string) => void;
+  fill?: boolean;
 }
 
-export const ShadowingCropper: React.FC<Props> = ({ videoSrc, onDriver, onEnded, onError }) => {
+export const ShadowingCropper: React.FC<Props> = ({ videoSrc, onDriver, onEnded, onError, fill }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const cb = useRef({ onDriver, onEnded, onError });
   cb.current = { onDriver, onEnded, onError };
@@ -193,7 +196,7 @@ export const ShadowingCropper: React.FC<Props> = ({ videoSrc, onDriver, onEnded,
   }, [videoSrc]);
 
   return (
-    <ZoomFrame initialHeight={320} dragAlways>
+    <ZoomFrame initialHeight={320} dragAlways fill={fill}>
       <video
         ref={videoRef}
         src={videoSrc || undefined}
