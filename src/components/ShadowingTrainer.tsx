@@ -37,10 +37,12 @@ import { chunkSegs, chunkText } from '../utils/shadowChunk';
 import { markTokens, normToken, type MarkResult } from '../utils/shadowScore';
 import { analyzeMedia, probeDuration, type WaveData } from '../utils/shadowWave';
 import { fetchMediaBlob, fetchYouTubeTitle, fileNameFromUrl, fixedWindows, isHttpUrl, kindFromUrlOrType, parseYouTubeId, splitSeg } from '../utils/shadowSource';
-import { htmlDriver, loadYouTubeApi, youTubeDriver, ytErrorMessage, type MediaDriver } from '../utils/shadowDriver';
+import { htmlDriver, loadYouTubeApi, youTubeDriver, ytErrorMessage, RATES, type MediaDriver } from '../utils/shadowDriver';
 import { VideoHub } from './VideoHub';
 import { FolderSelect, VideoLibrary } from './VideoLibrary';
-import type { Cue, VideoHit } from '../utils/videoSearch';
+import type { VideoHit } from '../utils/videoSearch';
+import { findSameClip } from '../utils/videoSubs';
+import { getFa } from '../utils/podFa';
 import { PublicLibrary } from './PublicLibrary';
 import { publishClip } from '../utils/shadowLibrary';
 import { removeClipId } from '../utils/shadowStore';
@@ -61,7 +63,6 @@ import {
 } from '../utils/shadowStore';
 
 type View = 'library' | 'import' | 'edit' | 'play' | 'done' | 'review';
-const RATES = [0.5, 0.75, 1, 1.25] as const;
 /** مکث کوچک بعد از مرز جمله تا انتهای واژهٔ آخر بریده نشود */
 const TAIL = 0.08;
 const SHOW_KEY = 'wb_shadow_show_v1';
@@ -626,20 +627,23 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
     return () => { window.clearTimeout(t); window.removeEventListener(HANDOFF_EVENT, run); };
   }, []);
 
-  const buildFromHit = (hit: VideoHit, cues: Cue[]) => {
-    if (hit.src === 'youtube') {
+  const buildFromHit = (hit: VideoHit, cues?: Seg[], part?: string) => {
+    if (!cues) { // یوتیوب بدون زیرنویس: مسیر دستی
       setTab('youtube'); setFile(null); setTitle(hit.title); setLink(hit.page);
       setTimeout(() => textStep.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
       return;
     }
-    const old = loadClips().find(c => c.source?.type === 'url' && c.source.url === hit.video);
+    const segs = fixSegs(chunkSegs(cues), 0);
+    if (!segs.length || (hit.src === 'mediathek' && !hit.video)) { showToast('جمله‌ای در زیرنویس پیدا نشد', true); return; }
+    const source: ShadowSource = hit.src === 'youtube'
+      ? { type: 'youtube', id: hit.id, url: hit.page }
+      : { type: 'url', url: hit.video!, stream: true, tv: true };
+    const name = part ? `${hit.title} · ${part}` : hit.title;
+    const old = findSameClip(loadClips(), source, name, segs);
     if (old) { onCreated(old, true); return; }
-    const raw = cues.map(c => ({ start: c.start, end: c.end, de: c.text }));
-    const segs = fixSegs(chunkSegs(raw), 0);
-    if (!segs.length || !hit.video) { showToast('جمله‌ای در زیرنویس پیدا نشد', true); return; }
     onCreated({
-      id: newClipId(), title: hit.title, lvl, genre, kind: 'video', mime: '', size: 0, duration: 0, createdAt: Date.now(),
-      segs, prog: {}, source: { type: 'url', url: hit.video, stream: true, tv: true },
+      id: newClipId(), title: name, lvl, genre, kind: 'video', mime: '', size: 0, duration: 0, createdAt: Date.now(),
+      segs: segs.map(s => { const fa = getFa(s.de); return fa ? { ...s, fa } : s; }), prog: {}, source,
     }, true);
   };
 

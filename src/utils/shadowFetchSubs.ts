@@ -41,6 +41,15 @@ async function call(url: string, key: string): Promise<{ status: number; data: a
   } finally { clearTimeout(t); }
 }
 
+/** زیرنویس آلمانیِ ذخیره‌شدهٔ ویدیو (بدون درخواست تازه و بدون کم‌شدن سهمیه) */
+export const cachedSubs = (id: string): Subs | null => { try { return JSON.parse(localStorage.getItem(CACHE + id) || 'null'); } catch { return null; } };
+/** زیرنویس زمان‌داری که کاربر خودش وارد کرده */
+export const keepSubs = (id: string, segs: { start: number; end: number; de: string }[]) => {
+  const srt = toSrt(segs.map(s => ({ text: s.de, offset: s.start * 1000, duration: (s.end - s.start) * 1000 })));
+  try { localStorage.setItem(CACHE + id, JSON.stringify({ srt, lang: 'de' })); } catch { /* حافظه پر */ }
+};
+export const dropSubs = (id: string) => { try { localStorage.removeItem(CACHE + id); } catch { /* ignore */ } };
+
 export async function fetchSubs(id: string, want = 'de'): Promise<Subs> {
   // هر ویدیو فقط یک بار از سهمیه کم می‌کند
   try { const c = localStorage.getItem(CACHE + id + (want === 'de' ? '' : `_${want}`)); if (c) return JSON.parse(c); } catch { /* ignore */ }

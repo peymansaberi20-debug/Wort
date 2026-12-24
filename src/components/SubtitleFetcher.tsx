@@ -3,9 +3,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import { btnPrimary, inp } from './ui';
 import { downsubUrl, fetchSubs, getSubKey, setSubKey } from '../utils/shadowFetchSubs';
 
-type Props = { ytId: string; hasText: boolean; onText: (t: string) => void };
+import { parseTranscript } from '../utils/shadowSubtitles';
 
-export const SubtitleFetcher: React.FC<Props> = ({ ytId, hasText, onText }) => {
+/** timedOnly (صفحهٔ تماشا): فقط متن زمان‌دار پذیرفته می‌شود و زیرنویس غیرآلمانی رد می‌شود */
+type Props = { ytId: string; hasText: boolean; onText: (t: string) => void; timedOnly?: boolean };
+
+export const SubtitleFetcher: React.FC<Props> = ({ ytId, hasText, onText, timedOnly }) => {
   const [key, setKey] = useState(getSubKey);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
@@ -14,15 +17,21 @@ export const SubtitleFetcher: React.FC<Props> = ({ ytId, hasText, onText }) => {
   current.current = ytId;
   const filled = useRef(''); // متنی که خودمان گذاشته‌ایم
 
+  const give = (t: string, done: string) => {
+    if (timedOnly && parseTranscript(t).kind !== 'timed') { setMsg('این متن زمان‌بندی ندارد؛ SRT، VTT یا متن زمان‌دار لازم است.'); return; }
+    onText(t); setMsg(done);
+  };
+
   const run = async () => {
     const id = ytId;
     setBusy(true); setMsg('در حال گرفتن زیرنویس…');
     try {
       const r = await fetchSubs(id);
       if (current.current !== id) return; // لینک عوض شده
-      filled.current = r.srt; onText(r.srt);
-      setMsg(r.lang.startsWith('de') ? 'زیرنویس آلمانی وارد شد. «ساخت جمله‌ها» را بزن.'
-        : `زیرنویس آلمانی نبود؛ زبان دریافت‌شده: ${r.lang || 'نامشخص'}`);
+      const wrong = `زیرنویس آلمانی نبود؛ زبان دریافت‌شده: ${r.lang || 'نامشخص'}`;
+      if (timedOnly && !r.lang.startsWith('de')) { setMsg(wrong); return; }
+      filled.current = r.srt;
+      give(r.srt, r.lang.startsWith('de') ? `زیرنویس آلمانی وارد شد.${timedOnly ? '' : ' «ساخت جمله‌ها» را بزن.'}` : wrong);
     } catch (e: any) {
       if (current.current === id) setMsg(e?.message || 'دریافت ناموفق بود.');
     } finally { setBusy(false); }
@@ -43,7 +52,7 @@ export const SubtitleFetcher: React.FC<Props> = ({ ytId, hasText, onText }) => {
       try {
         const t = await navigator.clipboard.readText();
         if ((t.match(/\d{1,2}:\d{2}/g)?.length ?? 0) < 3) return;
-        waiting.current = false; filled.current = t; onText(t); setMsg('زیرنویس از کلیپ‌بورد وارد شد. «ساخت جمله‌ها» را بزن.');
+        waiting.current = false; filled.current = t; give(t, `زیرنویس از کلیپ‌بورد وارد شد.${timedOnly ? '' : ' «ساخت جمله‌ها» را بزن.'}`);
       } catch { setMsg('مرورگر اجازهٔ خواندن خودکار نداد؛ دکمهٔ «چسباندن» را بزن.'); }
     };
     window.addEventListener('focus', back);
@@ -53,12 +62,12 @@ export const SubtitleFetcher: React.FC<Props> = ({ ytId, hasText, onText }) => {
 
   const load = async (f?: File | null) => {
     if (!f) return;
-    try { onText(await f.text()); setMsg(`فایل «${f.name}» وارد شد.`); } catch { setMsg('فایل خوانده نشد.'); }
+    try { give(await f.text(), `فایل «${f.name}» وارد شد.`); } catch { setMsg('فایل خوانده نشد.'); }
   };
   const paste = async () => {
     try {
       const t = await navigator.clipboard.readText();
-      if (t.trim()) { onText(t); setMsg('متن کلیپ‌بورد وارد شد.'); } else setMsg('کلیپ‌بورد خالی است.');
+      if (t.trim()) give(t, 'متن کلیپ‌بورد وارد شد.'); else setMsg('کلیپ‌بورد خالی است.');
     } catch { setMsg('اجازهٔ کلیپ‌بورد داده نشد؛ متن را دستی در کادر بچسبان.'); }
   };
 

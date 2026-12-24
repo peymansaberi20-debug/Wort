@@ -3,6 +3,9 @@
  * تا ShadowingTrainer برای هر دو منبع یک منطق (پخش جمله، توقف خودکار در پایان جمله، سرعت) داشته باشد.
  */
 
+/** سرعت‌های پخش (تمرین شدوئینگ و تماشای ویدیو) */
+export const RATES = [0.5, 0.75, 1, 1.25] as const;
+
 export interface MediaDriver {
   play(): Promise<void>;
   pause(): void;
