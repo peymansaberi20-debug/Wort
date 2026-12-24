@@ -31,6 +31,7 @@ import { sprechenDetail } from '../utils/skillDetail';
 import type { Word } from '../types';
 // درخواست کاربر ۵: ادغام DialogTrainer — استفاده از همان کامپوننت موجود
 import { DialogTrainer } from './DialogTrainer';
+import { telcB2Parts, telcPoints } from '../data/telcB2Oral';
 
 import { EyeOn } from './EyeGlyph';
 import { ExHero, faNum, ExCard, ExGrid } from './ExUI';
@@ -51,13 +52,14 @@ type ExamType = 'Goethe' | 'Telc' | 'Zertifikat' | 'ÖSD' | 'EPD';
 interface Fb { ok: boolean; corrected: string; issues: { wrong: string; correct: string; why_fa: string }[]; better?: string; tip_fa?: string }
 interface Stat { words: number; secs: number; pauses: number; longest: number; fillers: number; fillerList: string[] }
 interface Msg { who: 'ai' | 'user'; text: string; fb?: Fb; part?: number; stat?: Stat }
-interface Part { type: 'dialog' | 'monolog'; title_de: string; title_fa: string; task_de: string; task_fa: string; points: string[]; minutes: number; opening: string }
+interface Part { type: 'dialog' | 'monolog'; title_de: string; title_fa: string; task_de: string; task_fa: string; points: string[]; minutes: number; opening: string; role?: string; sheet?: string }
 interface Flu { words: number; wpm: number; pauses: number; longest: number; fillers: number; fillerList: string[] }
 interface Report {
   score: number; passed: boolean; level_estimate: string;
   criteria: { task: number; interaction: number; vocab: number; grammar: number };
   summary_fa: string; strengths_fa: string[]; improvements_fa: string[];
   corrections: { original: string; corrected: string; why_fa: string }[]; model_answer_de: string; flu?: Flu;
+  telc?: { title: string; grades: string[]; points: number }[];
 }
 interface Prefs { autoplay: boolean; rate: number; level: Level; autoSend: boolean; handsFree: boolean }
 
@@ -215,6 +217,9 @@ const partsCheck = S.obj({
     type: S.str('dialog'), title_de: S.str(), title_fa: S.str(), task_de: S.req, task_fa: S.str(),
     points: S.arr(S.str()), minutes: S.num(1, 15, 3), opening: S.str()
   }), 3)
+});
+const telcCheck = S.obj({
+  teile: S.arr(S.obj({ expression: S.str('D'), task: S.str('D'), accuracy: S.str('D') }), 3)
 });
 const reportCheck = S.obj({
   level_estimate: S.str(),
@@ -443,7 +448,7 @@ Return ONLY JSON: {"reply":"...","corrected":"...","issues":[{"wrong":"","correc
         setMsgs([...base.slice(0, -1), { ...base[base.length - 1], fb }, { who: 'ai', text: r.reply }]); aiSays(r.reply);
       } else {
         const p = activePersona;
-        const r = await askJson<any>(`${personaBlock(examLevel)}\nPrüfungstyp: ${examType}. Aktueller Teil: "${part?.title_de}". Aufgabe: "${part?.task_de}". History:\n${ctxOf(base)}\nReagiere kurz als Prüfer/in und stell EINE Rückfrage oder gib den nächsten Impuls. Return ONLY JSON: {"reply":"..."}`, replyCheck, { timeoutMs: 30000 });
+        const r = await askJson<any>(part?.role ? `${part.role}\nAufgabe: ${part.task_de}\nGespräch:\n${ctxOf(base.filter(m => m.part === partIdx))}\nReturn ONLY JSON: {"reply":"..."}` : `${personaBlock(examLevel)}\nPrüfungstyp: ${examType}. Aktueller Teil: "${part?.title_de}". Aufgabe: "${part?.task_de}". History:\n${ctxOf(base.filter(m => m.part === partIdx))}\nReagiere kurz als Prüfer/in und stell EINE Rückfrage oder gib den nächsten Impuls. Return ONLY JSON: {"reply":"..."}`, replyCheck, { timeoutMs: 30000 });
         setMsgs([...base, { who: 'ai', text: r.reply, part: partIdx }]); aiSays(r.reply);
       }
     } catch (e: any) { setErr(describeAiError(e)); }
@@ -455,7 +460,8 @@ Return ONLY JSON: {"reply":"...","corrected":"...","issues":[{"wrong":"","correc
     unlockAudio();
     setScreen('exam'); setReport(null); setErr(''); setMsgs([]); setPartIdx(0); setBusy(true); busyRef.current = true; setShowFa(false); autoEndRef.current = -1;
     let list: Part[] = [];
-    try {
+    if (et === 'Telc' && lv === 'B2') list = telcB2Parts();
+    else try {
       const r = await askJson<any>(`Design an official German speaking exam simulation for ${et} at level ${lv} (standard format for Germany/Austria). Exactly 3 parts.
 Return ONLY JSON: {"parts":[{"type":"dialog|monolog","title_de":"Teil 1: ...","title_fa":"بخش ۱: ...","task_de":"...","task_fa":"...","points":["..."],"minutes":3,"opening":"..."}]}`, partsCheck, { timeoutMs: 40000 });
       list = r.parts.slice(0, 3).map((p: any) => ({ ...p, type: p.type === 'monolog' ? 'monolog' : 'dialog' }));
@@ -479,7 +485,7 @@ Return ONLY JSON: {"parts":[{"type":"dialog|monolog","title_de":"Teil 1: ...","t
     stopListening(); stopTalking();
     if (partIdx >= parts.length - 1) { void evaluate(); return; }
     const i = partIdx + 1;
-    setShowFa(false); setPartIdx(i);
+    setShowFa(false); setPartIdx(i); setInput(''); setErr(''); pendStat.current = null;
     setPartSecondsLeft((parts[i].minutes || 3) * 60);
     const op = parts[i].opening || parts[i].task_de;
     setMsgs([...msgsRef.current, { who: 'ai', text: op, part: i }]);
@@ -503,7 +509,8 @@ Return ONLY JSON: {"parts":[{"type":"dialog|monolog","title_de":"Teil 1: ...","t
       const facts = flu
         ? `MEASURED FACTS (from audio timing, do not contradict): ${flu.wpm ? `${flu.wpm} words/minute (natural B1+ speech is roughly 90-130); ` : ''}${flu.pauses} pauses longer than 1.4 s (longest ${flu.longest} s); ${flu.fillers} filler words${flu.fillerList.length ? ` (${flu.fillerList.join(', ')})` : ''}. Speech recognition often drops "äh", so treat fillers as a lower bound.`
         : 'No audio timing is available (answers were typed): judge only language.';
-      const r = await askJson<any>(`TRANSCRIPT:\n${transcript}\n\n${facts}\nCandidate spoke ${candWords} words in total.
+      const isTelc = exam_ && !!parts[0]?.role;
+      const r = await askJson<any>(`TRANSCRIPT:\n${isTelc ? parts.map((p, i) => `== ${p.title_de} ==\n` + list.filter(m => m.part === i).map(m => `${m.who === 'ai' ? 'Other' : 'Candidate'}: ${m.text}`).join('\n')).join('\n') : transcript}\n\n${facts}\nCandidate spoke ${candWords} words in total.
 
 You are a strict, honest German oral examiner (${exam_ ? `${examType} ${examLevel}` : `level ${prefs.level}`}). Judge ONLY the Candidate's lines. Very short or off-task answers get low scores.
 Give four criteria, each an INTEGER 0-25 (do NOT output a total):
@@ -513,11 +520,19 @@ Give four criteria, each an INTEGER 0-25 (do NOT output a total):
 - grammar: Grammatik und Strukturen (correctness and complexity)
 Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"vocab":0,"grammar":0},"summary_fa":"...","strengths_fa":["..."],"improvements_fa":["..."],"corrections":[{"original":"...","corrected":"...","why_fa":"..."}],"model_answer_de":"model answer 4-6 sentences"}`,
         reportCheck, { timeoutMs: 60000 });
+      let telc: Report['telc'];
+      if (isTelc) {
+        const g = await askJson<any>(`You are a strict telc Deutsch B2 oral examiner. Grade ONLY the Candidate. For each of the 3 Teile (Teil 1 = sections 1A+1B; ignore "Einander kennenlernen") give A/B/C/D: expression (Ausdrucksfähigkeit), task (Aufgabenbewältigung: participation, strategies, fluency), accuracy (formale Richtigkeit). A Teil without candidate lines is D. ${facts}\n${parts.map((p, i) => `== ${p.title_de} ==\n` + list.filter(m => m.who === 'user' && m.part === i).map(m => m.text).join('\n')).join('\n')}\nReturn ONLY JSON: {"teile":[{"expression":"B","task":"B","accuracy":"B"}]} with exactly 3 entries.`, telcCheck, { timeoutMs: 60000 });
+        telc = ['Teil 1: Über Erfahrungen sprechen', 'Teil 2: Diskussion', 'Teil 3: Gemeinsam etwas planen'].map((title, i) => {
+          const x = g.teile[i] || {}; const grades = [x.expression || 'D', x.task || 'D', x.accuracy || 'D'];
+          return { title, grades, points: telcPoints(grades) };
+        });
+      }
       const k = candWords < 25 ? 0.4 : 1;
       const crit = { task: Math.round(r.criteria.task * k), interaction: Math.round(r.criteria.interaction * k), vocab: Math.round(r.criteria.vocab * k), grammar: Math.round(r.criteria.grammar * k) };
-      const score = crit.task + crit.interaction + crit.vocab + crit.grammar;
+      const score = telc ? Math.round(telc.reduce((a, t) => a + t.points, 0) / 75 * 100) : crit.task + crit.interaction + crit.vocab + crit.grammar;
       if (r.corrections.length) addErrors(r.corrections.map((x: any) => ({ original: x.original, corrected: x.corrected, type: 'گرامر', why: x.why_fa, src: 'Sprechen' })));
-      const rep: Report = { score, passed: score >= 60, level_estimate: r.level_estimate, criteria: crit, summary_fa: r.summary_fa, strengths_fa: r.strengths_fa, improvements_fa: r.improvements_fa, corrections: r.corrections, model_answer_de: r.model_answer_de, flu };
+      const rep: Report = { score, passed: score >= 60, level_estimate: r.level_estimate, criteria: crit, summary_fa: r.summary_fa, strengths_fa: r.strengths_fa, improvements_fa: r.improvements_fa, corrections: r.corrections, model_answer_de: r.model_answer_de, flu, telc };
       setReport(rep); setScreen('report');
       exam?.onFinish({ score, max: 100, note: r.summary_fa, detail: sprechenDetail(parts, list, rep) });
     } catch (e: any) { setErr(describeAiError(e)); }
@@ -604,11 +619,11 @@ Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"v
         </div>
       )}
       <div ref={listRef} className="space-y-3 max-h-[48vh] overflow-y-auto p-1" dir="ltr">
-        {msgs.map((m, i) => (
+        {msgs.filter(m => !isExam || m.part === partIdx).map((m, i) => (
           <div key={i} className={`flex flex-col ${m.who === 'user' ? 'items-end' : 'items-start'}`}>
             <div className={`max-w-[88%] rounded-2xl px-4 py-2.5 ${m.who === 'user' ? 'bg-primary-solid text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100'}`}>
               <div className="flex items-center justify-between gap-3 mb-0.5">
-                <span className="text-2xs font-bold opacity-75">{m.who === 'ai' ? (isExam ? 'Prüfer/in' : activePersona.name) : 'Du'}</span>
+                <span className="text-2xs font-bold opacity-75">{m.who === 'ai' ? (isExam ? (parts[m.part ?? 0]?.role ? (m.text === parts[m.part ?? 0]?.opening ? 'Prüfer/in' : 'Partner/in (B)') : 'Prüfer/in') : activePersona.name) : 'Du'}</span>
                 {m.who === 'ai' && (!limited || blocked) && <button onClick={() => sayDe(m.text)} className="text-xs"><Volume2 size={14} /></button>}
               </div>
               <div className="font-sans text-base leading-relaxed"><ClickableWords text={m.text} onWord={setLookup} /></div>
@@ -724,20 +739,22 @@ Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"v
 
       {screen === 'exam' && (
         <div className={card + ' space-y-3'}>
-          <div className="flex items-start justify-between gap-2">
-            <div className="space-y-1 min-w-0">
-              <b className="text-sm">🎓 {examType} {examLevel} — Teil {partIdx + 1} von {parts.length || 3}</b>
-              <p className="text-base font-extrabold font-sans" dir="ltr"><ClickableWords text={parts[partIdx]?.task_de || ''} onWord={setLookup} /></p>
-              {!limited && (showFa
-                ? <p className="text-xs text-subtle">{parts[partIdx]?.task_fa}</p>
-                : <button onClick={() => setShowFa(true)} className="text-xs font-bold text-primary"><EyeOn /> نمایش فارسی</button>)}
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center justify-between gap-2" dir="ltr">
+            <span className="text-xs font-bold text-muted">{examType} {examLevel} · {partIdx + 1}/{parts.length || 3}</span>
+            <div className="flex items-center gap-2">
               <span className="px-3 py-1 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 text-amber-800 text-xs font-mono font-bold flex items-center gap-1">
                 <Clock size={13} /> {formatTime(partSecondsLeft)}
               </span>
-              <button onClick={nextPart} disabled={busy} className="px-3 py-1.5 rounded-xl bg-primary-solid text-white text-xs font-bold">{partIdx >= parts.length - 1 ? 'پایان آزمون ✓' : 'بخش بعدی ◀'}</button>
+              <button onClick={nextPart} disabled={busy} dir="rtl" className="px-3 py-1.5 rounded-xl bg-primary-solid text-white text-xs font-bold">{partIdx >= parts.length - 1 ? 'پایان آزمون ✓' : 'بخش بعدی ◀'}</button>
             </div>
+          </div>
+          <div className="rounded-xl bg-slate-50 dark:bg-sunken p-3 space-y-2 text-left font-sans" dir="ltr">
+            <h4 className="text-base font-extrabold">{parts[partIdx]?.title_de}</h4>
+            <p className="text-sm leading-6 whitespace-pre-line"><ClickableWords text={parts[partIdx]?.task_de || ''} onWord={setLookup} /></p>
+            {parts[partIdx]?.sheet && <div className="max-h-40 overflow-y-auto rounded-lg border p-2 text-sm leading-6 whitespace-pre-line"><ClickableWords text={parts[partIdx].sheet!} onWord={setLookup} /></div>}
+            {!limited && (showFa
+              ? <p className="text-xs text-subtle text-right" dir="rtl">{parts[partIdx]?.task_fa}</p>
+              : <button onClick={() => setShowFa(true)} className="text-xs font-bold text-primary"><EyeOn /> نمایش فارسی</button>)}
           </div>
           {Chat}
         </div>
@@ -751,7 +768,12 @@ Return ONLY JSON: {"level_estimate":"B1","criteria":{"task":0,"interaction":0,"v
             <div className="text-2xl font-black text-emerald-600">{report.score}/100 ({report.passed ? 'قبول ✓' : 'تلاش مجدد'})</div>
             {report.level_estimate && <div className="text-xs text-muted">سطح تخمینی: {report.level_estimate}</div>}
           </div>
-          <div className="grid grid-cols-2 gap-2 text-xs font-bold">
+          {report.telc && <div className="space-y-1.5 text-xs font-bold" dir="ltr">
+            {report.telc.map(t => <div key={t.title} className="p-2 rounded-xl bg-slate-50 dark:bg-slate-800 flex justify-between gap-2 text-left"><span>{t.title} <span className="text-muted">({t.grades.join(' ')})</span></span><span>{t.points}/25</span></div>)}
+            <div className="text-center">{report.telc.reduce((a, t) => a + t.points, 0)}/75 (bestanden ab 45)</div>
+            <div className="text-2xs text-muted text-right" dir="rtl">حروف: Ausdruck، Aufgabe، Richtigkeit. تلفظ سنجیده نمی‌شود و نمره تناسبی است؛ برآورد تمرینی است، نه رسمی.</div>
+          </div>}
+          <div className={report.telc ? 'hidden' : 'grid grid-cols-2 gap-2 text-xs font-bold'}>
             {([['task', 'انجام تکلیف'], ['interaction', 'تعامل و روانی'], ['vocab', 'واژگان'], ['grammar', 'گرامر']] as const).map(([k, l]) => (
               <div key={k} className="p-2 rounded-xl bg-slate-50 dark:bg-slate-800 flex justify-between"><span>{l}</span><span>{report.criteria[k]}/25</span></div>
             ))}

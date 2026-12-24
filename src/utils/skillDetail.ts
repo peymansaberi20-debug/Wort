@@ -60,7 +60,7 @@ export const sprechenDetail = (parts: any[], msgs: any[], rep: any): SkillDetail
   const blocks: (SkillBlock | null)[] = [
     ...(parts || []).map((p: any, i: number): SkillBlock => ({
       h: p.title_de,
-      text: [p.task_de, '', ...(msgs || []).filter((m: any) => m.part === i).map((m: any) => `${m.who === 'ai' ? 'Prüfer/in' : 'Du'}: ${m.text}`)].join('\n')
+      text: [p.task_de, p.sheet || '', '', ...(msgs || []).filter((m: any) => m.part === i).map((m: any) => `${m.who === 'ai' ? 'Prüfer/in' : 'Du'}: ${m.text}`)].join('\n')
     })),
     {
       h: 'Korrekturen',
