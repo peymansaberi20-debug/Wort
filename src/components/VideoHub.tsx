@@ -3,6 +3,8 @@ import { Star } from 'lucide-react';
 import { toggleSave, useVideoLib, vid } from '../utils/videoLib';
 import { VideoWatch, type Practice } from './VideoWatch';
 import { card, chip, inp, btnPrimary } from './ui';
+import { Art } from './pod/Art';
+import { FollowButton } from './FollowButton';
 import { VideoHit, searchMediathek, searchYouTube, ytKey } from '../utils/videoSearch';
 
 type Filter = 'all' | 'orf' | 'mediathek' | 'youtube';
@@ -23,6 +25,7 @@ export const VideoHub: React.FC<{ onPractice: Practice; initial?: VideoHit | nul
   const [sel, setSel] = useState<VideoHit | null>(initial || null);
   const run = async () => {
     if (!q.trim() || busy) return;
+    if (!navigator.onLine) { setMsg('اینترنت وصل نیست؛ بعد از وصل‌شدن دوباره جستجو کن.'); return; }
     setBusy(true); setMsg('');
     const res = await Promise.allSettled([searchMediathek(q.trim()), ytKey() ? searchYouTube(q.trim()) : Promise.resolve([]), searchMediathek(q.trim(), 'ORF')]);
     const [m, y, at] = res.map(r => (r.status === 'fulfilled' ? r.value : []));
@@ -31,7 +34,7 @@ export const VideoHub: React.FC<{ onPractice: Practice; initial?: VideoHit | nul
     for (let k = 0; k < Math.max(m.length, y.length); k++) { if (m[k]) mix.push(m[k]); if (y[k]) mix.push(y[k]); }
     mix.push(...at.filter(a => !mix.some(x => x.id === a.id)));
     setHits(mix);
-    setMsg(res.some(r => r.status === 'rejected') ? 'یکی از منبع‌ها پاسخ نداد.' : mix.length ? '' : 'نتیجه‌ای پیدا نشد.');
+    setMsg(res.some(r => r.status === 'rejected') ? (mix.length ? 'یکی از منبع‌ها پاسخ نداد.' : 'جستجو ناموفق بود؛ اتصال را بررسی کن و دوباره امتحان کن.') : mix.length ? '' : 'نتیجه‌ای پیدا نشد.');
     setBusy(false);
   };
   if (sel) return <VideoWatch key={vid(sel)} hit={sel} onBack={initial && onExit ? onExit : () => setSel(null)} onPractice={onPractice} />;
@@ -57,12 +60,15 @@ export const VideoHub: React.FC<{ onPractice: Practice; initial?: VideoHit | nul
       {msg && <p className="text-xs text-muted">{msg}</p>}
       <div className="max-h-[55dvh] overflow-y-auto overscroll-contain space-y-2">
       {shown.map(h => (
-        <div key={h.src + h.id} className="flex items-center gap-1" dir="ltr">
-        <button type="button" onClick={() => setSel(h)} className={`${card} w-full p-2 text-left flex gap-2 items-center`} dir="ltr">
-          {h.src === 'youtube' ? <img src={`https://i.ytimg.com/vi/${h.id}/default.jpg`} alt="" loading="lazy" className="w-20 aspect-video rounded object-cover" /> : <span className="w-20 aspect-video rounded bg-sunken flex items-center justify-center shrink-0">📺</span>}
-          <span className="min-w-0"><span className="block text-sm font-bold">{h.title}</span><span className="block text-2xs text-muted">{h.by}{h.subs ? ' · CC ✓' : ''}</span></span>
+        <div key={h.src + h.id} dir="ltr">
+        <div className="flex items-center gap-1">
+        <button type="button" onClick={() => setSel(h)} className={`${card} !p-2 flex-1 min-w-0 text-left flex gap-2 items-center`} dir="ltr">
+          {h.src === 'youtube' ? <img src={`https://i.ytimg.com/vi/${h.id}/default.jpg`} alt="" loading="lazy" className="w-16 min-[400px]:w-20 aspect-video rounded object-cover shrink-0" /> : <Art tv className="w-16 min-[400px]:w-20 aspect-video rounded shrink-0" />}
+          <span className="flex-1 min-w-0"><span lang="de" className="block text-sm font-bold break-words hyphens-auto">{h.title}</span><span className="block text-2xs text-muted">{h.by}{h.subs ? ' · CC ✓' : ''}</span></span>
         </button>
         <button data-no-ico type="button" aria-label="ذخیره" onClick={() => toggleSave(h)} className="p-2 text-primary shrink-0"><Star size={20} fill={lib.some(r => r.id === vid(h) && r.saved) ? 'currentColor' : 'none'} /></button>
+        </div>
+        <FollowButton hit={h} />
         </div>
       ))}
       </div>

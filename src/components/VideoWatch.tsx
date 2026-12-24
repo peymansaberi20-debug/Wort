@@ -4,6 +4,7 @@ import { ChevronRight, Play, Repeat, SkipBack, SkipForward, Star } from 'lucide-
 import { loadYouTubeApi, htmlDriver, youTubeDriver, ytErrorMessage, RATES, type MediaDriver } from '../utils/shadowDriver';
 import { loadLib, patch, toggleSave, useVideoLib, vid } from '../utils/videoLib';
 import { FolderSelect } from './VideoLibrary';
+import { FollowButton } from './FollowButton';
 import { VideoSmart } from './VideoSmart';
 import { SubtitleFetcher } from './SubtitleFetcher';
 import { ClickableWords, OPEN_LOOKUP_EVENT } from './WordLookup';
@@ -242,6 +243,7 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
 
       <p dir="ltr" className="text-sm font-bold text-left break-words">{hit.title}</p>
       <a className="text-2xs text-primary underline" href={hit.page} target="_blank" rel="noreferrer">منبع اصلی: {hit.by}</a>
+      <FollowButton hit={hit} />
       {note && <p className="text-2xs text-muted">{note}</p>}
 
       {lines.length > 0 && (

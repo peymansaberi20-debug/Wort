@@ -26,6 +26,8 @@ export const SHADOW_CATS = 'wb_shadow_cats_v1';
 export const VIDEO_LIB = 'wb_video_lib_v1';
 export const EXTRA_KEYS = [VIDEO_LIB, ARCHIVE_HOEREN, ARCHIVE_LESEN, RESULTS_LESEN, ERROR_BOOK, EXAM_HISTORY, PHRASE_SRS, PHRASE_USER, SHADOW_CLIPS, SHADOW_DELETED, SHADOW_CATS, ...KOMP_KEYS, POD_SYNC];
 export const EXTRAS_EVENT = 'wb-extras-changed';
+/** دادهٔ ادغام‌شده از ابر/پشتیبان؛ فقط برای تازه‌سازی نمایش (آپلود را راه نمی‌اندازد) */
+export const EXTRAS_MERGED_EVENT = 'wb-extras-merged';
 
 export const loadList = <T,>(key: string): T[] => {
   try { const a = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; }
@@ -72,6 +74,7 @@ export const collectExtras = (): Record<string, any[]> => {
 export const restoreExtras = (x?: Record<string, any>) => {
   if (!x) return;
   capturePods();
+  let merged = false;
   EXTRA_KEYS.forEach(k => {
     const inc = Array.isArray(x[k]) ? x[k] : [];
     if (!inc.length) return;
@@ -86,9 +89,10 @@ export const restoreExtras = (x?: Record<string, any>) => {
       if (r && (r.updatedAt || 0) > (i?.updatedAt || 0)) { changed = true; return r; }
       return i;
     });
-    if (add.length || changed) saveList(k, [...next, ...add], true);
+    if (add.length || changed) { saveList(k, [...next, ...add], true); merged = true; }
   });
   applyPods();
+  if (merged) { try { window.dispatchEvent(new CustomEvent(EXTRAS_MERGED_EVENT)); } catch { /* ignore */ } }
 };
 
 /** امضای ارزان (فقط طول رشته‌ها، بدون پارس JSON) برای تشخیص تغییر فهرست‌ها */

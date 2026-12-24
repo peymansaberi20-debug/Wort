@@ -1,22 +1,31 @@
 /** جستجوی مشترک ویدیو. هیچ محتوایی ذخیره یا کپی نمی‌شود؛ همه از سرور اصلی پخش می‌شود. */
 export type Source = 'mediathek' | 'youtube';
-export interface VideoHit { src: Source; id: string; title: string; by: string; video?: string; subs?: string; page: string }
+export interface VideoHit { src: Source; id: string; title: string; by: string; video?: string; subs?: string; page: string; channel?: string; topic?: string; ts?: number; mins?: number }
 export interface Cue { start: number; end: number; text: string }
 
 export const ytKey = () => { try { return localStorage.getItem('shadow_yt_key') || ''; } catch { return ''; } };
 
-export async function searchMediathek(q: string, channel?: string): Promise<VideoHit[]> {
-  const r = await fetch('https://mediathekviewweb.de/api/query', {
-    method: 'POST', headers: { 'Content-Type': 'text/plain' },
-    body: JSON.stringify({ queries: [{ fields: ['title', 'topic'], query: q }, ...(channel ? [{ fields: ['channel'], query: channel }] : [])], sortBy: 'timestamp', sortOrder: 'desc', future: false, offset: 0, size: 40 }),
-  });
-  if (!r.ok) throw new Error('mediathek');
-  const list: any[] = (await r.json())?.result?.results || [];
-  return list.filter(x => /^https?:/.test(x.url_video || '')).map(x => ({
-    src: 'mediathek', id: x.url_video, title: x.title, by: `${x.channel} · ${x.topic}`,
-    video: x.url_video.replace(/^http:/, 'https:'), subs: (x.url_subtitle || '').replace(/^http:/, 'https:'), page: x.url_website || x.url_video,
-  }));
+/** یک درخواست به MediathekViewWeb (مشترک بین جستجو و «دنبال‌شده‌ها») */
+export async function queryMediathek(queries: { fields: string[]; query: string }[], size = 40): Promise<VideoHit[]> {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 20000);
+  try {
+    const r = await fetch('https://mediathekviewweb.de/api/query', {
+      method: 'POST', headers: { 'Content-Type': 'text/plain' }, signal: ctl.signal,
+      body: JSON.stringify({ queries, sortBy: 'timestamp', sortOrder: 'desc', future: false, offset: 0, size }),
+    });
+    if (!r.ok) throw new Error('mediathek');
+    const list: any[] = (await r.json())?.result?.results || [];
+    return list.filter(x => /^https?:/.test(x.url_video || '')).map(x => ({
+      src: 'mediathek' as const, id: x.url_video, title: x.title, by: `${x.channel} · ${x.topic}`,
+      video: x.url_video.replace(/^http:/, 'https:'), subs: (x.url_subtitle || '').replace(/^http:/, 'https:'), page: x.url_website || x.url_video,
+      channel: x.channel, topic: x.topic, ts: Number(x.timestamp) || 0, mins: Math.round((Number(x.duration) || 0) / 60),
+    }));
+  } finally { clearTimeout(t); }
 }
+
+export const searchMediathek = (q: string, channel?: string) =>
+  queryMediathek([{ fields: ['title', 'topic'], query: q }, ...(channel ? [{ fields: ['channel'], query: channel }] : [])]);
 
 export async function searchYouTube(q: string): Promise<VideoHit[]> {
   const p = new URLSearchParams({ part: 'snippet', type: 'video', maxResults: '25', q, relevanceLanguage: 'de', videoEmbeddable: 'true', videoCaption: 'closedCaption', key: ytKey() });
