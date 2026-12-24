@@ -35,9 +35,11 @@ interface FrameProps {
   maxHeight?: string;
   /** ویدیو کنترل‌های خودش را پایین دارد؛ لغزندهٔ زوم بالاتر می‌نشیند */
   nativeControls?: boolean;
+  /** نوار زوم کم‌رنگ باشد تا وقتی نشانگر رویش برود یا انتخاب شود */
+  dimZoom?: boolean;
 }
 
-export const ZoomFrame: React.FC<FrameProps> = ({ children, initialHeight, autoClass = '', dragAlways, fill, tools = true, maxHeight, nativeControls }) => {
+export const ZoomFrame: React.FC<FrameProps> = ({ children, initialHeight, autoClass = '', dragAlways, fill, tools = true, maxHeight, nativeControls, dimZoom }) => {
   const [aspect, setAspect] = useState(16 / 9);
   const [offset, setOffset] = useState({ x: 0, y: 0 }); // درصد جابه‌جایی ویدیو (0 = مرکز)
   const [zoom, setZoom] = useState(1);
@@ -159,7 +161,7 @@ export const ZoomFrame: React.FC<FrameProps> = ({ children, initialHeight, autoC
         {!fill && (
           <>
             {/* زوم عمودی، سمت چپ */}
-            <div className={`absolute left-1.5 ${nativeControls ? 'top-1.5 h-[62%]' : 'top-1/2 -translate-y-1/2 h-[80%]'} z-10 max-h-56 flex flex-col items-center gap-1 rounded-full bg-black/50 px-0.5 py-1.5 text-white`}>
+            <div className={`absolute left-1.5 ${nativeControls ? 'top-1.5 h-[62%]' : 'top-1/2 -translate-y-1/2 h-[80%]'} z-10 ${dimZoom ? 'opacity-30 hover:opacity-100 focus-within:opacity-100 active:opacity-100 transition-opacity' : ''} max-h-56 flex flex-col items-center gap-1 rounded-full bg-black/50 px-0.5 py-1.5 text-white`}>
               <input
                 type="range" min={1} max={3} step={0.1} value={zoom} aria-label="زوم"
                 onChange={(e) => changeZoom(Number(e.target.value))}

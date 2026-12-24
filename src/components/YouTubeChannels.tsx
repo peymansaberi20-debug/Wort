@@ -21,7 +21,7 @@ const ago = (ts = 0) => {
   return d < 30 ? f.format(-d, 'day') : d < 365 ? f.format(-Math.floor(d / 30), 'month') : f.format(-Math.floor(d / 365), 'year');
 };
 
-function useFeeds(ids: string[]) {
+export function useFeeds(ids: string[]) {
   const [feeds, setFeeds] = useState<Record<string, Feed>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');

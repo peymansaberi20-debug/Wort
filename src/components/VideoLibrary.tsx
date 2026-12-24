@@ -7,10 +7,11 @@ import { DiscoverHome, DiscoverPage } from './VideoDiscover';
 import { Art } from './pod/Art';
 import { askConfirm } from '../utils/feedback';
 import { ShowHero } from './pod/ShowHero';
-import { YouTubeChannels } from './YouTubeChannels';
+import { YouTubeChannels, useFeeds } from './YouTubeChannels';
+import { ytKey } from '../utils/videoSearch';
 import { SortSelect } from './SortSelect';
 import { ModalBackdrop } from './ModalBackdrop';
-import { followed, patch, showId, thumbOf, toggleFollow, toggleSave, useVideoLib, vid, type TvShow, type VRec } from '../utils/videoLib';
+import { followed, followedChannels, patch, showId, thumbOf, toggleFollow, toggleSave, useVideoLib, vid, type TvShow, type VRec } from '../utils/videoLib';
 import { useTvFeed } from '../utils/tvFeed';
 import { score } from '../utils/podFuzzy';
 import type { VideoHit } from '../utils/videoSearch';
@@ -88,6 +89,12 @@ export const VideoLibrary: React.FC<{
   const abos = followed(lib);
   const shows = abos.map(r => r.follow!);
   const feed = useTvFeed(shows);
+  // Abos و Neu هم برنامه‌های تلویزیون را دارند و هم کانال‌های یوتیوب
+  const channels = followedChannels(lib);
+  const yt = useFeeds(channels.map(c => c.id));
+  const newest = [...feed.newest, ...channels.flatMap(c => yt.feeds[c.id]?.hits || [])].sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  const aboCount = shows.length + channels.length;
+  const [foldersOpen, setFoldersOpen] = useState(false);
   // صفحهٔ برنامه بعد از لغو دنبال‌کردن هم باز می‌ماند
   const page = tab.startsWith('tv:') ? lib.find(r => r.id === tab)?.follow : undefined;
   const pageFeed = useTvFeed(page && !shows.some(s => showId(s) === tab) ? [page] : []);
@@ -116,6 +123,12 @@ export const VideoLibrary: React.FC<{
       </div>
     );
   };
+  const removeFolder = async (id: string, label: string) => {
+    if (!(await askConfirm('حذف پوشه', `«${label}» حذف شود؟ ویدیوها پاک نمی‌شوند.`, 'حذف'))) return;
+    lib.filter(r => r.folder === id).forEach(r => patch(r.id, { folder: '' }));
+    patch(id, { del: true });
+    if (tab === id) setTab('');
+  };
   const empty = (t: string) => <p className="text-xs text-muted">{t}</p>;
   const match = (title: string, by?: string) => !q.trim() || score(q, title, by) > 0;
   const searchBox = (label: string) => (
@@ -137,10 +150,16 @@ export const VideoLibrary: React.FC<{
     const openPage = () => setTab(showId(s));
     return { key: showId(s), tv: true, show: `${s.channel} · ${s.topic}`, title: e?.title || 'Neueste Folge', mins: e?.mins, onTitle: openPage, onPlay: e ? () => onWatch(e) : openPage };
   };
-  const epCard = (h: VideoHit): Card => ({ key: vid(h), tv: true, show: h.by, title: h.title, mins: h.mins, onPlay: () => onWatch(h) });
+  const epCard = (h: VideoHit): Card => ({ key: vid(h), art: thumbOf(h), wide: h.src === 'youtube', tv: h.src === 'mediathek', show: h.by, title: h.title, mins: h.mins, onPlay: () => onWatch(h) });
   const back = <button data-no-ico data-back type="button" onClick={() => setTab(page ? 'abos' : '')} className="flex items-center gap-1 text-sm font-bold text-primary"><ChevronRight size={18} />بازگشت</button>;
-  const noAbos = 'در جستجوی ویدیو، زیر هر نتیجهٔ تلویزیون «دنبال کردن» را بزن.';
-  const noNew = shows.length ? 'هنوز قسمتی دریافت نشده است.' : 'با دنبال کردن برنامه‌ها، قسمت‌های تازه اینجا می‌آیند.';
+  const channelCard = (c: (typeof channels)[number]): Card => {
+    const e = yt.feeds[c.id]?.hits[0];
+    const openPage = () => setTab(`yt:${c.id}`);
+    return { key: `yt:${c.id}`, art: c.art, show: 'YouTube', title: c.title, onTitle: openPage, onMore: openPage, onPlay: e ? () => onWatch(e) : openPage };
+  };
+  const noAbos = 'یک برنامهٔ تلویزیون یا کانال یوتیوب را دنبال کن تا اینجا بیاید.';
+  const newStatus = <>{status(feed)}{yt.busy && <p className="text-xs text-muted" role="status">در حال گرفتن ویدیوهای کانال‌ها…</p>}{yt.error && <p className="text-xs font-bold text-primary" role="alert">{yt.error}</p>}{!ytKey() && !!channels.length && <p className="text-xs text-muted">برای ویدیوهای تازهٔ کانال‌ها، کلید یوتیوب را در بخش YouTube وارد کن.</p>}</>;
+  const noNew = aboCount ? 'هنوز قسمتی دریافت نشده است.' : 'با دنبال کردن برنامه‌ها، قسمت‌های تازه اینجا می‌آیند.';
 
   if (tab.startsWith('yt:')) return (
     <div className="space-y-2 pb-16">
@@ -174,9 +193,9 @@ export const VideoLibrary: React.FC<{
   if (tab === 'abos' || tab === 'neu') return (
     <div className="space-y-2 pb-16">
       {back}
-      <Heading title={tab === 'abos' ? 'Abos' : 'Neu'} count={tab === 'abos' ? shows.length : feed.newest.length} />
-      {status(feed)}
-      {tab === 'neu' ? feed.newest.slice(0, 60).map(h => row(h)) : (
+      <Heading title={tab === 'abos' ? 'Abos' : 'Neu'} count={tab === 'abos' ? aboCount : newest.length} />
+      {newStatus}
+      {tab === 'neu' ? newest.slice(0, 60).map(h => row(h)) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-8 gap-3">
           {shows.map(s => (
             <button data-no-ico key={showId(s)} type="button" dir="ltr" onClick={() => setTab(showId(s))} className="min-w-0 flex flex-col justify-start text-left active:scale-95 transition">
@@ -185,10 +204,17 @@ export const VideoLibrary: React.FC<{
               <span className="block text-2xs text-muted truncate">{s.channel}</span>
             </button>
           ))}
+          {channels.map(c => (
+            <button data-no-ico key={c.id} type="button" dir="ltr" onClick={() => setTab(`yt:${c.id}`)} className="min-w-0 flex flex-col justify-start text-left active:scale-95 transition">
+              <Art src={c.art} className="w-full aspect-square rounded-2xl shadow-sm" />
+              <span className="block text-xs font-bold leading-snug line-clamp-2 min-h-[2lh] mt-1.5 [overflow-wrap:anywhere]">{c.title}</span>
+              <span className="block text-2xs text-muted truncate">YouTube</span>
+            </button>
+          ))}
         </div>
       )}
-      {tab === 'abos' && !shows.length && empty(noAbos)}
-      {tab === 'neu' && !feed.newest.length && !feed.busy && empty(noNew)}
+      {tab === 'abos' && !aboCount && empty(noAbos)}
+      {tab === 'neu' && !newest.length && !feed.busy && !yt.busy && empty(noNew)}
     </div>
   );
 
@@ -206,11 +232,7 @@ export const VideoLibrary: React.FC<{
         {folder && (
           <div className="flex gap-2">
             <input dir="auto" aria-label="نام پوشه" defaultValue={folder.name} key={folder.id} onBlur={e => { const n = e.target.value.trim(); if (n && n !== folder.name) patch(folder.id, { name: n }); }} className="flex-1 min-w-0 bg-card border border-line rounded-xl px-3 py-2 text-sm" />
-            <button data-no-ico type="button" aria-label="حذف پوشه" className="p-2 text-danger" onClick={async () => {
-              if (!(await askConfirm('حذف پوشه', `«${folder.name}» حذف شود؟ ویدیوها پاک نمی‌شوند.`, 'حذف'))) return;
-              inside.forEach(id => patch(id, { folder: '' }));
-              patch(folder.id, { del: true }); setTab('');
-            }}><Trash2 size={18} /></button>
+            <button data-no-ico type="button" aria-label="حذف پوشه" className="p-2 text-danger" onClick={() => removeFolder(folder.id, folder.name!)}><Trash2 size={18} /></button>
           </div>
         )}
         {allVids.length + allClips.length > 0 && (
@@ -233,9 +255,12 @@ export const VideoLibrary: React.FC<{
   return (
     <div className="space-y-5 pb-16">
       <div className="flex items-center justify-between gap-2"><h1 className="text-2xl font-extrabold">ویدیوها</h1><ShadowLink onClick={onShadowing} /></div>
-      {!!cont.length && (
-        <section className="space-y-2">
-          <Heading title="Weiter" count={cont.length} />
+      <section className="space-y-2">
+        <div dir="ltr" className="flex items-center justify-between gap-2">
+          {cont.length ? <Heading title="Weiter" count={cont.length} /> : <span />}
+          <Heading title="Ordner" count={folders.length} onClick={() => setFoldersOpen(true)} />
+        </div>
+        {!!cont.length && (
           <div data-no-swipe dir="ltr" className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-1">
             {cont.map(r => {
               const art = thumbOf(r.hit!);
@@ -257,36 +282,48 @@ export const VideoLibrary: React.FC<{
               );
             })}
           </div>
-        </section>
-      )}
+        )}
+      </section>
       <DiscoverHome onOpen={setTab} onWatch={onWatch} />
       <YouTubeChannels onOpen={setTab} onWatch={onWatch} />
       <section className="space-y-1.5">
-        <Heading title="Abos" count={shows.length} onClick={() => setTab('abos')} />
-        {shows.length ? <CompactGrid cards={shows.map(showCard)} onMore={() => setTab('abos')} /> : empty(noAbos)}
+        <Heading title="Abos" count={aboCount} onClick={() => setTab('abos')} />
+        {aboCount ? <CompactGrid cards={[...shows.map(showCard), ...channels.map(channelCard)]} onMore={() => setTab('abos')} /> : empty(noAbos)}
       </section>
       <section className="space-y-1.5">
-        <Heading title="Neu" count={feed.newest.length} onClick={() => setTab('neu')} />
-        {feed.newest.length ? <CompactGrid cards={feed.newest.slice(0, 30).map(epCard)} onMore={() => setTab('neu')} /> : empty(noNew)}
-        {status(feed)}
+        <Heading title="Neu" count={newest.length} onClick={() => setTab('neu')} />
+        {newest.length ? <CompactGrid cards={newest.slice(0, 30).map(epCard)} onMore={() => setTab('neu')} /> : empty(noNew)}
+        {newStatus}
       </section>
       <section className="space-y-1.5">
         <Heading title="Gespeichert" count={saved.length} onClick={() => setTab('saved')} />
         {saved.length ? <CompactGrid cards={saved.map(videoCard)} onMore={() => setTab('saved')} /> : empty('ستارهٔ کنار هر نتیجهٔ جستجو را بزن تا اینجا بیاید.')}
       </section>
-      <section className="space-y-1.5">
-        <Heading title="Ordner" count={folders.length} />
-        {folders.length > 1 && <div className="max-w-[14rem]"><SortSelect<Order> value={folderOrder} onChange={setFolderOrder} options={['newest', 'oldest', 'alpha', 'count']} /></div>}
-        <div className="grid grid-cols-2 gap-2">
-          {sortedFolders.map(f => (
-            <button data-no-ico key={f.id} type="button" onClick={() => setTab(f.id)} className="flex items-center gap-2 p-3 rounded-xl border border-line bg-card text-xs font-bold min-w-0"><Folder size={20} className="text-primary shrink-0" /><span dir="auto" className="truncate">{f.name}</span></button>
-          ))}
-        </div>
-        <form className="flex gap-2" onSubmit={e => { e.preventDefault(); if (name.trim()) { patch(`f_${Date.now()}`, { name: name.trim() }); setName(''); } }}>
-          <input dir="auto" value={name} onChange={e => setName(e.target.value)} placeholder="نام پوشهٔ تازه" className="flex-1 min-w-0 bg-card border border-line rounded-xl px-3 py-2 text-sm" />
-          <button data-no-ico type="submit" className="h-10 px-4 rounded-full bg-primary-soft text-primary text-xs font-bold">ساختن</button>
-        </form>
-      </section>
+      {foldersOpen && (
+        <ModalBackdrop onClose={() => setFoldersOpen(false)} isolate className="bg-black/50 flex items-end sm:items-center justify-center" aria-label="پوشه‌ها">
+          <div dir="rtl" className="w-full max-w-md max-h-[80dvh] flex flex-col gap-3 rounded-t-3xl sm:rounded-3xl border border-line bg-card text-ink p-4 text-right">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-bold">پوشه‌ها</p>
+              <button data-no-ico type="button" aria-label="بستن" onClick={() => setFoldersOpen(false)} className="p-1 text-danger"><X size={18} /></button>
+            </div>
+            <form className="flex gap-2" onSubmit={e => { e.preventDefault(); const n = name.trim(); if (n && !folders.some(f => f.name === n)) { patch(`f_${Date.now()}`, { name: n }); setName(''); } }}>
+              <input dir="auto" value={name} onChange={e => setName(e.target.value)} aria-label="نام پوشهٔ تازه" placeholder="نام پوشهٔ تازه" className="flex-1 min-w-0 bg-card border border-line rounded-xl px-3 py-2 text-sm" />
+              <button data-no-ico type="submit" disabled={!name.trim()} className="h-10 px-4 rounded-xl bg-primary-solid text-white text-xs font-bold disabled:opacity-40">ساختن</button>
+            </form>
+            {folders.length > 1 && <div className="max-w-[14rem]"><SortSelect<Order> value={folderOrder} onChange={setFolderOrder} options={['newest', 'oldest', 'alpha', 'count']} /></div>}
+            <div className="overflow-y-auto overscroll-contain space-y-2">
+              {sortedFolders.map(f => (
+                <div key={f.id} className="flex items-center gap-1.5">
+                  <button data-no-ico type="button" aria-label={`باز کردن ${f.name}`} onClick={() => { setFoldersOpen(false); setTab(f.id); }} className="shrink-0 h-10 px-2 flex items-center gap-1 rounded-xl bg-primary-soft text-primary text-xs font-bold"><Folder size={18} />{size(f.id)}</button>
+                  <input dir="auto" aria-label="ویرایش نام پوشه" defaultValue={f.name} key={f.name} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()} onBlur={e => { const n = e.target.value.trim(); if (n && n !== f.name) patch(f.id, { name: n }); else e.target.value = f.name!; }} className="flex-1 min-w-0 bg-card border border-line rounded-xl px-3 py-2 text-sm" />
+                  <button data-no-ico type="button" aria-label={`حذف پوشهٔ ${f.name}`} onClick={() => removeFolder(f.id, f.name!)} className="p-2 text-danger shrink-0"><Trash2 size={18} /></button>
+                </div>
+              ))}
+              {!folders.length && empty('هنوز پوشه‌ای نساخته‌ای.')}
+            </div>
+          </div>
+        </ModalBackdrop>
+      )}
       <section className="space-y-1.5">
         <Heading title="Übungen" count={clips.length} onClick={() => setTab('clips')} />
         {clips.length ? <CompactGrid cards={clips.map(clipCard)} onMore={() => setTab('clips')} /> : empty('هنوز تمرینی نساخته‌ای.')}

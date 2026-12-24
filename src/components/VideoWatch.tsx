@@ -1,10 +1,10 @@
 /** صفحهٔ تماشا: پخش ویدیو + زیرنویس آلمانی/فارسی، حرکت جمله‌به‌جمله و ساخت تمرین از یک بازه */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronRight, ChevronUp, Maximize, Pause, Play, Repeat, Scaling, SkipBack, SkipForward, Star, X } from 'lucide-react';
+import { Captions, ChevronDown, ChevronRight, ChevronUp, ExternalLink, Maximize, Mic, Pause, Play, Repeat, Scaling, SkipBack, SkipForward, Star, X } from 'lucide-react';
 import { ZoomFrame } from './ShadowingCropper';
 import { lockScroll, unlockScroll } from './ModalBackdrop';
 import { useVideoFullscreen } from '../utils/useVideoFullscreen';
-import { loadYouTubeApi, htmlDriver, youTubeDriver, ytErrorMessage, RATES, type MediaDriver } from '../utils/shadowDriver';
+import { loadYouTubeApi, htmlDriver, youTubeDriver, ytErrorMessage, type MediaDriver } from '../utils/shadowDriver';
 import { EXTRAS_EVENT } from '../utils/extrasStore';
 import { loadLib, patch, toggleSave, useVideoLib, vid } from '../utils/videoLib';
 import { FolderSelect } from './VideoLibrary';
@@ -27,6 +27,8 @@ import { cleanCues, crossedEnd, cuesInRange, toLines, toSentences } from '../uti
 export type Practice = (hit: VideoHit, cues?: Seg[], part?: string) => void;
 
 const PREFS = 'wb_video_watch_v1';
+/** ۰٫۵ تا ۱٫۵ با گام ۰٫۰۵ */
+const SPEEDS = Array.from({ length: 21 }, (_, i) => (50 + i * 5) / 100);
 const faNum = (n: number | string) => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
@@ -45,6 +47,7 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
   const [hidden, setHidden] = useState(false);
   const [tools, setTools] = useState(false);
   const [practice, setPractice] = useState(false);
+  const [rateOpen, setRateOpen] = useState(false);
   // ویدیو زیر سربرگ برنامه می‌چسبد؛ داخل پنجرهٔ تمام‌قد سربرگی نیست
   const [top, setTop] = useState(0);
   useEffect(() => {
@@ -257,7 +260,16 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
   );
 
   const controls = (
-    <div className="flex items-center justify-center gap-3 max-[359px]:gap-1.5" dir="ltr">
+    <div className="relative flex items-center justify-center gap-2 max-[359px]:gap-1" dir="ltr">
+      <button data-no-ico type="button" aria-label={`سرعت پخش ${prefs.rate}`} aria-expanded={rateOpen} onClick={() => setRateOpen(o => !o)} className={`${round} text-2xs font-bold ${rateOpen ? '!border-primary !text-primary' : ''}`}>{prefs.rate}×</button>
+      {rateOpen && (
+        <>
+          <div aria-hidden className="fixed inset-0 z-20" onClick={() => setRateOpen(false)} />
+          <div role="group" aria-label="سرعت پخش" className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-30 w-64 grid grid-cols-5 gap-1 rounded-2xl border border-line bg-card p-2 shadow-xl">
+            {SPEEDS.map(r => <button data-no-ico key={r} type="button" aria-pressed={prefs.rate === r} onClick={() => { set({ rate: r }); setRateOpen(false); }} className={`${chip(prefs.rate === r)} !px-0`}>{r}</button>)}
+          </div>
+        </>
+      )}
       {lines.length > 0 && <button data-no-ico type="button" aria-label="جملهٔ قبل" disabled={idx <= 0} onClick={() => playLine(idx - 1)} className={round}><SkipBack size={18} /></button>}
       <button data-no-ico type="button" aria-label={playing ? 'توقف' : 'پخش'} onClick={togglePlay} className={round}>{playing ? <Pause size={18} /> : <Play size={18} />}</button>
       {lines.length > 0 && <>
@@ -274,6 +286,7 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
     </>
   );
   const faText = fa || (faErr ? <button data-no-ico type="button" onClick={() => setFaErr('')} className="pointer-events-auto text-danger font-bold">{faErr} دوباره امتحان کن</button> : 'در حال ترجمه…');
+  const action = 'flex-1 min-w-0 max-w-[15rem] h-11 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5';
   const tool = `${chip(false)} inline-flex items-center gap-1 !px-2`;
 
   return (
@@ -282,6 +295,7 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
         <button data-no-ico type="button" data-back onClick={onBack} className="shrink-0 flex items-center gap-1 text-sm font-bold text-primary"><ChevronRight size={18} />بازگشت</button>
         <p dir="ltr" title={hit.title} className="flex-1 min-w-0 truncate text-left text-sm font-bold">{hit.title}</p>
         {saved && <FolderSelect id={vid(hit)} className="shrink-0 w-20 min-[430px]:w-28" />}
+        <FollowButton hit={hit} compact />
         <button data-no-ico type="button" aria-label={saved ? 'ذخیره شد' : 'ذخیره'} aria-pressed={!!saved} onClick={() => toggleSave(hit)} className="h-9 min-w-9 px-2 min-[430px]:px-3 shrink-0 flex items-center justify-center gap-1.5 rounded-full bg-primary-soft text-primary text-xs font-bold"><Star size={16} fill={saved ? 'currentColor' : 'none'} /><span className="hidden min-[430px]:inline">{saved ? 'ذخیره شد' : 'ذخیره'}</span></button>
       </div>
 
@@ -292,7 +306,7 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
         className={fs ? 'fixed inset-0 z-[60] !m-0 flex flex-col bg-black' : 'sticky z-[15] bg-card py-1 space-y-1 [--vmax:45dvh] md:[--vmax:60dvh] [@media(max-height:500px)]:[--vmax:32dvh]! ' + (hidden ? '' : '[@media(max-height:500px)]:flex [@media(max-height:500px)]:items-center [@media(max-height:500px)]:gap-2 [@media(max-height:500px)]:space-y-0')}>
         <div className={fs ? 'flex-1 min-h-0 flex items-center justify-center [container-type:size]' : hidden ? 'h-0 overflow-hidden invisible !m-0' : 'flex-1 min-w-0'}>
           <div className="relative w-full" style={fs ? { width: 'min(100cqw, 100cqh * 16 / 9)', height: 'min(100cqh, 100cqw * 9 / 16)' } : undefined}>
-            <ZoomFrame fill={fs} tools={tools} nativeControls={hit.src === 'mediathek'} maxHeight="var(--vmax)" initialHeight={null} autoClass="md:max-w-[calc(38dvh*16/9)] [@media(max-height:500px)]:max-w-[calc(32dvh*16/9)]">
+            <ZoomFrame fill={fs} tools={tools} nativeControls={hit.src === 'mediathek'} dimZoom maxHeight="var(--vmax)" initialHeight={null} autoClass="md:max-w-[calc(38dvh*16/9)] [@media(max-height:500px)]:max-w-[calc(32dvh*16/9)]">
               {hit.src === 'youtube' ? (
                 <div className="w-full h-full [&>iframe]:w-full [&>iframe]:h-full" ref={box} />
               ) : (
@@ -310,10 +324,11 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
         {fs ? (
           <div className="shrink-0 flex flex-wrap items-center justify-center gap-1.5 p-1.5">{controls}<div className="flex gap-1.5">{langChips}</div></div>
         ) : (
-          <div className={`flex items-center justify-center gap-1.5 ${hidden ? '' : '[@media(max-height:500px)]:flex-col [@media(max-height:500px)]:items-stretch'}`}>
+          <div className={`relative flex items-center justify-center gap-1.5 px-10 ${hidden ? '' : '[@media(max-height:500px)]:flex-col [@media(max-height:500px)]:items-stretch'}`}>
             <button data-no-ico type="button" onClick={goFs} className={tool}><Maximize size={14} />تمام‌صفحه</button>
             <button data-no-ico type="button" aria-expanded={!hidden} onClick={() => setHidden(h => !h)} className={tool}>{hidden ? <ChevronDown size={14} /> : <ChevronUp size={14} />}{hidden ? 'نمایش ویدیو' : 'پنهان‌کردن'}</button>
             {!hidden && <button data-no-ico type="button" aria-pressed={tools} onClick={() => setTools(t => !t)} className={`${chip(tools)} inline-flex items-center gap-1 !px-2`}><Scaling size={14} />اندازه</button>}
+            <a href={hit.page} target="_blank" rel="noreferrer" aria-label={`منبع اصلی: ${hit.by}`} title={`منبع اصلی: ${hit.by}`} className={`${chip(false)} !px-2 h-8 flex items-center absolute right-0 top-1/2 -translate-y-1/2 ${hidden ? '' : '[@media(max-height:500px)]:static [@media(max-height:500px)]:translate-y-0 [@media(max-height:500px)]:justify-center'}`}><ExternalLink size={14} /></a>
           </div>
         )}
         {fs && (
@@ -333,7 +348,7 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
               {prefs.fa && cur && <FitLine dir="rtl" noLookup className="text-sm text-muted leading-7">{faText}</FitLine>}
             </div>
           )}
-          <div ref={list} className="relative max-h-[min(18rem,40dvh)] overflow-y-auto overscroll-contain space-y-1 p-1.5">
+          <div ref={list} className="relative max-h-[min(9rem,20dvh)] overflow-y-auto overscroll-contain space-y-1 p-1.5">
             {lines.map((s, i) => (
               <div key={i} data-i={i} dir="ltr" className={`flex gap-2 p-2 rounded-xl text-left text-sm ${i === idx ? 'bg-primary-soft font-bold' : 'text-muted'}`}>
                 <button data-no-ico type="button" onClick={() => playLine(i)} aria-label={`پخش از جملهٔ ${i + 1}`} className="shrink-0 w-7 h-7 rounded-full border border-line flex items-center justify-center text-primary"><Play size={12} /></button>
@@ -350,9 +365,6 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
           {lines.length > 0 && <button data-no-ico type="button" aria-pressed={prefs.auto} onClick={() => set({ auto: !prefs.auto })} className={chip(prefs.auto)}>توقف بعد از هر جمله</button>}
           {langChips}
         </div>
-        <div role="group" aria-label="سرعت پخش" className="grid grid-cols-4 gap-1.5" dir="ltr">
-          {RATES.map(r => <button data-no-ico key={r} type="button" aria-pressed={prefs.rate === r} onClick={() => set({ rate: r })} className={`${chip(prefs.rate === r)} !shrink !px-1`}>{r}×</button>)}
-        </div>
       </div>
 
       {hit.src === 'youtube' && (
@@ -360,33 +372,35 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
           <p className="text-2xs text-muted leading-5">
             {lines.length ? 'برای ترجمه روی کلمه‌های زیرنویس بالا بزن؛ کلمه‌های داخل پخش‌کنندهٔ یوتیوب لمس‌پذیر نیستند.' : 'کلمه‌های داخل پخش‌کنندهٔ یوتیوب لمس‌پذیر نیستند. برای زیرنویس لمسی، زیرنویس زمان‌دار آلمانی را اضافه کن.'}
           </p>
-          {adding
-            ? <SubtitleFetcher ytId={hit.id} hasText={false} onText={addSubs} timedOnly />
-            : <button data-no-ico type="button" onClick={() => { if (lines.length) { dropSubs(hit.id); setCues([]); } setAdding(true); }} className={chip(false)}>{lines.length ? 'تعویض زیرنویس' : 'افزودن زیرنویس آلمانی'}</button>}
         </>
       )}
 
-      <a className="text-2xs text-primary underline" href={hit.page} target="_blank" rel="noreferrer">منبع اصلی: {hit.by}</a>
-      <FollowButton hit={hit} />
       {note && <p className="text-2xs text-muted" role="status">{note}</p>}
 
-      {lines.length > 0 && (
-        <div className="space-y-2">
-          <button data-no-ico type="button" aria-expanded={practice} className={`${btnPrimary} w-full py-3 flex items-center justify-center gap-1`} onClick={() => setPractice(p => !p)}>🎙️ ساخت تمرین شدوئینگ{practice ? <ChevronUp size={16} /> : <ChevronDown size={16} />}</button>
-          {practice && (
-            <div className={`${card} !p-3 space-y-2`}>
-              {rangeRow('از', from, pickFrom)}
-              {rangeRow('تا', to, pickTo)}
-              <button data-no-ico type="button" className={`${btnPrimary} w-full py-3`} onClick={() => onPractice(hit, cuesInRange(raw, lines, from, to), whole ? '' : `${from + 1}–${to + 1}`)}>
-                ساختن ({whole ? 'همهٔ جمله‌ها' : `جملهٔ ${faNum(from + 1)} تا ${faNum(to + 1)}`})
-              </button>
-            </div>
+      <div className="space-y-2">
+        <div className="flex justify-center gap-2">
+          {hit.src === 'youtube' && (
+            <button data-no-ico type="button" aria-expanded={adding} onClick={() => { if (lines.length) { dropSubs(hit.id); setCues([]); } setAdding(true); }} className={`${action} ${lines.length ? 'bg-primary-soft text-primary' : 'bg-primary-solid text-white'}`}>
+              <Captions size={16} className="shrink-0" />{lines.length ? 'تعویض زیرنویس' : 'افزودن زیرنویس آلمانی'}
+            </button>
+          )}
+          {(lines.length > 0 || hit.src === 'youtube') && (
+            <button data-no-ico type="button" aria-expanded={lines.length ? practice : undefined} onClick={() => (lines.length ? setPractice(p => !p) : onPractice(hit))} className={`${action} ${lines.length ? 'bg-primary-solid text-white' : 'bg-primary-soft text-primary'}`}>
+              <Mic size={16} className="shrink-0" />تمرین شدوئینگ{lines.length > 0 && (practice ? <ChevronUp size={14} /> : <ChevronDown size={14} />)}
+            </button>
           )}
         </div>
-      )}
-      {!lines.length && hit.src === 'youtube' && (
-        <button data-no-ico type="button" className={`${btnPrimary} w-full py-3`} onClick={() => onPractice(hit)}>🎙️ ساخت تمرین شدوئینگ</button>
-      )}
+        {hit.src === 'youtube' && adding && <SubtitleFetcher ytId={hit.id} hasText={false} onText={addSubs} timedOnly />}
+        {lines.length > 0 && practice && (
+          <div className={`${card} !p-3 space-y-2`}>
+            {rangeRow('از', from, pickFrom)}
+            {rangeRow('تا', to, pickTo)}
+            <button data-no-ico type="button" className={`${btnPrimary} w-full`} onClick={() => onPractice(hit, cuesInRange(raw, lines, from, to), whole ? '' : `${from + 1}–${to + 1}`)}>
+              ساختن ({whole ? 'همهٔ جمله‌ها' : `جملهٔ ${faNum(from + 1)} تا ${faNum(to + 1)}`})
+            </button>
+          </div>
+        )}
+      </div>
 
       {lines.length > 0
         ? <VideoSmart key={sentences[0] + sentences.length} sentences={sentences} />

@@ -61,8 +61,17 @@ export async function playlistVideos(playlistId: string, channelId: string, page
   return { next: d.nextPageToken, hits: await toHits(d, channelId) };
 }
 
+/** درخواست‌های هم‌زمانِ یک کانال یکی می‌شوند تا سهمیه دوباره مصرف نشود */
+const pending = new Map<string, Promise<Feed>>();
+export function channelFeed(id: string, opts: { force?: boolean; page?: string } = {}): Promise<Feed> {
+  const key = `${id}|${opts.page || ''}|${!!opts.force}`;
+  let p = pending.get(key);
+  if (!p) { p = fetchFeed(id, opts).finally(() => pending.delete(key)); pending.set(key, p); }
+  return p;
+}
+
 /** تازه‌ترین ویدیوها (۱ تا ۲ واحد سهمیه). page صفحهٔ بعدی را به کش اضافه می‌کند. */
-export async function channelFeed(id: string, opts: { force?: boolean; page?: string } = {}): Promise<Feed> {
+async function fetchFeed(id: string, opts: { force?: boolean; page?: string }): Promise<Feed> {
   const old = cachedFeed(id);
   if (old && !opts.force && !opts.page && Date.now() - old.at < TTL) return old;
   const data = await api('playlistItems', { part: 'snippet,contentDetails', maxResults: '30', playlistId: `UU${id.slice(2)}`, ...(opts.page ? { pageToken: opts.page } : {}) });
