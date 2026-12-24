@@ -37,6 +37,30 @@ const getAiClient = () => {
 };
 
 // 1. Status endpoint
+/** عکس رسمی هر قسمت (og:image) از صفحهٔ خود شبکه؛ فقط دامنه‌های همین شبکه‌ها */
+const TV_HOSTS = /(^|\.)(zdf\.de|3sat\.de|ardmediathek\.de|daserste\.de|dw\.com|arte\.tv|kika\.de)$/;
+const tvArt = new Map<string, string>();
+app.get('/api/tv-art', async (req: Request, res: Response) => {
+  try {
+    const url = new URL(String(req.query.url || ''));
+    url.protocol = 'https:';
+    if (!TV_HOSTS.test(url.hostname)) return res.json({ image: '' });
+    let image = tvArt.get(url.href);
+    if (image === undefined) {
+      const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      if (!TV_HOSTS.test(new URL(r.url).hostname)) return res.json({ image: '' });
+      const html = r.ok ? await r.text() : '';
+      image = html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["'](https:[^"']+)/i)?.[1]?.replace(/&amp;/g, '&') || '';
+      if (/_logo_|logo_\d/i.test(image)) image = '';
+      if (tvArt.size > 5000) tvArt.clear();
+      tvArt.set(url.href, image);
+    }
+    res.json({ image });
+  } catch {
+    res.json({ image: '' });
+  }
+});
+
 app.get('/api/gemini/status', (_req: Request, res: Response) => {
   res.json({
     ok: true,

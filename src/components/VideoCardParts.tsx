@@ -1,3 +1,4 @@
+import { EpArt } from './TvArt';
 /** اجزای مشترک کارت ویدیو: تصویر ۱۶:۹، ردیف فهرست، دکمهٔ ذخیره و حالت خالی */
 import React from 'react';
 import { Search, Star } from 'lucide-react';
@@ -9,7 +10,7 @@ export const watched = (r?: VRec) => (r?.dur && r.pos ? Math.min(100, (r.pos / r
 
 export const VideoThumb: React.FC<{ hit: VideoHit; progress?: number; className?: string }> = ({ hit, progress = 0, className = '' }) => (
   <span className={`relative block overflow-hidden aspect-video rounded-xl ${className}`}>
-    <Art src={thumbOf(hit)} tv={hit.src === 'mediathek'} className="w-full h-full" />
+    {hit.src === 'mediathek' ? <EpArt hit={hit} className="w-full h-full" /> : <Art src={thumbOf(hit)} className="w-full h-full" />}
     {!!hit.mins && <span className="absolute bottom-1.5 right-1.5 px-1.5 rounded-md bg-black/75 text-white text-2xs font-bold">{hit.mins} min</span>}
     {progress > 0 && <span className="absolute inset-x-0 bottom-0 h-1 bg-black/40"><span className="block h-full bg-primary-solid" style={{ width: `${progress}%` }} /></span>}
   </span>

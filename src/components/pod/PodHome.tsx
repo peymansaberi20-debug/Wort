@@ -1,3 +1,4 @@
+import { ChannelLogo } from '../TvArt';
 import React from 'react';
 import { ChevronRight, Ellipsis, Heart, ListCheck, ListPlus, ListStart, Pause, Play, X } from 'lucide-react';
 import { Art } from './Art';
@@ -63,18 +64,20 @@ export const ContinueTiles: React.FC<{ items: { ep: Episode; pos: number; dur: n
   );
 };
 
-export type Card = { key: string; art?: string; show: string; title: string; mins?: number; onPlay: () => void; onTitle?: () => void; tv?: boolean; onMore?: () => void; /** تصویر ۱۶:۹ (ویدیو) */ wide?: boolean };
+export type Card = { logo?: string; key: string; art?: string; show: string; title: string; mins?: number; onPlay: () => void; onTitle?: () => void; tv?: boolean; onMore?: () => void; /** تصویر ۱۶:۹ (ویدیو) */ wide?: boolean };
 
 /** کارت‌های فشرده: دو ردیف، اسکرول افقی؛ حدود ۱۰٪ کارت بعدی دیده می‌شود */
-export const CompactGrid: React.FC<{ cards: Card[]; onMore: () => void }> = ({ cards, onMore }) => (
+export const CompactGrid: React.FC<{ cards: Card[]; onMore: () => void }> = ({ cards, onMore }) => {
+  const [n, setN] = React.useState(30);
+  return (
   <div data-no-swipe dir="ltr" className="grid grid-flow-col grid-rows-[repeat(2,auto)] justify-start auto-cols-[calc((100%-0.5rem)/1.1)] md:auto-cols-[22rem] gap-2 overflow-x-auto snap-x snap-mandatory">
-    {cards.slice(0, 30).map((c, i) => (
+    {cards.slice(0, n).map((c, i) => (
       <article key={c.key} className={`${cards.length < 3 && i ? 'row-start-1' : ''} snap-start min-w-0 flex gap-3 p-2 rounded-xl border border-line bg-card text-left`}>
         <button data-no-ico type="button" aria-label={c.title} onClick={c.onTitle || c.onPlay} className="shrink-0 self-center">
           <Art src={c.art} tv={c.tv} className={`${c.wide ? 'w-28 aspect-video' : 'w-20 h-20'} rounded-lg shadow`} />
         </button>
         <div className="flex-1 min-w-0 flex flex-col justify-between gap-1">
-          <p className="text-2xs text-muted truncate">{c.show}</p>
+          <p className="flex items-center gap-1.5 text-2xs text-muted min-w-0">{c.logo && <ChannelLogo name={c.logo} size="h-4" />}<span className="truncate">{c.show}</span></p>
           <button data-no-ico type="button" onClick={c.onTitle || c.onPlay} className="text-left text-xs font-bold leading-snug min-h-[2lh]"><span className="line-clamp-2 [overflow-wrap:anywhere]">{c.title}</span></button>
           <div className="flex items-center justify-between">
             <button data-no-ico type="button" aria-label={`پخش ${c.title}`} onClick={c.onPlay} className="h-7 px-3 flex items-center gap-1.5 rounded-full bg-primary-soft text-primary text-2xs font-bold"><Play size={12} fill="currentColor" />{!!c.mins && `${c.mins} min`}</button>
@@ -83,5 +86,7 @@ export const CompactGrid: React.FC<{ cards: Card[]; onMore: () => void }> = ({ c
         </div>
       </article>
     ))}
+    {cards.length > n && <button data-no-ico type="button" onClick={() => setN(n + 30)} className="row-span-2 snap-start px-5 rounded-xl bg-primary-soft text-primary text-xs font-bold">مشاهده بیشتر</button>}
   </div>
-);
+  );
+};

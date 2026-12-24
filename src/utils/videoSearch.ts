@@ -6,21 +6,24 @@ export interface Cue { start: number; end: number; text: string }
 export const ytKey = () => { try { return localStorage.getItem('shadow_yt_key') || ''; } catch { return ''; } };
 
 /** یک درخواست به MediathekViewWeb (مشترک بین جستجو و «دنبال‌شده‌ها») */
-export async function queryMediathek(queries: { fields: string[]; query: string }[], size = 40): Promise<VideoHit[]> {
+export const queryMediathek = async (queries: { fields: string[]; query: string }[], size = 40) => (await queryMediathekPage(queries, size)).hits;
+
+/** یک صفحه از نتایج؛ more یعنی هنوز قسمت قدیمی‌تر هست */
+export async function queryMediathekPage(queries: { fields: string[]; query: string }[], size = 40, offset = 0): Promise<{ hits: VideoHit[]; more: boolean }> {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), 20000);
   try {
     const r = await fetch('https://mediathekviewweb.de/api/query', {
       method: 'POST', headers: { 'Content-Type': 'text/plain' }, signal: ctl.signal,
-      body: JSON.stringify({ queries, sortBy: 'timestamp', sortOrder: 'desc', future: false, offset: 0, size }),
+      body: JSON.stringify({ queries, sortBy: 'timestamp', sortOrder: 'desc', future: false, offset, size }),
     });
     if (!r.ok) throw new Error('mediathek');
     const list: any[] = (await r.json())?.result?.results || [];
-    return list.filter(x => /^https?:/.test(x.url_video || '')).map(x => ({
+    return { more: list.length >= size, hits: list.filter(x => /^https?:/.test(x.url_video || '')).map(x => ({
       src: 'mediathek' as const, id: x.url_video, title: x.title, by: `${x.channel} · ${x.topic}`,
       video: x.url_video.replace(/^http:/, 'https:'), subs: (x.url_subtitle || '').replace(/^http:/, 'https:'), page: x.url_website || x.url_video,
       channel: x.channel, topic: x.topic, ts: Number(x.timestamp) || 0, mins: Math.round((Number(x.duration) || 0) / 60),
-    }));
+    })) };
   } finally { clearTimeout(t); }
 }
 

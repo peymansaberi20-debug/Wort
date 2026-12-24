@@ -5,7 +5,7 @@ import { showId, type TvShow } from './videoLib';
 
 const CACHE = 'wb_tv_eps_v1';
 const TTL = 10 * 60_000;
-const KEEP = 30;
+const KEEP = 300;
 export const OFFLINE_MSG = 'اینترنت وصل نیست؛ آخرین فهرست دریافت‌شده نمایش داده می‌شود.';
 export const FAIL_MSG = 'دریافت قسمت‌های تازه از MediathekViewWeb ناموفق بود؛ دوباره امتحان کن.';
 
@@ -14,7 +14,7 @@ const read = (): Cache => { try { return JSON.parse(localStorage.getItem(CACHE) 
 
 /** جستجوی سرور کلمه‌ای است؛ فقط همان شبکه و همان برنامه نگه داشته می‌شود */
 export async function showEpisodes(s: TvShow): Promise<VideoHit[]> {
-  const all = await queryMediathek([{ fields: ['topic'], query: s.topic }, { fields: ['channel'], query: s.channel }], 100);
+  const all = await queryMediathek([{ fields: ['topic'], query: s.topic }, { fields: ['channel'], query: s.channel }], 500);
   const seen = new Set<string>();
   return all.filter(h => h.channel === s.channel && h.topic === s.topic && !seen.has(h.id) && !!seen.add(h.id)).slice(0, KEEP);
 }

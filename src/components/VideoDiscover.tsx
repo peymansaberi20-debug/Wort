@@ -4,6 +4,9 @@ import { Play, Search } from 'lucide-react';
 import { VideoHit, queryMediathek, searchYouTube, ytKey } from '../utils/videoSearch';
 import { vid } from '../utils/videoLib';
 import { FollowButton } from './FollowButton';
+import { ChannelLogo } from './TvArt';
+import { TvChannel } from './TvChannel';
+import { MoreList } from './MoreList';
 
 interface Item { id: string; name: string; note: string; color: string; q?: string; channel?: string; yt?: string }
 const SHOWS: Item[] = [
@@ -28,7 +31,7 @@ async function load(it: Item, q: string): Promise<VideoHit[]> {
     ...(q ? [{ fields: ['title', 'topic'], query: q }] : []),
     ...(it.channel ? [{ fields: ['channel'], query: it.channel }] : []),
   ];
-  const tv = await queryMediathek(queries).catch(e => { if (it.yt && ytKey()) return []; throw e; });
+  const tv = await queryMediathek(queries, 500).catch(e => { if (it.yt && ytKey()) return []; throw e; });
   if (tv.length || !it.yt || !ytKey()) return tv;
   return (await searchYouTube(`${it.yt} ${q}`.trim())).filter(h => /DW|Deutsch/i.test(h.by));
 }
@@ -36,6 +39,8 @@ async function load(it: Item, q: string): Promise<VideoHit[]> {
 const Title: React.FC<{ de: string; fa: string }> = ({ de, fa }) => (
   <div dir="ltr" className="flex items-baseline justify-between gap-2"><h2 className="text-base font-extrabold">{de}</h2><span dir="rtl" className="text-2xs text-muted">{fa}</span></div>
 );
+
+const isSender = (id: string) => SENDER.some(s => s.id === id);
 
 export const DiscoverHome: React.FC<{ onOpen: (tab: string) => void; onWatch: (h: VideoHit) => void }> = ({ onOpen, onWatch }) => {
   const [hero, ...shows] = SHOWS;
@@ -74,14 +79,14 @@ export const DiscoverHome: React.FC<{ onOpen: (tab: string) => void; onWatch: (h
       <section className="space-y-2">
         <Title de="Sender" fa="کانال‌ها" />
         <div className="grid grid-cols-3 gap-2">{SENDER.map(s => (
-          <button data-no-ico key={s.id} type="button" onClick={() => onOpen(`d:${s.id}`)} style={{ background: s.color }} className="h-14 rounded-2xl text-white text-base font-extrabold active:scale-95 transition">{s.name}</button>
+          <button data-no-ico key={s.id} type="button" onClick={() => onOpen(`d:${s.id}`)} style={{ background: s.color }} aria-label={s.name} className="h-14 rounded-2xl flex items-center justify-center active:scale-95 transition"><ChannelLogo name={s.name} size="h-9" /></button>
         ))}</div>
       </section>
     </>
   );
 };
 
-export const DiscoverPage: React.FC<{ tab: string; row: (h: VideoHit) => React.ReactNode }> = ({ tab, row }) => {
+export const DiscoverPage: React.FC<{ tab: string; row: (h: VideoHit) => React.ReactNode; onWatch: (h: VideoHit) => void }> = ({ tab, row, onWatch }) => {
   const it = ALL.find(x => `d:${x.id}` === tab);
   const [draft, setDraft] = useState('');
   const [q, setQ] = useState('');
@@ -89,7 +94,7 @@ export const DiscoverPage: React.FC<{ tab: string; row: (h: VideoHit) => React.R
   const [err, setErr] = useState(false);
   const [retry, setRetry] = useState(0);
   useEffect(() => {
-    if (!it) return;
+    if (!it || isSender(it.id)) return;
     let dead = false;
     const key = `${it.id}|${q}`;
     setHits(cache.get(key) || null); setErr(false);
@@ -98,6 +103,7 @@ export const DiscoverPage: React.FC<{ tab: string; row: (h: VideoHit) => React.R
     return () => { dead = true; };
   }, [it, q, retry]);
   if (!it) return null;
+  if (isSender(it.id)) return <TvChannel channel={it.id} color={it.color} row={row} onWatch={onWatch} />;
   const follow = it.q && hits?.find(h => h.src === 'mediathek' && h.topic?.toLowerCase().includes(it.q!.toLowerCase()));
   return (
     <div className="space-y-2">
@@ -113,7 +119,7 @@ export const DiscoverPage: React.FC<{ tab: string; row: (h: VideoHit) => React.R
       {err ? <p role="alert" className="text-xs font-bold text-primary">دریافت نشد. <button data-no-ico type="button" className="underline" onClick={() => setRetry(n => n + 1)}>تلاش دوباره</button></p>
         : !hits ? <p role="status" className="text-xs text-muted">در حال دریافت…</p>
         : !hits.length ? <p className="text-xs text-muted">چیزی پیدا نشد.{it.yt && !ytKey() ? ' برای این دوره، کلید یوتیوب را در جستجوی ویدیو وارد کن.' : ''}</p>
-        : hits.map(row)}
+        : <MoreList items={hits} render={row} />}
     </div>
   );
 };

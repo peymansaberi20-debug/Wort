@@ -1,4 +1,6 @@
 import { ShadowLink } from './TabExtras';
+import { ChannelLogo } from './TvArt';
+import { MoreList } from './MoreList';
 /** صفحهٔ اصلی تب ویدیو، هم‌شکل تب پادکست: Weiter، Abos، Neu، Gespeichert، Ordner، Übungen */
 import React, { useState } from 'react';
 import { ChevronRight, Folder, Play, Search, Settings, Star, Trash2, X } from 'lucide-react';
@@ -163,9 +165,9 @@ export const VideoLibrary: React.FC<{
   const showCard = (s: TvShow): Card => {
     const e = feed.episodes(s)[0];
     const openPage = () => setTab(showId(s));
-    return { key: showId(s), tv: true, show: `${s.channel} · ${s.topic}`, title: e?.title || 'Neueste Folge', mins: e?.mins, onTitle: openPage, onPlay: e ? () => onWatch(e) : openPage };
+    return { key: showId(s), tv: true, logo: s.channel, show: s.topic, title: e?.title || 'Neueste Folge', mins: e?.mins, onTitle: openPage, onPlay: e ? () => onWatch(e) : openPage };
   };
-  const epCard = (h: VideoHit): Card => ({ key: vid(h), art: thumbOf(h), wide: h.src === 'youtube', tv: h.src === 'mediathek', show: h.by, title: h.title, mins: h.mins, onPlay: () => onWatch(h) });
+  const epCard = (h: VideoHit): Card => ({ key: vid(h), art: thumbOf(h), wide: h.src === 'youtube', tv: h.src === 'mediathek', logo: h.src === 'mediathek' ? h.channel : undefined, show: h.src === 'mediathek' ? h.topic || h.by : h.by, title: h.title, mins: h.mins, onPlay: () => onWatch(h) });
   const back = <button data-no-ico data-back type="button" onClick={() => setTab(page ? 'abos' : folder ? 'ordner' : '')} className="flex items-center gap-1 text-sm font-bold text-primary"><ChevronRight size={18} />بازگشت</button>;
   const channelCard = (c: (typeof channels)[number]): Card => {
     const e = yt.feeds[c.id]?.hits[0];
@@ -186,7 +188,7 @@ export const VideoLibrary: React.FC<{
   if (tab.startsWith('d:')) return (
     <div className="space-y-2 pb-16">
       {back}
-      <DiscoverPage key={tab} tab={tab} row={h => row(h)} />
+      <DiscoverPage key={tab} tab={tab} row={h => row(h)} onWatch={onWatch} />
     </div>
   );
 
@@ -199,7 +201,7 @@ export const VideoLibrary: React.FC<{
         <ShowHero tv show={{ id: 0, title: page.topic, by: page.channel, art: '' }} fav={shows.some(s => showId(s) === tab)} onFav={() => toggleFollow(page)} />
         {searchBox('جستجو در قسمت‌های این برنامه…')}
         {status(source)}
-        {list.map(h => row(h))}
+        <MoreList items={list} render={h => row(h)} />
         {!list.length && !source.busy && empty(q ? 'چیزی پیدا نشد.' : 'قسمتی پیدا نشد.')}
       </div>
     );
@@ -210,13 +212,13 @@ export const VideoLibrary: React.FC<{
       {back}
       <Heading title={tab === 'abos' ? 'Abos' : 'Neu'} count={tab === 'abos' ? aboCount : newest.length} />
       {newStatus}
-      {tab === 'neu' ? newest.slice(0, 60).map(h => row(h)) : (
+      {tab === 'neu' ? <MoreList items={newest} render={h => row(h)} /> : (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-8 gap-3">
           {shows.map(s => (
             <button data-no-ico key={showId(s)} type="button" dir="ltr" onClick={() => setTab(showId(s))} className="min-w-0 flex flex-col justify-start text-left active:scale-95 transition">
-              <Art tv className="w-full aspect-square rounded-2xl shadow-sm" />
+              <span className="w-full aspect-square rounded-2xl shadow-sm border border-line bg-white flex items-center justify-center"><ChannelLogo name={s.channel} size="h-1/2" /></span>
               <span className="block text-xs font-bold leading-snug line-clamp-2 min-h-[2lh] mt-1.5 [overflow-wrap:anywhere]">{s.topic}</span>
-              <span className="block text-2xs text-muted truncate">{s.channel}</span>
+              <ChannelLogo name={s.channel} size="h-4" />
             </button>
           ))}
           {channels.map(c => (
@@ -352,7 +354,7 @@ export const VideoLibrary: React.FC<{
       </section>
       <section className="space-y-1.5">
         <Heading title="Neu" count={newest.length} onClick={() => setTab('neu')} />
-        {newest.length ? <CompactGrid cards={newest.slice(0, 30).map(epCard)} onMore={() => setTab('neu')} /> : empty(noNew)}
+        {newest.length ? <CompactGrid cards={newest.map(epCard)} onMore={() => setTab('neu')} /> : empty(noNew)}
         {newStatus}
       </section>
       <section className="space-y-1.5">
