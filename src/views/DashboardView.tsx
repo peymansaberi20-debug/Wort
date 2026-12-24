@@ -19,8 +19,7 @@ import { PageTabs, PageTitle } from '../components/PageTabs';
 import { WeaknessHeatmap } from '../components/WeaknessHeatmap';
 import { AchievementsPanel } from '../components/AchievementsPanel';
 // درخواست‌های کاربر ۲/۷/۸/۹/۱۲/۱۳ — کارت‌ها و پنل‌های جدید
-import { SuggestionCard } from '../components/SuggestionCard';
-import { DailyChallengeCard } from '../components/DailyChallengeCard';
+import { TodayActions } from '../components/TodayActions';
 import { LatePracticesAccordion } from '../components/LatePracticesAccordion';
 import { JourneyMapPanel } from '../components/JourneyMapPanel';
 import { ForgettingCurvePanel } from '../components/ForgettingCurvePanel';
@@ -177,22 +176,30 @@ const AccordionSection: React.FC<{
   );
 };
 
-/** تب‌های داشبورد در حالت «تب‌های بالا» — به همان ترتیب بخش‌های کلاسیک */
+/** زیرتب‌های داشبورد (شناسه‌ها ثابت‌اند: جست‌وجو و منوی درختی از همین‌ها استفاده می‌کنند) — به ترتیب تب‌های اصلی */
 export const DASH_TABS = [
   { id: 'home', icon: '🏠', label: 'نمای کلی' },
-  { id: 'exam-goal', icon: '🎯', label: 'هدف آزمون' },
   { id: 'late-practices', icon: '⏰', label: 'تمرین‌های انجام‌نشده' },
-  { id: 'weakness', icon: '🧩', label: 'نقاط ضعف و مسیر' },
   { id: 'review-list', icon: '📋', label: 'آمادهٔ مرور' },
   { id: 'hard-words', icon: '🩸', label: 'واژه‌های سخت' },
+  { id: 'weakness', icon: '🧩', label: 'نقاط ضعف و مسیر' },
   { id: 'analysis', icon: '🧠', label: 'تحلیل هوشمند' },
-  { id: 'journey', icon: '🗺️', label: 'مسیر سفر A1 تا C2' },
   { id: 'forgetting', icon: '📉', label: 'منحنی فراموشی' },
   { id: 'weekly-report', icon: '📊', label: 'گزارش هفتگی' },
   { id: 'coach', icon: '💡', label: 'نکات مربی‌گری' },
+  { id: 'exam-goal', icon: '🎯', label: 'هدف آزمون' },
+  { id: 'journey', icon: '🗺️', label: 'مسیر سفر A1 تا C2' },
   { id: 'achievements', icon: '🏅', label: 'استمرار و نشان‌ها' }
 ] as const;
 type DashTabId = typeof DASH_TABS[number]['id'];
+
+/** چهار تب اصلی داشبورد و زیرتب‌های هرکدام */
+export const DASH_GROUPS: readonly { id: string; label: string; subs: readonly DashTabId[] }[] = [
+  { id: 'today', label: 'امروز', subs: ['home', 'late-practices'] },
+  { id: 'words', label: 'واژه‌ها', subs: ['review-list', 'hard-words'] },
+  { id: 'insight', label: 'تحلیل', subs: ['weakness', 'analysis', 'forgetting', 'weekly-report', 'coach'] },
+  { id: 'progress', label: 'پیشرفت', subs: ['exam-goal', 'journey', 'achievements'] }
+];
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
   state,
@@ -225,6 +232,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const selectDashTab = (id: DashTabId) => {
     setDashTab(id);
     try { sessionStorage.setItem('wb_dash_tab', id); } catch { /* ignore */ }
+  };
+  const group = DASH_GROUPS.find(g => g.subs.includes(dashTab)) ?? DASH_GROUPS[0];
+  /* آخرین زیرتبِ دیده‌شده در هر تب اصلی — با برگشت به آن تب، همان باز می‌شود */
+  const lastSub = React.useRef<Record<string, DashTabId>>({});
+  lastSub.current[group.id] = dashTab;
+  const selectGroup = (id: string) => {
+    const g = DASH_GROUPS.find(x => x.id === id)!;
+    selectDashTab(lastSub.current[id] ?? g.subs[0]);
   };
   const curId: string | null = tabsMode ? dashTab : openSection;
   const setCurId = (id: string | null) => { if (tabsMode) { if (id) selectDashTab(id as DashTabId); } else setOpenSection(id); };
@@ -445,7 +460,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       <PageTitle>داشبورد</PageTitle>
       {tabsMode && (
         <div className="sticky top-16 md:top-[4.5rem] z-20 bg-page -mx-2 px-2 pb-2">
-          <PageTabs tabs={DASH_TABS} active={dashTab} onSelect={selectDashTab} />
+          <PageTabs tabs={DASH_GROUPS} active={group.id} onSelect={selectGroup} />
+          <div className="flex gap-1.5 pt-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {group.subs.map(id => (
+              <button key={id} data-no-ico type="button" aria-current={dashTab === id ? 'page' : undefined} onClick={() => selectDashTab(id)}
+                className={`flex-none px-3 min-h-[2.25rem] rounded-lg text-xs whitespace-nowrap ${dashTab === id ? 'bg-primary-soft text-primary font-extrabold' : 'text-muted font-bold hover:bg-sunken'}`}>
+                {DASH_TABS.find(t => t.id === id)!.label}
+              </button>
+            ))}
+          </div>
         </div>
       )}
       {/* ─────────── ۱) سربرگ خوش‌آمد فشرده (درخواست کاربر ۲ + اصلاح ۱ این دور) ───────────
@@ -503,75 +526,30 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
         </TimeScene>
 
-        {/* دو دکمهٔ هم‌اندازه کوتاه (درخواست کاربر ۱): جلسه روزانه + چالش امروز */}
-        <div className="grid grid-cols-2 gap-2 mt-3">
-          {/* توصیه‌گر روزانه — فقط وقتی هدف روزانه به ۱۰۰٪ نرسیده */}
-          {ringProgress < 1 && (
-            <SuggestionCard
-              state={state}
-              onAction={(action) => {
-                switch (action) {
-                  case 'daily': onNavigate('daily'); break;
-                  case 'review': if (s.dueQuotaWords.length > 0) onPracticeWords(s.dueQuotaWords.map(w => w.id), 'review'); else onNavigate('daily'); break;
-                  case 'weak': if (s.weakList.length > 0) onPracticeWords(s.weakList.map(w => w.id), 'targeted'); else onNavigate('daily'); break;
-                  case 'forgotten': onQuickAction?.('forgotten'); break;
-                  case 'new': onNavigate('daily'); break;
-                  default: break;
-                }
-              }}
-            />
-          )}
-          {/* چالش روزانه */}
-          <DailyChallengeCard
-            state={state}
-            onStart={(q: DailyQuest) => {
-              switch (q.kind) {
-                case 'review': if (s.dueQuotaWords.length > 0) onPracticeWords(s.dueQuotaWords.map(w => w.id), 'review'); else onNavigate('daily'); break;
-                case 'weak': if (s.weakList.length > 0) onPracticeWords(s.weakList.map(w => w.id), 'targeted'); else onNavigate('daily'); break;
-                case 'new': onNavigate('daily'); break;
-                case 'writing': onQuickAction?.('schreiben'); break;
-                case 'listening': onQuickAction?.('hoeren'); break;
-                case 'speaking': onQuickAction?.('oral-exam'); break;
-                case 'consecutive': onNavigate('daily'); break;
-                default: onNavigate('daily'); break;
-              }
-            }}
-          />
-          {/* وقتی هدف ۱۰۰٪ شد، یک پیام تبریک نشان بده */}
-          {ringProgress >= 1 && totalTarget > 0 && (
-            <div className="rounded-xl px-2 h-9 border-2 bg-emerald-50 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-700 flex items-center justify-center gap-1.5">
-              <span className="text-base">🎉</span>
-              <b className="text-xs font-extrabold text-emerald-900 dark:text-emerald-100">هدف امروز کامل شد!</b>
-            </div>
-          )}
-        </div>
-
-        {/* سه دکمهٔ ثانویه هم‌اندازه کوچک: مرور سررسید + نقاط ضعف + مرور ۶۰ ثانیه */}
-        <div className="grid grid-cols-3 gap-1.5 mt-2">
-          {s.dueQuotaWords.length > 0 && (
-            <button
-              onClick={() => onPracticeWords(s.dueQuotaWords.map(w => w.id), 'review')}
-              className="bg-accent-solid text-on-accent hover:opacity-90 px-1.5 py-1.5 h-9 rounded-lg text-2xs font-bold transition active:scale-95 flex items-center justify-center gap-1"
-            >
-              ⚡ مرور سررسید ({s.dueQuotaWords.length})
-            </button>
-          )}
-          {s.weakList.length > 0 && (
-            <button
-              onClick={() => onPracticeWords(s.weakList.map(w => w.id), 'targeted')}
-              className="bg-card/70 border border-primary-200 hover:bg-card text-primary-900 dark:bg-primary-900/40 dark:border-primary-800 dark:hover:bg-primary-900/60 dark:text-primary-100 px-1.5 py-1.5 h-9 rounded-lg text-2xs font-bold transition active:scale-95 flex items-center justify-center gap-1"
-            >
-              🎯 نقاط ضعف ({s.weakList.length})
-            </button>
-          )}
-          <button
-            onClick={() => onQuickAction?.('quick-review')}
-            className="bg-card/70 border border-primary-200 hover:bg-card text-primary-900 dark:bg-primary-900/40 dark:border-primary-800 dark:hover:bg-primary-900/60 dark:text-primary-100 px-1.5 py-1.5 h-9 rounded-lg text-2xs font-bold transition active:scale-95 flex items-center justify-center gap-1"
-            title="مرور سریع ۵ واژه در ۶۰ ثانیه"
-          >
-            ⚡ مرور ۶۰ ثانیه
-          </button>
-        </div>
+        {/* دکمهٔ اصلی + ردیف‌های ساده */}
+        <TodayActions
+          state={state}
+          complete={ringProgress >= 1 && totalTarget > 0}
+          tasksLeft={s.dailyTasksLeft}
+          minutes={s.estimatedMins}
+          dueCount={s.dueQuotaWords.length}
+          weakCount={s.weakList.length}
+          onStart={() => onNavigate('daily')}
+          onDue={() => onPracticeWords(s.dueQuotaWords.map(w => w.id), 'review')}
+          onWeak={() => onPracticeWords(s.weakList.map(w => w.id), 'targeted')}
+          onQuickReview={() => onQuickAction?.('quick-review')}
+          onForgotten={() => onQuickAction?.('forgotten')}
+          onQuest={(q: DailyQuest) => {
+            switch (q.kind) {
+              case 'review': if (s.dueQuotaWords.length > 0) onPracticeWords(s.dueQuotaWords.map(w => w.id), 'review'); else onNavigate('daily'); break;
+              case 'weak': if (s.weakList.length > 0) onPracticeWords(s.weakList.map(w => w.id), 'targeted'); else onNavigate('daily'); break;
+              case 'writing': onQuickAction?.('schreiben'); break;
+              case 'listening': onQuickAction?.('hoeren'); break;
+              case 'speaking': onQuickAction?.('oral-exam'); break;
+              default: onNavigate('daily'); break;
+            }
+          }}
+        />
       </div>
       )}
 
