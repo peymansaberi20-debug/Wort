@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom';
 import { Pause, Play, RotateCcw, SkipBack, SkipForward, Mic, Eye, EyeOff, Timer } from 'lucide-react';
 import { ModalBackdrop } from './ModalBackdrop';
 import { card, inp, btnPrimary } from './ui';
+import { PeekWords } from './PeekWords';
 import { useKnownWords } from '../utils/knownWords';
 import { normToken } from '../utils/shadowScore';
 import { loadYouGlish, youglishQuery, YG_CONSENT_KEY } from '../utils/youglish';
@@ -71,9 +72,6 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; headerS
   const q = youglishQuery(query);
   const known = useKnownWords();
   /** زیر واژه‌هایی که در لیست واژگان نیستند خط‌چین می‌کشد */
-  const underline = (text: string) => text.split(/(\p{L}+)/u).map((w, i) => (i % 2 && w.length > 1 && !known.has(normToken(w))
-    ? <span key={i} className="underline decoration-dotted decoration-2 decoration-primary underline-offset-4">{w}</span>
-    : w));
   const me = useRef(Symbol('yg'));
   // وقتی پخش‌کنندهٔ لایهٔ بالاتر شروع می‌کند، لایهٔ زیرین متوقف می‌شود
   useEffect(() => {
@@ -145,6 +143,13 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; headerS
     return () => { dead = true; window.clearTimeout(t); };
   }, [caption, showFa]);
 
+  const playingRef = useRef(playing);
+  playingRef.current = playing;
+  const peekPlayer = {
+    pause: () => { const was = playingRef.current; if (was) { playingRef.current = false; widget.current?.pause(); } return was; },
+    resume: () => widget.current?.play(),
+  };
+  const hits = new Set(captionParts(marked, q).filter((_, i) => i % 2).flatMap(p => p.split(/\s+/)).map(normToken));
   const next = () => { setHeard(null); setMicErr(''); widget.current?.next(); };
   const again = () => { setHeard(null); setMicErr(''); widget.current?.replay(); };
 
@@ -211,10 +216,10 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; headerS
         </p>
       )}
       <div ref={box} dir="ltr" className="w-full min-h-[200px]" />
-      {ready && caption && <p dir="ltr" lang="de" className="text-center text-sm font-semibold leading-6 font-sans">
-        {captionParts(marked, q).map((part, i) => (i % 2
-          ? <mark key={i} className="rounded px-0.5 bg-amber-200 text-slate-900 font-extrabold">{part}</mark>
-          : <React.Fragment key={i}>{underline(part)}</React.Fragment>))}
+      {ready && caption && <p dir="ltr" lang="de" data-no-lookup className="text-center text-sm font-semibold leading-6 font-sans">
+        <PeekWords text={caption} float player={peekPlayer} wordClass={w => (hits.has(normToken(w))
+          ? 'bg-amber-200 text-slate-900 font-extrabold'
+          : known.has(normToken(w)) ? '' : 'underline decoration-dotted decoration-primary')} />
       </p>}
       {ready && (
         <div className="flex items-center gap-2" dir="rtl">

@@ -49,6 +49,8 @@ import { removeClipId } from '../utils/shadowStore';
 import { FullScreen } from './FullScreen';
 import { ModalBackdrop } from './ModalBackdrop';
 import { subsFa, autoFa } from '../utils/shadowFa';
+import { PeekWords } from './PeekWords';
+import { cleanToken } from './WordLookup';
 import { AddSubtitle } from './AddSubtitle';
 import { SubtitleFetcher } from './SubtitleFetcher';
 import { googleStream } from '../utils/faTranslate';
@@ -1206,10 +1208,25 @@ const PlayView: React.FC<{
   const passed = !!res && res.score >= strict;
   const tokens = seg.de.split(/\s+/).filter(Boolean);
 
+  /** توقف موقت هنگام دیدن معنی واژه (شامل رفتنِ خودکار به جملهٔ بعد) */
+  const peekPlayer = {
+    pause: () => {
+      const waiting = !!autoRef.current;
+      if (waiting) clearAuto();
+      if (playing) { dRef.current?.pause(); setPlaying(false); }
+      return playing || waiting;
+    },
+    resume: () => {
+      const d = dRef.current;
+      if (!d) return;
+      if (stopped) segEndRef.current();
+      else void Promise.resolve(d.play()).then(() => setPlaying(true)).catch(() => undefined);
+    },
+  };
   const renderDe = () => {
     if (res) {
       return res.tokens.map((tk, i) => (
-        <span key={i} className={tk.mark === 'ok' ? 'text-emerald-600' : tk.mark === 'near' ? 'text-amber-600' : 'text-rose-600'}>{tk.raw}{' '}</span>
+        <span key={i} className={tk.mark === 'ok' ? 'text-emerald-600' : tk.mark === 'near' ? 'text-amber-600' : 'text-rose-600'}><PeekWords text={tk.raw} float player={peekPlayer} />{' '}</span>
       ));
     }
     // کارائوکه: زمان هر واژه از روی طول آن در بازهٔ جمله تخمین زده می‌شود
@@ -1219,12 +1236,14 @@ const PlayView: React.FC<{
       const pos = ((t - seg.start) / Math.max(0.2, seg.end - seg.start)) * total;
       for (let i = 0, sum = 0; i < tokens.length; i++) { sum += tokens[i].length + 1; if (pos <= sum) { now = i; break; } }
     }
-    return tokens.map((raw, i) => {
+    const cls = tokens.map((raw, i) => {
       const n = normToken(raw);
       const isNew = n.length >= 2 && !known.has(n);
       const isHard = hard.has(n);
-      return <React.Fragment key={i}><span className={`rounded ${i === now ? 'bg-primary-solid text-white' : isHard ? 'text-accent' : ''} ${isNew ? 'underline decoration-dotted decoration-primary underline-offset-8' : ''}`}>{raw}</span>{' '}</React.Fragment>;
+      return `${i === now ? 'bg-primary-solid text-white' : isHard ? 'text-accent' : ''} ${isNew ? 'underline decoration-dotted decoration-primary underline-offset-8' : ''}`;
     });
+    const own = cls.filter((_, i) => cleanToken(tokens[i]).length >= 2 && /\p{L}/u.test(tokens[i]));
+    return <PeekWords text={seg.de} float player={peekPlayer} resetKey={idx} wordClass={(_, i) => own[i] || ''} />;
   };
 
   const resumeButton = only === undefined && resume > 0 && resume < segs.length && (
@@ -1284,7 +1303,7 @@ const PlayView: React.FC<{
       <div className={`${card} !p-2 text-center`}>
         {hasText ? (
           showText
-            ? <div dir="ltr" className="text-base sm:text-lg font-bold leading-7">{renderDe()}</div>
+            ? <div dir="ltr" data-no-lookup className="text-base sm:text-lg font-bold leading-7">{renderDe()}</div>
             : <div className="text-xs text-muted py-1">متن پنهان است؛ گوش بده و تکرار کن.</div>
         ) : (
           <div className="text-xs text-muted py-1">برای این جمله متنی ثبت نشده؛ بشنو، تکرار کن و صدای خودت را با گوینده مقایسه کن.</div>

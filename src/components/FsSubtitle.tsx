@@ -1,10 +1,6 @@
 /** زیرنویس تمام‌صفحه روی تصویر: یک‌خطی، شیشه‌ای، و ترجمهٔ واژه با موس (کامپیوتر) یا لمس (گوشی) */
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { getFa, translateOne, useFa } from '../utils/podFa';
-import { cleanToken } from './WordLookup';
-import { useKnownWords } from '../utils/knownWords';
-import { normToken } from '../utils/shadowScore';
-import { newWordTest, sentencesWords, useVideoAdded } from '../utils/videoSmart';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { PeekWords, type Player } from './PeekWords';
 import type { Word } from '../types';
 
 /** متن را در یک خط نگه می‌دارد؛ اگر جا نشود فقط قلم کوچک می‌شود */
@@ -42,31 +38,7 @@ const GLASS: React.CSSProperties = {
   textShadow: '0 1px 2px rgba(0,0,0,.9), 0 0 3px rgba(0,0,0,.6)',
 };
 
-/** حباب کوچک معنی، بالای واژه؛ از لبهٔ صفحه بیرون نمی‌زند */
-const Bubble: React.FC<{ word: string }> = ({ word }) => {
-  useFa();
-  const [err, setErr] = useState('');
-  const ref = useRef<HTMLSpanElement>(null);
-  const fa = getFa(word);
-  useEffect(() => { translateOne(word).catch((e: any) => setErr(e?.message || 'ترجمه ناموفق بود')); }, [word]);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    el.style.marginLeft = '0px';
-    const r = el.getBoundingClientRect();
-    const shift = r.left < 8 ? 8 - r.left : Math.min(0, window.innerWidth - 8 - r.right);
-    el.style.marginLeft = `${shift}px`;
-  });
-  return (
-    <span ref={ref} role="tooltip" dir="rtl"
-      className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-30 w-max max-w-[min(16rem,80vw)] whitespace-normal rounded-xl bg-white text-slate-900 px-3 py-1.5 text-sm font-bold leading-6 shadow-lg"
-      style={{ textShadow: 'none' }}>
-      {fa || err || 'در حال ترجمه…'}
-    </span>
-  );
-};
-
-export interface Player { pause: () => boolean; resume: () => void }
+export type { Player };
 
 interface FsProps {
   text: string; showDe: boolean; fa: string; player: Player; seq: number;
@@ -79,80 +51,25 @@ interface FsProps {
 }
 
 export const FsSubtitle: React.FC<FsProps> = ({ text, showDe, fa, player, seq, onAdd, findWord, onProfile }) => {
-  const known = useKnownWords();
-  const added = useVideoAdded();
-  const isNew = useMemo(() => newWordTest(known), [known]);
-  /** اولین بخشِ تازهٔ توکن (مثلاً geht در geht's) */
-  const newPart = (word: string) => sentencesWords(word).find(w => { const k = normToken(w); return isNew(k) && !added.has(k); });
-  /** line = خطی که واژه‌اش باز است؛ تا بسته‌شدن حباب عوض نمی‌شود */
-  const [peek, setPeek] = useState<{ i: number; word: string; line: string; fa: string; touch: boolean } | null>(null);
-  const resume = useRef(false);
-  const timer = useRef(0);
-  const pointer = useRef('mouse');
-
-  const open = (i: number, word: string, touch: boolean) => {
-    clearTimeout(timer.current);
-    if (player.pause()) resume.current = true;
-    setPeek(p => ({ i, word, touch, line: p?.line ?? text, fa: p?.fa ?? fa }));
-  };
-  const close = () => {
-    clearTimeout(timer.current);
-    setPeek(null);
-    if (resume.current) { resume.current = false; player.resume(); }
-  };
-  /** پیش از باز کردن پنجره؛ خروجی = آیا در حال پخش بود */
-  const handOff = () => {
-    clearTimeout(timer.current);
-    const wasPlaying = player.pause() || resume.current;
-    // ادامهٔ پخش از این پس با پنجرهٔ افزودن است، نه حباب
-    resume.current = false;
-    setPeek(null);
-    return wasPlaying;
-  };
-  const add = (word: string) => onAdd(word, normToken(word), handOff());
-  /** کمی صبر تا رفتن از یک واژه به واژهٔ کناری ویدیو را راه نیندازد */
-  const leave = () => { clearTimeout(timer.current); timer.current = window.setTimeout(close, 180); };
-  // کاربر خودش پخش/قبل/بعد را زد: حباب بسته شود و پخش دست دکمه بماند
-  useEffect(() => { clearTimeout(timer.current); resume.current = false; setPeek(null); }, [seq]);
-  // خروج از تمام‌صفحه با حباب باز: پخش ادامه یابد
-  useEffect(() => () => { clearTimeout(timer.current); if (resume.current) player.resume(); }, []);
-
-  const shown = peek?.line ?? text;
-  let n = 0;
+  /** ترجمهٔ خط، تا وقتی حباب باز است ثابت می‌ماند */
+  const [held, setHeld] = useState<{ fa: string; touch: boolean } | null>(null);
+  const line = held ? held.fa : fa;
   return (
     <>
-      {/* روی گوشی، لمسِ هر جای دیگرِ تصویر حباب را می‌بندد و پخش ادامه می‌یابد */}
-      {peek?.touch && <div aria-hidden className="absolute inset-0 portrait:-inset-y-[20vh] z-10" onClick={close} />}
+      {/* روی گوشی، لمسِ هر جای دیگرِ تصویر فقط حباب را می‌بندد */}
+      {held?.touch && <div aria-hidden className="absolute inset-0 portrait:-inset-y-[20vh] z-10" />}
       <div className="pointer-events-none absolute inset-x-2 bottom-[10%] portrait:bottom-auto portrait:top-full portrait:mt-3 z-20 flex flex-col items-center gap-1 text-white font-bold" style={{ fontSize: 'clamp(0.9rem, 2.2vw + 0.4rem, 2rem)' }}>
         {showDe && (
           <FitLine dir="ltr" noLookup className="w-full text-center portrait:whitespace-normal">
             <span className="pointer-events-auto inline-block rounded-lg px-[0.6em] py-0.5 leading-relaxed" style={GLASS}>
-              {shown.split(/(\s+)/).map((tok, k) => {
-                const word = cleanToken(tok);
-                if (word.length < 2 || !/\p{L}/u.test(word)) return <span key={k}>{tok}</span>;
-                const i = n++;
-                const entry = onProfile ? sentencesWords(word).map(w => findWord?.(w)).find(Boolean) : undefined;
-                const fresh = entry ? undefined : newPart(word);
-                // خط‌چین فقط زیر خود واژه، نه ویرگول و نقطه
-                const [, pre, core, post] = tok.match(/^([^\p{L}]*)(.*?)([^\p{L}]*)$/u)!;
-                return (
-                  <span key={k} role="button" tabIndex={0} aria-label={tok}
-                    className={`relative inline-block cursor-pointer rounded px-[0.1em] ${peek?.i === i ? 'bg-amber-300 text-slate-900 [text-shadow:none]' : ''}`}
-                    onPointerDown={e => { pointer.current = e.pointerType; }}
-                    onPointerEnter={e => { if (e.pointerType === 'mouse') open(i, word, false); }}
-                    onPointerLeave={e => { if (e.pointerType === 'mouse') leave(); }}
-                    onClick={e => { e.stopPropagation(); if (entry) onProfile!(entry, handOff()); else if (fresh) add(fresh); else if (pointer.current === 'mouse') open(i, word, false); else if (peek?.i === i) close(); else open(i, word, true); }}
-                    onKeyDown={e => { if (e.key === 'Enter') { if (entry) onProfile!(entry, handOff()); else if (fresh) add(fresh); else open(i, word, false); } }}
-                    onBlur={leave}
-                  >{pre}<span data-new={fresh ? '' : undefined} className={fresh ? 'underline decoration-dashed decoration-2 decoration-amber-300 underline-offset-[0.3em]' : undefined}>{core}</span>{post}{peek?.i === i && <Bubble key={word} word={word} />}</span>
-                );
-              })}
+              <PeekWords text={text} player={player} resetKey={seq} onAdd={onAdd} findWord={findWord} onProfile={onProfile}
+                onPeek={(open, touch) => setHeld(h => (open ? { fa: h?.fa ?? fa, touch } : null))} />
             </span>
           </FitLine>
         )}
-        {(peek ? peek.fa : fa) && (
+        {line && (
           <FitLine dir="rtl" noLookup className="w-full text-center portrait:whitespace-normal">
-            <span className="inline-block rounded-lg px-[0.6em] py-0.5 leading-relaxed" style={GLASS}>{peek ? peek.fa : fa}</span>
+            <span className="inline-block rounded-lg px-[0.6em] py-0.5 leading-relaxed" style={GLASS}>{line}</span>
           </FitLine>
         )}
       </div>

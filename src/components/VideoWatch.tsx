@@ -15,8 +15,8 @@ import { findVocabWord } from '../utils/vocabFind';
 import { wordPool } from './QuickAddPopup';
 import type { Word } from '../types';
 import { FitLine, FsSubtitle } from './FsSubtitle';
+import { PeekWords } from './PeekWords';
 import { SubtitleFetcher } from './SubtitleFetcher';
-import { ClickableWords, OPEN_LOOKUP_EVENT } from './WordLookup';
 import { card, chip, btnPrimary } from './ui';
 import { parseSubs, type Cue, type VideoHit } from '../utils/videoSearch';
 import { parseTranscript, type Seg } from '../utils/shadowSubtitles';
@@ -223,14 +223,6 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
     openThenResume('wb-quick-add', { de: word, art: '', onSaved: () => markVideoAdded([key]) }, wasPlaying);
   const openProfile = (word: Word, wasPlaying: boolean) => openThenResume('wb-open-word-profile', word, wasPlaying);
 
-  const tap = (word: string, sentence: string) => {
-    const playing = isPlaying();
-    driver.current?.pause();
-    const entry = findWord(word);
-    if (entry) { openProfile(entry, playing); return; }
-    window.dispatchEvent(new CustomEvent(OPEN_LOOKUP_EVENT, { detail: { word, sentence, onClosed: playing ? () => void driver.current?.play()?.catch(() => undefined) : undefined } }));
-  };
-
   useEffect(() => {
     const c = list.current, el = c?.querySelector<HTMLElement>(`[data-i="${idx}"]`);
     if (c && el) c.scrollTo({ top: el.offsetTop - c.clientHeight / 3, behavior: 'smooth' });
@@ -351,8 +343,8 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
           {(prefs.de || prefs.fa) && (
             <div className="p-3 min-h-[5rem] space-y-1 border-b border-line">
               {prefs.de && (
-                <FitLine dir="ltr" className="text-left text-lg font-bold leading-8">
-                  {cur ? <ClickableWords text={cur.de} onWord={w => tap(w, cur.de)} /> : '…'}
+                <FitLine dir="ltr" noLookup className="text-left text-lg font-bold leading-8">
+                  {cur ? <PeekWords text={cur.de} float player={player} resetKey={seq} findWord={findWord} onAdd={quickAdd} onProfile={openProfile} /> : '…'}
                 </FitLine>
               )}
               {prefs.fa && cur && <FitLine dir="rtl" noLookup className="text-sm text-muted leading-7">{faText}</FitLine>}
@@ -362,7 +354,7 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
             {lines.map((s, i) => (
               <div key={i} data-i={i} dir="ltr" className={`flex gap-2 p-2 rounded-xl text-left text-sm ${i === idx ? 'bg-primary-soft font-bold' : 'text-muted'}`}>
                 <button data-no-ico type="button" onClick={() => playLine(i)} aria-label={`پخش از جملهٔ ${i + 1}`} className="shrink-0 w-7 h-7 rounded-full border border-line flex items-center justify-center text-primary"><Play size={12} /></button>
-                <FitLine className="flex-1 leading-7">{prefs.de ? <ClickableWords text={s.de} onWord={w => tap(w, s.de)} /> : '•••'}</FitLine>
+                <FitLine noLookup className="flex-1 leading-7">{prefs.de ? <PeekWords text={s.de} float player={player} resetKey={seq} findWord={findWord} onAdd={quickAdd} onProfile={openProfile} /> : '•••'}</FitLine>
               </div>
             ))}
           </div>
