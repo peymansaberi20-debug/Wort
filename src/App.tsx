@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { dayStart } from './utils/dates';
 import { setTrEngine } from './utils/faTranslate';
 import { VIP_MAX, VIP_EVENT } from './components/VipStar';
@@ -129,6 +130,7 @@ import { MoreExamplesHost } from './components/MoreExamples';
 import { ImportExportView } from './views/ImportExportView';
 import { SettingsView } from './views/SettingsView';
 import { SearchView, mainTabForMode } from './views/SearchView';
+import { SearchFab } from './components/TabExtras';
 import { findLeafByMode } from './data/grammarCategories';
 import { today } from './utils/dates';
 import { applyGermanQuality } from './utils/german';
@@ -499,9 +501,15 @@ const [toastIsError, setToastIsError] = useState(false);
     applyPalette(state.set.palette, t === 'dark' || t === 'green');
   }, [state.set.theme, state.set.palette]);
 
+  const [searchOpen, setSearchOpen] = useState(false);
+  const closeSearch = useCallback(() => setSearchOpen(false), []);
+  useEffect(() => setSearchOpen(false), [currentTab]);
+  const openShadowing = () => handleTreeGo({ tab: 'prac', main: 'shadowing' });
+
   // Handle Tab Navigation with bugfix for Request #5
   const navigateToTab = (tab: NavTab) => {
     if (tab === 'io') { setOverlay({ kind: 'io' }); return; }
+    setSearchOpen(false);
     setFamilyFromExercise(false);
     forwardRef.current = [];
     if (tab !== currentTab || activeExercise) {
@@ -650,7 +658,7 @@ useSwipeNav(handleSwipe, !isDeletionInProgress);
   
   /** کلیک در منوی درختی دسکتاپ — از همان مسیرهای ناوبری خود برنامه استفاده می‌کند */
   const handleTreeGo = (a: NavAction) => {
-    if (a.tab === 'search' || a.tab === 'pod' || a.tab === 'video') { navigateToTab(a.tab); return; }
+    if (a.tab === 'pod' || a.tab === 'video') { navigateToTab(a.tab); return; }
     if (a.tab === 'set') { setSettingsSection((a.sub || 'cloud') as typeof settingsSection); navigateToTab('set'); return; }
     if (a.tab === 'dash' || a.tab === 'lib') {
       navigateToTab(a.tab);
@@ -1556,32 +1564,31 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
                 />
               )}
 
-              {/* تب «جستجو»: یک کادر برای واژه‌ها، تمرین‌ها، گرامر و همهٔ بخش‌های برنامه */}
-              {currentTab === 'video' && <ShadowingTrainer videoTab words={state.words} />}
-              {currentTab === 'pod' && <PodcastView />}
+              {currentTab === 'video' && <ShadowingTrainer videoTab words={state.words} onShadowing={openShadowing} />}
+              {currentTab === 'pod' && <PodcastView onShadowing={openShadowing} />}
 
-              {currentTab === 'search' && (
-                <SearchView
-                  words={state.words}
-                  onSelectWord={setSelectedWord}
-                  onOpenDash={() => navigateToTab('dash')}
-                  onOpenSettings={id => { setSettingsSection(id as typeof settingsSection); navigateToTab('set'); }}
-                  onOpenLib={tab => {
-                    try { sessionStorage.setItem('wb_lib_open_tab', tab); } catch { /* ignore */ }
-                    navigateToTab('lib');
-                  }}
-                  onOpenExMain={tab => {
-                    try { sessionStorage.setItem('wb_main_tab', tab); } catch { /* ignore */ }
-                    navigateToTab('prac');
-                  }}
-                  onOpenExercise={(mode, vTab) => {
-                    if (vTab) setVprepTab(vTab as typeof vprepTab);
-                    try { sessionStorage.setItem('wb_main_tab', mainTabForMode(mode, !!findLeafByMode(mode, vTab))); } catch { /* ignore */ }
-                    navigateToTab('prac');
-                    handleSelectExercise(mode);
-                  }}
-                />
-              )}
+              {(currentTab === 'dash' || currentTab === 'lib' || currentTab === 'prac' || currentTab === 'set') && (<>
+                <SearchFab open={searchOpen} onToggle={() => setSearchOpen(o => !o)} />
+                {searchOpen && createPortal(
+                  <div className="fixed inset-0 z-[38] overflow-y-auto overscroll-contain bg-page px-4 pb-40 pt-[env(safe-area-inset-top)] md:right-[var(--wb-nav-w,270px)]">
+                    <SearchView
+                      scope={currentTab}
+                      onClose={closeSearch}
+                      words={state.words}
+                      onSelectWord={setSelectedWord}
+                      onOpenDash={sub => { closeSearch(); handleTreeGo({ tab: 'dash', sub }); }}
+                      onOpenSettings={sub => { closeSearch(); handleTreeGo({ tab: 'set', sub }); }}
+                      onOpenLib={sub => { closeSearch(); handleTreeGo({ tab: 'lib', sub }); }}
+                      onOpenExMain={main => { closeSearch(); handleTreeGo({ tab: 'prac', main }); }}
+                      onOpenExercise={(mode, vTab) => {
+                        closeSearch();
+                        handleTreeGo({ tab: 'prac', main: mainTabForMode(mode, !!findLeafByMode(mode, vTab)), mode, vTab: vTab as NavAction['vTab'] });
+                      }}
+                    />
+                  </div>,
+                  document.body,
+                )}
+              </>)}
 
               {/* تنظیمات به‌جای پوشش تمام‌صفحه، یک تب واقعی است —
                   تا منوی تب‌های اصلی پایین صفحه در تنظیمات هم دیده بماند */}

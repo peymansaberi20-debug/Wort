@@ -1,6 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type { Word } from '../types';
 import { SearchInput } from '../components/SearchInput';
+import { DASH_TABS } from './DashboardView';
 import { EXERCISE_NAMES } from './ExercisesView';
 import type { ExerciseMode } from './ExercisesView';
 import { IRR_VERBS } from '../data/irregularVerbs';
@@ -15,7 +16,12 @@ import { searchGrammar, normQ } from '../data/grammarCategories';
  * هر نتیجه با یک لمس همان بخش را باز می‌کند.
  */
 
+export type SearchScope = 'dash' | 'lib' | 'prac' | 'set';
+
 export interface SearchViewProps {
+  /** فقط در محتوای همین تب جستجو می‌شود */
+  scope: SearchScope;
+  onClose: () => void;
   words: Word[];
   onSelectWord: (w: Word) => void;
   /** شروع یک تمرین (و رفتن به تب تمرین‌ها) */
@@ -26,20 +32,19 @@ export interface SearchViewProps {
   onOpenSettings: (section: string) => void;
   /** رفتن به یک زیرتب واژگان */
   onOpenLib: (tab: string) => void;
-  onOpenDash: () => void;
+  onOpenDash: (sub: string) => void;
 }
 
 type Action =
   | { k: 'set'; id: string }
   | { k: 'lib'; tab: string }
   | { k: 'exmain'; tab: string }
-  | { k: 'dash' };
+  | { k: 'dash'; sub: string };
 
 interface Feature { icon: string; title: string; hint: string; kw: string; to: Action }
 
 /** فهرست بخش‌های برنامه — کلیدواژه‌ها فارسی/آلمانی/انگلیسی */
 const FEATURES: Feature[] = [
-  { icon: '🏠', title: 'داشبورد', hint: 'آمار، هدف روزانه، پیشرفت', kw: 'dashboard داشبورد خانه آمار پیشرفت هدف روزانه', to: { k: 'dash' } },
   // — تنظیمات —
   { icon: '⏱', title: 'تایمر تمرین‌ها', hint: 'تنظیمات ← یادگیری و مرور', kw: 'تایمر timer زمان‌سنج ثانیه شمار مدت نمایش خودکار', to: { k: 'set', id: 'learning' } },
   { icon: '🎓', title: 'یادگیری و مرور', hint: 'لایتنر، سهمیه، تنظیم مرور', kw: 'یادگیری مرور لایتنر leitner سهمیه فاصله‌دار srs سررسید', to: { k: 'set', id: 'learning' } },
@@ -93,13 +98,24 @@ export const mainTabForMode = (mode: string, isGrammar: boolean): string => {
   return isGrammar ? 'grammatik' : 'wortschatz';
 };
 
-const QUICK = ['تایمر', 'پشتیبان', 'Hören', 'بی‌قاعده', 'مترادف', 'تم تیره', 'صدا', 'آرتیکل', 'Konjunktiv'];
+const DASH_KW: Record<string, string> = {
+  home: 'داشبورد خانه آمار پیشرفت هدف روزانه', 'exam-goal': 'امتحان exam prüfung تاریخ', weakness: 'ضعف تقویت',
+  'review-list': 'مرور سررسید', 'hard-words': 'سخت فراموش leech', analysis: 'تحلیل گزارش', journey: 'سطح level', forgetting: 'نمودار حافظه',
+};
+
+const SCOPES: Record<SearchScope, { title: string; quick: string[]; order: string[] }> = {
+  dash: { title: 'داشبورد', quick: ['هدف', 'مرور', 'سخت', 'فراموشی'], order: ['features'] },
+  lib: { title: 'واژگان', quick: ['افزودن', 'صرف فعل', 'دسته', 'تکراری'], order: ['words', 'syn', 'ant', 'irr', 'features'] },
+  prac: { title: 'تمرین‌ها', quick: ['Hören', 'آرتیکل', 'Konjunktiv', 'Shadowing'], order: ['features', 'exercises', 'grammar', 'phrases'] },
+  set: { title: 'تنظیمات', quick: ['تایمر', 'پشتیبان', 'تم تیره', 'صدا'], order: ['features'] },
+};
+const inScope = (f: Feature, s: SearchScope) => f.to.k === (s === 'prac' ? 'exmain' : s);
 
 const tokensOf = (q: string): string[] => normQ(q).split(' ').filter(Boolean);
 const hit = (hay: string, toks: string[]): boolean => toks.length > 0 && toks.every(t => hay.includes(t));
 
-const Section: React.FC<{ icon: string; title: string; count: number; children: React.ReactNode; more?: React.ReactNode }> = ({ icon, title, count, children, more }) => (
-  <section className="space-y-1.5">
+const Section: React.FC<{ icon: string; title: string; count: number; children: React.ReactNode; more?: React.ReactNode; order: number }> = ({ icon, title, count, children, more, order }) => (
+  <section className="space-y-1.5" style={{ order }}>
     <div className="flex items-center gap-1.5 text-xs font-extrabold text-muted px-1">
       <span aria-hidden="true">{icon}</span><span>{title}</span>
       <span className="text-2xs font-bold bg-slate-100 dark:bg-sunken rounded-full px-1.5 py-0.5">{count}</span>
@@ -125,8 +141,19 @@ const WORD_FIELDS: { key: keyof Word; label: string }[] = [
 
 const SHOW = 6;
 
-export const SearchView: React.FC<SearchViewProps> = ({ words, onSelectWord, onOpenExercise, onOpenExMain, onOpenSettings, onOpenLib, onOpenDash }) => {
+export const SearchView: React.FC<SearchViewProps> = ({ scope, onClose, words, onSelectWord, onOpenExercise, onOpenExMain, onOpenSettings, onOpenLib, onOpenDash }) => {
   const [query, setQuery] = useState('');
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [onClose]);
+  const cfg = SCOPES[scope];
+  const has = (k: string) => cfg.order.includes(k);
+  const allFeatures = useMemo<Feature[]>(() => [
+    ...DASH_TABS.map(t => ({ icon: t.icon, title: t.label, hint: 'داشبورد', kw: DASH_KW[t.id] || '', to: { k: 'dash' as const, sub: t.id } })),
+    ...FEATURES,
+  ], []);
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const toks = useMemo(() => tokensOf(query), [query]);
 
@@ -137,7 +164,7 @@ export const SearchView: React.FC<SearchViewProps> = ({ words, onSelectWord, onO
 
   const res = useMemo(() => {
     if (!toks.length) return null;
-    const features = FEATURES.filter(f => hit(normQ(`${f.title} ${f.hint} ${f.kw}`), toks));
+    const features = allFeatures.filter(f => inScope(f, scope) && hit(normQ(`${f.title} ${f.hint} ${f.kw}`), toks));
 
     const exercises = (Object.keys(EXERCISE_NAMES) as ExerciseMode[])
       .filter(m => !SKIP_MODES.has(m))
@@ -178,14 +205,15 @@ export const SearchView: React.FC<SearchViewProps> = ({ words, onSelectWord, onO
 
     const phrases = PHRASES.filter(p => hit(normQ(`${p.de} ${p.fa} ${p.ex || ''}`), toks));
 
-    return { features, exercises, grammar, wordHits, syn, ant, irr, phrases };
-  }, [toks, query, wordIndex]);
+    const only = <T,>(k: string, a: T[]): T[] => (has(k) ? a : []);
+    return { features, exercises: only('exercises', exercises), grammar: only('grammar', grammar), wordHits: only('words', wordHits), syn: only('syn', syn), ant: only('ant', ant), irr: only('irr', irr), phrases: only('phrases', phrases) };
+  }, [toks, query, wordIndex, scope, allFeatures]);
 
   const go = (a: Action) => {
     if (a.k === 'set') onOpenSettings(a.id);
     else if (a.k === 'lib') onOpenLib(a.tab);
     else if (a.k === 'exmain') onOpenExMain(a.tab);
-    else onOpenDash();
+    else onOpenDash(a.sub);
   };
 
   const total = res ? res.features.length + res.exercises.length + res.grammar.length + res.wordHits.length + res.syn.length + res.ant.length + res.irr.length + res.phrases.length : 0;
@@ -198,29 +226,16 @@ export const SearchView: React.FC<SearchViewProps> = ({ words, onSelectWord, onO
   const cut = <T,>(key: string, arr: T[]): T[] => (open[key] ? arr : arr.slice(0, SHOW));
 
   return (
-    <div className="space-y-4 text-right" dir="rtl">
-      <div className="sticky top-16 md:top-[4.5rem] z-20 -mx-2 px-2 py-2 bg-page space-y-2">
-        {/* هدر یکدست مثل بقیهٔ تب‌ها: آیکن در قاب رنگی + عنوان */}
-        <div className="flex items-center gap-2.5 px-1">
-          <div className="w-8 h-8 rounded-xl bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 flex items-center justify-center text-base shadow-inner flex-shrink-0" aria-hidden="true">🔎</div>
-          <h3 className="font-extrabold text-sm md:text-base text-slate-900 dark:text-slate-100">جستجوی سراسری</h3>
-        </div>
-        <SearchInput
-          value={query}
-          onChange={setQuery}
-          autoFocus
-          placeholder="جستجو در همه‌چیز: واژه، مترادف، بی‌قاعده، تایمر، پشتیبان، Hören…"
-          ariaLabel="جستجوی سراسری"
-        />
+    <div className="flex flex-col gap-4 text-right" dir="rtl">
+      <div className="sticky top-0 z-20 -mx-2 px-2 py-2 bg-page space-y-2">
+        <h3 className="font-extrabold text-base px-1">جستجو در {cfg.title}</h3>
+        <SearchInput value={query} onChange={setQuery} autoFocus placeholder={`جستجو در ${cfg.title}…`} ariaLabel={`جستجو در ${cfg.title}`} />
       </div>
 
       {!res && (
         <div className="space-y-3">
-          <div className="text-xs text-muted leading-relaxed px-1">
-            هر چیزی که بنویسی — واژه (آلمانی یا فارسی)، مترادف و متضاد، افعال بی‌قاعده، عبارت‌ها، تمرین‌ها، گرامر و حتی بخش‌های برنامه مثل تایمر یا پشتیبان — همین‌جا پیدا و با یک لمس باز می‌شود.
-          </div>
           <div className="flex flex-wrap gap-1.5">
-            {QUICK.map(q => (
+            {cfg.quick.map(q => (
               <button key={q} type="button" onClick={() => setQuery(q)} className="px-3 py-1.5 rounded-lg text-xs font-bold border border-line bg-card dark:bg-sunken text-ink">
                 {q}
               </button>
@@ -234,7 +249,7 @@ export const SearchView: React.FC<SearchViewProps> = ({ words, onSelectWord, onO
       )}
 
       {res && res.features.length > 0 && (
-        <Section icon="🧭" title="بخش‌های برنامه" count={res.features.length} more={moreBtn('features', res.features.length)}>
+        <Section key="features" order={cfg.order.indexOf('features')} icon="🧭" title="بخش‌های برنامه" count={res.features.length} more={moreBtn('features', res.features.length)}>
           {cut('features', res.features).map(f => (
             <Row key={f.title + f.hint} onClick={() => go(f.to)}>
               <span className="text-lg shrink-0" aria-hidden="true">{f.icon}</span>
@@ -246,7 +261,7 @@ export const SearchView: React.FC<SearchViewProps> = ({ words, onSelectWord, onO
       )}
 
       {res && res.exercises.length > 0 && (
-        <Section icon="🎯" title="تمرین‌ها" count={res.exercises.length} more={moreBtn('exercises', res.exercises.length)}>
+        <Section key="exercises" order={cfg.order.indexOf('exercises')} icon="🎯" title="تمرین‌ها" count={res.exercises.length} more={moreBtn('exercises', res.exercises.length)}>
           {cut('exercises', res.exercises).map(m => (
             <Row key={m} onClick={() => onOpenExercise(m)}>
               <span className="text-lg shrink-0" aria-hidden="true">{EXERCISE_NAMES[m].icon}</span>
@@ -258,7 +273,7 @@ export const SearchView: React.FC<SearchViewProps> = ({ words, onSelectWord, onO
       )}
 
       {res && res.grammar.length > 0 && (
-        <Section icon="🧩" title="گرامر" count={res.grammar.length} more={moreBtn('grammar', res.grammar.length)}>
+        <Section key="grammar" order={cfg.order.indexOf('grammar')} icon="🧩" title="گرامر" count={res.grammar.length} more={moreBtn('grammar', res.grammar.length)}>
           {cut('grammar', res.grammar).map(h => (
             <Row key={h.leaf.id} onClick={() => onOpenExercise(h.leaf.mode as ExerciseMode, h.leaf.vTab)}>
               <span className="min-w-0 flex-1">
@@ -272,7 +287,7 @@ export const SearchView: React.FC<SearchViewProps> = ({ words, onSelectWord, onO
       )}
 
       {res && res.wordHits.length > 0 && (
-        <Section icon="📚" title="واژگان من" count={res.wordHits.length} more={moreBtn('words', res.wordHits.length)}>
+        <Section key="words" order={cfg.order.indexOf('words')} icon="📚" title="واژگان من" count={res.wordHits.length} more={moreBtn('words', res.wordHits.length)}>
           {cut('words', res.wordHits).map(({ w, via }) => (
             <Row key={w.id} onClick={() => onSelectWord(w)}>
               <span className="min-w-0 flex-1">
@@ -286,7 +301,7 @@ export const SearchView: React.FC<SearchViewProps> = ({ words, onSelectWord, onO
       )}
 
       {res && res.syn.length > 0 && (
-        <Section icon="↔️" title="مترادف‌ها (بانک)" count={res.syn.length} more={moreBtn('syn', res.syn.length)}>
+        <Section key="syn" order={cfg.order.indexOf('syn')} icon="↔️" title="مترادف‌ها (بانک)" count={res.syn.length} more={moreBtn('syn', res.syn.length)}>
           {cut('syn', res.syn).map((s, i) => (
             <Row key={i} onClick={() => onOpenExercise('synant')}>
               <span className="min-w-0 flex-1">
@@ -299,7 +314,7 @@ export const SearchView: React.FC<SearchViewProps> = ({ words, onSelectWord, onO
       )}
 
       {res && res.ant.length > 0 && (
-        <Section icon="⚡" title="متضادها (بانک)" count={res.ant.length} more={moreBtn('ant', res.ant.length)}>
+        <Section key="ant" order={cfg.order.indexOf('ant')} icon="⚡" title="متضادها (بانک)" count={res.ant.length} more={moreBtn('ant', res.ant.length)}>
           {cut('ant', res.ant).map((s, i) => (
             <Row key={i} onClick={() => onOpenExercise('synant')}>
               <span className="min-w-0 flex-1">
@@ -312,7 +327,7 @@ export const SearchView: React.FC<SearchViewProps> = ({ words, onSelectWord, onO
       )}
 
       {res && res.irr.length > 0 && (
-        <Section icon="🎢" title="افعال بی‌قاعده" count={res.irr.length} more={moreBtn('irr', res.irr.length)}>
+        <Section key="irr" order={cfg.order.indexOf('irr')} icon="🎢" title="افعال بی‌قاعده" count={res.irr.length} more={moreBtn('irr', res.irr.length)}>
           {cut('irr', res.irr).map(v => (
             <Row key={v.inf} onClick={() => onOpenExercise('irrverb')}>
               <span className="min-w-0 flex-1">
@@ -326,7 +341,7 @@ export const SearchView: React.FC<SearchViewProps> = ({ words, onSelectWord, onO
       )}
 
       {res && res.phrases.length > 0 && (
-        <Section icon="💬" title="عبارت‌ها و اصطلاحات" count={res.phrases.length} more={moreBtn('phrases', res.phrases.length)}>
+        <Section key="phrases" order={cfg.order.indexOf('phrases')} icon="💬" title="عبارت‌ها و اصطلاحات" count={res.phrases.length} more={moreBtn('phrases', res.phrases.length)}>
           {cut('phrases', res.phrases).map(p => (
             <Row key={p.id} onClick={() => onOpenExMain('phrases')}>
               <span className="min-w-0 flex-1">

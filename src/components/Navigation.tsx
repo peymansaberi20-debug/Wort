@@ -4,7 +4,7 @@ import { NavTree, type NavTreeProps } from './NavTree';
 import { NavSheet } from './NavSheet';
 import type { NavAction } from '../data/navTree';
 
-export type NavTab = 'dash' | 'prac' | 'lib' | 'video' | 'pod' | 'search' | 'io' | 'set';
+export type NavTab = 'dash' | 'prac' | 'lib' | 'video' | 'pod' | 'io' | 'set';
 
 interface NavigationProps {
   tree: Omit<NavTreeProps, 'currentTab'>;
@@ -20,7 +20,6 @@ const MOBILE_TABS = [
   { id: 'lib' as const, label: 'واژگان', Icon: BookOpen },
   { id: 'video' as const, label: 'ویدیو', Icon: Clapperboard },
   { id: 'pod' as const, label: 'پادکست', Icon: Podcast },
-  { id: 'search' as const, label: 'جستجو', Icon: Search },
   { id: 'set' as const, label: 'تنظیمات', Icon: Settings }
 ];
 

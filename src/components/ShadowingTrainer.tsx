@@ -236,9 +236,9 @@ const MediaStage: React.FC<StageProps> = ({ clip, src, onDriver, onEnded, onErro
 };
 
 /* ───────────────────────── صفحهٔ اصلی ───────────────────────── */
-interface Props { onClose?: () => void; onBack?: () => void; words?: Word[]; initialLink?: string; startImport?: boolean; /** تب «ویدیو»: فهرست بزرگ + پخش مستقیم تمام‌صفحه */ videoTab?: boolean }
+interface Props { onClose?: () => void; onBack?: () => void; words?: Word[]; initialLink?: string; startImport?: boolean; /** تب «ویدیو»: فهرست بزرگ + پخش مستقیم تمام‌صفحه */ videoTab?: boolean; onShadowing?: () => void }
 
-export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [], initialLink = '', startImport, videoTab }) => {
+export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [], initialLink = '', startImport, videoTab, onShadowing }) => {
   /** ویدیویی که قبلاً اضافه شده، دوباره ساخته نمی‌شود */
   const [existing] = useState(() => {
     const id = parseYouTubeId(initialLink);
@@ -335,7 +335,7 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [],
         </>
       )}
       {videoTab && view === 'library' && (
-        <VideoLibrary clips={clips} onWatch={h => { setWatch(h); setView('import'); }} onClip={id => { setActiveId(id); setView('play'); }} onSearch={() => { setWatch(null); setView('import'); }}
+        <VideoLibrary onShadowing={onShadowing} clips={clips} onWatch={h => { setWatch(h); setView('import'); }} onClip={id => { setActiveId(id); setView('play'); }}
           renderClips={list => <Library video clips={list} onOpen={id => { setActiveId(id); setView('play'); }} onEdit={() => {}} onNew={() => {}} onDelete={() => {}} extra={c => <FolderSelect id={`clip:${c.id}`} />} />} />
       )}
       {view === 'library' && !pub && !videoTab && (

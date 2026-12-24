@@ -9,7 +9,7 @@ import { EXERCISE_NAMES, MAIN_TABS, WORTSCHATZ_MODES, SCHREIBEN_MODES, HOEREN_MO
 import { GRAM_CATEGORIES } from './grammarCategories';
 
 export interface NavAction {
-  tab: 'dash' | 'prac' | 'lib' | 'video' | 'pod' | 'search' | 'set';
+  tab: 'dash' | 'prac' | 'lib' | 'video' | 'pod' | 'set';
   /** زیرتب داشبورد/واژگان/تنظیمات */
   sub?: string;
   /** تب اصلی تمرین‌ها */
@@ -128,7 +128,6 @@ export function getNavTree(): NavNode[] {
     },
     { key: 'video', label: 'ویدیو', icon: '🎬', action: { tab: 'video' } },
     { key: 'pod', label: 'پادکست', icon: '🎙️', action: { tab: 'pod' } },
-    { key: 'search', label: 'جستجو', icon: '🔍', action: { tab: 'search' } },
     {
       key: 'set', label: 'تنظیمات', icon: '⚙️', action: { tab: 'set' },
       children: SETTINGS_TABS.map(t => ({ key: `set/${t.id}`, label: t.label, icon: t.icon, action: { tab: 'set' as const, sub: t.id } })),

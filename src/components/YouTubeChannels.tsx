@@ -226,7 +226,6 @@ export const YouTubeChannels: React.FC<{ page?: string; onOpen: (tab: string) =>
         </div>
       )}
       {one && view === 'lists' ? <Playlists c={one} onWatch={onWatch} /> : <>
-      {!!all.length && <input dir="auto" value={q} onChange={e => setQ(e.target.value)} aria-label="جستجو در ویدیوها" placeholder="جستجو در ویدیوها…" className={`${inp} w-full`} />}
       {!ytKey() && !!mine.length && <button type="button" onClick={() => setAdding(true)} className="text-xs font-bold text-primary underline">برای ویدیوهای تازه، کلید یوتیوب را وارد کن</button>}
       {error && <p className="text-xs font-bold text-primary" role="alert">{error}</p>}
       {busy && !all.length && <p className="text-xs text-muted" role="status">در حال گرفتن ویدیوها…</p>}

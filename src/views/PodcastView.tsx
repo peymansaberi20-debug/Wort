@@ -1,3 +1,4 @@
+import { ShadowLink } from '../components/TabExtras';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { Search, Play, Pause, Star, ListPlus, ListCheck, ChevronRight, FileText, X, Heart } from 'lucide-react';
@@ -82,7 +83,7 @@ const Cover: React.FC<{ s: Show; onOpen: () => void; badge?: boolean | null; che
 const grid = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-8 gap-3';
 const ONLY_KEY = 'wb_pod_onlytext_v1';
 
-export const PodcastView: React.FC = () => {
+export const PodcastView: React.FC<{ onShadowing?: () => void }> = ({ onShadowing }: { onShadowing?: () => void }) => {
   const pod = usePod();
   const marks = useMarks();
   const [oldIds, setOldIds] = useState(() => get<number[]>('wb_pod_oldfirst_v1', []));
@@ -346,7 +347,7 @@ export const PodcastView: React.FC = () => {
   return (
     <div className="space-y-5 max-w-none mx-auto" dir="rtl">
       <header className={searching ? 'sticky top-16 md:top-[4.5rem] z-10 bg-page -mx-1 px-1 py-2' : ''}>
-        {!searching && <h1 className="text-2xl font-extrabold">پادکست‌ها</h1>}
+        {!searching && <div className="flex items-center justify-between gap-2"><h1 className="text-2xl font-extrabold">پادکست‌ها</h1><ShadowLink onClick={onShadowing} /></div>}
         {searching && (
           <div className="flex items-center gap-2 bg-card border border-line rounded-xl px-3">
             <button data-no-ico type="button" aria-label="جستجو کن" onClick={() => search()} className="shrink-0 p-2 -mr-2 text-primary active:scale-90"><Search size={20} /></button>

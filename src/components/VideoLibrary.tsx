@@ -1,3 +1,4 @@
+import { ShadowLink } from './TabExtras';
 /** صفحهٔ اصلی تب ویدیو، هم‌شکل تب پادکست: Weiter، Abos، Neu، Gespeichert، Ordner، Übungen */
 import React, { useState } from 'react';
 import { ChevronRight, Folder, Play, Search, Star, Trash2, X } from 'lucide-react';
@@ -72,8 +73,9 @@ export const FolderSelect: React.FC<{ id: string; className?: string }> = ({ id,
 
 export const VideoLibrary: React.FC<{
   clips: ShadowClip[]; onWatch: (h: VideoHit) => void; onClip: (id: string) => void;
+  onShadowing?: () => void;
   renderClips: (list: ShadowClip[]) => React.ReactNode;
-}> = ({ clips: all, onWatch, onClip, renderClips }) => {
+}> = ({ clips: all, onWatch, onClip, onShadowing, renderClips }) => {
   // تمرین‌های فقط‌صوتی (بدون تصویر) در تب ویدیو نشان داده نمی‌شوند
   const clips = all.filter(c => c.kind === 'video' || c.source?.type === 'youtube');
   const lib = useVideoLib();
@@ -230,7 +232,7 @@ export const VideoLibrary: React.FC<{
 
   return (
     <div className="space-y-5 pb-16">
-      <h1 className="text-2xl font-extrabold">ویدیوها</h1>
+      <div className="flex items-center justify-between gap-2"><h1 className="text-2xl font-extrabold">ویدیوها</h1><ShadowLink onClick={onShadowing} /></div>
       {!!cont.length && (
         <section className="space-y-2">
           <Heading title="Weiter" count={cont.length} />
