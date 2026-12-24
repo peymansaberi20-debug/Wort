@@ -11,6 +11,9 @@ import { FolderSelect } from './VideoLibrary';
 import { FollowButton } from './FollowButton';
 import { VideoSmart } from './VideoSmart';
 import { markVideoAdded } from '../utils/videoSmart';
+import { findVocabWord } from '../utils/vocabFind';
+import { wordPool } from './QuickAddPopup';
+import type { Word } from '../types';
 import { FitLine, FsSubtitle } from './FsSubtitle';
 import { SubtitleFetcher } from './SubtitleFetcher';
 import { ClickableWords, OPEN_LOOKUP_EVENT } from './WordLookup';
@@ -200,18 +203,14 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
     resume: () => void driver.current?.play()?.catch(() => undefined),
   }), [hit]);
 
-  const tap = (word: string, sentence: string) => {
-    const playing = isPlaying();
-    driver.current?.pause();
-    window.dispatchEvent(new CustomEvent(OPEN_LOOKUP_EVENT, { detail: { word, sentence, onClosed: playing ? () => void driver.current?.play()?.catch(() => undefined) : undefined } }));
-  };
+  const findWord = (token: string) => findVocabWord(token, wordPool.current);
 
-  /** افزودن سریع از زیرنویس تمام‌صفحه؛ پخش وقتی ادامه می‌یابد که همهٔ پنجره‌های تازه (افزودن، فرم، پروفایل) بسته شوند */
-  const quickAdd = (word: string, key: string, wasPlaying: boolean) => {
+  /** باز کردن پنجره از زیرنویس؛ پخش وقتی ادامه می‌یابد که همهٔ پنجره‌های تازه (افزودن، فرم، پروفایل) بسته شوند */
+  const openThenResume = (event: string, detail: unknown, wasPlaying: boolean) => {
     stopWatch();
     const dialogs = () => Array.from(document.querySelectorAll('[role="dialog"]')).filter(d => d !== stage.current && !d.closest('.hidden'));
     const before = new Set(dialogs());
-    window.dispatchEvent(new CustomEvent('wb-quick-add', { detail: { de: word, art: '', onSaved: () => markVideoAdded([key]) } }));
+    window.dispatchEvent(new CustomEvent(event, { detail }));
     if (!wasPlaying) return;
     watch.current = window.setInterval(() => {
       if (dialogs().some(d => !before.has(d))) return;
@@ -219,6 +218,17 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
       setSeq(x => x + 1);
       driver.current?.play()?.catch(() => undefined);
     }, 300);
+  };
+  const quickAdd = (word: string, key: string, wasPlaying: boolean) =>
+    openThenResume('wb-quick-add', { de: word, art: '', onSaved: () => markVideoAdded([key]) }, wasPlaying);
+  const openProfile = (word: Word, wasPlaying: boolean) => openThenResume('wb-open-word-profile', word, wasPlaying);
+
+  const tap = (word: string, sentence: string) => {
+    const playing = isPlaying();
+    driver.current?.pause();
+    const entry = findWord(word);
+    if (entry) { openProfile(entry, playing); return; }
+    window.dispatchEvent(new CustomEvent(OPEN_LOOKUP_EVENT, { detail: { word, sentence, onClosed: playing ? () => void driver.current?.play()?.catch(() => undefined) : undefined } }));
   };
 
   useEffect(() => {
@@ -317,7 +327,7 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
               )}
             </ZoomFrame>
             {fs && cur && (prefs.de || prefs.fa) && (
-              <FsSubtitle text={cur.de} showDe={prefs.de} fa={prefs.fa ? fa || (faErr ? 'ترجمه در دسترس نیست' : 'در حال ترجمه…') : ''} player={player} seq={seq} onAdd={quickAdd} />
+              <FsSubtitle text={cur.de} showDe={prefs.de} fa={prefs.fa ? fa || (faErr ? 'ترجمه در دسترس نیست' : 'در حال ترجمه…') : ''} player={player} seq={seq} onAdd={quickAdd} findWord={findWord} onProfile={openProfile} />
             )}
           </div>
         </div>

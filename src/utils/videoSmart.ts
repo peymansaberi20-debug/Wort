@@ -12,7 +12,8 @@ export const VIDEO_CAT = 'ویدیو';
 /** واژه‌های دستوری پایه؛ «بلد» حساب می‌شوند و در فهرست تازه‌ها نمی‌آیند */
 const BASIC = new Set(`der die das den dem des ein eine einen einem einer eines kein keine keinen keinem keiner ich du er sie es wir ihr mich dich ihn uns euch mir dir ihm ihnen mein meine meinen meinem meiner dein deine sein seine seinen seinem seiner ihre ihren ihrem ihrer unser unsere unseren man sich wer was wie wo wann warum und oder aber denn weil dass wenn als ob doch sondern nicht auch nur noch schon so sehr ja nein mal dann da hier dort jetzt immer nie in im an am auf aus bei beim mit nach von vom zu zum zur für über unter vor hinter neben zwischen durch um ohne gegen bis seit ist bin bist sind seid war warst waren wart gewesen habe hab hast hat haben habt hatte hatten gehabt werde wirst wird werden werdet wurde wurden worden geworden kann kannst können könnt konnte muss musst müssen müsst musste will willst wollen wollt wollte soll sollst sollen sollte darf darfst dürfen mag mögen möchte möchten würde würden wäre wären hätte hätten dieser diese dieses diesen diesem jeder jede jedes alle alles viel viele mehr ganz gut eins zwei drei`.split(' ').map(normToken));
 
-const stem = (t: string) => { const s = t.replace(/(sten|ten|test|tet|en|er|es|em|st|te|e|n|s|t)$/, ''); return s.length >= 3 ? s : t; };
+export const isBasic = (key: string) => BASIC.has(key);
+export const stem = (t: string) => { const s = t.replace(/(sten|ten|test|tet|en|er|es|em|st|te|e|n|s|t)$/, ''); return s.length >= 3 ? s : t; };
 
 export const sentencesWords = (text: string): string[] => text.match(/\p{L}+(?:-\p{L}+)*/gu) || [];
 

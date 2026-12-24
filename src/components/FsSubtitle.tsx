@@ -5,6 +5,7 @@ import { cleanToken } from './WordLookup';
 import { useKnownWords } from '../utils/knownWords';
 import { normToken } from '../utils/shadowScore';
 import { newWordTest, sentencesWords, useVideoAdded } from '../utils/videoSmart';
+import type { Word } from '../types';
 
 /** متن را در یک خط نگه می‌دارد؛ اگر جا نشود فقط قلم کوچک می‌شود */
 export const FitLine: React.FC<{ children: React.ReactNode; className?: string; dir?: 'ltr' | 'rtl'; noLookup?: boolean }> = ({ children, className = '', dir, noLookup }) => {
@@ -71,9 +72,13 @@ interface FsProps {
   text: string; showDe: boolean; fa: string; player: Player; seq: number;
   /** لمس/کلیک روی واژه‌ای که در واژگان نیست؛ wasPlaying = پیش از آن در حال پخش بود */
   onAdd: (word: string, key: string, wasPlaying: boolean) => void;
+  /** مدخلِ کتابخانهٔ این واژه (اگر هست) */
+  findWord?: (token: string) => Word | null;
+  /** لمس/کلیک روی واژهٔ موجود در واژگان: پروفایل باز می‌شود */
+  onProfile?: (word: Word, wasPlaying: boolean) => void;
 }
 
-export const FsSubtitle: React.FC<FsProps> = ({ text, showDe, fa, player, seq, onAdd }) => {
+export const FsSubtitle: React.FC<FsProps> = ({ text, showDe, fa, player, seq, onAdd, findWord, onProfile }) => {
   const known = useKnownWords();
   const added = useVideoAdded();
   const isNew = useMemo(() => newWordTest(known), [known]);
@@ -95,14 +100,16 @@ export const FsSubtitle: React.FC<FsProps> = ({ text, showDe, fa, player, seq, o
     setPeek(null);
     if (resume.current) { resume.current = false; player.resume(); }
   };
-  const add = (word: string) => {
+  /** پیش از باز کردن پنجره؛ خروجی = آیا در حال پخش بود */
+  const handOff = () => {
     clearTimeout(timer.current);
     const wasPlaying = player.pause() || resume.current;
     // ادامهٔ پخش از این پس با پنجرهٔ افزودن است، نه حباب
     resume.current = false;
     setPeek(null);
-    onAdd(word, normToken(word), wasPlaying);
+    return wasPlaying;
   };
+  const add = (word: string) => onAdd(word, normToken(word), handOff());
   /** کمی صبر تا رفتن از یک واژه به واژهٔ کناری ویدیو را راه نیندازد */
   const leave = () => { clearTimeout(timer.current); timer.current = window.setTimeout(close, 180); };
   // کاربر خودش پخش/قبل/بعد را زد: حباب بسته شود و پخش دست دکمه بماند
@@ -124,7 +131,8 @@ export const FsSubtitle: React.FC<FsProps> = ({ text, showDe, fa, player, seq, o
                 const word = cleanToken(tok);
                 if (word.length < 2 || !/\p{L}/u.test(word)) return <span key={k}>{tok}</span>;
                 const i = n++;
-                const fresh = newPart(word);
+                const entry = onProfile ? sentencesWords(word).map(w => findWord?.(w)).find(Boolean) : undefined;
+                const fresh = entry ? undefined : newPart(word);
                 // خط‌چین فقط زیر خود واژه، نه ویرگول و نقطه
                 const [, pre, core, post] = tok.match(/^([^\p{L}]*)(.*?)([^\p{L}]*)$/u)!;
                 return (
@@ -133,8 +141,8 @@ export const FsSubtitle: React.FC<FsProps> = ({ text, showDe, fa, player, seq, o
                     onPointerDown={e => { pointer.current = e.pointerType; }}
                     onPointerEnter={e => { if (e.pointerType === 'mouse') open(i, word, false); }}
                     onPointerLeave={e => { if (e.pointerType === 'mouse') leave(); }}
-                    onClick={e => { e.stopPropagation(); if (fresh) add(fresh); else if (pointer.current === 'mouse') open(i, word, false); else if (peek?.i === i) close(); else open(i, word, true); }}
-                    onKeyDown={e => { if (e.key === 'Enter') { if (fresh) add(fresh); else open(i, word, false); } }}
+                    onClick={e => { e.stopPropagation(); if (entry) onProfile!(entry, handOff()); else if (fresh) add(fresh); else if (pointer.current === 'mouse') open(i, word, false); else if (peek?.i === i) close(); else open(i, word, true); }}
+                    onKeyDown={e => { if (e.key === 'Enter') { if (entry) onProfile!(entry, handOff()); else if (fresh) add(fresh); else open(i, word, false); } }}
                     onBlur={leave}
                   >{pre}<span data-new={fresh ? '' : undefined} className={fresh ? 'underline decoration-dashed decoration-2 decoration-amber-300 underline-offset-[0.3em]' : undefined}>{core}</span>{post}{peek?.i === i && <Bubble key={word} word={word} />}</span>
                 );

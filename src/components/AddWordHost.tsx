@@ -60,6 +60,13 @@ export const AddWordHost: React.FC<Props> = ({
     return () => window.removeEventListener('wb-quick-add', onQuick);
   }, []);
 
+  // پروفایل واژهٔ موجود (مثلاً از زیرنویس ویدیو)
+  useEffect(() => {
+    const onProfile = (e: Event) => onSelectWord((e as CustomEvent<Word>).detail);
+    window.addEventListener('wb-open-word-profile', onProfile);
+    return () => window.removeEventListener('wb-open-word-profile', onProfile);
+  }, [onSelectWord]);
+
   useEffect(() => {
     onOpenChange?.(!!draft || !!quick);
     // eslint-disable-next-line react-hooks/exhaustive-deps
