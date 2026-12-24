@@ -2286,7 +2286,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
           <div className="space-y-5">
             <button
               onClick={() => onSelectMode('flash')}
-              className="w-full text-right flex items-center gap-4 rounded-xl bg-primary-solid text-white px-4 py-5 active:scale-[.99]"
+              className="w-full text-right flex items-center gap-4 rounded-2xl bg-[#163a70] text-white px-4 py-5 active:scale-[.99]"
             >
               <span className="min-w-0 flex-1">
                 <span className="block text-xl font-extrabold">جعبه لایتنر و فلش‌کارت</span>

@@ -1,11 +1,11 @@
-/* کاشی‌ها به سبک تب «ویدیو»؛ همهٔ رنگ‌ها از پوستهٔ فعال گرفته می‌شوند */
+/* کاشی‌ها به سبک تب «ویدیو»؛ رنگ‌ها ثابت و همان رنگ‌های بخش Sender هستند (مستقل از پوسته) */
 .wb-tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .5rem; }
 .wb-tiles > * { grid-column: span var(--span, 3); min-width: 0; }
 .wb-tile { position: relative; overflow: hidden; color: #fff; border-radius: 1rem; background: var(--tile); }
 .wb-tile::after { content: ''; position: absolute; top: -2rem; right: -1.5rem; width: 6rem; height: 6rem; border-radius: 50%; background: rgb(255 255 255 / .09); pointer-events: none; }
-.wb-tiles > :nth-child(6n+1) { --tile: var(--c-primary-solid); }
-.wb-tiles > :nth-child(6n+2) { --tile: color-mix(in srgb, var(--c-accent-solid) 60%, black); }
-.wb-tiles > :nth-child(6n+3) { --tile: color-mix(in srgb, var(--c-primary-solid) 62%, black); }
-.wb-tiles > :nth-child(6n+4) { --tile: color-mix(in srgb, var(--c-primary-solid) 55%, var(--c-accent-solid)); }
-.wb-tiles > :nth-child(6n+5) { --tile: color-mix(in srgb, var(--c-accent-solid) 45%, black); }
-.wb-tiles > :nth-child(6n) { --tile: color-mix(in srgb, var(--c-primary-solid) 70%, #555); }
+.wb-tiles > :nth-child(6n+1) { --tile: #163a70; }
+.wb-tiles > :nth-child(6n+2) { --tile: #b85a10; }
+.wb-tiles > :nth-child(6n+3) { --tile: #05506b; }
+.wb-tiles > :nth-child(6n+4) { --tile: #a4421f; }
+.wb-tiles > :nth-child(6n+5) { --tile: #2f6b35; }
+.wb-tiles > :nth-child(6n) { --tile: #8e1f2b; }
