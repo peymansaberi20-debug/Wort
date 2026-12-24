@@ -118,7 +118,7 @@ export default function GrammarAccordion({ activeLeafId, onOpenLeaf, onOpenGames
             const on = g.id === group.id;
             return (
               <button key={g.id} type="button" data-no-ico data-gram={`${cat.id}/${g.id}`} aria-pressed={on} onClick={() => { setView(v => ({ ...v, groups: { ...v.groups, [cat.id]: g.id } })); navReport('gram', `${cat.id}/${g.id}`); }}
-                className="min-h-[2.5rem] px-3 rounded-full border text-xs font-bold"
+                className="min-h-[2.5rem] px-3 !rounded-lg border text-xs font-bold"
                 style={on ? { background: color, borderColor: color, color: '#fff' } : { borderColor: tint(40) }}>
                 {g.fa} <span className="opacity-75">{faNum(g.tabs.length)}</span>
               </button>
@@ -127,19 +127,21 @@ export default function GrammarAccordion({ activeLeafId, onOpenLeaf, onOpenGames
         </div>
       )}
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4">
         {group.tabs.map(t => {
           const n = leafGameCount(t, counts);
           return (
-            <div key={t.id} data-leaf-id={t.id} className="flex flex-col rounded-2xl bg-card border-2 overflow-hidden"
-              style={{ borderColor: activeLeafId === t.id ? color : tint(30), borderStyle: isEmptyLeaf(t) ? 'dashed' : 'solid', backgroundImage: `linear-gradient(${tint(8)}, ${tint(8)})` }}>
-              <button type="button" data-no-ico onClick={() => onOpenLeaf(t)} className="flex-1 min-h-[5rem] p-3 flex flex-col justify-center gap-1 text-right active:scale-[.98]">
-                <b className="text-xs font-extrabold leading-snug text-ink">{t.fa}</b>
-                <span className="text-2xs leading-4 text-muted" dir="ltr">{t.de}</span>
-                {lastLeafId === t.id && <span className="self-start text-2xs font-bold bg-primary-soft text-primary rounded-lg px-1.5">آخرین</span>}
+            <div key={t.id} data-leaf-id={t.id} className="flex items-stretch gap-2 border-b border-line">
+              <button type="button" data-no-ico onClick={() => onOpenLeaf(t)} className="flex-1 min-w-0 min-h-[3.5rem] py-2 flex items-center gap-2.5 text-right !border-0 !rounded-none !shadow-none">
+                <span aria-hidden="true" className="w-1 self-stretch rounded-full flex-shrink-0" style={{ background: isEmptyLeaf(t) ? tint(25) : color }} />
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-1.5 text-sm font-bold text-ink leading-snug">{t.fa}{lastLeafId === t.id && <span className="text-2xs font-bold bg-primary-soft text-primary rounded-md px-1.5">آخرین</span>}</span>
+                  <span className="block text-2xs leading-5 text-muted text-right" dir="ltr">{t.de}</span>
+                </span>
+                <span aria-hidden="true" className="text-muted">‹</span>
               </button>
               <button type="button" data-no-ico onClick={() => onOpenGames(t)} aria-label={`بازی و گرامر — ${t.fa}`}
-                className="min-h-[2.25rem] text-2xs font-bold text-muted !rounded-none" style={{ borderTop: `1px solid ${tint(25)}` }}>🎮{n > 0 ? ` ${faNum(n)}` : ''}</button>
+                className="self-center min-w-[2.75rem] min-h-[2.5rem] rounded-lg text-2xs font-bold text-muted bg-card border border-line">🎮{n > 0 ? ` ${faNum(n)}` : ''}</button>
             </div>
           );
         })}

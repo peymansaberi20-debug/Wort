@@ -1036,6 +1036,13 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   const activeGramTabId = activeMode && gramSec
     ? (catLeaves(gramSec).find(t => t.mode === activeMode) || findLeafByMode(activeMode, vprepTab)?.leaf)?.id
     : undefined;
+  // تمرین گرامر همیشه از بالا باز شود تا عنوان زیر مسیر پنهان نماند
+  useEffect(() => {
+    if (!activeMode || showMenu) return;
+    if (!GRAMMATIK_CATS.some(c => catLeaves(c).some(t => t.mode === activeMode))) return;
+    const id = window.setTimeout(() => window.scrollTo({ top: 0 }), 80);
+    return () => window.clearTimeout(id);
+  }, [activeMode, showMenu]);
   /** هنگام جستجوی گرامر، تب‌های دسته‌ها پنهان می‌شوند */
   const [gramSearching, setGramSearching] = useState(false);
   const [gramInCat, setGramInCat] = useState(false);
@@ -2091,12 +2098,44 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   );
 
   /** زیرتب‌های گرامر برای نوار چسبان: ردیف دسته‌ها + ردیف تب‌های دارای تمرین در دستهٔ نمایش‌داده‌شده (تب‌های خالی فقط در فهرست دسته‌اند) */
+  /** مسیر باریک بالای تمرین گرامر: هر بخش کلیک‌پذیر است */
+  const gramCrumbs = (() => {
+    if (!gramSec) return null;
+    const leaf = catLeaves(gramSec).find(t => t.id === activeGramTabId);
+    const group = gramSec.groups.find(g => g.tabs.some(t => t.id === activeGramTabId));
+    const goList = (cat: string) => {
+      try {
+        const v = JSON.parse(sessionStorage.getItem('wb_gram_page_v2') || '{}');
+        const groups = { ...(v.groups || {}), ...(cat && group ? { [cat]: group.id } : {}) };
+        sessionStorage.setItem('wb_gram_page_v2', JSON.stringify({ cat, groups }));
+      } catch { /* ignore */ }
+      onSelectMode(null);
+    };
+    const cls = 'min-h-[2rem] px-1 !border-0 !bg-transparent !shadow-none whitespace-nowrap';
+    return (
+      <nav aria-label="مسیر تمرین" dir="ltr" className="sticky top-16 md:top-[4.5rem] z-20 bg-page -mx-2 px-2 -mt-3 border-b border-line flex items-center gap-1 overflow-x-auto [scrollbar-width:none] text-xs text-muted">
+        <button type="button" data-no-ico className={cls} onClick={() => goList('')}>Grammatik</button>
+        <span aria-hidden="true">›</span>
+        <button type="button" data-no-ico className={cls} onClick={() => goList(gramSec.id)}>{gramSec.de}</button>
+        {leaf && <>
+          <span aria-hidden="true">›</span>
+          <button type="button" data-no-ico aria-current="page" className={`${cls} font-bold text-ink`} onClick={() => { setGramStarted(null); openGramTab(leaf); }}>{leaf.de}</button>
+        </>}
+      </nav>
+    );
+  })();
+
+  /** نوارهای تودرتوی قدیمی فعلاً پنهان‌اند (برای استفادهٔ بعدی نگه داشته شده‌اند) */
+  const SHOW_OLD_GRAM_BARS: boolean = false;
+
   const gramStickyBars = (mainTab === 'grammatik' && !showMenu) ? (() => {
     const curIdx = gramSec ? GRAMMATIK_CATS.indexOf(gramSec) : (gramCat ?? 0);
     const shown = GRAMMATIK_CATS[exCat !== null ? exCat : curIdx] || gramSec || GRAMMATIK_CATS[0];
     const shownLeaves = catLeaves(shown).filter(t => !isEmptyLeaf(t));
     return (
-      <div className="space-y-1.5">
+      <>
+        {!SHOW_OLD_GRAM_BARS && gramCrumbs}
+        {SHOW_OLD_GRAM_BARS && <div className="space-y-1.5">
         <ScrollRow activeKey={exCat !== null ? exCat : curIdx} className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden p-1 bg-slate-100 dark:bg-sunken rounded-xl border border-line">
           {GRAMMATIK_CATS.map((c, i) => (
             <button
@@ -2120,9 +2159,10 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
             >{t.fa}</button>
           ))}
         </ScrollRow>
+        </div>}
         {wwOverlay}
         {gamesOverlay}
-      </div>
+      </>
     );
   })() : undefined;
 
