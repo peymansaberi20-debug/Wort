@@ -1038,6 +1038,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     : undefined;
   /** هنگام جستجوی گرامر، تب‌های دسته‌ها پنهان می‌شوند */
   const [gramSearching, setGramSearching] = useState(false);
+  const [gramInCat, setGramInCat] = useState(false);
   const [currentCardDir, setCurrentCardDir] = useState<'de' | 'fa'>('de');
   /** نسخهٔ هم‌زمانِ جهت کارت — handleRevealCard از این می‌خواند تا حتی با کلیکِ بسیار سریع مقدارِ کهنه (کارت قبلی) نبیند */
   const currentCardDirRef = useRef<'de' | 'fa'>('de');
@@ -2348,12 +2349,13 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
 
         {mainTab === 'grammatik' && (
           <div className="space-y-4">
-            <ExHero icon="🧩" title="Grammatik" subtitle="دسته ← گروه ← مبحث؛ جای تو همیشه حفظ می‌شود" chips={[`${faNum(GRAMMATIK_CATS.length)} دسته`, `${faNum(GRAMMATIK_CATS.reduce((a, c) => a + catLeaves(c).length, 0))} مبحث`]} />
+            {!gramInCat && <ExHero icon="🧩" title="Grammatik" subtitle="دسته ← گروه ← مبحث؛ جای تو همیشه حفظ می‌شود" chips={[`${faNum(GRAMMATIK_CATS.length)} دسته`, `${faNum(GRAMMATIK_CATS.reduce((a, c) => a + catLeaves(c).length, 0))} مبحث`]} />}
             {/* باکس جستجو: موضوع را بنویس؛ تمرین مربوطه و نزدیک‌ها فهرست می‌شوند (فارسی و آلمانی) */}
-            <GrammarSearchBox onOpen={openGramHit} onSearching={setGramSearching} />
-            {/* هر دسته با کلیک در همین صفحه اکاردئونی باز می‌شود؛ گروه‌ها و تب‌ها پله‌پله جلوتر می‌آیند */}
-            <div className={gramSearching ? 'hidden' : 'space-y-3'}>
+            {!gramInCat && <GrammarSearchBox onOpen={openGramHit} onSearching={setGramSearching} />}
+            {/* دو صفحه: کاشی دسته‌ها، سپس دکمه‌های گروه و کاشی مبحث‌ها */}
+            <div className={gramSearching && !gramInCat ? 'hidden' : 'space-y-3'}>
               <GrammarAccordion
+                onPage={setGramInCat}
                 activeLeafId={activeGramTabId}
                 lastLeafId={lastLeafId}
                 onOpenLeaf={openGramTab}

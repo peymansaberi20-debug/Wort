@@ -1,177 +1,157 @@
 /**
  * @license SPDX-License-Identifier: Apache-2.0
  *
- * GrammarAccordion.tsx — فهرست تب گرامر به‌صورت اکاردئونی و پله‌کانی
- *   دسته ← (باز می‌شود) گروه‌ها ← (باز می‌شود) تب‌ها
- * هر سطح کمی جلوتر (پله‌کانی) از سطح بالاتر است و همه در همین صفحه باز می‌شوند، نه در تب جدید.
- * جلوی هر تب آیکون 🎮 هست (حتی اگر بازی ندارد) که پنجرهٔ بازی‌های همان تب را باز می‌کند.
- * دسته‌بندی از src/data/grammarCategories.ts می‌آید؛ این فایل فقط نمایش است.
+ * GrammarAccordion.tsx — فهرست تب گرامر در دو صفحه
+ *   صفحهٔ ۱: کاشی دسته‌ها  ←  صفحهٔ ۲: دکمه‌های انتخاب گروه + کاشی مبحث‌ها
+ * هر کاشی مبحث دکمهٔ 🎮 دارد. دسته‌بندی از src/data/grammarCategories.ts می‌آید.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Ico } from './AppIcon';
 import { GRAM_CATEGORIES, catWwTopics, isEmptyLeaf, type GramCategory, type GramLeaf } from '../data/grammarCategories';
 import { navReport, useNavTarget } from '../utils/navBus';
 import { leafGameCount, useWwTopicCounts } from './GrammarCategoryPage';
 
 import { tileSpan } from './tileSpan';
 const faNum = (n: number): string => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
-const KEY = 'wb_gram_acc_v1';
+const KEY = 'wb_gram_page_v2';
+/** هم‌رنگ کاشی‌های صفحهٔ اول (styles/tiles.css) */
+const COLORS = ['#163a70', '#b85a10', '#05506b', '#a4421f', '#2f6b35', '#8e1f2b'];
 
-const loadOpen = (): { cats: string[]; groups: string[] } => {
-  try { const v = JSON.parse(sessionStorage.getItem(KEY) || ''); return { cats: Array.isArray(v?.cats) ? v.cats : [], groups: Array.isArray(v?.groups) ? v.groups : [] }; } catch { return { cats: [], groups: [] }; }
+type Saved = { cat: string; groups: Record<string, string> };
+const load = (): Saved => {
+  try { const v = JSON.parse(sessionStorage.getItem(KEY) || ''); return { cat: v?.cat || '', groups: v?.groups || {} }; } catch { return { cat: '', groups: {} }; }
+};
+const findLeaf = (id?: string) => {
+  for (const c of GRAM_CATEGORIES) for (const g of c.groups) if (g.tabs.some(t => t.id === id)) return { cat: c.id, group: g.id };
+  return null;
 };
 
 interface Props {
-  /** شناسهٔ تبِ در حال اجرا — دسته و گروه آن خودکار باز می‌شوند و تب هایلایت می‌شود */
   activeLeafId?: string;
   onOpenLeaf: (leaf: GramLeaf) => void;
-  /** آیکون 🎮 جلوی تب */
   onOpenGames: (leaf: GramLeaf) => void;
-  /** بازی‌های کل یک دسته */
   onOpenCatGames: (cat: GramCategory) => void;
-  /** آخرین تبی که از این فهرست باز شده — نشان «آخرین» می‌گیرد و مسیرش باز می‌شود */
   lastLeafId?: string;
+  /** صفحهٔ دوم (داخل دسته) باز است؟ */
+  onPage?: (inCategory: boolean) => void;
 }
 
-export default function GrammarAccordion({ activeLeafId, onOpenLeaf, onOpenGames, onOpenCatGames, lastLeafId }: Props) {
+export default function GrammarAccordion({ activeLeafId, onOpenLeaf, onOpenGames, onOpenCatGames, lastLeafId, onPage }: Props) {
   const counts = useWwTopicCounts();
-  const [openCats, setOpenCats] = useState<Set<string>>(() => new Set(loadOpen().cats));
-  const [openGroups, setOpenGroups] = useState<Set<string>>(() => new Set(loadOpen().groups));
+  const [view, setView] = useState<Saved>(load);
+  const top = useRef<HTMLDivElement>(null);
+  const listScroll = useRef(0);
+  const cat = GRAM_CATEGORIES.find(c => c.id === view.cat);
 
   useEffect(() => {
-    try { sessionStorage.setItem(KEY, JSON.stringify({ cats: [...openCats], groups: [...openGroups] })); } catch { /* ignore */ }
-  }, [openCats, openGroups]);
+    try { sessionStorage.setItem(KEY, JSON.stringify(view)); } catch { /* ignore */ }
+    onPage?.(!!cat);
+  }, [view]);
 
-  // وقتی تمرینی باز است، دسته و گروه همان تمرین هنگام برگشت باز بمانند
+  const open = (catId: string, groupId?: string) => {
+    setView(v => ({ cat: catId, groups: groupId ? { ...v.groups, [catId]: groupId } : v.groups }));
+    navReport('gram', groupId ? `${catId}/${groupId}` : catId);
+    window.setTimeout(() => top.current?.scrollIntoView({ block: 'start' }), 60);
+  };
+  const back = () => {
+    setView(v => ({ ...v, cat: '' }));
+    navReport('gram', '');
+    window.setTimeout(() => window.scrollTo({ top: listScroll.current }), 60);
+  };
+
+  // برگشت از تمرین: همان دسته و گروه
   useEffect(() => {
-    if (!activeLeafId) return;
-    for (const c of GRAM_CATEGORIES) for (const g of c.groups) {
-      if (g.tabs.some(t => t.id === activeLeafId)) {
-        setOpenCats(p => (p.has(c.id) ? p : new Set(p).add(c.id)));
-        setOpenGroups(p => (p.has(`${c.id}/${g.id}`) ? p : new Set(p).add(`${c.id}/${g.id}`)));
-      }
-    }
+    const at = findLeaf(activeLeafId);
+    if (at) setView(v => ({ cat: at.cat, groups: { ...v.groups, [at.cat]: at.group } }));
   }, [activeLeafId]);
 
-  // مسیر آخرین تب باز‌شده (در نشست تازه هم) باز می‌شود تا جایت را پیدا کنی
-  useEffect(() => {
-    if (!lastLeafId) return;
-    for (const c of GRAM_CATEGORIES) for (const g of c.groups) {
-      if (g.tabs.some(t => t.id === lastLeafId)) {
-        setOpenCats(p => (p.has(c.id) ? p : new Set(p).add(c.id)));
-        setOpenGroups(p => (p.has(`${c.id}/${g.id}`) ? p : new Set(p).add(`${c.id}/${g.id}`)));
-      }
-    }
-  }, [lastLeafId]);
-
-  // منوی درختی دسکتاپ: باز کردن دسته/گروه خواسته‌شده و رساندن آن جلوی چشم
+  // منوی درختی دسکتاپ
   useNavTarget('gram', value => {
     const [catId, groupId] = value.split('/');
-    setOpenCats(p => new Set(p).add(catId));
-    if (groupId) setOpenGroups(p => new Set(p).add(value));
-    navReport('gram', value);
-    window.setTimeout(() => document.querySelector(`[data-gram="${value}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120);
+    open(catId, groupId);
   });
 
-  const flip = (set: React.Dispatch<React.SetStateAction<Set<string>>>, id: string) =>
-    set(prev => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-
-  return (
-    <div className="wb-tiles">
-      {GRAM_CATEGORIES.map((cat, ci) => {
-        const catOpen = openCats.has(cat.id);
-        const catGames = catWwTopics(cat).reduce((a, n) => a + (counts[n] || 0), 0);
-        return (
-          <div key={cat.id} className="space-y-1.5" style={{ '--span': catOpen ? 6 : tileSpan(ci, GRAM_CATEGORIES.length) } as React.CSSProperties}>
-            {/* سطح ۱: دسته */}
-            <button
-              onClick={() => { flip(setOpenCats, cat.id); navReport('gram', catOpen ? '' : cat.id); }}
-              data-gram={cat.id}
-              aria-expanded={catOpen}
-              className={`wb-tile w-full min-h-[7.5rem] p-3 flex flex-col justify-between gap-2 text-right active:scale-[.98] ${catOpen ? '' : 'h-full'}`}
-            >
+  if (!cat) {
+    return (
+      <div className="wb-tiles">
+        {GRAM_CATEGORIES.map((c, ci) => (
+          <div key={c.id} style={{ '--span': tileSpan(ci, GRAM_CATEGORIES.length) } as React.CSSProperties}>
+            <button onClick={() => { listScroll.current = window.scrollY; open(c.id); }} data-gram={c.id}
+              className="wb-tile w-full h-full min-h-[7.5rem] p-3 flex flex-col justify-between gap-2 text-right active:scale-[.98]">
               <span className="w-full flex items-center justify-between">
-                <span className="text-xl">{cat.icon}</span>
-                <span className="relative z-10 text-2xs font-bold bg-white/20 rounded-full px-2 py-0.5">{faNum(cat.groups.reduce((a, g) => a + g.tabs.length, 0))}</span>
+                <span className="text-xl">{c.icon}</span>
+                <span className="relative z-10 text-2xs font-bold bg-white/20 rounded-full px-2 py-0.5">{faNum(c.groups.reduce((a, g) => a + g.tabs.length, 0))}</span>
               </span>
               <span className="block">
-                <b className="block text-sm font-extrabold leading-snug">{cat.fa}</b>
-                <span dir="ltr" className="block text-2xs text-white/85 text-right">{cat.de}</span>
-                <span className="block text-2xs leading-4 text-white/85 mt-1 line-clamp-2">{cat.desc}</span>
+                <b className="block text-sm font-extrabold leading-snug">{c.fa}</b>
+                <span dir="ltr" className="block text-2xs text-white/85 text-right">{c.de}</span>
+                <span className="block text-2xs leading-4 text-white/85 mt-1 line-clamp-2">{c.desc}</span>
               </span>
             </button>
-
-            {catOpen && (
-              <div className="ex-drop ms-3 ps-2 border-s-2 border-primary/30 space-y-1.5">
-                {cat.groups.map(g => {
-                  const gid = `${cat.id}/${g.id}`;
-                  const gOpen = openGroups.has(gid);
-                  return (
-                    <div key={g.id} className="space-y-1.5">
-                      {/* سطح ۲: گروه */}
-                      <button
-                        onClick={() => { flip(setOpenGroups, gid); navReport('gram', gOpen ? cat.id : gid); }}
-                        data-gram={gid}
-                        aria-expanded={gOpen}
-                        className={`w-full bg-card border rounded-xl p-2.5 hover:border-primary transition flex items-center gap-2.5 text-right ${gOpen ? 'border-primary' : 'border-line'}`}
-                      >
-                        <span className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-base flex-shrink-0">{g.icon}</span>
-                        <div className="min-w-0 flex-1">
-                          <b className="text-xs font-bold block leading-snug text-slate-900 dark:text-slate-100">{g.fa}</b>
-                          <span className="text-2xs leading-5 text-muted block font-sans" dir="ltr">{g.de}</span>
-                        </div>
-                        <span className="text-2xs font-bold text-muted bg-slate-100 dark:bg-slate-800 rounded-lg px-2 py-0.5 flex-shrink-0">{faNum(g.tabs.length)}</span>
-                        <span className={`text-slate-400 text-base flex-shrink-0 transition-transform ${gOpen ? 'rotate-90' : '-rotate-90'}`}>›</span>
-                      </button>
-
-                      {gOpen && (
-                        <div className="ex-drop ms-3 ps-2 border-s-2 border-primary/30 space-y-1.5">
-                          {g.tabs.map(t => {
-                            const empty = isEmptyLeaf(t);
-                            const isActive = activeLeafId === t.id;
-                            const n = leafGameCount(t, counts);
-                            return (
-                              /* سطح ۳: تب + آیکون بازی */
-                              <div key={t.id} data-leaf-id={t.id} className="flex items-stretch gap-1.5">
-                                <button
-                                  onClick={() => onOpenLeaf(t)}
-                                  className={`flex-1 min-w-0 text-right rounded-xl px-3 py-2 transition ${isActive
-                                    ? 'bg-primary-solid text-white shadow-md'
-                                    : empty
-                                      ? 'border border-dashed border-line text-muted hover:bg-slate-100 dark:hover:bg-slate-800'
-                                      : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700'}`}
-                                >
-                                  <span className="flex items-center gap-1.5 text-xs font-bold leading-snug">{t.fa}{!isActive && lastLeafId === t.id && <span className="ex-ring text-2xs font-bold bg-primary-soft text-primary rounded-lg px-1.5">آخرین</span>}</span>
-                                  <span className={`block text-2xs font-sans leading-5 ${isActive ? 'text-white/80' : 'text-muted'}`} dir="ltr">{t.de}</span>
-                                </button>
-                                <button
-                                  onClick={() => onOpenGames(t)}
-                                  aria-label="بازی و گرامر"
-                                  title="بازی و گرامر"
-                                  className="flex-shrink-0 min-w-[3rem] rounded-xl bg-slate-100 dark:bg-slate-800 text-2xs font-bold text-muted hover:bg-slate-200 dark:hover:bg-slate-700 px-2"
-                                >🎮{n > 0 ? ` ${faNum(n)}` : ''}</button>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-
-                {catWwTopics(cat).length > 0 && (
-                  <button
-                    onClick={() => onOpenCatGames(cat)}
-                    className="w-full rounded-xl border border-line bg-card px-3 py-2 text-2xs font-bold text-muted hover:border-primary transition flex items-center justify-between"
-                  >
-                    <span>🎮 همهٔ بازی‌های این دسته</span>
-                    <span>{faNum(catGames)}</span>
-                  </button>
-                )}
-              </div>
-            )}
           </div>
-        );
-      })}
+        ))}
+      </div>
+    );
+  }
+
+  const color = COLORS[GRAM_CATEGORIES.indexOf(cat) % COLORS.length];
+  const wanted = view.groups[cat.id] || (findLeaf(lastLeafId)?.cat === cat.id ? findLeaf(lastLeafId)!.group : '');
+  const group = cat.groups.find(g => g.id === wanted) || cat.groups[0];
+  const tint = (p: number) => `color-mix(in srgb, ${color} ${p}%, transparent)`;
+
+  return (
+    <div ref={top} className="ex-drop space-y-3 scroll-mt-40">
+      <div className="flex items-center gap-2 rounded-2xl p-2.5 text-white" style={{ background: color }}>
+        <div className="min-w-0 flex-1 text-right">
+          <b className="block text-sm font-extrabold">{cat.icon} {cat.fa}</b>
+          <span className="block text-2xs text-white/85" dir="ltr">Grammatik › {cat.de}</span>
+        </div>
+        <button type="button" data-no-ico data-back onClick={back} aria-label="بازگشت" title="بازگشت"
+          className="w-9 h-9 flex-shrink-0 rounded-xl bg-card border-2 border-red-600 text-red-600 flex items-center justify-center">
+          <Ico name="back" className="w-5 h-5" />
+        </button>
+      </div>
+
+      {cat.groups.length > 1 && (
+        <div className="flex flex-wrap gap-1.5">
+          {cat.groups.map(g => {
+            const on = g.id === group.id;
+            return (
+              <button key={g.id} type="button" data-no-ico data-gram={`${cat.id}/${g.id}`} aria-pressed={on} onClick={() => { setView(v => ({ ...v, groups: { ...v.groups, [cat.id]: g.id } })); navReport('gram', `${cat.id}/${g.id}`); }}
+                className="min-h-[2.5rem] px-3 rounded-full border text-xs font-bold"
+                style={on ? { background: color, borderColor: color, color: '#fff' } : { borderColor: tint(40) }}>
+                {g.fa} <span className="opacity-75">{faNum(g.tabs.length)}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+        {group.tabs.map(t => {
+          const n = leafGameCount(t, counts);
+          return (
+            <div key={t.id} data-leaf-id={t.id} className="flex flex-col rounded-2xl bg-card border-2 overflow-hidden"
+              style={{ borderColor: activeLeafId === t.id ? color : tint(30), borderStyle: isEmptyLeaf(t) ? 'dashed' : 'solid', backgroundImage: `linear-gradient(${tint(8)}, ${tint(8)})` }}>
+              <button type="button" data-no-ico onClick={() => onOpenLeaf(t)} className="flex-1 min-h-[5rem] p-3 flex flex-col justify-center gap-1 text-right active:scale-[.98]">
+                <b className="text-xs font-extrabold leading-snug text-ink">{t.fa}</b>
+                <span className="text-2xs leading-4 text-muted" dir="ltr">{t.de}</span>
+                {lastLeafId === t.id && <span className="self-start text-2xs font-bold bg-primary-soft text-primary rounded-lg px-1.5">آخرین</span>}
+              </button>
+              <button type="button" data-no-ico onClick={() => onOpenGames(t)} aria-label={`بازی و گرامر — ${t.fa}`}
+                className="min-h-[2.25rem] text-2xs font-bold text-muted !rounded-none" style={{ borderTop: `1px solid ${tint(25)}` }}>🎮{n > 0 ? ` ${faNum(n)}` : ''}</button>
+            </div>
+          );
+        })}
+      </div>
+
+      {catWwTopics(cat).length > 0 && (
+        <button type="button" data-no-ico onClick={() => onOpenCatGames(cat)}
+          className="w-full min-h-[3rem] rounded-2xl bg-card border border-line px-3 text-xs font-bold text-muted flex items-center justify-between">
+          <span>🎮 همهٔ بازی‌های این دسته</span>
+          <span>{faNum(catWwTopics(cat).reduce((a, x) => a + (counts[x] || 0), 0))}</span>
+        </button>
+      )}
     </div>
   );
 }
