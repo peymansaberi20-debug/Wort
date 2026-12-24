@@ -40,19 +40,33 @@ export const cachedFeed = (id: string): Feed | undefined => readCache()[id];
 
 const mins = (iso = '') => { const m = iso.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/); return m ? Math.max(1, Math.round((+(m[1] || 0) * 3600 + +(m[2] || 0) * 60 + +(m[3] || 0)) / 60)) : 0; };
 
+async function toHits(data: any, channelId: string): Promise<VideoHit[]> {
+  const items: any[] = (data.items || []).filter((i: any) => i.contentDetails?.videoPublishedAt); // ویدیوی خصوصی/حذف‌شده تاریخ ندارد
+  const ids = items.map(i => i.contentDetails.videoId).join(',');
+  const extra = ids ? await api('videos', { part: 'contentDetails', id: ids }).catch(() => ({ items: [] })) : { items: [] };
+  const len = new Map<string, number>((extra.items || []).map((v: any) => [v.id, mins(v.contentDetails?.duration)]));
+  return items.map(i => {
+    const v = i.contentDetails.videoId;
+    return { src: 'youtube', id: v, title: plain(i.snippet.title), by: plain(i.snippet.videoOwnerChannelTitle || i.snippet.channelTitle), channelId: i.snippet.videoOwnerChannelId || channelId, page: `https://www.youtube.com/watch?v=${v}`, ts: Date.parse(i.contentDetails.videoPublishedAt) / 1000, mins: len.get(v) || 0 };
+  });
+}
+
+export interface Playlist { id: string; title: string; art: string; count: number }
+export async function channelPlaylists(channelId: string, page?: string): Promise<{ list: Playlist[]; next?: string }> {
+  const d = await api('playlists', { part: 'snippet,contentDetails', channelId, maxResults: '30', ...(page ? { pageToken: page } : {}) });
+  return { next: d.nextPageToken, list: (d.items || []).map((i: any) => ({ id: i.id, title: plain(i.snippet.title), art: i.snippet.thumbnails?.medium?.url || '', count: i.contentDetails?.itemCount || 0 })) };
+}
+export async function playlistVideos(playlistId: string, channelId: string, page?: string): Promise<{ hits: VideoHit[]; next?: string }> {
+  const d = await api('playlistItems', { part: 'snippet,contentDetails', maxResults: '30', playlistId, ...(page ? { pageToken: page } : {}) });
+  return { next: d.nextPageToken, hits: await toHits(d, channelId) };
+}
+
 /** تازه‌ترین ویدیوها (۱ تا ۲ واحد سهمیه). page صفحهٔ بعدی را به کش اضافه می‌کند. */
 export async function channelFeed(id: string, opts: { force?: boolean; page?: string } = {}): Promise<Feed> {
   const old = cachedFeed(id);
   if (old && !opts.force && !opts.page && Date.now() - old.at < TTL) return old;
   const data = await api('playlistItems', { part: 'snippet,contentDetails', maxResults: '30', playlistId: `UU${id.slice(2)}`, ...(opts.page ? { pageToken: opts.page } : {}) });
-  const items: any[] = (data.items || []).filter((i: any) => i.contentDetails?.videoPublishedAt); // ویدیوی خصوصی/حذف‌شده تاریخ ندارد
-  const ids = items.map(i => i.contentDetails.videoId).join(',');
-  const extra = ids ? await api('videos', { part: 'contentDetails', id: ids }).catch(() => ({ items: [] })) : { items: [] };
-  const len = new Map<string, number>((extra.items || []).map((v: any) => [v.id, mins(v.contentDetails?.duration)]));
-  const hits: VideoHit[] = items.map(i => {
-    const v = i.contentDetails.videoId;
-    return { src: 'youtube', id: v, title: plain(i.snippet.title), by: plain(i.snippet.channelTitle), channelId: id, page: `https://www.youtube.com/watch?v=${v}`, ts: Date.parse(i.contentDetails.videoPublishedAt) / 1000, mins: len.get(v) || 0 };
-  });
+  const hits = await toHits(data, id);
   const all = opts.page && old ? [...old.hits, ...hits.filter(h => !old.hits.some(x => x.id === h.id))] : hits;
   const feed: Feed = { at: opts.page && old ? old.at : Date.now(), hits: all, next: data.nextPageToken };
   try {

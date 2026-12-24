@@ -1,12 +1,12 @@
 /** کانال‌های یوتیوب در تب ویدیو: نوار کانال‌ها + خوراک، صفحهٔ کانال، افزودن کانال */
 import React, { useEffect, useState } from 'react';
 import { Plus, RefreshCw, Search, X } from 'lucide-react';
-import { Heading } from './pod/PodHome';
+import { CompactGrid, Heading } from './pod/PodHome';
 import { ModalBackdrop } from './ModalBackdrop';
 import { SaveButton, VideoThumb, watched } from './VideoCardParts';
 import { btnPrimary, inp } from './ui';
-import { followedChannels, useVideoLib, vid, type YtChannel } from '../utils/videoLib';
-import { cachedFeed, channelFeed, findChannels, toggleChannel, type Feed } from '../utils/ytChannels';
+import { followedChannels, thumbOf, useVideoLib, vid, type YtChannel } from '../utils/videoLib';
+import { cachedFeed, channelFeed, findChannels, toggleChannel, channelPlaylists, playlistVideos, type Playlist, type Feed } from '../utils/ytChannels';
 import { ytKey, type VideoHit } from '../utils/videoSearch';
 import { score } from '../utils/podFuzzy';
 
@@ -95,6 +95,63 @@ const AddChannel: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   );
 };
 
+type PlState = { items: any[]; next?: string; busy: boolean; error: string };
+/** فهرست صفحه‌به‌صفحه برای پلی‌لیست‌ها و ویدیوهای داخلشان */
+function usePaged(get: (page?: string) => Promise<{ items: any[]; next?: string }>) {
+  const [s, set] = useState<PlState>({ items: [], busy: true, error: '' });
+  const load = (page?: string) => {
+    set(o => ({ ...o, busy: true, error: '' }));
+    get(page).then(r => set(o => ({ items: page ? [...o.items, ...r.items] : r.items, next: r.next, busy: false, error: '' })))
+      .catch(e => set(o => ({ ...o, busy: false, error: e.message })));
+  };
+  useEffect(() => { load(); }, []);
+  return { ...s, load };
+}
+const More: React.FC<{ p: ReturnType<typeof usePaged>; empty: string }> = ({ p, empty }) => (
+  <div dir="rtl" className="space-y-2">
+    {p.busy && <p className="text-xs text-muted" role="status">در حال دریافت…</p>}
+    {p.error && <p className="text-xs font-bold text-primary" role="alert">{p.error}</p>}
+    {!p.busy && !p.error && !p.items.length && <p className="text-xs text-muted">{empty}</p>}
+    {p.next && <button type="button" disabled={p.busy} onClick={() => p.load(p.next)} className="w-full min-h-10 rounded-full bg-primary-soft text-primary text-xs font-bold disabled:opacity-50">بیشتر</button>}
+  </div>
+);
+const PlaylistVideos: React.FC<{ list: Playlist; c: YtChannel; onWatch: (h: VideoHit) => void }> = ({ list, c, onWatch }) => {
+  const p = usePaged(page => playlistVideos(list.id, c.id, page).then(r => ({ items: r.hits, next: r.next })));
+  return (
+    <div className="space-y-3">
+      <h3 dir="auto" className="text-sm font-extrabold">{list.title}</h3>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" dir="ltr">
+        {(p.items as VideoHit[]).map(h => <VideoCard key={h.id} h={h} progress={0} onWatch={onWatch} />)}
+      </div>
+      <More p={p} empty="ویدیویی در این پلی‌لیست نیست." />
+    </div>
+  );
+};
+const Playlists: React.FC<{ c: YtChannel; onWatch: (h: VideoHit) => void }> = ({ c, onWatch }) => {
+  const p = usePaged(page => channelPlaylists(c.id, page).then(r => ({ items: r.list, next: r.next })));
+  const [open, setOpen] = useState<Playlist | null>(null);
+  if (open) return (
+    <div className="space-y-2">
+      <button data-no-ico type="button" onClick={() => setOpen(null)} className="text-xs font-bold text-primary">همهٔ پلی‌لیست‌ها</button>
+      <PlaylistVideos list={open} c={c} onWatch={onWatch} />
+    </div>
+  );
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3" dir="ltr">
+        {(p.items as Playlist[]).map(l => (
+          <button data-no-ico key={l.id} type="button" onClick={() => setOpen(l)} className="min-w-0 text-left space-y-1">
+            {l.art && <img src={l.art} alt="" referrerPolicy="no-referrer" loading="lazy" className="w-full aspect-video rounded-xl object-cover" />}
+            <span className="block text-xs font-bold line-clamp-2 [overflow-wrap:anywhere]">{l.title}</span>
+            <span className="block text-2xs text-muted">{l.count} Videos</span>
+          </button>
+        ))}
+      </div>
+      <More p={p} empty="این کانال پلی‌لیستی ندارد." />
+    </div>
+  );
+};
+
 const VideoCard: React.FC<{ h: VideoHit; art?: YtChannel; progress: number; onWatch: (h: VideoHit) => void }> = ({ h, art, progress, onWatch }) => (
   <article className="min-w-0 space-y-2">
     <button data-no-ico type="button" aria-label={`پخش ${h.title}`} onClick={() => onWatch(h)} className="relative block w-full">
@@ -119,11 +176,12 @@ export const YouTubeChannels: React.FC<{ page?: string; onOpen: (tab: string) =>
   const { feeds, busy, error, load } = useFeeds(one ? [one.id] : mine.map(c => c.id));
   const [adding, setAdding] = useState(false);
   const [q, setQ] = useState('');
-  const [limit, setLimit] = useState(12);
+  const [sel, setSel] = useState('');
+  const [view, setView] = useState<'videos' | 'lists'>('videos');
+  const picked = mine.find(c => c.id === sel);
   const all = (one ? feeds[one.id]?.hits || [] : mine.flatMap(c => feeds[c.id]?.hits || []).sort((a, b) => (b.ts || 0) - (a.ts || 0)));
-  const list = all.filter(h => !q.trim() || score(q, h.title, h.by) > 0);
+  const list = all.filter(h => !picked || one || h.channelId === picked.id).filter(h => !q.trim() || score(q, h.title, h.by) > 0);
   const next = one && feeds[one.id]?.next;
-  const shown = one ? list : list.slice(0, limit);
   const on = !!one && mine.some(c => c.id === one.id);
   const refresh = (
     <button data-no-ico type="button" aria-label="تازه‌سازی" onClick={() => load(true)} disabled={busy} className="p-2 text-primary"><RefreshCw size={18} className={busy ? 'animate-spin' : ''} /></button>
@@ -146,25 +204,43 @@ export const YouTubeChannels: React.FC<{ page?: string; onOpen: (tab: string) =>
               <span className="text-2xs font-bold text-primary">کانال</span>
             </button>
             {mine.map(c => (
-              <button data-no-ico key={c.id} type="button" onClick={() => onOpen(`yt:${c.id}`)} className="shrink-0 w-16 flex flex-col items-center gap-1">
+              <button data-no-ico key={c.id} type="button" aria-pressed={sel === c.id} onClick={() => setSel(sel === c.id ? '' : c.id)} className={`shrink-0 w-16 flex flex-col items-center gap-1 py-1 rounded-xl ${sel === c.id ? 'bg-primary-soft text-primary font-bold' : ''}`}>
                 <Avatar c={c} size="w-14 h-14" />
                 <span className="w-full truncate text-2xs">{c.title}</span>
               </button>
             ))}
           </div>
+          {picked && (
+            <div className="flex items-center justify-between gap-2" dir="ltr">
+              <span className="min-w-0 truncate text-sm font-bold">{picked.title}</span>
+              <button data-no-ico type="button" dir="rtl" onClick={() => onOpen(`yt:${picked.id}`)} className={pill(true)}>ورود به کانال</button>
+            </div>
+          )}
           {!mine.length && <p className="text-xs text-muted">کانال‌های دلخواهت را دنبال کن تا ویدیوهای تازه‌شان اینجا بیاید.</p>}
         </>
       )}
+      {one && (
+        <div className="flex gap-2">
+          <button data-no-ico type="button" aria-pressed={view === 'videos'} onClick={() => setView('videos')} className={pill(view === 'videos')}>ویدیوها</button>
+          <button data-no-ico type="button" aria-pressed={view === 'lists'} onClick={() => setView('lists')} className={pill(view === 'lists')}>پلی‌لیست‌ها</button>
+        </div>
+      )}
+      {one && view === 'lists' ? <Playlists c={one} onWatch={onWatch} /> : <>
       {!!all.length && <input dir="auto" value={q} onChange={e => setQ(e.target.value)} aria-label="جستجو در ویدیوها" placeholder="جستجو در ویدیوها…" className={`${inp} w-full`} />}
       {!ytKey() && !!mine.length && <button type="button" onClick={() => setAdding(true)} className="text-xs font-bold text-primary underline">برای ویدیوهای تازه، کلید یوتیوب را وارد کن</button>}
       {error && <p className="text-xs font-bold text-primary" role="alert">{error}</p>}
       {busy && !all.length && <p className="text-xs text-muted" role="status">در حال گرفتن ویدیوها…</p>}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" dir="ltr">
-        {shown.map(h => <VideoCard key={h.id} h={h} art={mine.find(c => c.id === h.channelId) || one} progress={watched(lib.find(r => r.id === vid(h)))} onWatch={onWatch} />)}
-      </div>
-      {(list.length > shown.length || (next && !q)) && (
-        <button type="button" disabled={busy} onClick={() => (one ? load(false, next || undefined) : setLimit(n => n + 12))} className="w-full min-h-10 rounded-full bg-primary-soft text-primary text-xs font-bold disabled:opacity-50">ویدیوهای بیشتر</button>
+      {one ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" dir="ltr">
+          {list.map(h => <VideoCard key={h.id} h={h} art={one} progress={watched(lib.find(r => r.id === vid(h)))} onWatch={onWatch} />)}
+        </div>
+      ) : !!list.length && (
+        <CompactGrid onMore={() => {}} cards={list.map(h => ({ key: h.id, art: thumbOf(h), wide: true, show: `${h.by} · ${ago(h.ts)}`, title: h.title, mins: h.mins, onPlay: () => onWatch(h), onMore: () => onOpen(`yt:${h.channelId}`) }))} />
       )}
+      {next && !q && (
+        <button type="button" disabled={busy} onClick={() => load(false, next)} className="w-full min-h-10 rounded-full bg-primary-soft text-primary text-xs font-bold disabled:opacity-50">ویدیوهای بیشتر</button>
+      )}
+      </>}
       {adding && <AddChannel onClose={() => { setAdding(false); if (ytKey()) load(); }} />}
     </section>
   );

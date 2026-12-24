@@ -1,3 +1,4 @@
+import { wordPool } from './QuickAddPopup';
 import React, { useEffect, useState } from 'react';
 import type { Word } from '../types';
 import { VocabularyView } from '../views/VocabularyView';
@@ -63,6 +64,8 @@ export const AddWordHost: React.FC<Props> = ({
     onOpenChange?.(!!draft || !!quick);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft, quick]);
+
+  wordPool.current = words;
 
   if (quick) return (
     <QuickAddPopup

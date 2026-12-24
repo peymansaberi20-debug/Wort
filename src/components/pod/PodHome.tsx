@@ -63,7 +63,7 @@ export const ContinueTiles: React.FC<{ items: { ep: Episode; pos: number; dur: n
   );
 };
 
-export type Card = { key: string; art?: string; show: string; title: string; mins?: number; onPlay: () => void; onTitle?: () => void; tv?: boolean; /** تصویر ۱۶:۹ (ویدیو) */ wide?: boolean };
+export type Card = { key: string; art?: string; show: string; title: string; mins?: number; onPlay: () => void; onTitle?: () => void; tv?: boolean; onMore?: () => void; /** تصویر ۱۶:۹ (ویدیو) */ wide?: boolean };
 
 /** کارت‌های فشرده: دو ردیف، اسکرول افقی؛ حدود ۱۰٪ کارت بعدی دیده می‌شود */
 export const CompactGrid: React.FC<{ cards: Card[]; onMore: () => void }> = ({ cards, onMore }) => (
@@ -78,7 +78,7 @@ export const CompactGrid: React.FC<{ cards: Card[]; onMore: () => void }> = ({ c
           <button data-no-ico type="button" onClick={c.onTitle || c.onPlay} className="text-left text-xs font-bold leading-snug min-h-[2lh]"><span className="line-clamp-2 [overflow-wrap:anywhere]">{c.title}</span></button>
           <div className="flex items-center justify-between">
             <button data-no-ico type="button" aria-label={`پخش ${c.title}`} onClick={c.onPlay} className="h-7 px-3 flex items-center gap-1.5 rounded-full bg-primary-soft text-primary text-2xs font-bold"><Play size={12} fill="currentColor" />{!!c.mins && `${c.mins} min`}</button>
-            <button data-no-ico type="button" aria-label="نمایش فهرست" onClick={onMore} className="w-7 h-7 flex items-center justify-center text-muted"><Ellipsis size={16} /></button>
+            <button data-no-ico type="button" aria-label="نمایش فهرست" onClick={c.onMore || onMore} className="w-7 h-7 flex items-center justify-center text-muted"><Ellipsis size={16} /></button>
           </div>
         </div>
       </article>

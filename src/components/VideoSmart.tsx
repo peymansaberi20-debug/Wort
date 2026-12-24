@@ -1,12 +1,15 @@
 /** زیر پخش‌کننده: «چند درصد را بلدی»، واژه‌های تازه و کوییز */
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { Heading } from './pod/PodHome';
 import { btnPrimary, chip } from './ui';
 import { useKnownWords } from '../utils/knownWords';
-import { aiQuiz, analyzeSubs, coverage, describeWords, gapQuiz, markVideoAdded, useVideoAdded, type Question } from '../utils/videoSmart';
+import { aiQuiz, analyzeSubs, coverage, gapQuiz, markVideoAdded, useVideoAdded, type Question } from '../utils/videoSmart';
+import { completeWord, QuickAddFields, wordPool } from './QuickAddPopup';
+import { resolveCat } from '../utils/storage';
+import type { PromptDepth } from '../utils/ai';
 import { hasApiKey, describeAiError } from '../utils/aiProvider';
-import { showToast } from '../utils/feedback';
+import type { Word } from '../types';
 
 const box = 'rounded-2xl border border-line bg-card p-3 space-y-2 min-w-0';
 
@@ -21,7 +24,13 @@ export const VideoSmart: React.FC<{ sentences: string[] }> = ({ sentences }) => 
   const [open, setOpen] = useState(false);
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [limit, setLimit] = useState(30);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<PromptDepth | null>(null);
+  const [done, setDone] = useState(0);
+  const [cat, setCat] = useState('');
+  const [newCat, setNewCat] = useState('');
+  const [addErr, setAddErr] = useState('');
+  const alive = useRef(true);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const [quiz, setQuiz] = useState<Question[]>([]);
   const [picked, setPicked] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState(false);
@@ -30,16 +39,26 @@ export const VideoSmart: React.FC<{ sentences: string[] }> = ({ sentences }) => 
   const shown = a.fresh.slice(0, limit);
 
   const toggle = (k: string) => setSel(s => { const n = new Set(s); if (!n.delete(k)) n.add(k); return n; });
-  const add = async () => {
-    setAdding(true);
-    try {
-      const done: string[] = [];
-      const list = await describeWords(chosen, k => done.push(k));
-      if (list.length) window.dispatchEvent(new CustomEvent('wb-add-video-words', { detail: list }));
-      if (list.length < chosen.length) showToast(`معنی ${chosen.length - list.length} واژه پیدا نشد و اضافه نشد.`, true);
-      if (list.length) { setSel(new Set()); markVideoAdded(done); }
-    } catch { showToast('افزودن واژه‌ها ناموفق بود؛ اتصال را بررسی کن.', true); }
-    finally { setAdding(false); }
+  const add = async (depth: PromptDepth) => {
+    if (adding) return;
+    if (cat === '__new' && !newCat.trim()) { setAddErr('نام دستهٔ جدید را بنویس.'); return; }
+    setAdding(depth); setDone(0); setAddErr('');
+    const pool = [...wordPool.current];
+    const category = cat === '__new' ? resolveCat(newCat, pool) : cat || undefined;
+    const list: Partial<Word>[] = [], keys: string[] = [];
+    let fail = '';
+    for (const f of chosen) {
+      if (!alive.current) break;
+      try {
+        const data = await completeWord({ de: f.word, art: '' }, pool, depth, category);
+        list.push(data); keys.push(f.key); pool.push(data as Word);
+      } catch (e: any) { fail = e?.message || 'خطا در تکمیل با هوش مصنوعی'; }
+      setDone(n => n + 1);
+    }
+    if (list.length) { window.dispatchEvent(new CustomEvent('wb-add-video-words', { detail: list })); markVideoAdded(keys); }
+    setSel(s => new Set([...s].filter(k => !keys.includes(k))));
+    if (fail) setAddErr(`${chosen.length - list.length} واژه اضافه نشد: ${fail}`);
+    setAdding(null);
   };
   const start = (q: Question[]) => { setQuiz(q); setPicked({}); setErr(q.length ? '' : 'برای جای‌خالی، واژهٔ تازهٔ کافی در این ویدیو نیست.'); };
   const askAi = async () => {
@@ -81,7 +100,13 @@ export const VideoSmart: React.FC<{ sentences: string[] }> = ({ sentences }) => 
           {a.fresh.length > limit && <button data-no-ico type="button" onClick={() => setLimit(limit + 30)} className="w-full py-2 text-xs font-bold text-primary">بیشتر</button>}
         </div>
         {!a.fresh.length && <p className="text-xs text-muted">واژهٔ تازه‌ای پیدا نشد.</p>}
-        {!!chosen.length && <button data-no-ico type="button" disabled={adding} onClick={add} className={`${btnPrimary} w-full`}>{adding ? 'در حال آماده‌سازی معنی‌ها…' : `افزودن ${chosen.length} واژه به لایتنر`}</button>}
+        {!!chosen.length && (
+          <div className="space-y-3 border-t border-line pt-3">
+            <p className="text-sm font-bold">{adding ? `در حال تکمیل… ${done}/${chosen.length}` : `افزودن ${chosen.length} واژه`}</p>
+            <QuickAddFields words={wordPool.current} cat={cat} setCat={setCat} newCat={newCat} setNewCat={setNewCat} busy={adding} onAdd={d => void add(d)} />
+          </div>
+        )}
+        {addErr && <p className="text-xs text-danger text-center">{addErr}</p>}
         </>}
       </section>
 
