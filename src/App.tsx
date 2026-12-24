@@ -123,6 +123,7 @@ import { GramPanel } from './components/GameTab';
 import { IconBtn } from './components/IconBtn';
 import { FreeSentencePractice } from './components/FreeSentencePractice';
 import { AddWordHost } from './components/AddWordHost';
+import { classifyAdd } from './utils/vocabAdd';
 import { GlobalWordLookup } from './components/GlobalWordLookup';
 import { MoreExamplesHost } from './components/MoreExamples';
 import { ImportExportView } from './views/ImportExportView';
@@ -771,6 +772,19 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
     showToast(`${fresh.length} واژه به کتابخانه اضافه شد.`);
     return fresh.length;
   };
+
+  /** واژه‌های انتخابی از ویدیو: همان افزودن دسته‌ای، بدون Partizip تکراری */
+  const addVideoRef = useRef<(l: Partial<Word>[]) => void>(() => {});
+  addVideoRef.current = list => {
+    const fresh = list.filter(w => classifyAdd(w, state.words).kind !== 'partizip');
+    if (fresh.length) handleAddWords(fresh);
+    else showToast('همهٔ این واژه‌ها از قبل در کتابخانه هستند.', true);
+  };
+  useEffect(() => {
+    const f = (e: Event) => addVideoRef.current((e as CustomEvent<Partial<Word>[]>).detail);
+    window.addEventListener('wb-add-video-words', f);
+    return () => window.removeEventListener('wb-add-video-words', f);
+  }, []);
 
   // Centralized deletion request: no record is removed until the user confirms.
   const handleDeleteWord = (word: Word) => {

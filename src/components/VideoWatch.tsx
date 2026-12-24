@@ -4,6 +4,7 @@ import { ChevronRight, Play, Repeat, SkipBack, SkipForward, Star } from 'lucide-
 import { loadYouTubeApi, htmlDriver, youTubeDriver, ytErrorMessage, RATES, type MediaDriver } from '../utils/shadowDriver';
 import { loadLib, patch, toggleSave, useVideoLib, vid } from '../utils/videoLib';
 import { FolderSelect } from './VideoLibrary';
+import { VideoSmart } from './VideoSmart';
 import { SubtitleFetcher } from './SubtitleFetcher';
 import { ClickableWords, OPEN_LOOKUP_EVENT } from './WordLookup';
 import { card, chip, btnPrimary } from './ui';
@@ -152,6 +153,9 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
   const pickTo = (i: number) => setRange({ from: Math.min(from, i), to: i });
   const whole = from === 0 && to === last;
 
+  const sentences = useMemo(() => lines.map(l => l.de), [lines]);
+  const loadingSubs = hit.src === 'mediathek' && !!hit.subs && !cues.length && !note;
+
   const addSubs = (text: string) => {
     const p = parseTranscript(text);
     if (p.kind !== 'timed') return;
@@ -264,6 +268,10 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
           ))}
         </div>
       )}
+
+      {lines.length > 0
+        ? <VideoSmart key={sentences[0] + sentences.length} sentences={sentences} />
+        : !loadingSubs && <p className="rounded-2xl border border-line bg-card p-3 text-xs leading-6">این ویدیو زیرنویس زمان‌دار ندارد؛ برآورد سختی، فهرست واژه‌های تازه و کوییز فقط با زیرنویس آلمانی کار می‌کنند.</p>}
     </div>
   );
 };
