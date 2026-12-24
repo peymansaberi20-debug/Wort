@@ -10,6 +10,7 @@ import { loadLib, patch, toggleSave, useVideoLib, vid } from '../utils/videoLib'
 import { FolderSelect } from './VideoLibrary';
 import { FollowButton } from './FollowButton';
 import { VideoSmart } from './VideoSmart';
+import { markVideoAdded } from '../utils/videoSmart';
 import { FitLine, FsSubtitle } from './FsSubtitle';
 import { SubtitleFetcher } from './SubtitleFetcher';
 import { ClickableWords, OPEN_LOOKUP_EVENT } from './WordLookup';
@@ -137,10 +138,16 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
     return () => cancelAnimationFrame(frame);
   }, [lines]);
 
+  /** انتظار برای بسته‌شدن پنجره‌های افزودن واژه */
+  const watch = useRef(0);
+  const stopWatch = () => clearInterval(watch.current);
+  useEffect(() => stopWatch, [hit]);
+
   /** هر دستور پخش از دکمه‌ها؛ حباب ترجمهٔ تمام‌صفحه را می‌بندد */
   const [seq, setSeq] = useState(0);
   /** once = فقط همین جمله پخش شود و بایستد */
   const playLine = (i: number, once = false) => {
+    stopWatch();
     const d = driver.current, s = lines[i];
     if (!d || !s) return;
     nav.current = { prev: s.start, floor: i, once: once ? i : -1, held: -1, heldAt: 0 };
@@ -178,6 +185,7 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
   const togglePlay = () => {
     const d = driver.current;
     if (!d) return;
+    stopWatch();
     setSeq(x => x + 1);
     if (isPlaying()) d.pause(); else { applyRate(); d.play().catch(() => undefined); }
     setPlaying(!playing);
@@ -193,6 +201,21 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
     const playing = isPlaying();
     driver.current?.pause();
     window.dispatchEvent(new CustomEvent(OPEN_LOOKUP_EVENT, { detail: { word, sentence, onClosed: playing ? () => void driver.current?.play()?.catch(() => undefined) : undefined } }));
+  };
+
+  /** افزودن سریع از زیرنویس تمام‌صفحه؛ پخش وقتی ادامه می‌یابد که همهٔ پنجره‌های تازه (افزودن، فرم، پروفایل) بسته شوند */
+  const quickAdd = (word: string, key: string, wasPlaying: boolean) => {
+    stopWatch();
+    const dialogs = () => Array.from(document.querySelectorAll('[role="dialog"]')).filter(d => d !== stage.current && !d.closest('.hidden'));
+    const before = new Set(dialogs());
+    window.dispatchEvent(new CustomEvent('wb-quick-add', { detail: { de: word, art: '', onSaved: () => markVideoAdded([key]) } }));
+    if (!wasPlaying) return;
+    watch.current = window.setInterval(() => {
+      if (dialogs().some(d => !before.has(d))) return;
+      stopWatch();
+      setSeq(x => x + 1);
+      driver.current?.play()?.catch(() => undefined);
+    }, 300);
   };
 
   useEffect(() => {
@@ -280,7 +303,7 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
               )}
             </ZoomFrame>
             {fs && cur && (prefs.de || prefs.fa) && (
-              <FsSubtitle text={cur.de} showDe={prefs.de} fa={prefs.fa ? fa || (faErr ? 'ترجمه در دسترس نیست' : 'در حال ترجمه…') : ''} player={player} seq={seq} />
+              <FsSubtitle text={cur.de} showDe={prefs.de} fa={prefs.fa ? fa || (faErr ? 'ترجمه در دسترس نیست' : 'در حال ترجمه…') : ''} player={player} seq={seq} onAdd={quickAdd} />
             )}
           </div>
         </div>

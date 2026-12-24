@@ -1,4 +1,5 @@
 /** امکانات هوشمند ویدیوی زیرنویس‌دار: برآورد سختی، واژه‌های تازه، کوییز */
+import { useSyncExternalStore } from 'react';
 import type { Word } from '../types';
 import { normToken } from './shadowScore';
 import { generateText, hasApiKey } from './aiProvider';
@@ -21,9 +22,21 @@ export interface Analysis { total: number; known: number; unique: number; pct: n
 
 export const coverage = (unique: number, fresh: number) => (unique ? Math.round(((unique - fresh) / unique) * 100) : 0);
 
+/** کلید نرمال‌شده → آیا واژه در کتابخانه نیست؟ (منطق مشترک فهرست Neue Wörter و زیرنویس تمام‌صفحه) */
+export function newWordTest(known: Set<string>): (key: string) => boolean {
+  const stems = new Set([...known].map(stem));
+  return key => key.length >= 2 && !BASIC.has(key) && !known.has(key) && !stems.has(stem(key));
+}
+
+/** افزوده‌شده‌ها تا بستن برنامه دوباره «تازه» حساب نمی‌شوند (فرم صرف‌شده شاید در کتابخانه نباشد) */
+let added: ReadonlySet<string> = new Set<string>();
+const addedSubs = new Set<() => void>();
+export const markVideoAdded = (keys: string[]) => { added = new Set([...added, ...keys]); addedSubs.forEach(f => f()); };
+export const useVideoAdded = () => useSyncExternalStore(f => { addedSubs.add(f); return () => { addedSubs.delete(f); }; }, () => added);
+
 /** known = فرم‌های نرمال‌شدهٔ کتابخانه (utils/knownWords) */
 export function analyzeSubs(sentences: string[], known: Set<string>): Analysis {
-  const stems = new Set([...known].map(stem));
+  const isNew = newWordTest(known);
   const fresh = new Map<string, NewWord>();
   const unique = new Set<string>();
   let total = 0, ok = 0;
@@ -32,7 +45,7 @@ export function analyzeSubs(sentences: string[], known: Set<string>): Analysis {
     if (key.length < 2) continue;
     total++;
     unique.add(key);
-    if (BASIC.has(key) || known.has(key) || stems.has(stem(key))) { ok++; continue; }
+    if (!isNew(key)) { ok++; continue; }
     const old = fresh.get(key);
     if (old) { old.count++; if (w[0] !== old.word[0] && w[0] === w[0].toLowerCase()) old.word = w; }
     else fresh.set(key, { key, word: w, count: 1, example: s });

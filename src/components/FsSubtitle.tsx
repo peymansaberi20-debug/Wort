@@ -1,7 +1,10 @@
 /** زیرنویس تمام‌صفحه روی تصویر: یک‌خطی، شیشه‌ای، و ترجمهٔ واژه با موس (کامپیوتر) یا لمس (گوشی) */
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { getFa, translateOne, useFa } from '../utils/podFa';
 import { cleanToken } from './WordLookup';
+import { useKnownWords } from '../utils/knownWords';
+import { normToken } from '../utils/shadowScore';
+import { newWordTest, sentencesWords, useVideoAdded } from '../utils/videoSmart';
 
 /** متن را در یک خط نگه می‌دارد؛ اگر جا نشود فقط قلم کوچک می‌شود */
 export const FitLine: React.FC<{ children: React.ReactNode; className?: string; dir?: 'ltr' | 'rtl'; noLookup?: boolean }> = ({ children, className = '', dir, noLookup }) => {
@@ -64,7 +67,18 @@ const Bubble: React.FC<{ word: string }> = ({ word }) => {
 
 export interface Player { pause: () => boolean; resume: () => void }
 
-export const FsSubtitle: React.FC<{ text: string; showDe: boolean; fa: string; player: Player; seq: number }> = ({ text, showDe, fa, player, seq }) => {
+interface FsProps {
+  text: string; showDe: boolean; fa: string; player: Player; seq: number;
+  /** لمس/کلیک روی واژه‌ای که در واژگان نیست؛ wasPlaying = پیش از آن در حال پخش بود */
+  onAdd: (word: string, key: string, wasPlaying: boolean) => void;
+}
+
+export const FsSubtitle: React.FC<FsProps> = ({ text, showDe, fa, player, seq, onAdd }) => {
+  const known = useKnownWords();
+  const added = useVideoAdded();
+  const isNew = useMemo(() => newWordTest(known), [known]);
+  /** اولین بخشِ تازهٔ توکن (مثلاً geht در geht's) */
+  const newPart = (word: string) => sentencesWords(word).find(w => { const k = normToken(w); return isNew(k) && !added.has(k); });
   /** line = خطی که واژه‌اش باز است؛ تا بسته‌شدن حباب عوض نمی‌شود */
   const [peek, setPeek] = useState<{ i: number; word: string; line: string; fa: string; touch: boolean } | null>(null);
   const resume = useRef(false);
@@ -80,6 +94,14 @@ export const FsSubtitle: React.FC<{ text: string; showDe: boolean; fa: string; p
     clearTimeout(timer.current);
     setPeek(null);
     if (resume.current) { resume.current = false; player.resume(); }
+  };
+  const add = (word: string) => {
+    clearTimeout(timer.current);
+    const wasPlaying = player.pause() || resume.current;
+    // ادامهٔ پخش از این پس با پنجرهٔ افزودن است، نه حباب
+    resume.current = false;
+    setPeek(null);
+    onAdd(word, normToken(word), wasPlaying);
   };
   /** کمی صبر تا رفتن از یک واژه به واژهٔ کناری ویدیو را راه نیندازد */
   const leave = () => { clearTimeout(timer.current); timer.current = window.setTimeout(close, 180); };
@@ -102,16 +124,19 @@ export const FsSubtitle: React.FC<{ text: string; showDe: boolean; fa: string; p
                 const word = cleanToken(tok);
                 if (word.length < 2 || !/\p{L}/u.test(word)) return <span key={k}>{tok}</span>;
                 const i = n++;
+                const fresh = newPart(word);
+                // خط‌چین فقط زیر خود واژه، نه ویرگول و نقطه
+                const [, pre, core, post] = tok.match(/^([^\p{L}]*)(.*?)([^\p{L}]*)$/u)!;
                 return (
                   <span key={k} role="button" tabIndex={0} aria-label={tok}
                     className={`relative inline-block cursor-pointer rounded px-[0.1em] ${peek?.i === i ? 'bg-amber-300 text-slate-900 [text-shadow:none]' : ''}`}
                     onPointerDown={e => { pointer.current = e.pointerType; }}
                     onPointerEnter={e => { if (e.pointerType === 'mouse') open(i, word, false); }}
                     onPointerLeave={e => { if (e.pointerType === 'mouse') leave(); }}
-                    onClick={e => { e.stopPropagation(); if (pointer.current === 'mouse') open(i, word, false); else if (peek?.i === i) close(); else open(i, word, true); }}
-                    onKeyDown={e => { if (e.key === 'Enter') open(i, word, false); }}
+                    onClick={e => { e.stopPropagation(); if (fresh) add(fresh); else if (pointer.current === 'mouse') open(i, word, false); else if (peek?.i === i) close(); else open(i, word, true); }}
+                    onKeyDown={e => { if (e.key === 'Enter') { if (fresh) add(fresh); else open(i, word, false); } }}
                     onBlur={leave}
-                  >{tok}{peek?.i === i && <Bubble key={word} word={word} />}</span>
+                  >{pre}<span data-new={fresh ? '' : undefined} className={fresh ? 'underline decoration-dashed decoration-2 decoration-amber-300 underline-offset-[0.3em]' : undefined}>{core}</span>{post}{peek?.i === i && <Bubble key={word} word={word} />}</span>
                 );
               })}
             </span>

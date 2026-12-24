@@ -4,24 +4,20 @@ import { ChevronDown } from 'lucide-react';
 import { Heading } from './pod/PodHome';
 import { btnPrimary, chip } from './ui';
 import { useKnownWords } from '../utils/knownWords';
-import { aiQuiz, analyzeSubs, coverage, describeWords, gapQuiz, type Question } from '../utils/videoSmart';
+import { aiQuiz, analyzeSubs, coverage, describeWords, gapQuiz, markVideoAdded, useVideoAdded, type Question } from '../utils/videoSmart';
 import { hasApiKey, describeAiError } from '../utils/aiProvider';
 import { showToast } from '../utils/feedback';
 
 const box = 'rounded-2xl border border-line bg-card p-3 space-y-2 min-w-0';
 
-/** افزوده‌شده‌ها تا بستن برنامه در فهرست برنمی‌گردند (فرم صرف‌شده شاید در کتابخانه نباشد) */
-const addedKeys = new Set<string>();
-
 export const VideoSmart: React.FC<{ sentences: string[] }> = ({ sentences }) => {
   const known = useKnownWords();
   const base = useMemo(() => analyzeSubs(sentences, known), [sentences, known]);
-  const [ver, setVer] = useState(0);
+  const added = useVideoAdded();
   const a = useMemo(() => {
-    const fresh = base.fresh.filter(f => !addedKeys.has(f.key));
+    const fresh = base.fresh.filter(f => !added.has(f.key));
     return { ...base, fresh, pct: coverage(base.unique, fresh.length) };
-  }, [base, ver]);
-  const markAdded = (keys: string[]) => { keys.forEach(k => addedKeys.add(k)); setVer(v => v + 1); };
+  }, [base, added]);
   const [open, setOpen] = useState(false);
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [limit, setLimit] = useState(30);
@@ -41,7 +37,7 @@ export const VideoSmart: React.FC<{ sentences: string[] }> = ({ sentences }) => 
       const list = await describeWords(chosen, k => done.push(k));
       if (list.length) window.dispatchEvent(new CustomEvent('wb-add-video-words', { detail: list }));
       if (list.length < chosen.length) showToast(`معنی ${chosen.length - list.length} واژه پیدا نشد و اضافه نشد.`, true);
-      if (list.length) { setSel(new Set()); markAdded(done); }
+      if (list.length) { setSel(new Set()); markVideoAdded(done); }
     } catch { showToast('افزودن واژه‌ها ناموفق بود؛ اتصال را بررسی کن.', true); }
     finally { setAdding(false); }
   };
@@ -77,7 +73,7 @@ export const VideoSmart: React.FC<{ sentences: string[] }> = ({ sentences }) => 
             <div key={f.key} dir="ltr" data-no-lookup className={`flex gap-2 p-2 rounded-xl text-left ${sel.has(f.key) ? 'bg-primary-soft' : ''}`}>
               <input type="checkbox" aria-label={`انتخاب ${f.word}`} checked={sel.has(f.key)} onChange={() => toggle(f.key)} className="mt-1 shrink-0 accent-current text-primary" />
               <div className="min-w-0 flex-1 break-words">
-                <button data-no-ico type="button" onClick={() => window.dispatchEvent(new CustomEvent('wb-quick-add', { detail: { de: f.word, art: '', onSaved: () => markAdded([f.key]) } }))} className="text-sm font-bold text-primary underline decoration-dotted underline-offset-4 break-all text-left">{f.word}</button> <span className="text-2xs text-muted">×{f.count}</span>
+                <button data-no-ico type="button" onClick={() => window.dispatchEvent(new CustomEvent('wb-quick-add', { detail: { de: f.word, art: '', onSaved: () => markVideoAdded([f.key]) } }))} className="text-sm font-bold text-primary underline decoration-dotted underline-offset-4 break-all text-left">{f.word}</button> <span className="text-2xs text-muted">×{f.count}</span>
                 <span onClick={() => toggle(f.key)} className="block text-2xs text-muted leading-5 cursor-pointer">{f.example}</span>
               </div>
             </div>
