@@ -93,10 +93,10 @@ export const FsSubtitle: React.FC<{ text: string; showDe: boolean; fa: string; p
   return (
     <>
       {/* روی گوشی، لمسِ هر جای دیگرِ تصویر حباب را می‌بندد و پخش ادامه می‌یابد */}
-      {peek?.touch && <div aria-hidden className="absolute inset-0 z-10" onClick={close} />}
-      <div className="pointer-events-none absolute inset-x-2 bottom-[10%] z-20 flex flex-col items-center gap-1 text-white font-bold" style={{ fontSize: 'clamp(0.9rem, 2.2vw + 0.4rem, 2rem)' }}>
+      {peek?.touch && <div aria-hidden className="absolute inset-0 portrait:-inset-y-[20vh] z-10" onClick={close} />}
+      <div className="pointer-events-none absolute inset-x-2 bottom-[10%] portrait:bottom-auto portrait:top-full portrait:mt-3 z-20 flex flex-col items-center gap-1 text-white font-bold" style={{ fontSize: 'clamp(0.9rem, 2.2vw + 0.4rem, 2rem)' }}>
         {showDe && (
-          <FitLine dir="ltr" noLookup className="w-full text-center">
+          <FitLine dir="ltr" noLookup className="w-full text-center portrait:whitespace-normal">
             <span className="pointer-events-auto inline-block rounded-lg px-[0.6em] py-0.5 leading-relaxed" style={GLASS}>
               {shown.split(/(\s+)/).map((tok, k) => {
                 const word = cleanToken(tok);
@@ -118,7 +118,7 @@ export const FsSubtitle: React.FC<{ text: string; showDe: boolean; fa: string; p
           </FitLine>
         )}
         {(peek ? peek.fa : fa) && (
-          <FitLine dir="rtl" noLookup className="w-full text-center">
+          <FitLine dir="rtl" noLookup className="w-full text-center portrait:whitespace-normal">
             <span className="inline-block rounded-lg px-[0.6em] py-0.5 leading-relaxed" style={GLASS}>{peek ? peek.fa : fa}</span>
           </FitLine>
         )}

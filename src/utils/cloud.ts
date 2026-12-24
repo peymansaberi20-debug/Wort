@@ -13,7 +13,8 @@ import {
   getFirestore, doc, getDoc, setDoc, collection, getDocs, writeBatch
 } from 'firebase/firestore';
 import { AppState, Word, HistItem } from '../types';
-import { collectExtras } from './extrasStore';
+import { collectExtras, restoreExtras, VIDEO_LIB } from './extrasStore';
+import { VIDEO_SUBS } from './videoSubSync';
 
 const firebaseConfig = {
   apiKey: "AIzaSyCIKs70oQ93JdjZawuM78EPYXb1yLwSaqU",
@@ -257,6 +258,12 @@ export async function uploadStateToCloud(user: User, state: AppState, opts: { fo
   if (!opts.force) {
     const ms = await getDoc(metaRef);
     if (ms.exists()) {
+      // دستگاه دیگری آخرین بار نوشته: ویدیوهایش پیش از بازنویسی ادغام شوند و همه‌چیز از نو نوشته شود
+      if ((ms.data() as any).by !== deviceId()) {
+        resetUploadCache(user.uid);
+        const x = await fetchCloudExtras(user);
+        restoreExtras({ [VIDEO_LIB]: x[VIDEO_LIB], [VIDEO_SUBS]: x[VIDEO_SUBS] });
+      }
       const cw = +(ms.data() as any).words || 0;
       const drop = cw - state.words.length;
       if (drop > 3 && state.words.length < cw * 0.7 && drop > tomb.length) {

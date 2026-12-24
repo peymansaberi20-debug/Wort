@@ -5,6 +5,7 @@ import { ZoomFrame } from './ShadowingCropper';
 import { lockScroll, unlockScroll } from './ModalBackdrop';
 import { useVideoFullscreen } from '../utils/useVideoFullscreen';
 import { loadYouTubeApi, htmlDriver, youTubeDriver, ytErrorMessage, RATES, type MediaDriver } from '../utils/shadowDriver';
+import { EXTRAS_EVENT } from '../utils/extrasStore';
 import { loadLib, patch, toggleSave, useVideoLib, vid } from '../utils/videoLib';
 import { FolderSelect } from './VideoLibrary';
 import { FollowButton } from './FollowButton';
@@ -166,6 +167,14 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
   const isPlaying = () => (hit.src === 'youtube' ? yt.current?.getPlayerState?.() === 1 : !!video.current && !video.current.paused);
   const [playing, setPlaying] = useState(false);
   useEffect(() => { const t = window.setInterval(() => setPlaying(isPlaying()), 300); return () => clearInterval(t); }, [hit]);
+  // جای پخش بی‌صدا ذخیره می‌شود؛ با توقف، ترک صفحه یا رفتن به پس‌زمینه همگام‌سازی را خبر می‌کنیم
+  useEffect(() => {
+    const push = () => window.dispatchEvent(new CustomEvent(EXTRAS_EVENT));
+    if (!playing) push();
+    const onHide = () => { if (document.visibilityState === 'hidden') push(); };
+    document.addEventListener('visibilitychange', onHide);
+    return () => { document.removeEventListener('visibilitychange', onHide); window.setTimeout(push, 0); };
+  }, [playing, hit]);
   const togglePlay = () => {
     const d = driver.current;
     if (!d) return;

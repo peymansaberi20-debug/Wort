@@ -9,6 +9,7 @@
  */
 import { STORAGE_ERROR_EVENT } from './kvStore';
 import { POD_SYNC, capturePods, applyPods } from './podSync';
+import { VIDEO_SUBS, captureSubs, applySubs } from './videoSubSync';
 
 export const ARCHIVE_HOEREN = 'hoeren_trainer_archive_list_v3';
 export const ARCHIVE_LESEN = 'wb_lesen_exam_archive_v1';
@@ -24,7 +25,7 @@ export const SHADOW_DELETED = 'wb_shadow_deleted_v1';
 /** دسته‌های «نوع» در Shadowing: تغییر نام، دستهٔ تازه، حذف و ادغام */
 export const SHADOW_CATS = 'wb_shadow_cats_v1';
 export const VIDEO_LIB = 'wb_video_lib_v1';
-export const EXTRA_KEYS = [VIDEO_LIB, ARCHIVE_HOEREN, ARCHIVE_LESEN, RESULTS_LESEN, ERROR_BOOK, EXAM_HISTORY, PHRASE_SRS, PHRASE_USER, SHADOW_CLIPS, SHADOW_DELETED, SHADOW_CATS, ...KOMP_KEYS, POD_SYNC];
+export const EXTRA_KEYS = [VIDEO_LIB, ARCHIVE_HOEREN, ARCHIVE_LESEN, RESULTS_LESEN, ERROR_BOOK, EXAM_HISTORY, PHRASE_SRS, PHRASE_USER, SHADOW_CLIPS, SHADOW_DELETED, SHADOW_CATS, ...KOMP_KEYS, POD_SYNC, VIDEO_SUBS];
 export const EXTRAS_EVENT = 'wb-extras-changed';
 /** دادهٔ ادغام‌شده از ابر/پشتیبان؛ فقط برای تازه‌سازی نمایش (آپلود را راه نمی‌اندازد) */
 export const EXTRAS_MERGED_EVENT = 'wb-extras-merged';
@@ -65,6 +66,7 @@ export const saveList = (key: string, list: any[], silent = false): void => {
 
 export const collectExtras = (): Record<string, any[]> => {
   capturePods();
+  captureSubs();
   const o: Record<string, any[]> = {};
   EXTRA_KEYS.forEach(k => { const l = loadList<any>(k); if (l.length) o[k] = l; });
   return o;
@@ -74,6 +76,7 @@ export const collectExtras = (): Record<string, any[]> => {
 export const restoreExtras = (x?: Record<string, any>) => {
   if (!x) return;
   capturePods();
+  captureSubs();
   let merged = false;
   EXTRA_KEYS.forEach(k => {
     const inc = Array.isArray(x[k]) ? x[k] : [];
@@ -92,6 +95,7 @@ export const restoreExtras = (x?: Record<string, any>) => {
     if (add.length || changed) { saveList(k, [...next, ...add], true); merged = true; }
   });
   applyPods();
+  applySubs();
   if (merged) { try { window.dispatchEvent(new CustomEvent(EXTRAS_MERGED_EVENT)); } catch { /* ignore */ } }
 };
 
@@ -103,6 +107,7 @@ export const extrasSig = (): string => {
 /** آیا چیزی در این دستگاه هست که در نسخهٔ ابری نیست؟ (برای تصمیم به آپلود دوباره) */
 export const extrasMissingIn = (cloud?: Record<string, any[]>): boolean => {
   capturePods();
+  captureSubs();
   for (const k of EXTRA_KEYS) {
     const loc = loadList<any>(k).filter(i => i && i.id);
     if (!loc.length) continue;

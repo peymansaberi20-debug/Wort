@@ -1,4 +1,6 @@
 /** گرفتن زیرنویس آمادهٔ یوتیوب (Supadata، حالت native = بدون هوش مصنوعی) + لینک DownSub */
+import { markSubs } from './videoSubSync';
+
 const KEY = 'shadow_supadata_key';
 const CACHE = 'shadow_subs_';
 const API = 'https://api.supadata.ai/v1/transcript';
@@ -46,9 +48,11 @@ export const cachedSubs = (id: string): Subs | null => { try { return JSON.parse
 /** زیرنویس زمان‌داری که کاربر خودش وارد کرده */
 export const keepSubs = (id: string, segs: { start: number; end: number; de: string }[]) => {
   const srt = toSrt(segs.map(s => ({ text: s.de, offset: s.start * 1000, duration: (s.end - s.start) * 1000 })));
-  try { localStorage.setItem(CACHE + id, JSON.stringify({ srt, lang: 'de' })); } catch { /* حافظه پر */ }
+  const raw = JSON.stringify({ srt, lang: 'de' });
+  try { localStorage.setItem(CACHE + id, raw); } catch { /* حافظه پر */ }
+  markSubs(id, raw);
 };
-export const dropSubs = (id: string) => { try { localStorage.removeItem(CACHE + id); } catch { /* ignore */ } };
+export const dropSubs = (id: string) => { try { localStorage.removeItem(CACHE + id); } catch { /* ignore */ } markSubs(id, null); };
 
 export async function fetchSubs(id: string, want = 'de'): Promise<Subs> {
   // هر ویدیو فقط یک بار از سهمیه کم می‌کند
