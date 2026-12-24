@@ -9,6 +9,7 @@ import { loadLib, patch, toggleSave, useVideoLib, vid } from '../utils/videoLib'
 import { FolderSelect } from './VideoLibrary';
 import { FollowButton } from './FollowButton';
 import { VideoSmart } from './VideoSmart';
+import { FitLine, FsSubtitle } from './FsSubtitle';
 import { SubtitleFetcher } from './SubtitleFetcher';
 import { ClickableWords, OPEN_LOOKUP_EVENT } from './WordLookup';
 import { card, chip, btnPrimary } from './ui';
@@ -18,7 +19,7 @@ import { cachedSubs, dropSubs, keepSubs } from '../utils/shadowFetchSubs';
 import { segIndexAt } from '../utils/shadowSegmenter';
 import { getFa, translateOne, useFa } from '../utils/podFa';
 import { get, put } from '../utils/podStudy';
-import { cleanCues, crossedEnd, cuesInRange, toSentences } from '../utils/videoSubs';
+import { cleanCues, crossedEnd, cuesInRange, toLines, toSentences } from '../utils/videoSubs';
 
 /** cues = تکه‌های زیرنویسِ بازهٔ انتخابی؛ بدون آن (یوتیوبِ بی‌زیرنویس) مسیر دستی ساخت باز می‌شود */
 export type Practice = (hit: VideoHit, cues?: Seg[], part?: string) => void;
@@ -26,10 +27,6 @@ export type Practice = (hit: VideoHit, cues?: Seg[], part?: string) => void;
 const PREFS = 'wb_video_watch_v1';
 const faNum = (n: number | string) => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-
-/** خط دور سیاه بدون کادر؛ text-shadow در همهٔ مرورگرهای موبایل یکسان است */
-const OUTLINE = [[-2, 0], [2, 0], [0, -2], [0, 2], [-1.5, -1.5], [1.5, -1.5], [-1.5, 1.5], [1.5, 1.5]]
-  .map(([x, y]) => `${x}px ${y}px 0 #000`).join(',') + ',0 0 4px #000';
 
 const savedSubs = (hit: VideoHit): Cue[] => {
   const p = hit.src === 'youtube' ? parseTranscript(cachedSubs(hit.id)?.srt || '') : null;
@@ -71,7 +68,9 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
   const keep = (pos: number, dur: number) => { if (pos > 0) patch(vid(hit), { hit, pos, dur: dur || 0, seen: Date.now() }, true); };
 
   const raw = useMemo(() => cleanCues(cues), [cues]);
-  const lines = useMemo(() => toSentences(raw), [raw]);
+  const lines = useMemo(() => toLines(raw), [raw]);
+  /** جمله‌های کامل برای برآورد سختی و کوییز */
+  const full = useMemo(() => toSentences(raw), [raw]);
   const [prefs, setPrefs] = useState(() => ({ de: true, fa: true, auto: false, rate: 1, ...get<object>(PREFS, {}) }));
   const set = (p: Partial<typeof prefs>) => setPrefs(o => { const n = { ...o, ...p }; put(PREFS, n); return n; });
 
@@ -127,7 +126,7 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
       const now = d.time();
       const end = crossedEnd(st.current.lines, n.prev, now, n.floor);
       n.prev = now;
-      if (end >= 0 && (st.current.auto || n.once === end)) {
+      if (end >= 0 && ((st.current.auto && st.current.lines[end].eos) || n.once === end)) {
         d.pause();
         n.once = -1; n.held = end; n.heldAt = now;
       } else if (n.held >= 0 && (now - n.heldAt > 0.35 || n.heldAt - now > 0.5)) n.held = -1;
@@ -137,12 +136,14 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
     return () => cancelAnimationFrame(frame);
   }, [lines]);
 
+  /** هر دستور پخش از دکمه‌ها؛ حباب ترجمهٔ تمام‌صفحه را می‌بندد */
+  const [seq, setSeq] = useState(0);
   /** once = فقط همین جمله پخش شود و بایستد */
   const playLine = (i: number, once = false) => {
     const d = driver.current, s = lines[i];
     if (!d || !s) return;
     nav.current = { prev: s.start, floor: i, once: once ? i : -1, held: -1, heldAt: 0 };
-    setIdx(i);
+    setIdx(i); setSeq(x => x + 1);
     d.seek(s.start); applyRate();
     d.play().catch(() => undefined);
   };
@@ -168,9 +169,16 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
   const togglePlay = () => {
     const d = driver.current;
     if (!d) return;
+    setSeq(x => x + 1);
     if (isPlaying()) d.pause(); else { applyRate(); d.play().catch(() => undefined); }
     setPlaying(!playing);
   };
+
+  /** توقف موقت هنگام دیدن معنی واژه؛ خروجی true یعنی داشت پخش می‌شد */
+  const player = useMemo(() => ({
+    pause: () => { const was = isPlaying() || yt.current?.getPlayerState?.() === 3; if (was) driver.current?.pause(); return was; },
+    resume: () => void driver.current?.play()?.catch(() => undefined),
+  }), [hit]);
 
   const tap = (word: string, sentence: string) => {
     const playing = isPlaying();
@@ -192,7 +200,7 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
   const pickTo = (i: number) => setRange({ from: Math.min(from, i), to: i });
   const whole = from === 0 && to === last;
 
-  const sentences = useMemo(() => lines.map(l => l.de), [lines]);
+  const sentences = useMemo(() => full.map(l => l.de), [full]);
   const loadingSubs = hit.src === 'mediathek' && !!hit.subs && !cues.length && !note;
 
   const addSubs = (text: string) => {
@@ -263,10 +271,7 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
               )}
             </ZoomFrame>
             {fs && cur && (prefs.de || prefs.fa) && (
-              <div className="pointer-events-none absolute inset-x-2 bottom-[12%] z-10 text-center text-white font-bold leading-relaxed break-words" style={{ textShadow: OUTLINE, fontSize: 'clamp(0.9rem, 2.2vw + 0.4rem, 2rem)' }}>
-                {prefs.de && <p dir="ltr" data-no-lookup>{cur.de}</p>}
-                {prefs.fa && <p dir="rtl" data-no-lookup>{fa || (faErr ? 'ترجمه در دسترس نیست' : 'در حال ترجمه…')}</p>}
-              </div>
+              <FsSubtitle text={cur.de} showDe={prefs.de} fa={prefs.fa ? fa || (faErr ? 'ترجمه در دسترس نیست' : 'در حال ترجمه…') : ''} player={player} seq={seq} />
             )}
           </div>
         </div>
@@ -289,18 +294,18 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
           {(prefs.de || prefs.fa) && (
             <div className="p-3 min-h-[5rem] space-y-1 border-b border-line">
               {prefs.de && (
-                <p dir="ltr" className="text-left text-lg font-bold leading-8 break-words">
+                <FitLine dir="ltr" className="text-left text-lg font-bold leading-8">
                   {cur ? <ClickableWords text={cur.de} onWord={w => tap(w, cur.de)} /> : '…'}
-                </p>
+                </FitLine>
               )}
-              {prefs.fa && cur && <p data-no-lookup dir="rtl" className="text-sm text-muted leading-7">{faText}</p>}
+              {prefs.fa && cur && <FitLine dir="rtl" noLookup className="text-sm text-muted leading-7">{faText}</FitLine>}
             </div>
           )}
           <div ref={list} className="relative max-h-[min(18rem,40dvh)] overflow-y-auto overscroll-contain space-y-1 p-1.5">
             {lines.map((s, i) => (
               <div key={i} data-i={i} dir="ltr" className={`flex gap-2 p-2 rounded-xl text-left text-sm ${i === idx ? 'bg-primary-soft font-bold' : 'text-muted'}`}>
                 <button data-no-ico type="button" onClick={() => playLine(i)} aria-label={`پخش از جملهٔ ${i + 1}`} className="shrink-0 w-7 h-7 rounded-full border border-line flex items-center justify-center text-primary"><Play size={12} /></button>
-                <p className="min-w-0 flex-1 leading-7 break-words">{prefs.de ? <ClickableWords text={s.de} onWord={w => tap(w, s.de)} /> : '•••'}</p>
+                <FitLine className="flex-1 leading-7">{prefs.de ? <ClickableWords text={s.de} onWord={w => tap(w, s.de)} /> : '•••'}</FitLine>
               </div>
             ))}
           </div>

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanCues, crossedEnd, cuesInRange, findSameClip, toSentences } from '../utils/videoSubs';
+import { cleanCues, crossedEnd, cuesInRange, findSameClip, LINE_CHARS, toLines, toSentences } from '../utils/videoSubs';
 import { chunkSegs } from '../utils/shadowChunk';
 
 const raw = cleanCues([
@@ -43,4 +43,18 @@ test('the same range reopens its clip, another range does not', () => {
   assert.equal(findSameClip(clips, source, 'renamed', segs)?.id, '1');
   assert.equal(findSameClip(clips, source, 'T', chunkSegs(raw)), undefined);
   assert.equal(findSameClip(clips, { ...source, id: 'zzz' }, 'T · 1–2', segs), undefined);
+});
+
+test('lines are short, split per sentence and keep cue timing', () => {
+  const lines = toLines(cleanCues([
+    { start: 0, end: 8, text: 'Heute sprechen wir über das Wohnen in der Stadt, weil viele Menschen keine bezahlbare Wohnung finden. Und ihr?' },
+  ]));
+  assert.ok(lines.every(l => l.de.length <= LINE_CHARS));
+  assert.equal(lines.map(l => l.de).join(' ').split(' ').length, 18);
+  assert.equal(lines[lines.length - 1].de, 'Und ihr?');
+  assert.deepEqual(lines.filter(l => l.eos).map(l => l.de.slice(-1)), ['.', '?']);
+  assert.equal(lines[0].start, 0);
+  assert.equal(lines[lines.length - 1].end, 8);
+  assert.ok(lines.every((l, i) => !i || l.start >= lines[i - 1].end - 1e-9));
+  assert.deepEqual(toLines([]), []);
 });

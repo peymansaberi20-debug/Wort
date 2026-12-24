@@ -26,7 +26,7 @@ interface Tok { w: string; start: number; end: number; gap: boolean }
 
 const bare = (w: string) => w.toLowerCase().replace(/[^a-zäöüß]/g, '');
 
-function endsHere(w: string, next?: string): boolean {
+export function endsHere(w: string, next?: string): boolean {
   if (!/[.!?…]["“”„»«)\]]*$/.test(w)) return false;
   if (ABBR.test(w)) return false;
   if (/^\d+\.$/.test(w) && next && (MONTH.test(next) || /^[a-zäöü]/.test(next))) return false;
