@@ -15,7 +15,7 @@ import {
 } from '../utils/dates';
 import { isLeech, isWeak, streakCount, auditWord, fullWord, doneToday } from '../utils/storage';
 import { PageOverlay } from '../components/PageOverlay';
-import { MainTabBar } from '../components/MainTabBar';
+import { PageTabs, PageTitle } from '../components/PageTabs';
 import { WeaknessHeatmap } from '../components/WeaknessHeatmap';
 import { AchievementsPanel } from '../components/AchievementsPanel';
 // درخواست‌های کاربر ۲/۷/۸/۹/۱۲/۱۳ — کارت‌ها و پنل‌های جدید
@@ -441,10 +441,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   return (
     <DashTabsCtx.Provider value={tabsMode}>
     <div className="space-y-4 text-right">
-      {/* نوار تب‌های داشبورد — دقیقاً همان MainTabBar و همان چسبیدن به بالا که در «تمرین‌ها» و «واژگان» است */}
+      {/* سربرگ داشبورد — همان عنوان و تب‌های متنیِ «تمرین‌ها»، با همان چسبیدن به بالا */}
+      <PageTitle>داشبورد</PageTitle>
       {tabsMode && (
-        <div className="sticky top-16 md:top-[4.5rem] z-20 -mx-2 px-2 py-2 bg-page">
-          <MainTabBar tabs={DASH_TABS} active={dashTab} onSelect={selectDashTab} />
+        <div className="sticky top-16 md:top-[4.5rem] z-20 bg-page -mx-2 px-2 pb-2">
+          <PageTabs tabs={DASH_TABS} active={dashTab} onSelect={selectDashTab} />
         </div>
       )}
       {/* ─────────── ۱) سربرگ خوش‌آمد فشرده (درخواست کاربر ۲ + اصلاح ۱ این دور) ───────────
