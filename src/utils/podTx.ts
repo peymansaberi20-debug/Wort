@@ -1,13 +1,21 @@
 /** متن قسمت‌ها روی همین دستگاه + نشانِ «متنش را خودم ساخته‌ام» (Whisper). */
 import { useEffect, useState } from 'react';
 import { parseTranscript, type Seg } from './shadowSubtitles';
+import { alignText, covers, sentences, within, type Span } from './podWhisper';
 import type { Episode, Range } from './podcasts';
 
-export interface Tx { segs: Seg[]; lines: string[]; ai: { from: number; to: number }[]; offset: number; none?: boolean }
+export interface Tx { segs: Seg[]; lines: string[]; ai: { from: number; to: number }[]; offset: number; none?: boolean;
+  /** متن ناشرِ همگام‌شده: segs[i] زمانِ جملهٔ شمارهٔ at[i] از متن اصلی است */
+  at?: number[];
+  /** آخرین بازه‌ای که از Worker گرفته شده (دقیقه)؛ برای استفادهٔ دوباره از کش */
+  req?: Range }
 const KEY = 'wb_pod_tx_v1';
 const MADE = 'wb_pod_made_v1';
 export const TX_EVENT = 'wb-pod-tx';
 const CACHE = 'wb-whisper-v1';
+/** قسمت‌هایی که متن ناشرشان همگام شده (اگر از حافظه پاک شود، اول متن ناشر خوانده می‌شود) */
+const SYNCED = 'wb_pod_synced_v1';
+export const wasSynced = (ep: Episode) => read<string[]>(SYNCED, []).includes(ep.url);
 
 const read = <T,>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) || '') as T; } catch { return d; } };
 const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* حافظه پر */ } };
@@ -35,18 +43,49 @@ export const useOwnText = () => {
   }, []);
 };
 
-/** خروجی Whisper (زمان‌ها از صفرِ بازه) را در متن قسمت ادغام و ذخیره می‌کند */
-export const mergeWhisper = (ep: Episode, srt: string, range: Range): Tx | null => {
-  const p = parseTranscript(srt);
-  if (p.kind !== 'timed') return null;
+/** متن با صدا هماهنگ است و Whisper دیگر لازم نیست (dur به ثانیه) */
+export const isSynced = (tx: Tx, dur: number): boolean => {
+  if (tx.segs.length && !tx.ai.length && !tx.lines.length) return true; // متن زمان‌دار ناشر
+  if (tx.lines.length && tx.at?.length === sentences(tx.lines).length) return true;
+  return dur > 0 && covers(tx.ai, 0, dur / 60, 0.1);
+};
+
+/**
+ * جمله‌های Whisper (زمان مطلق، ثانیه) برای بازهٔ span را در متن قسمت می‌نشاند.
+ * اگر متن ناشر موجود باشد، فقط زمان‌دار می‌شود و خود متن عوض نمی‌شود.
+ */
+export const mergeSegs = (ep: Episode, heard: Seg[], span: Span, req?: Range): Tx | null => {
   const tx = cachedTx(ep.id);
-  const add = p.segs.map(s => ({ ...s, start: s.start + range.from * 60, end: s.end + range.from * 60 }));
-  const old = (tx?.segs || []).filter(s => s.start < range.from * 60 || s.start >= range.to * 60);
+  const range: Range = { from: span.from / 60, to: span.to / 60 };
   const ai = [...(tx?.ai || []).filter(r => r.from !== range.from || r.to !== range.to), range];
-  const next: Tx = { segs: [...old, ...add].sort((a, b) => a.start - b.start), lines: [], ai, offset: tx?.offset || 0 };
+  const outside = (s: Seg) => s.start < span.from || s.start >= span.to;
+  let next: Tx;
+  if (tx?.lines.length) {
+    const text = sentences(tx.lines);
+    const times = alignText(text, heard);
+    if (!times.size) return null;
+    const byLine = new Map<number, Seg>((tx.at || []).map((line, i) => [line, tx.segs[i]]));
+    times.forEach((t, line) => byLine.set(line, { ...t, de: text[line] }));
+    const at = [...byLine.keys()].sort((a, b) => a - b);
+    next = { segs: at.map(i => byLine.get(i)!), at, lines: tx.lines, ai, req: req || range, offset: tx.offset || 0 };
+    write(SYNCED, [...new Set([...read<string[]>(SYNCED, []), ep.url])]);
+  } else {
+    const add = within(heard, span);
+    if (!add.length) return null;
+    next = { segs: [...(tx?.segs || []).filter(outside), ...add].sort((a, b) => a.start - b.start), lines: [], ai, req: req || range, offset: tx?.offset || 0 };
+  }
   saveTx(ep.id, next);
   markMade([ep.url]);
   return next;
+};
+
+/** خروجی Whisper (زمان‌ها از صفرِ بازه) را در متن قسمت ادغام و ذخیره می‌کند */
+export const mergeWhisper = (ep: Episode, srt: string, range: Range, span?: Span): Tx | null => {
+  const p = parseTranscript(srt);
+  if (p.kind !== 'timed') return null;
+  const at = Math.round(range.from * 60);
+  const heard = p.segs.map(s => ({ ...s, start: s.start + at, end: s.end + at }));
+  return mergeSegs(ep, heard, span || { from: at, to: Math.round(range.to * 60) }, range);
 };
 
 /* کلیدهای کش Whisper: …/?url=<صدا>&from=<ثانیه>&dur=<ثانیه> */

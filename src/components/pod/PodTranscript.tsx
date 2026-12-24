@@ -1,13 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Play, Minus, Plus, Repeat, Bookmark } from 'lucide-react';
+import { Play, Minus, Plus, Repeat, Bookmark, AudioLines, Check } from 'lucide-react';
 import type { Episode, Range } from '../../utils/podcasts';
 import { findTranscript } from '../../utils/podcasts';
 import { mergeCues, parseTranscript } from '../../utils/shadowSubtitles';
 import { getFa, translateOne, useFa } from '../../utils/podFa';
 import { FaBar, FaLine } from './PodFa';
 import { wordAt, useWordMap } from '../../utils/podWords';
-import { cachedTx, mergeWhisper, restoreOwnText, saveTx, type Tx } from '../../utils/podTx';
-import { transcribe, aiRange, DECLINED } from '../../utils/whisper';
+import { cachedTx, isSynced, restoreOwnText, saveTx, wasSynced, type Tx } from '../../utils/podTx';
+import { transcribeSpan } from '../../utils/whisper';
+import { sentences, type Span } from '../../utils/podWhisper';
+import { askConfirm } from '../../utils/feedback';
+import { WhisperRange } from './WhisperRange';
 import { ClickableWords, OPEN_LOOKUP_EVENT } from '../WordLookup';
 import { useKnownWords } from '../../utils/knownWords';
 import { normToken } from '../../utils/shadowScore';
@@ -73,9 +76,17 @@ export const PodTranscript: React.FC<{ ep: Episode }> = ({ ep }) => {
   const pickedIn = (de: string) => (picked?.line === de ? picked.word : '');
   const [showFa, setShowFa] = useState(false);
   // تکه‌های ناقص زیرنویس به جملهٔ کامل وصل می‌شوند (متن ذخیره‌شده دست نمی‌خورد)
-  const segs = useMemo(() => mergeCues(tx?.segs || []), [tx?.segs]);
-  const lines = useMemo(() => (tx?.lines || []).flatMap(shortParts), [tx?.lines]);
-  const texts = segs.length ? segs.map(s => s.de) : lines;
+  // متن همگام‌شدهٔ ناشر جمله‌به‌جمله زمان دارد و نباید دوباره به هم وصل شود
+  const segs = useMemo(() => (tx?.at ? tx.segs : mergeCues(tx?.segs || [])), [tx?.segs, tx?.at]);
+  /** ترتیب نمایش: سطر زمان‌دار (seg = شماره در segs) یا بی‌زمان */
+  const rows = useMemo((): { de: string; seg: number }[] => {
+    if (tx?.at) {
+      const at = new Map(tx.at.map((line, i) => [line, i]));
+      return sentences(tx.lines).map((de, i) => ({ de, seg: at.get(i) ?? -1 }));
+    }
+    return segs.length ? segs.map((s, i) => ({ de: s.de, seg: i })) : (tx?.lines || []).flatMap(shortParts).map(de => ({ de, seg: -1 }));
+  }, [segs, tx?.lines, tx?.at]);
+  const texts = rows.map(r => r.de);
   const [query, setQuery] = useState('');
   const marks = useMarks();
   const isMarked = (text: string) => marks.some(m => m.ep.id === ep.id && m.text === text);
@@ -89,8 +100,9 @@ export const PodTranscript: React.FC<{ ep: Episode }> = ({ ep }) => {
   useEffect(() => {
     let on = true;
     if (!cachedTx(ep.id)) (async () => {
-      // اول متنی که خودم قبلاً ساخته‌ام (از کش)، بعد متن ناشر
-      const mine = await restoreOwnText(ep);
+      // اول متنی که خودم قبلاً ساخته‌ام (از کش)، بعد متن ناشر؛ متنِ همگام‌شده برعکس
+      const synced = wasSynced(ep);
+      const mine = synced ? null : await restoreOwnText(ep);
       if (mine) { if (on) setTx(mine); return; }
       if (!on) return;
       setBusy('در حال خواندن متن ناشر…');
@@ -99,24 +111,29 @@ export const PodTranscript: React.FC<{ ep: Episode }> = ({ ep }) => {
         if (!on) return;
         const p = found ? parseTranscript(found.text) : null;
         update({ segs: p?.kind === 'timed' ? p.segs : [], lines: p?.kind === 'plain' ? p.lines : [], ai: [], offset: 0, none: !p || p.kind === 'empty' });
+        if (synced) { const again = await restoreOwnText(ep); if (again && on) setTx(again); }
       } catch { if (on) setErr('خواندن متن ناشر ناموفق بود'); }
       finally { if (on) setBusy(''); }
     })();
     return () => { on = false; job.current?.abort(); };
   }, [ep.id]);
 
-  const covered = tx?.ai.find(r => pod.time / 60 >= r.from && pod.time / 60 < r.to);
-  const nextFrom = covered ? covered.to : Math.floor(pod.time / 60);
-  const whisper = async () => {
-    const range: Range = { from: nextFrom, to: 0 };
+  const [ranging, setRanging] = useState(false);
+  const needsSync = !!tx?.lines.length;
+  const synced = !!tx && isSynced(tx, pod.dur);
+  const startWhisper = async () => {
+    setErr('');
+    if (needsSync && !await askConfirm('همگام‌سازی متن با صدا', 'این قسمت متن دارد ولی با صدا هماهنگ نیست. می‌خواهی همین متن با صدا همگام شود؟ خود متن تغییر نمی‌کند.', 'بله، همگام کن', 'primary')) return;
+    setRanging(true);
+  };
+  const whisper = async (span: Span) => {
+    setRanging(false);
     const { signal } = (job.current = new AbortController());
-    setErr(''); setBusy('متن‌سازی با Whisper (بعد از تأیید، چند ده ثانیه)…');
+    setErr('');
     try {
-      const out = await transcribe(ep, range, signal);
-      const merged = mergeWhisper(ep, out.srt, aiRange(range));
-      if (!merged) throw new Error('متنی ساخته نشد');
-      setTx(merged);
-    } catch (e: any) { if (!signal.aborted && e?.message !== DECLINED) setErr(e?.message || 'متن‌سازی ناموفق بود'); }
+      await transcribeSpan(ep, span, pod.dur, signal,
+        (i, n) => setBusy(`${needsSync ? 'همگام‌سازی' : 'متن‌سازی'} با Whisper${n > 1 ? ` (بخش ${i} از ${n})` : ' (چند ده ثانیه)'}…`), setTx);
+    } catch (e: any) { if (!signal.aborted) setErr(e?.message || 'متن‌سازی ناموفق بود'); }
     finally { if (!signal.aborted) setBusy(''); }
   };
 
@@ -137,7 +154,6 @@ export const PodTranscript: React.FC<{ ep: Episode }> = ({ ep }) => {
   const word = cur ? wordAt(cur.de, (pod.time - off - cur.start) / Math.max(0.5, Math.min(cur.end, segs[active + 1]?.start ?? cur.end) - cur.start)) : -1;
   const faPart = useWordMap(cur?.de || '', curFa, word);
 
-  const isWhisperEp = !!tx && (!!tx.ai.length || (!tx.segs.length && !tx.lines.length));
   const small = 'px-3 py-1.5 rounded-full border border-line bg-card text-xs font-bold';
   return (
     <div className="flex flex-col h-full min-h-0 gap-2">
@@ -155,8 +171,11 @@ export const PodTranscript: React.FC<{ ep: Episode }> = ({ ep }) => {
       {!!q && <p className="text-2xs text-muted">{found} مورد. جستجوی فارسی فقط جمله‌های ترجمه‌شده را پیدا می‌کند.</p>}
       {!!texts.length && <FaBar epId={ep.id} texts={texts} job={faJob} showAll={showFa} onShowAll={setShowFa} />}
       <div ref={box} className="relative flex-1 min-h-0 overflow-y-auto space-y-1 overscroll-contain">
-        {segs.map((s, i) => match(s.de) && (
-          <div key={`${s.start}-${i}`} data-i={i} dir="ltr" className={`flex gap-2 rounded-xl p-2 text-left ${i === active ? 'bg-primary-soft text-ink text-lg font-bold' : 'text-muted text-base'}`}>
+        {rows.map(({ de: l, seg: i }, n) => {
+          if (!match(l)) return null;
+          const s = segs[i];
+          return s ? (
+          <div key={`t-${i}`} data-i={i} dir="ltr" className={`flex gap-2 rounded-xl p-2 text-left ${i === active ? 'bg-primary-soft text-ink text-lg font-bold' : 'text-muted text-base'}`}>
             <div className="shrink-0 flex flex-col gap-1">
               <button data-no-ico type="button" aria-label="پخش از این جمله" onClick={() => play(ep, s.start + off)} className={`${tool} text-primary`}><Play size={12} /></button>
               {(() => {
@@ -170,20 +189,23 @@ export const PodTranscript: React.FC<{ ep: Episode }> = ({ ep }) => {
               <FaLine de={s.de} showAll={showFa || !!q || (!!cur && i === active)} word={pickedIn(s.de)} live={cur && i === active ? faPart : ''} />
             </div>
           </div>
-        ))}
-        {lines.map((l, i) => match(l) && (
-          <div key={`${i}-${l.length}`} className="p-2">
+          ) : (
+          <div key={`p-${n}`} className="p-2">
             <button data-no-ico type="button" aria-label="ذخیرهٔ این بند" onClick={() => addMark(ep, pod.time, l)} className={`${tool} ${isMarked(l) ? 'text-primary' : ''}`}><Bookmark size={12} /></button>
             <p data-de={l} dir="ltr" className="text-left text-base leading-8"><ClickableWords wordClass={newWord} text={l} onWord={w => tap(w, l, pod.playing)} /></p>
             <FaLine de={l} showAll={showFa || !!q} word={pickedIn(l)} />
           </div>
-        ))}
+          );
+        })}
         {tx?.none && !busy && <p className="text-sm text-muted text-center leading-7 py-6">ناشر برای این قسمت متنی نگذاشته است.</p>}
       </div>
       {err && <p className="text-xs font-bold text-danger">{err}</p>}
       {busy
-        ? <p className="text-xs font-bold text-primary text-center">{busy}</p>
-        : isWhisperEp && <button data-no-ico type="button" onClick={whisper} className={`${small} text-primary w-full !py-2`}>ساخت متن با Whisper از دقیقهٔ {nextFrom} تا {nextFrom + 5}</button>}
+        ? <p role="status" className="shrink-0 text-xs font-bold text-primary text-center py-2.5">{busy}</p>
+        : tx && (synced
+          ? <button data-no-ico type="button" disabled className="shrink-0 w-full min-h-11 flex items-center justify-center gap-2 rounded-2xl border border-dashed border-line text-xs font-bold text-muted opacity-70 cursor-not-allowed"><Check size={16} />متن با صدا هماهنگ است؛ Whisper لازم نیست</button>
+          : <button data-no-ico type="button" onClick={startWhisper} className="shrink-0 w-full min-h-11 flex items-center justify-center gap-2 rounded-2xl border border-line bg-card text-xs font-bold text-primary active:scale-[.99] transition"><AudioLines size={16} />{needsSync ? 'همگام‌سازی متن با صدا (Whisper)' : 'ساخت متن با Whisper (انتخاب بازه)'}</button>)}
+      {ranging && tx && <WhisperRange ep={ep} done={tx.ai} dur={pod.dur} time={pod.time} sync={needsSync} onClose={() => setRanging(false)} onStart={whisper} />}
     </div>
   );
 };
