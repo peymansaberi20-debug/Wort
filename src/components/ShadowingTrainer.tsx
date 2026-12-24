@@ -1073,8 +1073,13 @@ const PlayView: React.FC<{
   }, [clearAuto]);
 
   const pause = () => { clearAuto(); dRef.current?.pause(); setPlaying(false); };
+  /** تمام‌صفحه: دکمه‌های ضبط/مقایسه/بعدی پیش‌فرض مخفی‌اند */
+  const [fsMore, setFsMore] = useState(false);
+  /** با زدن پخش، دکمه‌ها و نتیجهٔ میکروفون از روی ویدیو برداشته می‌شوند */
+  const closeFsPanel = () => { if (fs) { setFsMore(false); setRes(null); setErr(''); } };
   const toggle = () => {
     if (!ready) return;
+    if (!playing) closeFsPanel();
     if (playing) pause();
     else if (stopped || !t) playSeg(idx);
     else dRef.current?.play().then(() => setPlaying(true)).catch(() => undefined);
@@ -1203,7 +1208,7 @@ const PlayView: React.FC<{
         <div className={fs ? '[@media(max-height:500px)]:hidden' : ''}><Wave peaks={peaks} segs={segs} cur={idx} t={t} duration={dur} onSeek={time => { const i = segIndexAt(segs, time); if (i >= 0) playSeg(i); }} /></div>
         <div className={`flex items-center justify-center gap-4 text-ink ${fs ? '[&>button]:min-w-11 [&>button]:min-h-11 [&>button]:flex [&>button]:items-center [&>button]:justify-center' : ''}`}>
           <button type="button" aria-label="جملهٔ قبل" onClick={goPrev} disabled={idx === 0} className="p-1 disabled:opacity-30"><SkipBack size={17} /></button>
-          <button type="button" aria-label="پخش دوباره" onClick={() => playSeg(idx)} disabled={!ready} className="p-1 disabled:opacity-30"><RotateCcw size={17} /></button>
+          <button type="button" aria-label="پخش دوباره" onClick={() => { closeFsPanel(); playSeg(idx); }} disabled={!ready} className="p-1 disabled:opacity-30"><RotateCcw size={17} /></button>
           <button type="button" aria-label={playing ? 'توقف' : 'پخش'} onClick={toggle} disabled={!ready} className="w-9 h-9 rounded-full bg-primary-solid text-white flex items-center justify-center disabled:opacity-40">
             {playing ? <Pause size={17} /> : <Play size={17} />}
           </button>
@@ -1270,7 +1275,10 @@ const PlayView: React.FC<{
           </div>
         )}
         {err && <div className="text-xs text-danger text-center leading-5">{err}</div>}
-        <div className="grid grid-cols-4 gap-1.5 w-full">
+        {fs && (
+          <button type="button" aria-expanded={fsMore} onClick={() => setFsMore(v => !v)} className={chip(fsMore)}>{fsMore ? 'مخفی کردن گزینه‌ها ▾' : 'گزینه‌ها ▴'}</button>
+        )}
+        <div className={fs && !fsMore ? 'hidden' : 'grid grid-cols-4 gap-1.5 w-full'}>
           <button type="button" onClick={rec === 'rec' ? stopRec : startRec} disabled={listening} className={`${chip(rec === 'rec')} disabled:opacity-40`}>{rec === 'rec' ? 'توقف ضبط' : '⏺ ضبط'}</button>
           <button type="button" onClick={compare} disabled={!ready || !mine.current.has(idx)} className={`${chip(false)} disabled:opacity-40`}>پشت سر هم</button>
           <button type="button" onClick={() => { pause(); playMine(); }} disabled={!mine.current.has(idx)} className={`${chip(false)} disabled:opacity-40`}>من</button>
@@ -1278,7 +1286,7 @@ const PlayView: React.FC<{
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-1.5">
+      <div className={fs && !fsMore ? 'hidden' : 'grid grid-cols-2 gap-1.5'}>
         <button type="button" onClick={() => goNext(false)} className="rounded-xl py-1.5 px-1 text-2xs sm:text-xs font-bold bg-danger-soft text-danger border border-red-200 dark:border-red-900">نتونستم بگم، بعدی</button>
         <button type="button" onClick={() => goNext(true)} className="rounded-xl py-1.5 px-1 text-2xs sm:text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-300 dark:border-emerald-900">یاد گرفتم، بعدی</button>
       </div>

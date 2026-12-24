@@ -63,15 +63,19 @@ export const ZoomFrame: React.FC<FrameProps> = ({ children, initialHeight, autoC
     return () => el.removeEventListener('wheel', onWheel);
   }, [changeZoom]);
 
-  // --- کشیدن دستهٔ پایین برای تغییر اندازه ---
-  const dragH = useRef<{ startY: number; startH: number } | null>(null);
+  // --- کشیدن گوشهٔ پایین-راست برای تغییر اندازه ---
+  const dragH = useRef<{ startX: number; startY: number; startH: number } | null>(null);
   const onHDown = (e: React.PointerEvent) => {
     e.preventDefault(); e.stopPropagation();
     e.currentTarget.setPointerCapture(e.pointerId);
-    dragH.current = { startY: e.clientY, startH: curH() };
+    dragH.current = { startX: e.clientX, startY: e.clientY, startH: curH() };
   };
   const onHMove = (e: React.PointerEvent) => {
-    if (dragH.current) resize(dragH.current.startH + e.clientY - dragH.current.startY);
+    const d = dragH.current;
+    if (!d) return;
+    // پنجره وسط‌چین است، پس جابه‌جایی افقی دو برابر روی عرض اثر می‌گذارد
+    const dy = e.clientY - d.startY, dx = ((e.clientX - d.startX) * 2) / aspect;
+    resize(d.startH + (Math.abs(dy) > Math.abs(dx) ? dy : dx));
   };
   const onHUp = () => { dragH.current = null; };
 
@@ -145,30 +149,33 @@ export const ZoomFrame: React.FC<FrameProps> = ({ children, initialHeight, autoC
         )}
         {/* کادر برش */}
         {!fill && <div className="absolute inset-0 pointer-events-none border-2 border-primary/60 rounded-xl" />}
-      </div>
 
-      {/* دستهٔ کشیدن اندازه */}
-      <div
-        onPointerDown={onHDown}
-        onPointerMove={onHMove}
-        onPointerUp={onHUp}
-        onPointerCancel={onHUp}
-        style={{ touchAction: 'none' }}
-        className={fill ? 'hidden' : 'flex items-center justify-center h-7 cursor-row-resize select-none bg-slate-100 dark:bg-slate-800 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition'}
-      >
-        <div className="w-12 h-1.5 rounded-full bg-slate-400 dark:bg-slate-500" />
-      </div>
-
-      {/* زوم */}
-      <div className={fill ? 'hidden' : 'flex items-center gap-2'}>
-        <span className="text-2xs text-muted">زوم</span>
-        <input
-          type="range" min={1} max={3} step={0.1}
-          value={zoom}
-          onChange={(e) => changeZoom(Number(e.target.value))}
-          className="flex-1" dir="ltr"
-        />
-        <span className="text-2xs font-bold w-8 text-center" dir="ltr">{zoom.toFixed(1)}×</span>
+        {!fill && (
+          <>
+            {/* زوم عمودی، سمت چپ */}
+            <div className="absolute left-1.5 top-1/2 -translate-y-1/2 z-10 h-[80%] max-h-56 flex flex-col items-center gap-1 rounded-full bg-black/50 px-0.5 py-1.5 text-white">
+              <input
+                type="range" min={1} max={3} step={0.1} value={zoom} aria-label="زوم"
+                onChange={(e) => changeZoom(Number(e.target.value))}
+                className="flex-1 min-h-0 w-6 cursor-pointer"
+                style={{ writingMode: 'vertical-lr', direction: 'rtl', touchAction: 'none' }}
+              />
+              <span className="text-2xs font-bold">{zoom.toFixed(1)}×</span>
+            </div>
+            {/* دستهٔ تغییر اندازه: سه خط اریب */}
+            <div
+              role="separator" aria-label="تغییر اندازهٔ پنجره" tabIndex={0}
+              onPointerDown={onHDown} onPointerMove={onHMove} onPointerUp={onHUp} onPointerCancel={onHUp}
+              onKeyDown={(e) => { if (e.key === 'ArrowUp') { e.preventDefault(); resize(curH() - 20); } if (e.key === 'ArrowDown') { e.preventDefault(); resize(curH() + 20); } }}
+              style={{ touchAction: 'none' }}
+              className="absolute right-0 bottom-0 z-10 w-9 h-9 flex items-end justify-end p-1 cursor-nwse-resize select-none"
+            >
+              <svg width="18" height="18" viewBox="0 0 18 18" stroke="white" strokeWidth="2" strokeLinecap="round" style={{ filter: 'drop-shadow(0 0 2px black)' }} aria-hidden="true">
+                <path d="M2 16L16 2M7 16L16 7M12 16L16 12" />
+              </svg>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
