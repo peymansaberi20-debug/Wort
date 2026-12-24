@@ -36,7 +36,7 @@ export function useVideoFullscreen(rootRef: RefObject<HTMLElement | null>) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       // اگر پنجرهٔ دیگری (مثلاً ترجمهٔ واژه) باز است، Escape مال همان است
-      const other = Array.from(document.querySelectorAll('[role="dialog"]')).some(d => d !== rootRef.current && !d.closest('.hidden'));
+      const other = Array.from(document.querySelectorAll('[role="dialog"]')).some(d => d !== rootRef.current && !d.contains(rootRef.current) && !d.closest('.hidden'));
       if (other) return;
       e.preventDefault();
       exitFs();

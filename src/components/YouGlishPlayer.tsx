@@ -4,10 +4,13 @@
  */
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Pause, Play, RotateCcw, SkipBack, SkipForward, Mic, Eye, EyeOff, Timer } from 'lucide-react';
+import { Pause, Play, RotateCcw, SkipBack, SkipForward, Mic, Eye, EyeOff, Timer, X } from 'lucide-react';
 import { ModalBackdrop } from './ModalBackdrop';
 import { card, inp, btnPrimary } from './ui';
 import { PeekWords } from './PeekWords';
+import { VideoToolbar, ZoomFrame } from './ShadowingCropper';
+import { useVideoFullscreen } from '../utils/useVideoFullscreen';
+import { lockScroll, unlockScroll } from './ModalBackdrop';
 import { useKnownWords } from '../utils/knownWords';
 import { normToken } from '../utils/shadowScore';
 import { loadYouGlish, youglishQuery, YG_CONSENT_KEY } from '../utils/youglish';
@@ -67,9 +70,23 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; headerS
   const [qFa, setQFa] = useState('');
   const box = useRef<HTMLDivElement>(null);
   const widget = useRef<any>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const { fs, enterFs, exitFs } = useVideoFullscreen(stage);
+  useEffect(() => { if (!fs) return; lockScroll(); return unlockScroll; }, [fs]);
+  const [videoHidden, setVideoHidden] = useState(false);
+  const [sizeTools, setSizeTools] = useState(false);
+  /** اندازهٔ طبیعی ویجت؛ کادر زوم آن را با CSS مقیاس می‌دهد */
+  const [natural, setNatural] = useState({ width: 320, height: 240 });
   const stopRef = useRef(autoStop);
   stopRef.current = autoStop;
   const q = youglishQuery(query);
+  useEffect(() => {
+    const el = box.current;
+    if (!ok || !el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => { const h = el.offsetHeight; if (h) setNatural(n => (n.height === h ? n : { ...n, height: h })); });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ok, q]);
   const known = useKnownWords();
   /** زیر واژه‌هایی که در لیست واژگان نیستند خط‌چین می‌کشد */
   const me = useRef(Symbol('yg'));
@@ -90,8 +107,13 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; headerS
       host.id = `yg-${Date.now()}-${Math.floor(Math.random() * 1e4)}`;
       box.current.innerHTML = '';
       box.current.appendChild(host);
+      // روی صفحه‌های پهن ارتفاع ویدیو حداکثر حدود ۳۸٪ پنجره (مثل تب ویدیو)
+      const avail = stage.current?.clientWidth || 320;
+      const width = Math.round(Math.max(200, window.innerWidth >= 768 ? Math.min(avail, window.innerHeight * 0.38 * 16 / 9) : avail));
+      setNatural(n => ({ ...n, width }));
+      box.current.style.width = `${width}px`;
       widget.current = new YG.Widget(host.id, {
-        width: Math.max(200, box.current.clientWidth),
+        width,
         components: 8 + 16, // زیرنویس، سرعت (عنوان را خودمان ریز می‌نویسیم)
         autoStart: 1,
         captionSize: 16,
@@ -215,7 +237,22 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; headerS
           تلفظ «<bdi>{q}</bdi>» در آلمانی{total > 0 && ` — ${num ? `ویدیوی ${faNum(num)} از ` : 'تعداد ویدیو: '}${faNum(total)}`}
         </p>
       )}
-      <div ref={box} dir="ltr" className="w-full min-h-[200px]" />
+      {/* جای ویجت در درخت ثابت است تا تمام‌صفحه/پنهان‌کردن پخش را از نو نسازد */}
+      <div ref={stage} role={fs ? 'dialog' : undefined} aria-modal={fs || undefined} aria-label={fs ? 'پخش تمام‌صفحه' : undefined}
+        style={fs ? { padding: 'env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px)' } : undefined}
+        className={fs ? 'fixed inset-0 z-[60] !m-0 flex flex-col bg-black' : 'space-y-2'}>
+      <div className={fs ? 'flex-1 min-h-0' : videoHidden ? 'h-0 overflow-hidden invisible !m-0' : ''}>
+        <div className={fs ? 'h-full' : 'mx-auto'} style={fs ? undefined : { maxWidth: natural.width }}>
+          <ZoomFrame natural={natural} fill={fs} tools={sizeTools} initialHeight={null} nativeControls dimZoom>
+            <div ref={box} dir="ltr" className="min-h-[200px]" />
+          </ZoomFrame>
+        </div>
+      </div>
+      {fs && (
+        <button data-no-ico type="button" data-back aria-label="بستن تمام‌صفحه" onClick={exitFs} className="absolute right-2 z-20 w-11 h-11 rounded-full bg-black/60 text-white flex items-center justify-center" style={{ top: 'calc(0.5rem + env(safe-area-inset-top, 0px))' }}><X size={22} /></button>
+      )}
+      {!fs && ready && <VideoToolbar hidden={videoHidden} tools={sizeTools} onFs={enterFs} onHidden={() => setVideoHidden(h => !h)} onTools={() => setSizeTools(v => !v)} />}
+      <div className={fs ? 'shrink-0 max-h-[45%] overflow-y-auto bg-card text-ink p-2 space-y-1.5' : 'space-y-2'}>
       {ready && caption && <p dir="ltr" lang="de" data-no-lookup className="text-center text-sm font-semibold leading-6 font-sans">
         <PeekWords text={caption} float player={peekPlayer} wordClass={w => (hits.has(normToken(w))
           ? 'bg-amber-200 text-slate-900 font-extrabold'
@@ -241,6 +278,11 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; headerS
           className={`${ctl} ${autoStop ? '!bg-amber-400 !border-amber-500 !text-amber-950' : ''}`}><Timer size={16} /></button>
         <button type="button" onClick={() => void speakBack()} disabled={!ready || !caption || listening} title="تکرار با میکروفون" aria-label="تکرار با میکروفون"
           className={`${ctl} !bg-rose-600 !border-rose-600 !text-white ${listening ? 'animate-pulse' : ''}`}><Mic size={17} /></button>
+      </div>
+      {fs && heard && <p className="text-xs font-bold text-center">{passed ? '✓ عالی' : '✕ دوباره امتحان کن'} · {faNum(heard.score)}٪</p>}
+      {fs && micErr && <p className="text-xs text-danger text-center">{micErr}</p>}
+      {fs && legal}
+      </div>
       </div>
       {listening && <p className="text-2xs text-muted text-center">در حال گوش دادن…</p>}
       {micErr && <p className="text-xs text-danger text-center">{micErr}</p>}

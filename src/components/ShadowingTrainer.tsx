@@ -16,9 +16,7 @@ import { HANDOFF_EVENT, peekHandoff, takeHandoff, findTranscript, inRange, markD
 import { aiName, transcribe } from '../utils/whisper';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import {
-  Pause, Play, Repeat, RotateCcw, SkipBack, SkipForward, Mic, Square, Trash2, Pencil, Plus, 
-  Eye, EyeOff, Merge, ChevronDown, FolderOpen, Sparkles, Link2, Maximize, X, Search, Settings } from 'lucide-react';
+import { Pause, Play, Repeat, RotateCcw, SkipBack, SkipForward, Mic, Square, Trash2, Pencil, Plus, Eye, EyeOff, Merge, ChevronDown, FolderOpen, Sparkles, Link2, X, Search, Settings, ExternalLink } from 'lucide-react';
 import type { Word } from '../types';
 import { ExerciseHeader } from './ExerciseHeader';
 import { IconBtn } from './IconBtn';
@@ -57,7 +55,7 @@ import { googleStream } from '../utils/faTranslate';
 import { PersianSubtitleTools } from './PersianSubtitleTools';
 import { fetchSubs, getSubKey } from '../utils/shadowFetchSubs';
 import { transcribeWithGemini, ShadowAiError } from '../utils/shadowAI';
-import { ShadowingCropper, ZoomFrame } from './ShadowingCropper';
+import { ShadowingCropper, VideoToolbar, ZoomFrame } from './ShadowingCropper';
 import { useVideoFullscreen } from '../utils/useVideoFullscreen';
 import {
   learnedCount, loadClips, mediaDelete, mediaGet, mediaPut, newClipId, packPeaks, saveClips, unpackPeaks, upsertClip,
@@ -177,8 +175,9 @@ interface StageProps {
   clip: ShadowClip; src: string | null;
   onDriver: (d: MediaDriver | null) => void; onEnded: () => void; onError: (msg: string) => void;
   fill?: boolean;
+  tools?: boolean;
 }
-const MediaStage: React.FC<StageProps> = ({ clip, src, onDriver, onEnded, onError, fill }) => {
+const MediaStage: React.FC<StageProps> = ({ clip, src, onDriver, onEnded, onError, fill, tools }) => {
   const cb = useRef({ onDriver, onEnded, onError });
   cb.current = { onDriver, onEnded, onError };
   const ytId = clip.source?.type === 'youtube' ? clip.source.id : null;
@@ -221,7 +220,7 @@ const MediaStage: React.FC<StageProps> = ({ clip, src, onDriver, onEnded, onErro
   }, [ytId]);
 
   if (ytId) return (
-    <ZoomFrame key={ytId} fill={fill} initialHeight={null} autoClass="md:max-w-[calc(38dvh*16/9)] lg:max-w-[calc(max(16rem,100dvh-25rem)*16/9)]">
+    <ZoomFrame key={ytId} fill={fill} tools={tools} dimZoom initialHeight={null} autoClass="md:max-w-[calc(38dvh*16/9)] lg:max-w-[calc(max(16rem,100dvh-25rem)*16/9)]">
       <div ref={boxRef} className="w-full h-full" />
     </ZoomFrame>
   );
@@ -229,6 +228,7 @@ const MediaStage: React.FC<StageProps> = ({ clip, src, onDriver, onEnded, onErro
   return clip.kind === 'video'
     ? <ShadowingCropper
         fill={fill}
+        tools={tools}
         videoSrc={src || ''}
         onDriver={d => cb.current.onDriver(d)}
         onEnded={() => cb.current.onEnded()}
@@ -1143,6 +1143,9 @@ const PlayView: React.FC<{
     if (fs) wasFs.current = true;
     else if (wasFs.current) { wasFs.current = false; onExitFs?.(); }
   }, [fs]);
+  /** همان دکمه‌های تب «ویدیو»: پنهان‌کردن و اندازه */
+  const [videoHidden, setVideoHidden] = useState(false);
+  const [sizeTools, setSizeTools] = useState(false);
   const curRef = useRef<HTMLDivElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
   useEffect(() => { const el = curRef.current; if (idx > 0 && el) { el.style.scrollMarginTop = window.matchMedia?.('(min-width: 1024px)').matches ? '0px' : `${(topRef.current?.offsetHeight || 0) + 64}px`; el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }, [idx, fs]);
@@ -1257,7 +1260,6 @@ const PlayView: React.FC<{
         {([['shadow', 'شدوئینگ'], ['dict', 'دیکته'], ['role', 'نقش‌بازی']] as const).map(([m, label]) => (
           <button key={m} type="button" onClick={() => { pause(); setRes(null); setMode(m); dRef.current?.setMuted(false); }} className={chip(mode === m)}>{label}</button>
         ))}
-        {hasVideo && !fs && <button type="button" onClick={enterFs} className={`${chip(false)} inline-flex items-center gap-1`}><Maximize size={14} /> تمام‌صفحه</button>}
         {mode === 'role' && <button type="button" onClick={() => setSide(v => 1 - v)} className={chip(false)}>نقش من: جمله‌های {side ? 'زوج' : 'فرد'}</button>}
       </div>
   );
@@ -1359,9 +1361,9 @@ const PlayView: React.FC<{
       className={fs ? 'fixed inset-0 z-40 !m-0 flex flex-col bg-black' : 'space-y-1.5 lg:space-y-0 lg:relative lg:grid lg:grid-cols-2 lg:gap-4 lg:h-[calc(100dvh-5.5rem-env(safe-area-inset-top,0px))]'}>
       <div ref={topRef} dir="rtl" className={fs ? 'flex-1 min-h-0 min-w-0 flex flex-col' : 'sticky top-14 z-20 bg-page pb-1 lg:static lg:min-h-0 lg:mb-16 lg:overflow-y-auto lg:flex lg:flex-col lg:[justify-content:safe_center]'}>
       {/* جای MediaStage در درخت ثابت است تا با ورود/خروج تمام‌صفحه، پخش قطع نشود */}
-      <div className={fs ? 'relative flex-1 min-h-0' : ''}>
+      <div className={fs ? 'relative flex-1 min-h-0' : hasVideo && videoHidden ? 'h-0 overflow-hidden invisible !m-0' : ''}>
       <MediaStage
-        clip={clip} src={src} onDriver={handleDriver} fill={fs}
+        clip={clip} src={src} onDriver={handleDriver} fill={fs} tools={sizeTools}
         onEnded={() => { setPlaying(false); segEndRef.current(); }}
         onError={m => { setStageErr(m); setPlaying(false); }}
       />
@@ -1382,6 +1384,13 @@ const PlayView: React.FC<{
         </>
       )}
       </div>
+      {hasVideo && !fs && (
+        <div className="py-1">
+          <VideoToolbar hidden={videoHidden} tools={sizeTools} onFs={enterFs} onHidden={() => setVideoHidden(h => !h)} onTools={() => setSizeTools(v => !v)}>
+            {clip.source?.type === 'youtube' && <a href={`https://youtu.be/${clip.source.id}`} target="_blank" rel="noreferrer" aria-label="منبع اصلی" title="منبع اصلی" className="px-2 py-1.5 rounded-lg border border-line bg-card text-ink"><ExternalLink size={14} /></a>}
+          </VideoToolbar>
+        </div>
+      )}
       <div className={fs ? 'shrink-0 bg-card text-ink border-t border-line px-2' : 'contents'} style={fs ? { paddingBottom: 'calc(0.25rem + env(safe-area-inset-bottom, 0px))' } : undefined}>
         <div className={fs ? 'max-w-2xl mx-auto [@media(max-height:500px)]:max-w-none [@media(max-height:500px)]:flex [@media(max-height:500px)]:items-center [@media(max-height:500px)]:justify-center [@media(max-height:500px)]:gap-3' : 'contents'}>
           {modeBar}

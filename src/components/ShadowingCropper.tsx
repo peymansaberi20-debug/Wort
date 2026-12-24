@@ -5,6 +5,7 @@
  * تا کنترل‌های play/pause/seek در PlayView کار کنند.
  */
 import React, { useState, useRef, useCallback, useEffect } from 'react';
+import { ChevronDown, ChevronUp, Maximize, Scaling } from 'lucide-react';
 import { htmlDriver, type MediaDriver } from '../utils/shadowDriver';
 
 const ASPECT_PRESETS = [
@@ -37,10 +38,30 @@ interface FrameProps {
   nativeControls?: boolean;
   /** نوار زوم کم‌رنگ باشد تا وقتی نشانگر رویش برود یا انتخاب شود */
   dimZoom?: boolean;
+  /** محتوای با اندازهٔ ثابت (ویجت YouGlish): بدون بارگذاری دوباره، با CSS هم‌اندازهٔ کادر می‌شود */
+  natural?: { width: number; height: number };
 }
 
-export const ZoomFrame: React.FC<FrameProps> = ({ children, initialHeight, autoClass = '', dragAlways, fill, tools = true, maxHeight, nativeControls, dimZoom }) => {
-  const [aspect, setAspect] = useState(16 / 9);
+/** ردیف دکمه‌های زیر ویدیو، همان تب «ویدیو» */
+export const VideoToolbar: React.FC<{
+  hidden: boolean; tools: boolean; onHidden: () => void; onTools: () => void; onFs: () => void; children?: React.ReactNode;
+}> = ({ hidden, tools, onHidden, onTools, onFs, children }) => {
+  const b = (on: boolean) => `inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-2xs font-bold border ${on ? 'border-primary bg-primary/10 text-primary' : 'border-line bg-card text-ink'}`;
+  return (
+    <div className="flex items-center justify-center gap-1.5 flex-wrap" dir="rtl">
+      <button data-no-ico type="button" onClick={onFs} className={b(false)}><Maximize size={14} />تمام‌صفحه</button>
+      <button data-no-ico type="button" aria-expanded={!hidden} onClick={onHidden} className={b(false)}>{hidden ? <ChevronDown size={14} /> : <ChevronUp size={14} />}{hidden ? 'نمایش ویدیو' : 'پنهان‌کردن'}</button>
+      {!hidden && <button data-no-ico type="button" aria-pressed={tools} onClick={onTools} className={b(tools)}><Scaling size={14} />اندازه</button>}
+      {children}
+    </div>
+  );
+};
+
+export const ZoomFrame: React.FC<FrameProps> = ({ children, initialHeight, autoClass = '', dragAlways, fill, tools = true, maxHeight, nativeControls, dimZoom, natural }) => {
+  /** 0 = کامل (فقط برای محتوای natural) */
+  const [picked, setAspect] = useState(natural ? 0 : 16 / 9);
+  const aspect = picked || (natural ? natural.width / Math.max(1, natural.height) : 16 / 9);
+  const [size, setSize] = useState({ w: 0, h: 0 });
   const [offset, setOffset] = useState({ x: 0, y: 0 }); // درصد جابه‌جایی ویدیو (0 = مرکز)
   const [zoom, setZoom] = useState(1);
   const [height, setHeight] = useState<number | null>(initialHeight);
@@ -56,6 +77,25 @@ export const ZoomFrame: React.FC<FrameProps> = ({ children, initialHeight, autoC
     setZoom(next);
     setOffset(o => ({ x: clamp(o.x, -lim, lim), y: clamp(o.y, -lim, lim) }));
   }, []);
+
+  const isNatural = !!natural;
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!isNatural || !el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [isNatural]);
+  let naturalStyle: React.CSSProperties | undefined;
+  if (natural) {
+    const { width: w, height: h } = natural;
+    // تمام‌صفحه: کل ویجت دیده شود؛ در حالت عادی کادر را پر کند (اضافهٔ پایین/کنارها بریده می‌شود)
+    const k = !size.w ? 1 : (fill ? Math.min : Math.max)(size.w / w, size.h / h);
+    naturalStyle = {
+      position: 'absolute', width: w, transformOrigin: '0 0', transform: `scale(${k})`,
+      left: size.w ? (size.w - w * k) / 2 : 0, top: fill ? Math.max(0, (size.h - h * k) / 2) : 0,
+    };
+  }
 
   // Ctrl + چرخ ماوس (یا pinch روی تاچ‌پد) = زوم؛ چرخ ساده صفحه را اسکرول می‌کند
   const zoomRef = useRef(zoom); zoomRef.current = zoom;
@@ -104,7 +144,7 @@ export const ZoomFrame: React.FC<FrameProps> = ({ children, initialHeight, autoC
   };
   const onVUp = () => { dragV.current = null; };
 
-  const reset = () => { setOffset({ x: 0, y: 0 }); setZoom(1); setHeight(initialHeight); };
+  const reset = () => { if (natural) setAspect(0); setOffset({ x: 0, y: 0 }); setZoom(1); setHeight(initialHeight); };
   const pickAspect = (a: number) => {
     setAspect(a); setOffset({ x: 0, y: 0 }); setZoom(1);
     // ارتفاع خودکار تا کادر دقیقاً همین نسبت را بگیرد
@@ -123,12 +163,13 @@ export const ZoomFrame: React.FC<FrameProps> = ({ children, initialHeight, autoC
             type="button"
             onClick={() => pickAspect(p.value)}
             className={`px-2.5 py-1 rounded-lg text-2xs font-bold border-2 transition ${
-              Math.abs(aspect - p.value) < 0.01
+              Math.abs(picked - p.value) < 0.01
                 ? 'border-primary bg-primary/10 text-primary'
                 : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
             }`}
           >{p.label}</button>
         ))}
+        {natural && <button type="button" onClick={reset} aria-pressed={!picked} className={`${btn} ${picked ? '' : '!border-primary !text-primary'}`}>کامل</button>}
         <button type="button" onClick={reset} className={btn}>بازنشانی</button>
         <button type="button" onClick={() => resize(curH() - 40)} aria-label="کوچک‌تر کردن پنجره" className={`${btn} ml-auto`}>پنجره −</button>
         <button type="button" onClick={() => resize(curH() + 40)} aria-label="بزرگ‌تر کردن پنجره" className={btn}>پنجره +</button>
@@ -146,7 +187,7 @@ export const ZoomFrame: React.FC<FrameProps> = ({ children, initialHeight, autoC
           className="absolute inset-0"
           style={moved && !fill ? { transform: `translate(${offset.x * 100}%, ${offset.y * 100}%) scale(${zoom})` } : undefined}
         >
-          {children}
+          {natural ? <div style={naturalStyle}>{children}</div> : children}
         </div>
         {!fill && (dragAlways || zoom > 1) && (
           <div
@@ -195,9 +236,10 @@ interface Props {
   onEnded?: () => void;
   onError?: (msg: string) => void;
   fill?: boolean;
+  tools?: boolean;
 }
 
-export const ShadowingCropper: React.FC<Props> = ({ videoSrc, onDriver, onEnded, onError, fill }) => {
+export const ShadowingCropper: React.FC<Props> = ({ videoSrc, onDriver, onEnded, onError, fill, tools }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const cb = useRef({ onDriver, onEnded, onError });
   cb.current = { onDriver, onEnded, onError };
@@ -211,7 +253,7 @@ export const ShadowingCropper: React.FC<Props> = ({ videoSrc, onDriver, onEnded,
   }, [videoSrc]);
 
   return (
-    <ZoomFrame initialHeight={320} dragAlways fill={fill}>
+    <ZoomFrame initialHeight={320} dragAlways fill={fill} tools={tools} dimZoom>
       <video
         ref={videoRef}
         src={videoSrc || undefined}
