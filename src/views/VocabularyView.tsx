@@ -2,7 +2,6 @@ import { LevelChips } from '../components/LevelChips';
 import { useNavReport, useNavTarget } from '../utils/navBus';
 import { isPluralWord } from '../utils/pluralWord';
 import { VipStar } from '../components/VipStar';
-import { MainTabBar } from '../components/MainTabBar';
 import { ConjSearch } from '../components/ConjSearch';
 import { getExplain, saveExplain } from '../utils/aiCache';
 import { findByVerbForm } from '../utils/verbFormSearch';
@@ -296,6 +295,7 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterWStatus, setFilterWStatus] = useState<'all' | WordStatus>('all'); // فاز ۱: فیلتر فعال/دریافتی/کاندید
   const [filterLvl, setFilterLvl] = useState('');
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [sortBy, setSortBy] = useState<'de' | 'lvl' | 'added' | 'hard' | 'due'>('de');
 
   // Category open accordion
@@ -1516,11 +1516,48 @@ FILE SIZE
     <div className="space-y-4 text-right">
       {/* Tab bar (same look as the exercises tabs) */}
       <div className={addOnly ? 'hidden' : 'sticky top-16 md:top-[4.5rem] z-20 -mx-2 px-2 py-2 bg-page'}>
-        <MainTabBar
-          tabs={isEditing ? LIB_TABS.map(t => (t.id === 'add' ? { ...t, icon: '✏️', label: 'ویرایش واژه' } : t)) : LIB_TABS}
-          active={tab}
-          onSelect={id => { familyEditReturnRef.current = null; familyAddFormRef.current = false; setTab(id); }}
-        />
+        {(() => {
+          const go = (id: typeof tab) => { familyEditReturnRef.current = null; familyAddFormRef.current = false; setTab(id); };
+          const groups: { label: string; ids: (typeof tab)[] }[] = [
+            { label: 'لیست', ids: ['list'] },
+            { label: 'ابزارها', ids: ['conj', 'families', 'compare'] },
+            { label: 'مدیریت', ids: ['manage', 'catmgr', 'quality', 'dups', 'cover'] }
+          ];
+          const addIds: (typeof tab)[] = ['add', 'group'];
+          const adding = addIds.includes(tab);
+          const subIds = adding ? addIds : groups.find(g => g.ids.includes(tab))?.ids ?? [];
+          return (
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <div className="flex-1 flex gap-1 p-1 rounded-2xl bg-slate-100 dark:bg-sunken border border-line">
+                  {groups.map(g => {
+                    const on = g.ids.includes(tab);
+                    return (
+                      <button key={g.label} type="button" aria-pressed={on} onClick={() => { if (!on) go(g.ids[0]); }}
+                        className={`flex-1 min-h-[2.5rem] rounded-xl text-sm font-bold transition ${on ? 'bg-card text-primary shadow-sm' : 'text-muted'}`}>
+                        {g.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <button type="button" aria-pressed={adding} onClick={() => { if (!adding) go('add'); }}
+                  className="min-h-[2.75rem] px-4 rounded-2xl bg-primary-solid text-white text-sm font-bold whitespace-nowrap active:scale-95">
+                  {isEditing ? '✏️ ویرایش' : '➕ افزودن'}
+                </button>
+              </div>
+              {subIds.length > 1 && (
+                <div className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {LIB_TABS.filter(t => subIds.includes(t.id)).map(t => (
+                    <button key={t.id} type="button" aria-pressed={tab === t.id} onClick={() => go(t.id)}
+                      className={`flex-none min-h-[2.5rem] px-3.5 rounded-full text-xs font-bold whitespace-nowrap border ${tab === t.id ? 'bg-primary-solid text-white border-transparent' : 'bg-card border-line'}`}>
+                      {isEditing && t.id === 'add' ? '✏️ ویرایش واژه' : `${t.icon} ${t.label}`}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })()}
       </div>
       {/* Phase 3: empty-search suggestion — opens the existing creation workflow */}
 {tab === 'list' && noResults && (
@@ -2190,6 +2227,31 @@ onSelectWord={onSelectWord}
           </label>
         </div>
 
+        {(() => {
+          const chips = [
+            filterArt && { label: `آرتیکل: ${filterArt}`, clear: () => setFilterArt('') },
+            filterStatus !== 'all' && { label: ({ new: 'جدید', due: 'سررسید مرور', learn: 'در حال یادگیری', hard: 'سخت' } as Record<string, string>)[filterStatus] || filterStatus, clear: () => setFilterStatus('all') },
+            filterWStatus !== 'all' && { label: `تسلط: ${STATUS_SHORT[filterWStatus]}`, clear: () => setFilterWStatus('all') },
+            filterLvl && { label: `سطح: ${filterLvl}`, clear: () => setFilterLvl('') }
+          ].filter(Boolean) as { label: string; clear: () => void }[];
+          return (
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(o => !o)}
+                className="min-h-[2.5rem] px-3.5 rounded-xl border border-line bg-card text-xs font-bold">
+                فیلتر و مرتب‌سازی{chips.length ? ` (${chips.length.toLocaleString('fa-IR')})` : ''} {filtersOpen ? '▲' : '▼'}
+              </button>
+              {chips.map(c => (
+                <button key={c.label} type="button" onClick={c.clear} aria-label={`حذف فیلتر ${c.label}`}
+                  className="min-h-[2.5rem] px-3 rounded-full bg-primary-50 dark:bg-primary-950/60 text-primary text-xs font-bold">
+                  {c.label} ✕
+                </button>
+              ))}
+            </div>
+          );
+        })()}
+
+        {filtersOpen && (
+        <>
         {/* Line 2: 5 search filters — همیشه در یک خط زیر جستجو (درخواست کاربر)؛ در موبایل فشرده می‌شوند */}
         <div className="grid grid-cols-4 gap-1.5">
           {/* 1. Article Filter */}
@@ -2246,6 +2308,8 @@ onSelectWord={onSelectWord}
 
         {/* سطح: ۶ گزینهٔ کوچک + «همه» همیشه در یک خط */}
         <LevelChips value={filterLvl} onChange={setFilterLvl} grid label={false} />
+        </>
+        )}
       </div>
 
       )}
@@ -2446,7 +2510,7 @@ onSelectWord={onSelectWord}
                 className="bg-card border border-line rounded-2xl overflow-hidden shadow-sm"
               >
                 {/* Category Header */}
-                <div className={`${showFlat ? 'hidden ' : ''}w-full px-4 py-3 flex items-center justify-between text-right font-bold text-sm bg-slate-50/70 hover:bg-slate-100/70 dark:bg-slate-800/40 dark:hover:bg-slate-800/80 transition`}>
+                <div className={`${showFlat ? 'hidden ' : ''}w-full px-4 py-3 flex items-center justify-between text-right font-bold text-sm hover:bg-slate-50 dark:hover:bg-slate-800/50 transition`}>
                   <button
                     type="button"
                     onClick={() => {
@@ -2477,7 +2541,7 @@ onSelectWord={onSelectWord}
                     disabled={!catWords.length}
                     title="برگهٔ A4 واژه‌های این دسته"
                     aria-label="برگهٔ A4 واژه‌های این دسته"
-                    className="w-8 h-8 rounded-lg bg-primary-solid text-white flex items-center justify-center flex-shrink-0 active:scale-[.97] transition disabled:opacity-40 mr-1"
+                    className="w-8 h-8 rounded-lg text-muted hover:text-primary flex items-center justify-center flex-shrink-0 active:scale-[.97] transition disabled:opacity-40 mr-1"
                   >
                     <Printer size={15} />
                   </button>
