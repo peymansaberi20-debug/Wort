@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { ChevronRight, Folder, Play, Search, Star, Trash2, X } from 'lucide-react';
 import { CompactGrid, Heading, type Card } from './pod/PodHome';
+import { DiscoverHome, DiscoverPage } from './VideoDiscover';
 import { Art } from './pod/Art';
 import { askConfirm } from '../utils/feedback';
 import { ShowHero } from './pod/ShowHero';
@@ -146,6 +147,13 @@ export const VideoLibrary: React.FC<{
     </div>
   );
 
+  if (tab.startsWith('d:')) return (
+    <div className="space-y-2 pb-16">
+      {back}
+      <DiscoverPage key={tab} tab={tab} row={h => row(h)} />
+    </div>
+  );
+
   if (page) {
     const source = shows.some(s => showId(s) === tab) ? feed : pageFeed;
     const all = source.episodes(page), list = all.filter(h => match(h.title));
@@ -249,6 +257,7 @@ export const VideoLibrary: React.FC<{
           </div>
         </section>
       )}
+      <DiscoverHome onOpen={setTab} onWatch={onWatch} />
       <YouTubeChannels onOpen={setTab} onWatch={onWatch} />
       <section className="space-y-1.5">
         <Heading title="Abos" count={shows.length} onClick={() => setTab('abos')} />
