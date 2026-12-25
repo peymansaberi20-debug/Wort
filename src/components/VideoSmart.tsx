@@ -12,6 +12,7 @@ import { hasApiKey, describeAiError } from '../utils/aiProvider';
 import type { Word } from '../types';
 
 import { PlayWord } from './WordSearch';
+import { getFa, translateAhead, useFa } from '../utils/podFa';
 import { wordHits, type WordPlay } from '../utils/wordHits';
 import type { Line } from '../utils/videoSubs';
 
@@ -42,6 +43,12 @@ export const VideoSmart: React.FC<{ sentences: string[]; lines: Line[]; playing:
   const chosen = a.fresh.filter(f => sel.has(f.key));
   const shown = a.fresh.slice(0, limit);
 
+  useFa();
+  const [faFail, setFaFail] = useState(false);
+  const words = shown.map(f => f.word).join('\n');
+  useEffect(() => {
+    if (open && words && !faFail) translateAhead(words.split('\n')).catch(() => setFaFail(true));
+  }, [open, words, faFail]);
   const toggle = (k: string) => setSel(s => { const n = new Set(s); if (!n.delete(k)) n.add(k); return n; });
   const add = async (depth: PromptDepth) => {
     if (adding) return;
@@ -85,8 +92,8 @@ export const VideoSmart: React.FC<{ sentences: string[]; lines: Line[]; playing:
       </section>
 
       <section className={box}>
-        <button data-no-ico type="button" dir="ltr" aria-expanded={open} onClick={() => setOpen(o => !o)} className="w-full flex items-center justify-between gap-2 min-h-[36px] text-left">
-          <span className="text-xl font-extrabold">Neue Wörter <span className="text-sm text-muted font-bold">{a.fresh.length}</span></span>
+        <button data-no-ico type="button" aria-expanded={open} onClick={() => setOpen(o => !o)} className="w-full flex items-center justify-between gap-2 min-h-[36px] text-right">
+          <span className="text-xl font-extrabold">واژه‌های تازه <span className="text-sm text-muted font-bold">{a.fresh.length}</span></span>
           <ChevronDown size={20} className={`text-muted transition-transform ${open ? 'rotate-180' : ''}`} />
         </button>
         {open && <>
@@ -96,14 +103,15 @@ export const VideoSmart: React.FC<{ sentences: string[]; lines: Line[]; playing:
             <div key={f.key} dir="ltr" data-no-lookup className={`flex gap-2 p-2 rounded-xl text-left ${sel.has(f.key) ? 'bg-primary-soft' : ''}`}>
               <input type="checkbox" aria-label={`انتخاب ${f.word}`} checked={sel.has(f.key)} onChange={() => toggle(f.key)} className="mt-1 shrink-0 accent-current text-primary" />
               <PlayWord id={f.key} hits={wordHits(lines, f.key, true)} playing={playing} onPlay={onPlay} />
-              <div className="min-w-0 flex-1 break-words">
+              <div className="min-w-0 break-words">
                 <button data-no-ico type="button" onClick={() => window.dispatchEvent(new CustomEvent('wb-quick-add', { detail: { de: f.word, art: '', onSaved: () => markVideoAdded([f.key]) } }))} className="text-sm font-bold text-primary underline decoration-dotted underline-offset-4 break-all text-left">{f.word}</button> <span className="text-2xs text-muted">×{f.count}</span>
-                <span onClick={() => toggle(f.key)} className="block text-2xs text-muted leading-5 cursor-pointer">{f.example}</span>
               </div>
+              <span dir="rtl" onClick={() => toggle(f.key)} className="flex-1 min-w-0 text-right text-sm leading-6 cursor-pointer">{getFa(f.word) || (faFail ? '—' : '…')}</span>
             </div>
           ))}
           {a.fresh.length > limit && <button data-no-ico type="button" onClick={() => setLimit(limit + 30)} className="w-full py-2 text-xs font-bold text-primary">بیشتر</button>}
         </div>
+        {faFail && <button data-no-ico type="button" onClick={() => setFaFail(false)} className="text-xs text-danger font-bold">ترجمهٔ واژه‌ها نرسید؛ دوباره امتحان کن.</button>}
         {!a.fresh.length && <p className="text-xs text-muted">واژهٔ تازه‌ای پیدا نشد.</p>}
         {!!chosen.length && (
           <div className="space-y-3 border-t border-line pt-3">
@@ -116,7 +124,7 @@ export const VideoSmart: React.FC<{ sentences: string[]; lines: Line[]; playing:
       </section>
 
       <section className={box}>
-        <Heading title="Quiz" count={quiz.length} />
+        <Heading title="آزمون" count={quiz.length} />
         <p className="text-2xs text-muted">بعد از تماشا خودت را بسنج.</p>
         <div className="flex flex-wrap gap-2">
           {hasApiKey() && <button data-no-ico type="button" disabled={busy} onClick={askAi} className={btnPrimary}>{busy ? 'در حال ساخت…' : 'سؤال درک مطلب (هوش مصنوعی)'}</button>}

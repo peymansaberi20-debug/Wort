@@ -209,6 +209,13 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
   };
 
   const cur = lines[idx];
+  // صفحه‌کلید: فاصله = پخش/توقف، ← → = جملهٔ قبل/بعد، R = تکرار همین جمله
+  const keys = useRef<(e: KeyboardEvent) => void>(() => undefined);
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => keys.current(e);
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
+  }, []);
   useFa();
   const fa = cur ? getFa(cur.de) : '';
   const [faErr, setFaErr] = useState('');
@@ -245,6 +252,15 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
     if (wasWaiting && !isPlaying()) return;
     if (isPlaying()) d.pause(); else { applyRate(); d.play().catch(() => undefined); }
     setPlaying(!playing);
+  };
+
+  keys.current = e => {
+    const t = e.target as HTMLElement;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || t.closest('input,textarea,select,button,a,video,[contenteditable]') || !root.current?.offsetParent) return;
+    if (document.querySelector('[role="dialog"]:not(.hidden)') && !fs) return;
+    const i = e.code === 'ArrowLeft' ? idx - 1 : e.code === 'ArrowRight' ? idx + 1 : e.code === 'KeyR' ? idx : null;
+    if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+    else if (i !== null && lines[i]) { e.preventDefault(); playLine(i); }
   };
 
   /** توقف موقت هنگام دیدن معنی واژه؛ خروجی true یعنی داشت پخش می‌شد */
@@ -426,16 +442,18 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
         )}
       </div>
 
+      {note && <p className="text-2xs text-muted" role="status">{note}</p>}
+
       {lines.length > 0 && (
         <div className="rounded-xl border border-line bg-card overflow-hidden">
           {(prefs.de || prefs.fa) && (
             <div style={{ zoom: prefs.size }} className="p-3 min-h-[5rem] space-y-1 border-b border-line">
               {prefs.de && (
-                <FitLine dir="ltr" noLookup className={`text-left text-lg font-bold leading-8 ${prefs.size > 1 ? '!whitespace-normal' : ''}`}>
+                <FitLine dir="ltr" noLookup className={`text-center text-lg font-bold leading-8 ${prefs.size > 1 ? '!whitespace-normal' : ''}`}>
                   {cur ? <PeekWords text={cur.de} context={cueContext(lines.map(l => l.de), idx)} float player={player} resetKey={seq} findWord={findWord} onAdd={quickAdd} onProfile={openProfile} /> : '…'}
                 </FitLine>
               )}
-              {prefs.fa && cur && <FitLine dir="rtl" noLookup className={`text-sm text-muted leading-7 ${prefs.size > 1 ? '!whitespace-normal' : ''}`}>{faText}</FitLine>}
+              {prefs.fa && cur && <FitLine dir="rtl" noLookup className={`text-center text-sm text-muted leading-7 ${prefs.size > 1 ? '!whitespace-normal' : ''}`}>{faText}</FitLine>}
             </div>
           )}
           <div ref={list} className="relative max-h-[min(9rem,20dvh)] overflow-y-auto overscroll-contain space-y-1 p-1.5">
@@ -453,7 +471,7 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
 
       <div className="rounded-xl bg-sunken p-2 space-y-2">
         {controls}
-        {lines.length > 0 && <div className="flex items-center justify-center gap-2">{sizeBtns}<span className="text-2xs text-muted">{faNum(idx + 1)}/{faNum(lines.length)}</span></div>}
+        {lines.length > 0 && <div className="flex items-center justify-center gap-2">{sizeBtns}<span className="text-2xs text-muted">{idx < 0 ? '—' : faNum(idx + 1)}/{faNum(lines.length)}</span></div>}
       </div>
 
       {hit.src === 'youtube' && (
@@ -463,8 +481,6 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
           </p>
         </>
       )}
-
-      {note && <p className="text-2xs text-muted" role="status">{note}</p>}
 
       <div className="space-y-2">
         <div className="flex justify-center gap-2">

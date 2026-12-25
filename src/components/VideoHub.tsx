@@ -7,12 +7,12 @@ import { inp, btnPrimary } from './ui';
 import { SubsOnly, useSubsOnly } from './SubsOnly';
 import { SearchFab } from './TabExtras';
 import { EmptyState, VideoRow } from './VideoCardParts';
-import { FollowButton } from './FollowButton';
 import { dedupeHits } from '../utils/tvDedupe';
 import { VideoHit, searchMediathek, searchYouTube, ytKey } from '../utils/videoSearch';
 
 const box = 'flex items-center gap-2 h-11 bg-card border border-line rounded-2xl px-3';
 const field = 'flex-1 min-w-0 h-full bg-transparent text-sm outline-none';
+const clock = (s: number) => `${s >= 3600 ? `${Math.floor(s / 3600)}:` : ''}${String(Math.floor(s / 60) % 60).padStart(s >= 3600 ? 2 : 1, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 let cache = { q: '', hits: [] as VideoHit[] }; // تا بستن برنامه
 
 /** داخل «افزودن کلیپ» نمایش داده می‌شود؛ سربرگ را صفحهٔ میزبان دارد */
@@ -83,7 +83,7 @@ export const VideoHub: React.FC<{ onPractice: Practice; initial?: VideoHit | nul
       {!busy && !!hits.length && !shown.length && <EmptyState text="نتیجهٔ زیرنویس‌داری نیست؛ تیک «فقط زیرنویس‌دارها» را بردار." />}
       {!busy && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-          {shown.map(h => <VideoRow key={h.src + h.id} hit={h} onOpen={setSel}><FollowButton hit={h} /></VideoRow>)}
+          {shown.map(h => <VideoRow key={h.src + h.id} hit={h} onOpen={setSel}><p className="text-2xs font-bold text-primary">{h.src === 'youtube' ? 'YouTube' : h.channel}{h.secs ? ` · ${clock(h.secs)}` : ''}</p></VideoRow>)}
         </div>
       )}
     </div>

@@ -2,7 +2,7 @@
 import React, { useMemo, useState } from 'react';
 import { Play, Square } from 'lucide-react';
 import { inp } from './ui';
-import { wordHits, type WordPlay } from '../utils/wordHits';
+import { queryMatcher, wordHits, type WordPlay } from '../utils/wordHits';
 import type { Line } from '../utils/videoSubs';
 
 type OnPlay = (key: string, hits: [number, number][]) => void;
@@ -20,6 +20,12 @@ export const PlayWord: React.FC<{ id: string; hits: [number, number][]; playing:
 export const WordSearch: React.FC<{ lines: Line[]; playing: WordPlay | null; onPlay: OnPlay }> = ({ lines, playing, onPlay }) => {
   const [q, setQ] = useState('');
   const hits = useMemo(() => wordHits(lines, q), [lines, q]);
+  const match = useMemo(() => queryMatcher(q), [q]);
+  const mark = (s: string) => {
+    const on = match(s);
+    let i = 0;
+    return s.split(/(\p{L}+(?:-\p{L}+)*)/u).map((p, k) => k % 2 && on?.has(i++) ? <mark key={k} className="rounded bg-primary-soft text-primary font-bold">{p}</mark> : p);
+  };
   return (
     <section className="rounded-2xl border border-line bg-card p-3 space-y-2 min-w-0">
       <p className="text-sm font-bold">جستجوی واژه در این ویدیو</p>
@@ -32,7 +38,7 @@ export const WordSearch: React.FC<{ lines: Line[]; playing: WordPlay | null; onP
         {hits.slice(0, 50).map(h => (
           <div key={h[0]} data-no-lookup className="flex gap-2 p-1.5 text-left text-sm">
             <PlayWord id={`#${h[0]}`} hits={[h]} playing={playing} onPlay={onPlay} />
-            <span className="min-w-0 break-words leading-6">{lines.slice(h[0], h[1] + 1).map(l => l.de).join(' ')}</span>
+            <span className="min-w-0 break-words leading-6">{mark(lines.slice(h[0], h[1] + 1).map(l => l.de).join(' '))}</span>
           </div>
         ))}
       </div>
