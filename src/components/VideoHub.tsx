@@ -3,23 +3,23 @@ import { Link2, Search, X } from 'lucide-react';
 import { fetchYouTubeTitle, parseYouTubeId } from '../utils/shadowSource';
 import { vid } from '../utils/videoLib';
 import { VideoWatch, type Practice } from './VideoWatch';
-import { chip, inp, btnPrimary } from './ui';
+import { inp, btnPrimary } from './ui';
+import { SubsOnly, useSubsOnly } from './SubsOnly';
+import { SearchFab } from './TabExtras';
 import { EmptyState, VideoRow } from './VideoCardParts';
 import { FollowButton } from './FollowButton';
 import { VideoHit, searchMediathek, searchYouTube, ytKey } from '../utils/videoSearch';
 
 const box = 'flex items-center gap-2 h-11 bg-card border border-line rounded-2xl px-3';
 const field = 'flex-1 min-w-0 h-full bg-transparent text-sm outline-none';
-type Filter = 'all' | 'orf' | 'mediathek' | 'youtube';
-
-let cache = { q: '', filter: 'all' as Filter, hits: [] as VideoHit[] }; // تا بستن برنامه
+let cache = { q: '', hits: [] as VideoHit[] }; // تا بستن برنامه
 
 /** داخل «افزودن کلیپ» نمایش داده می‌شود؛ سربرگ را صفحهٔ میزبان دارد */
-export const VideoHub: React.FC<{ onPractice: Practice; initial?: VideoHit | null; onExit?: () => void }> = ({ onPractice, initial, onExit }) => {
+export const VideoHub: React.FC<{ onPractice: Practice; initial?: VideoHit | null; onExit?: () => void; /** تب ویدیو: ضربدر شناور جای ذره‌بین */ fab?: boolean }> = ({ onPractice, initial, onExit, fab }) => {
   const [q, setQ] = useState(cache.q);
-  const [filter, setFilter] = useState<Filter>(cache.filter);
+  const [cc, setCc] = useSubsOnly();
   const [hits, setHits] = useState<VideoHit[]>(cache.hits);
-  useEffect(() => { cache = { q, filter, hits }; }, [q, filter, hits]);
+  useEffect(() => { cache = { q, hits }; }, [q, hits]);
   const [key, setKey] = useState(ytKey);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
@@ -53,10 +53,11 @@ export const VideoHub: React.FC<{ onPractice: Practice; initial?: VideoHit | nul
     setBusy(false);
   };
   if (sel) return <VideoWatch key={vid(sel)} hit={sel} onBack={initial && onExit ? onExit : () => setSel(null)} onPractice={onPractice} />;
-  const shown = hits.filter(h => filter === 'all' || (filter === 'orf' ? h.by.startsWith('ORF') : filter === 'mediathek' ? h.src === 'mediathek' && !h.by.startsWith('ORF') : h.src === filter));
-  const filters: [Filter, string][] = [['all', 'همه'], ['mediathek', 'تلویزیون آلمان'], ['orf', 'تلویزیون اتریش'], ['youtube', 'YouTube']];
+  // جستجوی یوتیوب از خودش فقط ویدیوی زیرنویس‌دار می‌خواهد (videoCaption)
+  const shown = cc ? hits.filter(h => h.src === 'youtube' || !!h.subs) : hits;
   return (
-    <div className="space-y-3 text-right" dir="rtl">
+    <div className="space-y-3 text-right pb-24" dir="rtl">
+      {fab && onExit && <SearchFab open onToggle={onExit} />}
       <p className="text-2xs text-muted">تلویزیون آلمان و یوتیوب در یک جستجو</p>
       <div className={box}>
         <button data-no-ico type="button" aria-label="جستجو" onClick={run} disabled={busy} className="p-1 text-muted shrink-0 disabled:animate-pulse"><Search size={16} /></button>
@@ -69,11 +70,7 @@ export const VideoHub: React.FC<{ onPractice: Practice; initial?: VideoHit | nul
         {link && !opening && <button data-no-ico type="button" aria-label="پاک کردن لینک" onClick={() => setLink('')} className="p-1 text-muted shrink-0"><X size={16} /></button>}
       </div>
       {link && !opening && !parseYouTubeId(link) && <p className="text-xs text-danger">این لینک یوتیوب نیست.</p>}
-      <div data-no-swipe className="flex gap-2 overflow-x-auto pb-1">
-        {filters.map(([id, label]) => (
-          <button key={id} type="button" className={chip(filter === id)} onClick={() => setFilter(id)}>{label}</button>
-        ))}
-      </div>
+      <SubsOnly on={cc} onChange={setCc} />
       {key ? <button type="button" className="text-2xs underline text-muted" onClick={() => { localStorage.removeItem('shadow_yt_key'); setKey(''); }}>تغییر کلید یوتیوب</button> : (
         <div className="flex gap-2"><input dir="ltr" type="password" className={inp} value={draft} onChange={e => setDraft(e.target.value)} placeholder="YouTube API key" />
           <button type="button" className={btnPrimary} onClick={() => { localStorage.setItem('shadow_yt_key', draft.trim()); setKey(draft.trim()); }}>ذخیره</button></div>
@@ -81,7 +78,7 @@ export const VideoHub: React.FC<{ onPractice: Practice; initial?: VideoHit | nul
       {msg && <p className="text-xs text-muted">{msg}</p>}
       {busy && <div role="status" aria-label="در حال جستجو" className="space-y-2">{[0, 1, 2].map(i => <div key={i} className="h-24 rounded-2xl bg-sunken animate-pulse" />)}</div>}
       {!busy && !!hits.length && <p className="text-2xs text-muted">{shown.length.toLocaleString('fa-IR')} نتیجه</p>}
-      {!busy && !!hits.length && !shown.length && <EmptyState text="در این منبع نتیجه‌ای نیست؛ «همه» را انتخاب کن." />}
+      {!busy && !!hits.length && !shown.length && <EmptyState text="نتیجهٔ زیرنویس‌داری نیست؛ تیک «فقط زیرنویس‌دارها» را بردار." />}
       {!busy && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
           {shown.map(h => <VideoRow key={h.src + h.id} hit={h} onOpen={setSel}><FollowButton hit={h} /></VideoRow>)}

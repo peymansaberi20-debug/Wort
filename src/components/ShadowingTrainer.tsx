@@ -737,7 +737,7 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
         </>}
         {tab === 'podcast' && <PodcastPicker action="🎤 تمرین Shadowing" busy={busy} onPick={buildFromEpisode} onCancel={cancelEpisode} />}
         {tab === 'search' && <>
-          <VideoHub onPractice={buildFromHit} initial={watch} onExit={onExit} />
+          <VideoHub onPractice={buildFromHit} initial={watch} onExit={onExit} fab={searchOnly} />
         </>}
       </div>
       {tab !== 'search' && tab !== 'podcast' && <>
