@@ -10,7 +10,6 @@ import { ThemeSettingsSection } from '../components/ThemeSettingsSection';
 import { MobileMenuCard } from '../components/MobileMenuCard';
 import { SettingsSectionCard } from '../components/SettingsSectionCard';
 import { PageTabs, PageTitle } from '../components/PageTabs';
-import { tileSpan } from '../components/tileSpan';
 import { NavCrumbs } from '../components/NavCrumbs';
 import { Ico } from '../components/AppIcon';
 import { StorageHealthCard } from '../components/StorageHealthCard';
@@ -18,18 +17,18 @@ import { AboutModal } from '../components/AboutModal';
 import { CategoryMultiSelect } from '../components/CategoryMultiSelect';
 
 import { ModalBackdrop } from '../components/ModalBackdrop';
-/** تب‌های تنظیمات — به ترتیب: فضای ابری، پوسته و تم‌ها، سپس بقیه (یادگیری ← هدف ← صدا ← هوش مصنوعی ← داده‌ها ← درباره) */
+/** تب‌های تنظیمات — ترتیب کاشی‌ها: پشتیبان‌گیری (تمام‌عرض)، سپس دو تا دو تا (ابری/پوسته، یادگیری/هدف)، سپس سه تا سه تا */
 export const SETTINGS_TABS = [
+  { id: 'backup', icon: '💾', label: 'ذخیره و پشتیبان‌گیری', de: 'Sicherung', desc: 'نسخهٔ کامل، CSV، Anki و پشتیبان خودکار' },
   { id: 'cloud', icon: '☁️', label: 'فضای ابری', de: 'Cloud', desc: 'ورود به حساب و همگام‌سازی بین دستگاه‌ها' },
   { id: 'appearance', icon: '🎨', label: 'پوسته و تم‌ها', de: 'Design', desc: 'تم، اندازهٔ فونت و چیدمان منو' },
   { id: 'learning', icon: '🎓', label: 'یادگیری و مرور', de: 'Lernen', desc: 'ترجمه، سهمیهٔ روزانه، مرور و تایمر' },
   { id: 'goal', icon: '🎯', label: 'هدف روزانه و یادآوری', de: 'Tagesziel', desc: 'هدف کارت‌ها و یادآورها' },
-  { id: 'audio', icon: '🔊', label: 'صدا و تلفظ', de: 'Audio', desc: 'صدا، لهجه و سرعت گفتار' },
-  { id: 'ai', icon: '🤖', label: 'هوش مصنوعی', de: 'KI', desc: 'انتخاب سرویس و کلید API' },
-  { id: 'backup', icon: '💾', label: 'ذخیره و پشتیبان‌گیری', de: 'Sicherung', desc: 'نسخهٔ کامل، CSV، Anki و پشتیبان خودکار' },
   { id: 'restore', icon: '♻️', label: 'بازیابی پشتیبان', de: 'Wiederherstellung', desc: 'برگرداندن واژگان و تنظیمات از فایل' },
   { id: 'io', icon: '📥', label: 'ورود واژگان', de: 'Wortimport', desc: 'ورود از Excel، CSV، JSON یا تصویر' },
   { id: 'data', icon: '⚠️', label: 'مدیریت داده‌ها', de: 'Datenverwaltung', desc: 'سابقهٔ مرور، حذف و فضای ذخیره‌سازی' },
+  { id: 'audio', icon: '🔊', label: 'صدا و تلفظ', de: 'Audio', desc: 'صدا، لهجه و سرعت گفتار' },
+  { id: 'ai', icon: '🤖', label: 'هوش مصنوعی', de: 'KI', desc: 'انتخاب سرویس و کلید API' },
   { id: 'about', icon: 'ℹ️', label: 'درباره برنامه', de: 'Über die App', desc: 'نسخه، قابلیت‌ها و سازنده' }
 ] as const;
 type SettingsTabId = typeof SETTINGS_TABS[number]['id'];
@@ -246,12 +245,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     <div className="wb-flat space-y-4 text-right" dir="rtl">
       {(!current || SHOW_OLD_SETTINGS_TABS) && <PageTitle>Einstellungen</PageTitle>}
       {!current ? (
-        <div className="wb-tiles pb-16">
+        <div className="wb-tiles">
           {tabs.map((t, i) => (
-            <button key={t.id} data-no-ico type="button" onClick={() => { listScroll.current = window.scrollY; onNavigateSection(t.id); }} style={{ '--span': tileSpan(i, tabs.length) } as React.CSSProperties}
-              className="wb-tile text-right min-h-[7.5rem] p-3 flex flex-col justify-between gap-2 active:scale-[.98]">
+            <button key={t.id} data-no-ico type="button" onClick={() => { listScroll.current = window.scrollY; onNavigateSection(t.id); }} style={{ '--span': i === 0 ? 6 : i < 5 ? 3 : 2 } as React.CSSProperties}
+              className="wb-tile text-right min-h-[clamp(4.75rem,11dvh,6.5rem)] md:min-h-[7.5rem] p-2 md:p-3 flex flex-col justify-between gap-1 md:gap-2 active:scale-[.98]">
               <span className="text-xl">{t.icon}</span>
-              <b className="text-sm font-extrabold leading-snug">{t.label}</b>
+              <b className="text-xs md:text-sm font-extrabold leading-snug">{t.label}</b>
             </button>
           ))}
         </div>
