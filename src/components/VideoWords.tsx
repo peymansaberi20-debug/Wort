@@ -25,12 +25,14 @@ export const VideoWords: React.FC = () => {
   const [q, setQ] = useState(lastQuery);
   const [recent, setRecent] = useState(loadRecent);
   const [mine, setMine] = useState(pick);
+  const [searching, setSearching] = useState(false);
   const run = (s: string) => {
     const next = youglishQuery(s);
     if (!next) return;
     lastQuery = next; setText(next); setQ(next);
     const list = [next, ...recent.filter(x => x !== next)].slice(0, 5);
     setRecent(list); saveRecent(list);
+    (document.activeElement as HTMLElement | null)?.blur();
   };
   const chips = (list: string[]) => (
     <div data-no-swipe dir="ltr" className={row}>
@@ -42,7 +44,7 @@ export const VideoWords: React.FC = () => {
   );
 
   return (
-    <div className="space-y-4">
+    <div className="!-mt-3 space-y-2" onFocus={e => { if ((e.target as HTMLElement).tagName === 'INPUT') setSearching(true); }} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setSearching(false); }}>
       <form dir="ltr" role="search" onSubmit={e => { e.preventDefault(); run(text); }} className="flex items-center gap-2 bg-card border border-line rounded-2xl pl-3 pr-1.5 py-1.5 focus-within:border-primary">
         <Search size={18} className="text-muted shrink-0" />
         <input lang="de" value={text} onChange={e => setText(e.target.value)} enterKeyHint="search" aria-label="واژه یا عبارت آلمانی" placeholder="Wort oder Ausdruck …" className="flex-1 min-w-0 bg-transparent text-base outline-none" />
@@ -50,8 +52,8 @@ export const VideoWords: React.FC = () => {
         <button data-no-ico type="submit" disabled={!youglishQuery(text)} className="h-9 px-4 rounded-xl bg-primary-solid text-white text-xs font-bold disabled:opacity-40">بشنو</button>
       </form>
 
-      {q && <YouGlishPlayer query={q} variant="video" />}
-
+      {(searching || !q) && (
+      <div className="space-y-3" onMouseDown={e => e.preventDefault()}>
       {!!recent.length && (
         <section className="space-y-1.5">
           <div dir="ltr" className="flex items-center justify-between">
@@ -70,6 +72,9 @@ export const VideoWords: React.FC = () => {
           {chips(mine)}
         </section>
       ) : !q && <p className="text-xs text-muted text-center">یک واژه یا عبارت آلمانی بنویس تا آن را در ویدیوهای واقعی بشنوی.</p>}
+      </div>
+      )}
+      {q && <YouGlishPlayer query={q} />}
     </div>
   );
 };

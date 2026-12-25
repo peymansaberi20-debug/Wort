@@ -42,7 +42,7 @@ const PhraseShadow: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           <Search size={14} /> جستجو
         </button>
       </div>
-      {recent.length > 0 && (
+      {recent.length > 0 && (!query || text !== query) && (
         <div className="flex flex-nowrap gap-1.5 overflow-x-auto" dir="ltr">
           {recent.map(r => <button key={r} type="button" onClick={() => run(r)} className={`${chip(r === query)} shrink-0 whitespace-nowrap max-w-[10rem] truncate`}>{r}</button>)}
         </div>
