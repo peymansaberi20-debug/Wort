@@ -39,7 +39,7 @@ export const FaLine: React.FC<{ de: string; showAll: boolean; word?: string; liv
   return (
     <div data-no-lookup dir="rtl">
       <button data-no-ico type="button" disabled={busy} aria-expanded={shown} aria-label={shown ? 'مخفی کردن ترجمه' : 'نمایش ترجمهٔ فارسی'} onClick={click} className="block w-full text-right py-1 overflow-hidden">
-        {busy ? <span className="block text-xs font-bold text-primary animate-pulse">در حال ترجمه…</span>
+        {busy ? <span className="block text-xs font-bold text-primary animate-pulse">…</span>
           : shown ? <span className="block text-sm font-normal text-muted leading-7">{marked()}</span>
             : <span aria-hidden className="block truncate text-sm font-normal text-muted leading-7 select-none blur-[5px] opacity-70">{fa || 'ترجمهٔ فارسی این جمله با یک لمس اینجا دیده می‌شود'}</span>}
       </button>

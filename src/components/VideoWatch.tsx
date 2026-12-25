@@ -22,7 +22,7 @@ import { parseSubs, type Cue, type VideoHit } from '../utils/videoSearch';
 import { parseTranscript, type Seg } from '../utils/shadowSubtitles';
 import { cachedSubs, dropSubs, keepSubs } from '../utils/shadowFetchSubs';
 import { segIndexAt } from '../utils/shadowSegmenter';
-import { getFa, translateOne, useFa } from '../utils/podFa';
+import { getFa, translateAhead, AHEAD, useFa } from '../utils/podFa';
 import { get, put } from '../utils/podStudy';
 import { cleanCues, crossedEnd, cuesInRange, toLines, toSentences } from '../utils/videoSubs';
 
@@ -166,16 +166,17 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
   useFa();
   const fa = cur ? getFa(cur.de) : '';
   const [faErr, setFaErr] = useState('');
-  // ترجمه فقط برای جملهٔ فعلی و بعدی؛ در کش مشترک متن پادکست می‌ماند
+  // جملهٔ فعلی و چند جملهٔ بعد از پیش ترجمه می‌شوند (پیش از شروع: از اول متن)
   useEffect(() => {
-    if (!prefs.fa || !cur || faErr) return;
+    if (!prefs.fa || !lines.length || faErr) return;
+    const at = Math.max(0, idx);
     const t = window.setTimeout(() => {
-      translateOne(cur.de)
-        .then(() => { const next = lines[idx + 1]; if (next) return translateOne(next.de); })
-        .catch((e: any) => setFaErr(e?.message || 'ترجمه ناموفق بود'));
-    }, 250);
+      translateAhead(lines.slice(at, at + AHEAD + 1).map(l => l.de))
+        // خطای جمله‌های جلوتر تا وقتی جملهٔ فعلی ترجمه دارد نشان داده نمی‌شود
+        .catch((e: any) => { if (lines[at] && !getFa(lines[at].de)) setFaErr(e?.message || 'ترجمه ناموفق بود'); });
+    }, 150);
     return () => clearTimeout(t);
-  }, [cur?.de, prefs.fa, faErr]);
+  }, [lines, idx, prefs.fa, faErr]);
 
   const isPlaying = () => (hit.src === 'youtube' ? yt.current?.getPlayerState?.() === 1 : !!video.current && !video.current.paused);
   const [playing, setPlaying] = useState(false);
@@ -293,7 +294,7 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
       <button data-no-ico type="button" aria-pressed={prefs.fa} onClick={() => { setFaErr(''); set({ fa: !prefs.fa }); }} className={chip(prefs.fa)}>فارسی</button>
     </>
   );
-  const faText = fa || (faErr ? <button data-no-ico type="button" onClick={() => setFaErr('')} className="pointer-events-auto text-danger font-bold">{faErr} دوباره امتحان کن</button> : 'در حال ترجمه…');
+  const faText = fa || (faErr ? <button data-no-ico type="button" onClick={() => setFaErr('')} className="pointer-events-auto text-danger font-bold">{faErr} دوباره امتحان کن</button> : '…');
   const action = 'flex-1 min-w-0 max-w-[15rem] h-11 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5';
   const tool = `${chip(false)} inline-flex items-center gap-1 !px-2`;
 
@@ -325,7 +326,7 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
               )}
             </ZoomFrame>
             {fs && cur && (prefs.de || prefs.fa) && (
-              <FsSubtitle text={cur.de} showDe={prefs.de} fa={prefs.fa ? fa || (faErr ? 'ترجمه در دسترس نیست' : 'در حال ترجمه…') : ''} player={player} seq={seq} onAdd={quickAdd} findWord={findWord} onProfile={openProfile} />
+              <FsSubtitle text={cur.de} showDe={prefs.de} fa={prefs.fa ? fa || (faErr ? 'ترجمه در دسترس نیست' : '') : ''} player={player} seq={seq} onAdd={quickAdd} findWord={findWord} onProfile={openProfile} />
             )}
           </div>
         </div>

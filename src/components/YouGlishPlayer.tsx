@@ -157,12 +157,10 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; headerS
     setFa('');
     if (!showFa || !caption) return;
     let dead = false;
-    const t = window.setTimeout(() => {
-      translateByEngine(caption)
-        .then(v => { if (!dead) setFa(v); })
-        .catch((e: any) => { if (!dead) setFa(e?.message || 'ترجمه انجام نشد.'); });
-    }, 500);
-    return () => { dead = true; window.clearTimeout(t); };
+    translateByEngine(caption)
+      .then(v => { if (!dead) setFa(v); })
+      .catch((e: any) => { if (!dead) setFa(e?.message || 'ترجمه انجام نشد.'); });
+    return () => { dead = true; };
   }, [caption, showFa]);
 
   const playingRef = useRef(playing);
@@ -264,7 +262,7 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; headerS
             aria-pressed={showFa} title={showFa ? 'مخفی‌کردن ترجمه' : 'نمایش ترجمه'} className="w-8 h-8 shrink-0 rounded-lg border border-line flex items-center justify-center text-primary">
             {showFa ? <Eye size={15} /> : <EyeOff size={15} />}
           </button>
-          <p className="flex-1 text-center text-sm leading-7">{showFa ? (fa || (caption ? 'در حال ترجمه…' : '')) : <span className="text-2xs text-muted">ترجمه پنهان است</span>}</p>
+          <p className="flex-1 text-center text-sm leading-7">{showFa ? fa : <span className="text-2xs text-muted">ترجمه پنهان است</span>}</p>
         </div>
       )}
       <div className="flex justify-center gap-1.5 flex-wrap" dir="ltr">

@@ -40,7 +40,8 @@ import { VideoHub } from './VideoHub';
 import { FolderSelect, VideoLibrary } from './VideoLibrary';
 import type { VideoHit } from '../utils/videoSearch';
 import { findSameClip } from '../utils/videoSubs';
-import { getFa } from '../utils/podFa';
+import { AHEAD, getFa } from '../utils/podFa';
+import { getTrEngine, googleLines } from '../utils/faTranslate';
 import { PublicLibrary } from './PublicLibrary';
 import { publishClip } from '../utils/shadowLibrary';
 import { removeClipId } from '../utils/shadowStore';
@@ -957,7 +958,8 @@ const PlayView: React.FC<{
   const [peek, setPeek] = useState(false);
   const [showFa, setShowFa] = useState(false);
   const [faFail, setFaFail] = useState('');
-  const onePending = useRef(new Set<string>());
+  const onePending = useRef(new Map<string, Promise<void>>());
+  const usedEye = useRef(false);
   const [rec, setRec] = useState<'idle' | 'rec'>('idle');
   const [reps, setReps] = useState(() => Number(lsGet('wb_shadow_reps_v1', '1')) || 1);
   const [gap, setGap] = useState(() => Number(lsGet('wb_shadow_gap_v1', '0')) || 0);
@@ -1059,16 +1061,38 @@ const PlayView: React.FC<{
   };
   useEffect(() => { let on = true; void loadFa(() => on); return () => { on = false; }; }, [clip.id]);
 
-  /** چشم: فقط همین یک جمله، بدون سؤال */
+  /** ترجمهٔ چند جمله طبق موتور؛ آنچه در راه است دوباره درخواست نمی‌شود */
+  const fetchFa = (list: Seg[], tr: (l: Seg[]) => Promise<Map<string, string>> = autoFa): Promise<unknown> => {
+    const need = list.filter(x => x.de.trim() && !x.fa && !onePending.current.has(x.de));
+    if (need.length) {
+      const p = tr(need).then(map => {
+        const cur = clipRef.current;
+        if (cur.id !== clip.id) return;
+        const next = { ...cur, segs: cur.segs.map(x => !x.fa && map.has(x.de) ? { ...x, fa: map.get(x.de) } : x) };
+        clipRef.current = next;
+        onChange(next);
+      }).finally(() => need.forEach(x => onePending.current.delete(x.de)));
+      need.forEach(x => onePending.current.set(x.de, p));
+    }
+    return Promise.all(list.map(x => onePending.current.get(x.de)));
+  };
+
+  // جملهٔ فعلی و چند جملهٔ بعد از پیش ترجمه می‌شوند
+  useEffect(() => {
+    // هوش مصنوعی و متنِ پاک‌شده توسط کاربر: فقط بعد از اینکه خودش چشم را زده باشد
+    if (!usedEye.current && (getTrEngine() === 'ai' || lsGet(`wb_shadow_noai_${clip.id}`, ''))) return;
+    // تا وقتی چشم را نزده، فقط گوگل (هوش مصنوعی خودکار اجرا نمی‌شود)
+    void fetchFa(clipRef.current.segs.slice(idx, idx + AHEAD + 1), usedEye.current ? autoFa : l => googleLines(l.map(x => x.de))).catch(() => { /* با زدن چشم دوباره تلاش می‌شود */ });
+  }, [idx, clip.id]);
+
+  /** چشم: بدون سؤال */
   const oneFa = async (de: string) => {
-    if (onePending.current.has(de)) return;
-    onePending.current.add(de); setFaFail('');
+    usedEye.current = true; setFaFail('');
+    const at = Math.max(0, clipRef.current.segs.findIndex(x => x.de === de));
     try {
-      const fa = (await autoFa(clipRef.current.segs.filter(x => x.de === de).slice(0, 1))).get(de);
-      if (!fa) throw new Error('empty');
-      onChange({ ...clipRef.current, segs: clipRef.current.segs.map(x => x.de === de ? { ...x, fa } : x) });
+      await fetchFa(clipRef.current.segs.slice(at, at + AHEAD + 1));
+      if (!clipRef.current.segs.find(x => x.de === de)?.fa) throw new Error('ترجمه ناموفق بود');
     } catch (e: any) { setFaFail(de); showToast(e?.message || 'ترجمه ناموفق بود', true); }
-    finally { onePending.current.delete(de); }
   };
 
   // حلقهٔ پخش: توقف دقیق در پایان جمله (rAF دقیق‌تر از timeupdate است)
@@ -1319,7 +1343,7 @@ const PlayView: React.FC<{
                 </button>
               );
               return showFa
-                ? <div dir="rtl" className="text-sm leading-7">{seg.fa || (faFail === seg.de ? 'ترجمه دریافت نشد؛ دوباره روی چشم بزن.' : 'در حال ترجمه…')}{eye}</div>
+                ? <div dir="rtl" className="text-sm leading-7">{seg.fa || (faFail === seg.de ? 'ترجمه دریافت نشد؛ دوباره روی چشم بزن.' : '…')}{eye}</div>
                 : eye;
             })()}
           </>

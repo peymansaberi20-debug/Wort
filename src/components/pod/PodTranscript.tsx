@@ -3,7 +3,7 @@ import { Play, Minus, Plus, Repeat, Bookmark, AudioLines, Check } from 'lucide-r
 import type { Episode, Range } from '../../utils/podcasts';
 import { findTranscript } from '../../utils/podcasts';
 import { mergeCues, parseTranscript } from '../../utils/shadowSubtitles';
-import { getFa, translateOne, useFa } from '../../utils/podFa';
+import { AHEAD, getFa, translateAhead, useFa } from '../../utils/podFa';
 import { FaBar, FaLine } from './PodFa';
 import { wordAt, useWordMap } from '../../utils/podWords';
 import { cachedTx, isSynced, restoreOwnText, saveTx, wasSynced, type Tx } from '../../utils/podTx';
@@ -150,7 +150,14 @@ export const PodTranscript: React.FC<{ ep: Episode }> = ({ ep }) => {
   const [karaoke, setKaraoke] = useState(() => get('wb_pod_karaoke_v1', true));
   const cur = karaoke && active >= 0 ? segs[active] : undefined;
   const curFa = cur ? getFa(cur.de) : '';
-  useEffect(() => { if (cur && !curFa && pod.playing) void translateOne(cur.de).catch(() => { /* بدون ترجمه */ }); }, [cur?.de, pod.playing]);
+  // هنگام پخش، جملهٔ فعلی و چند جملهٔ بعد از پیش ترجمه می‌شوند
+  useEffect(() => {
+    if (!pod.playing) return;
+    const at = Math.max(0, active);
+    const row = Math.max(0, rows.findIndex(r => r.seg === at));
+    const next = [...segs.slice(at, at + AHEAD + 1), ...rows.slice(row, row + AHEAD + 1)].map(x => x.de);
+    void translateAhead(next).catch(() => { /* بدون ترجمه */ });
+  }, [active, pod.playing, rows]);
   const word = cur ? wordAt(cur.de, (pod.time - off - cur.start) / Math.max(0.5, Math.min(cur.end, segs[active + 1]?.start ?? cur.end) - cur.start)) : -1;
   const faPart = useWordMap(cur?.de || '', curFa, word);
 

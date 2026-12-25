@@ -79,6 +79,20 @@ export function translateOne(de: string): Promise<void> {
   return p;
 }
 
+/** چند جملهٔ جلوتر هم پیشاپیش ترجمه می‌شود */
+export const AHEAD = 5;
+
+/** جملهٔ فعلی و بعدی‌ها یک‌جا؛ آنچه ذخیره یا در راه است دوباره درخواست نمی‌شود */
+export function translateAhead(des: string[]): Promise<void> {
+  const list = [...new Set(des.filter(d => d.trim()))];
+  const need = list.filter(d => !getFa(d) && !single.has(d));
+  if (need.length) {
+    const p = translate(need).then(saveMany).finally(() => need.forEach(d => single.delete(d)));
+    need.forEach(d => single.set(d, p));
+  }
+  return Promise.all(list.map(d => single.get(d))).then(() => undefined);
+}
+
 export interface FaJob { epId: number; done: number; total: number; running: boolean; waiting: boolean; error: string }
 let job: FaJob | null = null;
 let run = 0;

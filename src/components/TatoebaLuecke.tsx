@@ -9,7 +9,9 @@
  *  - بدون هوش مصنوعی و بدون هزینه؛ ترجمهٔ فارسی جمله فقط به‌درخواست (دکمهٔ 🌐)
  *  - تکلیف مستقل است: روی نوبت مرور لایتنر، حلقهٔ روزانه و چالش اثر نمی‌گذارد.
  */
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { getTrEngine, googleLines } from '../utils/faTranslate';
+import { getExplain, saveExplain } from '../utils/aiCache';
 import type { Word } from '../types';
 import { speak } from '../utils/audio';
 import { LevelChips } from './trainerUI';
@@ -71,6 +73,16 @@ export const TatoebaLuecke: React.FC<TatoebaLueckeProps> = ({ words, onViewWord,
   };
 
   const cur = items[idx];
+
+  // ترجمهٔ سؤال فعلی و ۵ سؤال بعد پیشاپیش و فقط با گوگل ذخیره می‌شود (تا زدن دکمه پنهان است)
+  useEffect(() => {
+    if (screen !== 'run' || getTrEngine() === 'ai') return;
+    void (async () => {
+      const need: string[] = [];
+      for (const x of items.slice(idx, idx + 6)) if (!(await getExplain('tr', [x.text]))) need.push(x.text);
+      if (need.length) (await googleLines(need)).forEach((fa, de) => saveExplain('tr', [de], fa));
+    })().catch(() => { /* با دکمه دوباره تلاش می‌شود */ });
+  }, [screen, idx, items]);
 
   const check = () => {
     if (!cur || res === true) return;
