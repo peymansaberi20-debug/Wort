@@ -75,8 +75,8 @@ export const DiscoverHome: React.FC<{ part: 'all' | 'learn' | 'channels'; onOpen
   );
 };
 
-export const DiscoverPage: React.FC<{ tab: string; row: (h: VideoHit) => React.ReactNode; onWatch: (h: VideoHit) => void }> = ({ tab, row, onWatch }) => {
+export const DiscoverPage: React.FC<{ tab: string; row: (h: VideoHit) => React.ReactNode; onWatch: (h: VideoHit) => void; topic: string; onTopic: (t: string) => void }> = ({ tab, row, onWatch, topic, onTopic }) => {
   const it = ALL.find(x => `d:${x.id}` === tab);
   if (it === FILMS) return <FilmsPage color={it.color} onWatch={onWatch} />;
-  return it ? <TvChannel name={it.name} channel={it.channel} term={it.q} yt={it.yt} color={it.color} row={row} onWatch={onWatch} /> : null;
+  return it ? <TvChannel name={it.name} channel={it.channel} term={it.q} yt={it.yt} color={it.color} row={row} onWatch={onWatch} topic={topic} onTopic={onTopic} /> : null;
 };

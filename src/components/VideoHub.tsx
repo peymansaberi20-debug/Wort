@@ -8,6 +8,7 @@ import { SubsOnly, useSubsOnly } from './SubsOnly';
 import { SearchFab } from './TabExtras';
 import { EmptyState, VideoRow } from './VideoCardParts';
 import { FollowButton } from './FollowButton';
+import { dedupeHits } from '../utils/tvDedupe';
 import { VideoHit, searchMediathek, searchYouTube, ytKey } from '../utils/videoSearch';
 
 const box = 'flex items-center gap-2 h-11 bg-card border border-line rounded-2xl px-3';
@@ -48,7 +49,8 @@ export const VideoHub: React.FC<{ onPractice: Practice; initial?: VideoHit | nul
     const mix: VideoHit[] = [];
     for (let k = 0; k < Math.max(m.length, y.length); k++) { if (m[k]) mix.push(m[k]); if (y[k]) mix.push(y[k]); }
     mix.push(...at.filter(a => !mix.some(x => x.id === a.id)));
-    setHits(mix);
+    const unique = dedupeHits(mix);
+    setHits(unique);
     setMsg(res.some(r => r.status === 'rejected') ? (mix.length ? 'یکی از منبع‌ها پاسخ نداد.' : 'جستجو ناموفق بود؛ اتصال را بررسی کن و دوباره امتحان کن.') : mix.length ? '' : 'نتیجه‌ای پیدا نشد.');
     setBusy(false);
   };

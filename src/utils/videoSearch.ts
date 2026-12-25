@@ -1,6 +1,6 @@
 /** جستجوی مشترک ویدیو. هیچ محتوایی ذخیره یا کپی نمی‌شود؛ همه از سرور اصلی پخش می‌شود. */
 export type Source = 'mediathek' | 'youtube';
-export interface VideoHit { src: Source; id: string; title: string; by: string; video?: string; subs?: string; page: string; channel?: string; channelId?: string; topic?: string; ts?: number; mins?: number }
+export interface VideoHit { src: Source; id: string; title: string; by: string; video?: string; subs?: string; page: string; channel?: string; channelId?: string; topic?: string; ts?: number; mins?: number; secs?: number }
 export interface Cue { start: number; end: number; text: string }
 
 export const ytKey = () => { try { return localStorage.getItem('shadow_yt_key') || ''; } catch { return ''; } };
@@ -22,7 +22,7 @@ export async function queryMediathekPage(queries: { fields: string[]; query: str
     return { more: list.length >= size, hits: list.filter(x => /^https?:/.test(x.url_video || '')).map(x => ({
       src: 'mediathek' as const, id: x.url_video, title: x.title, by: `${x.channel} · ${x.topic}`,
       video: x.url_video.replace(/^http:/, 'https:'), subs: (x.url_subtitle || '').replace(/^http:/, 'https:'), page: x.url_website || x.url_video,
-      channel: x.channel, topic: x.topic, ts: Number(x.timestamp) || 0, mins: Math.round((Number(x.duration) || 0) / 60),
+      channel: x.channel, topic: x.topic, ts: Number(x.timestamp) || 0, mins: Math.round((Number(x.duration) || 0) / 60), secs: Number(x.duration) || 0,
     })) };
   } finally { clearTimeout(t); }
 }

@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { queryMediathek, type VideoHit } from './videoSearch';
 import { showId, type TvShow } from './videoLib';
+import { dedupeHits, topicKey } from './tvDedupe';
 
 const CACHE = 'wb_tv_eps_v1';
 const TTL = 10 * 60_000;
@@ -15,8 +16,7 @@ const read = (): Cache => { try { return JSON.parse(localStorage.getItem(CACHE) 
 /** جستجوی سرور کلمه‌ای است؛ فقط همان شبکه و همان برنامه نگه داشته می‌شود */
 export async function showEpisodes(s: TvShow): Promise<VideoHit[]> {
   const all = await queryMediathek([{ fields: ['topic'], query: s.topic }, { fields: ['channel'], query: s.channel }], 500);
-  const seen = new Set<string>();
-  return all.filter(h => h.channel === s.channel && h.topic === s.topic && !seen.has(h.id) && !!seen.add(h.id)).slice(0, KEEP);
+  return dedupeHits(all.filter(h => h.channel === s.channel && topicKey(h.topic) === topicKey(s.topic))).slice(0, KEEP);
 }
 
 export function useTvFeed(shows: TvShow[]) {

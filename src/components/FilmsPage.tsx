@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { SubsOnly, useSubsOnly } from './SubsOnly';
 import { Search } from 'lucide-react';
 import { Tile } from './TvChannel';
+import { dedupeHits } from '../utils/tvDedupe';
 import { GENRES, emptyRow, loadRow, merge, readRow, rowKey, youTube, type Genre, type Row } from '../utils/films';
 import { queryMediathekPage, ytKey, type VideoHit } from '../utils/videoSearch';
 
@@ -25,7 +26,7 @@ const Results: React.FC<{ q: string; cc: boolean; onWatch: (h: VideoHit) => void
     set({ ...n, busy: false });
   };
   useEffect(() => { load(); }, []);
-  const hits = mix(s).filter(h => !cc || !!h.subs);
+  const hits = dedupeHits(mix(s)).filter(h => !cc || !!h.subs);
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">{hits.map(h => <Tile key={h.id} h={h} onWatch={onWatch} cls="" />)}</div>
@@ -51,7 +52,7 @@ const GenreRow: React.FC<{ g: Genre; big: boolean; all: number; cc: boolean; onW
   useEffect(() => { readRow(rowKey(g, cc)).then(r => { setRow(r); load(false); }); }, []);
   const seenAll = useRef(all);
   useEffect(() => { if (all !== seenAll.current) { seenAll.current = all; load(true); } }, [all]);
-  const hits = mix(row).filter(h => !cc || !!h.subs);
+  const hits = dedupeHits(mix(row)).filter(h => !cc || !!h.subs);
   const canMore = row.more || (!!ytKey() && !row.ytDone);
   return (
     <section className="space-y-2">
