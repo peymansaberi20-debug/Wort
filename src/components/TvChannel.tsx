@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { Search } from 'lucide-react';
 import { queryMediathekPage, searchYouTube, ytKey, type VideoHit } from '../utils/videoSearch';
+import { SubsOnly, useSubsOnly } from './SubsOnly';
 import { ChannelLogo, EpArt } from './TvArt';
 import { FollowButton } from './FollowButton';
 
@@ -57,7 +58,10 @@ export const TvChannel: React.FC<{ channel?: string; name: string; term?: string
   const [q, setQ] = useState('');
   const [topic, setTopic] = useState('');
   const [rails, setRails] = useState(10);
-  const p = usePages(channel, topic, q, term, yt);
+  const pages = usePages(channel, topic, q, term, yt);
+  const [cc, setCc] = useSubsOnly();
+  // یوتیوبِ دوره‌های DW از قبل با فیلتر زیرنویس جستجو می‌شود
+  const p = { ...pages, hits: cc ? pages.hits.filter(h => h.src === 'youtube' || !!h.subs) : pages.hits };
   const groups = new Map<string, VideoHit[]>();
   p.hits.forEach(h => { const k = h.topic || name; groups.set(k, [...(groups.get(k) || []), h]); });
   const topics = [...groups];
@@ -75,6 +79,7 @@ export const TvChannel: React.FC<{ channel?: string; name: string; term?: string
         <button data-no-ico type="submit" aria-label="جستجو" className="text-muted"><Search size={16} /></button>
         <input dir="auto" value={draft} enterKeyHint="search" onChange={e => { setDraft(e.target.value); if (!e.target.value) setQ(''); }} placeholder={`جستجو در ${topic || name}`} className="flex-1 min-w-0 bg-transparent py-2.5 text-sm outline-none" />
       </form>
+      <SubsOnly on={cc} onChange={setCc} />
       {topic && <button data-no-ico type="button" onClick={() => setTopic('')} className="text-sm font-bold text-primary">همهٔ برنامه‌ها</button>}
       {topic && p.hits[0] && <FollowButton key={topic} hit={p.hits[0]} />}
       {grid ? (
