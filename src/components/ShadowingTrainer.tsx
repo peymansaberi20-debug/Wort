@@ -16,7 +16,7 @@ import { HANDOFF_EVENT, peekHandoff, takeHandoff, findTranscript, inRange, markD
 import { aiName, transcribe } from '../utils/whisper';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Pause, Play, Repeat, RotateCcw, SkipBack, SkipForward, Mic, Square, Trash2, Pencil, Plus, Eye, EyeOff, Merge, ChevronDown, FolderOpen, Sparkles, Link2, X, Search, Settings, ExternalLink } from 'lucide-react';
+import { Pause, Play, Repeat, RotateCcw, SkipBack, SkipForward, Mic, Square, Trash2, Pencil, Plus, Eye, EyeOff, Merge, ChevronDown, FolderOpen, Sparkles, Link2, X, Search, Settings } from 'lucide-react';
 import type { Word } from '../types';
 import { ExerciseHeader } from './ExerciseHeader';
 import { IconBtn } from './IconBtn';
@@ -57,7 +57,7 @@ import { googleStream } from '../utils/faTranslate';
 import { PersianSubtitleTools } from './PersianSubtitleTools';
 import { fetchSubs, getSubKey } from '../utils/shadowFetchSubs';
 import { transcribeWithGemini, ShadowAiError } from '../utils/shadowAI';
-import { ShadowingCropper, VideoToolbar, ZoomFrame } from './ShadowingCropper';
+import { ShadowingCropper, ZoomFrame, VideoShowBar, type VideoActions } from './ShadowingCropper';
 import { useVideoFullscreen } from '../utils/useVideoFullscreen';
 import {
   learnedCount, loadClips, mediaDelete, mediaGet, mediaPut, newClipId, packPeaks, saveClips, unpackPeaks, upsertClip,
@@ -178,8 +178,9 @@ interface StageProps {
   onDriver: (d: MediaDriver | null) => void; onEnded: () => void; onError: (msg: string) => void;
   fill?: boolean;
   tools?: boolean;
+  actions?: VideoActions;
 }
-const MediaStage: React.FC<StageProps> = ({ clip, src, onDriver, onEnded, onError, fill, tools }) => {
+const MediaStage: React.FC<StageProps> = ({ clip, src, onDriver, onEnded, onError, fill, tools, actions }) => {
   const cb = useRef({ onDriver, onEnded, onError });
   cb.current = { onDriver, onEnded, onError };
   const ytId = clip.source?.type === 'youtube' ? clip.source.id : null;
@@ -222,7 +223,7 @@ const MediaStage: React.FC<StageProps> = ({ clip, src, onDriver, onEnded, onErro
   }, [ytId]);
 
   if (ytId) return (
-    <ZoomFrame key={ytId} fill={fill} tools={tools} dimZoom initialHeight={null} autoClass="md:max-w-[calc(38dvh*16/9)] lg:max-w-[calc(max(16rem,100dvh-25rem)*16/9)]">
+    <ZoomFrame key={ytId} fill={fill} tools={tools} actions={actions} dimZoom initialHeight={null} autoClass="md:max-w-[calc(38dvh*16/9)] lg:max-w-[calc(max(16rem,100dvh-25rem)*16/9)]">
       <div ref={boxRef} className="w-full h-full" />
     </ZoomFrame>
   );
@@ -231,6 +232,7 @@ const MediaStage: React.FC<StageProps> = ({ clip, src, onDriver, onEnded, onErro
     ? <ShadowingCropper
         fill={fill}
         tools={tools}
+        actions={actions}
         videoSrc={src || ''}
         onDriver={d => cb.current.onDriver(d)}
         onEnded={() => cb.current.onEnded()}
@@ -1171,6 +1173,7 @@ const PlayView: React.FC<{
   /** همان دکمه‌های تب «ویدیو»: پنهان‌کردن و اندازه */
   const [videoHidden, setVideoHidden] = useState(false);
   const [sizeTools, setSizeTools] = useState(false);
+  const source = clip.source?.type === 'youtube' ? { url: `https://youtu.be/${clip.source.id}` } : undefined;
   const curRef = useRef<HTMLDivElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
   useEffect(() => { const el = curRef.current; if (idx > 0 && el) { el.style.scrollMarginTop = window.matchMedia?.('(min-width: 1024px)').matches ? '0px' : `${(topRef.current?.offsetHeight || 0) + 64}px`; el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }, [idx, fs]);
@@ -1389,6 +1392,7 @@ const PlayView: React.FC<{
       <div className={fs ? 'relative flex-1 min-h-0' : hasVideo && videoHidden ? 'h-0 overflow-hidden invisible !m-0' : ''}>
       <MediaStage
         clip={clip} src={src} onDriver={handleDriver} fill={fs} tools={sizeTools}
+        actions={{ onFs: enterFs, onHide: () => setVideoHidden(true), onTools: () => setSizeTools(v => !v), source }}
         onEnded={() => { setPlaying(false); segEndRef.current(); }}
         onError={m => { setStageErr(m); setPlaying(false); }}
       />
@@ -1409,11 +1413,9 @@ const PlayView: React.FC<{
         </>
       )}
       </div>
-      {hasVideo && !fs && (
+      {hasVideo && !fs && videoHidden && (
         <div className="py-1">
-          <VideoToolbar hidden={videoHidden} tools={sizeTools} onFs={enterFs} onHidden={() => setVideoHidden(h => !h)} onTools={() => setSizeTools(v => !v)}>
-            {clip.source?.type === 'youtube' && <a href={`https://youtu.be/${clip.source.id}`} target="_blank" rel="noreferrer" aria-label="منبع اصلی" title="منبع اصلی" className="px-2 py-1.5 rounded-lg border border-line bg-card text-ink"><ExternalLink size={14} /></a>}
-          </VideoToolbar>
+          <VideoShowBar onShow={() => setVideoHidden(false)} onFs={enterFs} source={source} />
         </div>
       )}
       <div className={fs ? 'shrink-0 bg-card text-ink border-t border-line px-2' : 'contents'} style={fs ? { paddingBottom: 'calc(0.25rem + env(safe-area-inset-bottom, 0px))' } : undefined}>

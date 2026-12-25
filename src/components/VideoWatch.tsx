@@ -1,8 +1,8 @@
 /** صفحهٔ تماشا: پخش ویدیو + زیرنویس آلمانی/فارسی، حرکت جمله‌به‌جمله و ساخت تمرین از یک بازه */
 import { cueContext } from '../utils/separable';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Captions, ChevronDown, CirclePause, ChevronRight, ChevronUp, ExternalLink, Maximize, Mic, Pause, Play, Repeat1, Scaling, SkipBack, SkipForward, Star, Timer, X } from 'lucide-react';
-import { ZoomFrame } from './ShadowingCropper';
+import { Captions, ChevronDown, CirclePause, ChevronRight, ChevronUp, Mic, Pause, Play, Repeat1, SkipBack, SkipForward, Star, Timer, X } from 'lucide-react';
+import { ZoomFrame, VideoShowBar } from './ShadowingCropper';
 import { lockScroll, unlockScroll } from './ModalBackdrop';
 import { useVideoFullscreen } from '../utils/useVideoFullscreen';
 import { loadYouTubeApi, htmlDriver, youTubeDriver, ytErrorMessage, type MediaDriver } from '../utils/shadowDriver';
@@ -393,7 +393,7 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
   );
   const faText = fa || (faErr ? <button data-no-ico type="button" onClick={() => setFaErr('')} className="pointer-events-auto text-danger font-bold">{faErr} دوباره امتحان کن</button> : '…');
   const action = 'flex-1 min-w-0 max-w-[15rem] h-11 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5';
-  const tool = `${chip(false)} inline-flex items-center gap-1 !px-2`;
+  const source = { url: hit.page, label: `منبع اصلی: ${hit.by}` };
 
   return (
     <div ref={root} className="space-y-3 text-right min-w-0" dir="rtl">
@@ -409,10 +409,10 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
       {/* جای پخش‌کننده در درخت ثابت است تا تمام‌صفحه/پنهان‌کردن پخش را از نو نسازد */}
       <div ref={stage} role={fs ? 'dialog' : undefined} aria-modal={fs || undefined} aria-label={fs ? 'پخش تمام‌صفحه' : undefined}
         style={fs ? { padding: 'env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px)' } : { top }}
-        className={fs ? 'fixed inset-0 z-[60] !m-0 flex flex-col bg-black' : 'sticky z-[15] bg-card py-1 space-y-1 [--vmax:45dvh] md:[--vmax:60dvh] [@media(max-height:500px)]:[--vmax:32dvh]! ' + (hidden ? '' : '[@media(max-height:500px)]:flex [@media(max-height:500px)]:items-center [@media(max-height:500px)]:gap-2 [@media(max-height:500px)]:space-y-0')}>
-        <div className={fs ? 'flex-1 min-h-0 flex items-center justify-center [container-type:size]' : hidden ? 'h-0 overflow-hidden invisible !m-0' : 'flex-1 min-w-0'}>
+        className={fs ? 'fixed inset-0 z-[60] !m-0 flex flex-col bg-black' : 'sticky z-[15] bg-card py-1 space-y-1 [--vmax:45dvh] md:[--vmax:60dvh] [@media(max-height:500px)]:[--vmax:32dvh]!'}>
+        <div className={fs ? 'flex-1 min-h-0 flex items-center justify-center [container-type:size]' : hidden ? 'h-0 overflow-hidden invisible !m-0' : ''}>
           <div className="relative w-full" style={fs ? { width: 'min(100cqw, 100cqh * 16 / 9)', height: 'min(100cqh, 100cqw * 9 / 16)' } : undefined}>
-            <ZoomFrame fill={fs} tools={tools} nativeControls={hit.src === 'mediathek'} dimZoom maxHeight="var(--vmax)" initialHeight={null} autoClass="md:max-w-[calc(38dvh*16/9)] [@media(max-height:500px)]:max-w-[calc(32dvh*16/9)]">
+            <ZoomFrame fill={fs} tools={tools} actions={{ onFs: goFs, onHide: () => setHidden(true), onTools: () => setTools(t => !t), source }} nativeControls={hit.src === 'mediathek'} dimZoom maxHeight="var(--vmax)" initialHeight={null} autoClass="md:max-w-[calc(38dvh*16/9)] [@media(max-height:500px)]:max-w-[calc(32dvh*16/9)]">
               {hit.src === 'youtube' ? (
                 <div className="w-full h-full [&>iframe]:w-full [&>iframe]:h-full" ref={box} />
               ) : (
@@ -429,14 +429,7 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
         </div>
         {fs ? (
           <div className="shrink-0 flex flex-wrap items-center justify-center gap-1.5 p-1.5">{controls}{sizeBtns}</div>
-        ) : (
-          <div className={`relative flex items-center justify-center gap-1.5 px-10 ${hidden ? '' : '[@media(max-height:500px)]:flex-col [@media(max-height:500px)]:items-stretch'}`}>
-            <button data-no-ico type="button" onClick={goFs} className={tool}><Maximize size={14} />تمام‌صفحه</button>
-            <button data-no-ico type="button" aria-expanded={!hidden} onClick={() => setHidden(h => !h)} className={tool}>{hidden ? <ChevronDown size={14} /> : <ChevronUp size={14} />}{hidden ? 'نمایش ویدیو' : 'پنهان‌کردن'}</button>
-            {!hidden && <button data-no-ico type="button" aria-pressed={tools} onClick={() => setTools(t => !t)} className={`${chip(tools)} inline-flex items-center gap-1 !px-2`}><Scaling size={14} />اندازه</button>}
-            <a href={hit.page} target="_blank" rel="noreferrer" aria-label={`منبع اصلی: ${hit.by}`} title={`منبع اصلی: ${hit.by}`} className={`${chip(false)} !px-2 h-8 flex items-center absolute right-0 top-1/2 -translate-y-1/2 ${hidden ? '' : '[@media(max-height:500px)]:static [@media(max-height:500px)]:translate-y-0 [@media(max-height:500px)]:justify-center'}`}><ExternalLink size={14} /></a>
-          </div>
-        )}
+        ) : hidden && <VideoShowBar onShow={() => setHidden(false)} onFs={goFs} source={source} />}
         {fs && (
           <button data-no-ico type="button" data-back aria-label="بستن تمام‌صفحه" onClick={exitFs} className="absolute right-2 z-20 w-11 h-11 rounded-full bg-black/60 text-white flex items-center justify-center" style={{ top: 'calc(0.5rem + env(safe-area-inset-top, 0px))' }}><X size={22} /></button>
         )}

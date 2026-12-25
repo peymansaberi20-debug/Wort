@@ -8,7 +8,7 @@ import { Pause, Play, RotateCcw, SkipBack, SkipForward, Mic, Eye, EyeOff, Timer,
 import { ModalBackdrop } from './ModalBackdrop';
 import { card, inp, btnPrimary } from './ui';
 import { PeekWords } from './PeekWords';
-import { VideoToolbar, ZoomFrame } from './ShadowingCropper';
+import { ZoomFrame, VideoShowBar } from './ShadowingCropper';
 import { useVideoFullscreen } from '../utils/useVideoFullscreen';
 import { lockScroll, unlockScroll } from './ModalBackdrop';
 import { useKnownWords } from '../utils/knownWords';
@@ -61,6 +61,7 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; headerS
   const [micErr, setMicErr] = useState('');
   const [total, setTotal] = useState(0);
   const [num, setNum] = useState(0);
+  const [videoId, setVideoId] = useState('');
   const [strict, setStrict] = useState(() => Number(lsGet(STRICT_KEY)) || 75);
   const [showFa, setShowFa] = useState(() => lsGet(FA_KEY) !== '0');
   const [fa, setFa] = useState('');
@@ -119,7 +120,7 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; headerS
         captionSize: 16,
         events: {
           onFetchDone: (e: any) => { if (!dead) { setTotal(e.totalResult || 0); setStatus(e.totalResult === 0 ? 'empty' : 'ready'); } },
-          onVideoChange: (e: any) => { if (!dead) { video.current = String(e?.video || ''); lines.current = []; setNum(Number(e?.trackNumber) || 0); setMarked(''); setHeard(null); } },
+          onVideoChange: (e: any) => { if (!dead) { video.current = String(e?.video || ''); setVideoId(video.current); lines.current = []; setNum(Number(e?.trackNumber) || 0); setMarked(''); setHeard(null); } },
           onCaptionChange: (e: any) => {
             if (dead) return;
             const c = cleanCaption(String(e.caption || ''));
@@ -208,6 +209,7 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; headerS
 
   const ctl = 'w-11 h-10 rounded-xl bg-card border border-line flex items-center justify-center gap-1 text-xs font-bold disabled:opacity-40';
   const ready = status === 'ready';
+  const source = /^[\w-]{11}$/.test(videoId) ? { url: `https://youtu.be/${videoId}` } : undefined;
   const passed = !!heard && heard.score >= strict;
   const act = 'rounded-xl py-3 px-1 text-2xs font-bold border flex items-center justify-center gap-1 disabled:opacity-40';
   const addBtn = (
@@ -241,7 +243,7 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; headerS
         className={fs ? 'fixed inset-0 z-[60] !m-0 flex flex-col bg-black' : 'space-y-2'}>
       <div className={fs ? 'flex-1 min-h-0' : videoHidden ? 'h-0 overflow-hidden invisible !m-0' : ''}>
         <div className={fs ? 'h-full' : 'mx-auto'} style={fs ? undefined : { maxWidth: natural.width }}>
-          <ZoomFrame natural={natural} fill={fs} tools={sizeTools} initialHeight={null} nativeControls dimZoom>
+          <ZoomFrame natural={natural} fill={fs} tools={sizeTools} actions={ready ? { onFs: enterFs, onHide: () => setVideoHidden(true), onTools: () => setSizeTools(v => !v), source } : undefined} initialHeight={null} nativeControls dimZoom>
             <div ref={box} dir="ltr" className="min-h-[200px]" />
           </ZoomFrame>
         </div>
@@ -249,7 +251,7 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; headerS
       {fs && (
         <button data-no-ico type="button" data-back aria-label="بستن تمام‌صفحه" onClick={exitFs} className="absolute right-2 z-20 w-11 h-11 rounded-full bg-black/60 text-white flex items-center justify-center" style={{ top: 'calc(0.5rem + env(safe-area-inset-top, 0px))' }}><X size={22} /></button>
       )}
-      {!fs && ready && <VideoToolbar hidden={videoHidden} tools={sizeTools} onFs={enterFs} onHidden={() => setVideoHidden(h => !h)} onTools={() => setSizeTools(v => !v)} />}
+      {!fs && ready && videoHidden && <VideoShowBar onShow={() => setVideoHidden(false)} onFs={enterFs} source={source} />}
       <div className={fs ? 'shrink-0 max-h-[45%] overflow-y-auto bg-card text-ink p-2 space-y-1.5' : 'space-y-2'}>
       {ready && caption && <p dir="ltr" lang="de" data-no-lookup className="text-center text-sm font-semibold leading-6 font-sans">
         <PeekWords text={caption} float player={peekPlayer} wordClass={w => (hits.has(normToken(w))

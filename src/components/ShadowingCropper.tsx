@@ -5,7 +5,7 @@
  * تا کنترل‌های play/pause/seek در PlayView کار کنند.
  */
 import React, { useState, useRef, useCallback, useEffect } from 'react';
-import { ChevronDown, ChevronUp, Maximize, Scaling } from 'lucide-react';
+import { ExternalLink, Eye, EyeOff, Frame, Maximize, Minus, Plus, RotateCcw, Scaling } from 'lucide-react';
 import { htmlDriver, type MediaDriver } from '../utils/shadowDriver';
 
 const ASPECT_PRESETS = [
@@ -40,24 +40,37 @@ interface FrameProps {
   dimZoom?: boolean;
   /** محتوای با اندازهٔ ثابت (ویجت YouGlish): بدون بارگذاری دوباره، با CSS هم‌اندازهٔ کادر می‌شود */
   natural?: { width: number; height: number };
+  /** آیکون‌های روی ویدیو: تمام‌صفحه، پنهان‌کردن، اندازه و منبع */
+  actions?: VideoActions;
 }
 
-/** ردیف دکمه‌های زیر ویدیو، همان تب «ویدیو» */
-export const VideoToolbar: React.FC<{
-  hidden: boolean; tools: boolean; onHidden: () => void; onTools: () => void; onFs: () => void; children?: React.ReactNode;
-}> = ({ hidden, tools, onHidden, onTools, onFs, children }) => {
-  const b = (on: boolean) => `inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-2xs font-bold border ${on ? 'border-primary bg-primary/10 text-primary' : 'border-line bg-card text-ink'}`;
+export interface VideoActions {
+  onFs: () => void;
+  onHide: () => void;
+  onTools: () => void;
+  source?: { url: string; label?: string };
+}
+
+const overBtn = 'w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-white pointer-events-auto hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-white';
+const overBox = 'absolute right-1.5 z-10 flex items-center gap-0.5 rounded-full bg-black/55 p-0.5';
+
+const SourceLink: React.FC<{ source: NonNullable<VideoActions['source']>; className: string }> = ({ source, className }) => (
+  <a data-no-ico href={source.url} target="_blank" rel="noreferrer" aria-label={source.label || 'منبع اصلی'} title={source.label || 'منبع اصلی'} className={className}><ExternalLink size={16} /></a>
+);
+
+/** وقتی ویدیو پنهان است آیکون‌های روی آن دیده نمی‌شوند؛ این ردیف کوچک جای آن‌ها می‌نشیند */
+export const VideoShowBar: React.FC<{ onShow: () => void; onFs: () => void; source?: VideoActions['source'] }> = ({ onShow, onFs, source }) => {
+  const b = 'w-9 h-9 rounded-full border border-line bg-card text-ink flex items-center justify-center';
   return (
-    <div className="flex items-center justify-center gap-1.5 flex-wrap" dir="rtl">
-      <button data-no-ico type="button" onClick={onFs} className={b(false)}><Maximize size={14} />تمام‌صفحه</button>
-      <button data-no-ico type="button" aria-expanded={!hidden} onClick={onHidden} className={b(false)}>{hidden ? <ChevronDown size={14} /> : <ChevronUp size={14} />}{hidden ? 'نمایش ویدیو' : 'پنهان‌کردن'}</button>
-      {!hidden && <button data-no-ico type="button" aria-pressed={tools} onClick={onTools} className={b(tools)}><Scaling size={14} />اندازه</button>}
-      {children}
+    <div className="flex items-center justify-center gap-2" dir="ltr">
+      <button data-no-ico type="button" onClick={onShow} aria-label="نمایش ویدیو" title="نمایش ویدیو" className={b}><Eye size={16} /></button>
+      <button data-no-ico type="button" onClick={onFs} aria-label="تمام‌صفحه" title="تمام‌صفحه" className={b}><Maximize size={16} /></button>
+      {source && <SourceLink source={source} className={b} />}
     </div>
   );
 };
 
-export const ZoomFrame: React.FC<FrameProps> = ({ children, initialHeight, autoClass = '', dragAlways, fill, tools = true, maxHeight, nativeControls, dimZoom, natural }) => {
+export const ZoomFrame: React.FC<FrameProps> = ({ children, initialHeight, autoClass = '', dragAlways, fill, tools = true, maxHeight, nativeControls, dimZoom, natural, actions }) => {
   /** 0 = کامل (فقط برای محتوای natural) */
   const [picked, setAspect] = useState(natural ? 0 : 16 / 9);
   const aspect = picked || (natural ? natural.width / Math.max(1, natural.height) : 16 / 9);
@@ -169,10 +182,10 @@ export const ZoomFrame: React.FC<FrameProps> = ({ children, initialHeight, autoC
             }`}
           >{p.label}</button>
         ))}
-        {natural && <button type="button" onClick={reset} aria-pressed={!picked} className={`${btn} ${picked ? '' : '!border-primary !text-primary'}`}>کامل</button>}
-        <button type="button" onClick={reset} className={btn}>بازنشانی</button>
-        <button type="button" onClick={() => resize(curH() - 40)} aria-label="کوچک‌تر کردن پنجره" className={`${btn} ml-auto`}>پنجره −</button>
-        <button type="button" onClick={() => resize(curH() + 40)} aria-label="بزرگ‌تر کردن پنجره" className={btn}>پنجره +</button>
+        {natural && <button data-no-ico type="button" onClick={reset} aria-pressed={!picked} aria-label="کامل" title="کامل" className={`${btn} ${picked ? '' : '!border-primary !text-primary'}`}><Frame size={14} /></button>}
+        <button data-no-ico type="button" onClick={reset} aria-label="بازنشانی" title="بازنشانی" className={btn}><RotateCcw size={14} /></button>
+        <button data-no-ico type="button" onClick={() => resize(curH() - 40)} aria-label="کوچک‌تر کردن پنجره" title="کوچک‌تر کردن پنجره" className={`${btn} ml-auto`}><Minus size={14} /></button>
+        <button data-no-ico type="button" onClick={() => resize(curH() + 40)} aria-label="بزرگ‌تر کردن پنجره" title="بزرگ‌تر کردن پنجره" className={btn}><Plus size={14} /></button>
       </div>
 
       {/* پنجرهٔ نمایش */}
@@ -225,6 +238,19 @@ export const ZoomFrame: React.FC<FrameProps> = ({ children, initialHeight, autoC
             </div>
           </>
         )}
+        {/* بالا-راست: پنهان‌کردن، اندازه، منبع. پایین-راست (بالای کنترل‌های خود ویدیو و دستهٔ اندازه): تمام‌صفحه */}
+        {!fill && actions && (
+          <>
+            <div className={`${overBox} top-1.5`}>
+              <button data-no-ico type="button" onClick={actions.onHide} aria-label="پنهان‌کردن ویدیو" title="پنهان‌کردن ویدیو" className={overBtn}><EyeOff size={16} /></button>
+              <button data-no-ico type="button" onClick={actions.onTools} aria-pressed={tools} aria-label="اندازه" title="اندازه" className={`${overBtn} ${tools ? 'bg-white/30' : ''}`}><Scaling size={16} /></button>
+              {actions.source && <SourceLink source={actions.source} className={overBtn} />}
+            </div>
+            <div className={`${overBox} bottom-12`}>
+              <button data-no-ico type="button" onClick={actions.onFs} aria-label="تمام‌صفحه" title="تمام‌صفحه" className={overBtn}><Maximize size={16} /></button>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
@@ -237,9 +263,10 @@ interface Props {
   onError?: (msg: string) => void;
   fill?: boolean;
   tools?: boolean;
+  actions?: VideoActions;
 }
 
-export const ShadowingCropper: React.FC<Props> = ({ videoSrc, onDriver, onEnded, onError, fill, tools }) => {
+export const ShadowingCropper: React.FC<Props> = ({ videoSrc, onDriver, onEnded, onError, fill, tools, actions }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const cb = useRef({ onDriver, onEnded, onError });
   cb.current = { onDriver, onEnded, onError };
@@ -253,7 +280,7 @@ export const ShadowingCropper: React.FC<Props> = ({ videoSrc, onDriver, onEnded,
   }, [videoSrc]);
 
   return (
-    <ZoomFrame initialHeight={320} dragAlways fill={fill} tools={tools} dimZoom>
+    <ZoomFrame initialHeight={320} dragAlways fill={fill} tools={tools} actions={actions} dimZoom>
       <video
         ref={videoRef}
         src={videoSrc || undefined}
