@@ -1,7 +1,7 @@
 /** صفحهٔ تماشا: پخش ویدیو + زیرنویس آلمانی/فارسی، حرکت جمله‌به‌جمله و ساخت تمرین از یک بازه */
 import { cueContext } from '../utils/separable';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Captions, ChevronDown, CirclePause, ChevronRight, ChevronUp, ExternalLink, Maximize, Mic, Pause, Play, Repeat, Scaling, SkipBack, SkipForward, Star, X } from 'lucide-react';
+import { Captions, ChevronDown, CirclePause, ChevronRight, ChevronUp, ExternalLink, Maximize, Mic, Pause, Play, Repeat1, Scaling, SkipBack, SkipForward, Star, Timer, X } from 'lucide-react';
 import { ZoomFrame } from './ShadowingCropper';
 import { lockScroll, unlockScroll } from './ModalBackdrop';
 import { useVideoFullscreen } from '../utils/useVideoFullscreen';
@@ -83,19 +83,26 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
   const lines = useMemo(() => toLines(raw), [raw]);
   /** جمله‌های کامل برای برآورد سختی و کوییز */
   const full = useMemo(() => toSentences(raw), [raw]);
-  const [prefs, setPrefs] = useState(() => ({ de: true, fa: true, auto: false, rate: 1, size: 1, ...get<object>(PREFS, {}) }));
+  const [prefs, setPrefs] = useState(() => ({ de: true, fa: true, auto: false, rate: 1, size: 1, gap: 0, ...get<object>(PREFS, {}) }));
   const set = (p: Partial<typeof prefs>) => setPrefs(o => { const n = { ...o, ...p }; put(PREFS, n); return n; });
 
   /** جملهٔ فعلی؛ بعد از توقف، همان جملهٔ تمام‌شده می‌ماند */
   const [idx, setIdx] = useState(-1);
-  const st = useRef({ lines, auto: prefs.auto, rate: prefs.rate });
-  st.current = { lines, auto: prefs.auto, rate: prefs.rate };
+  /** تکرار پشت‌سرهم جمله + مکث میان جمله‌ها */
+  const [loop, setLoop] = useState(false);
+  const [gapOpen, setGapOpen] = useState(false);
+  const [waiting, setWaiting] = useState(false);
+  const gapTimer = useRef(0);
+  const stopGap = () => { const was = !!gapTimer.current; clearTimeout(gapTimer.current); gapTimer.current = 0; setWaiting(false); return was; };
+  const sentenceStart = (i: number) => { while (i > 0 && !lines[i - 1].eos) i--; return i; };
+  const st = useRef({ lines, auto: prefs.auto, rate: prefs.rate, loop, gap: prefs.gap });
+  st.current = { lines, auto: prefs.auto, rate: prefs.rate, loop, gap: prefs.gap };
   const nav = useRef({ prev: 0, floor: 0, once: -1, held: -1, heldAt: 0 });
 
   /** پخش پشت‌سرهم همهٔ جمله‌های دارای یک واژه */
   const queue = useRef({ key: '', list: [] as [number, number][], at: 0, timer: 0 });
   const [playingWord, setPlayingWord] = useState<WordPlay | null>(null);
-  const stopQueue = () => { clearTimeout(queue.current.timer); queue.current.list = []; setPlayingWord(null); };
+  const stopQueue = () => { stopGap(); clearTimeout(queue.current.timer); queue.current.list = []; setPlayingWord(null); };
   const nextRef = useRef<() => void>(() => undefined);
   useEffect(() => stopQueue, [hit, lines]);
   const applyRate = () => driver.current?.setRate(st.current.rate);
@@ -144,10 +151,20 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
       const now = d.time();
       const end = crossedEnd(st.current.lines, n.prev, now, n.floor);
       n.prev = now;
-      if (end >= 0 && ((st.current.auto && st.current.lines[end].eos) || n.once === end)) {
+      const o = st.current, eos = end >= 0 && o.lines[end].eos;
+      if (end >= 0 && ((eos && (o.auto || o.loop || o.gap > 0)) || n.once === end)) {
+        const queued = queue.current.list.length > 0, single = n.once === end;
         d.pause();
         n.once = -1; n.held = end; n.heldAt = now;
-        if (queue.current.list.length) queue.current.timer = window.setTimeout(() => nextRef.current(), 700);
+        if (queued) queue.current.timer = window.setTimeout(() => nextRef.current(), Math.max(0.7, o.gap) * 1000);
+        else if (!single && (o.loop || (!o.auto && end < o.lines.length - 1))) {
+          setWaiting(true);
+          gapTimer.current = window.setTimeout(() => {
+            stopGap();
+            if (st.current.loop) playLine(sentenceStart(end));
+            else d.play().catch(() => undefined);
+          }, Math.max(0.3, o.gap) * 1000);
+        }
       } else if (n.held >= 0 && (now - n.heldAt > 0.35 || n.heldAt - now > 0.5)) n.held = -1;
       setIdx(n.held >= 0 ? n.held : segIndexAt(st.current.lines, now + 0.1));
     };
@@ -222,15 +239,17 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
     const d = driver.current;
     if (!d) return;
     stopWatch();
+    const wasWaiting = !!gapTimer.current;
     stopQueue();
     setSeq(x => x + 1);
+    if (wasWaiting && !isPlaying()) return;
     if (isPlaying()) d.pause(); else { applyRate(); d.play().catch(() => undefined); }
     setPlaying(!playing);
   };
 
   /** توقف موقت هنگام دیدن معنی واژه؛ خروجی true یعنی داشت پخش می‌شد */
   const player = useMemo(() => ({
-    pause: () => { const was = isPlaying() || yt.current?.getPlayerState?.() === 3; if (was) driver.current?.pause(); return was; },
+    pause: () => { const pending = stopGap(); const was = pending || isPlaying() || yt.current?.getPlayerState?.() === 3; if (was) driver.current?.pause(); return was; },
     resume: () => void driver.current?.play()?.catch(() => undefined),
   }), [hit]);
 
@@ -239,6 +258,7 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
   /** باز کردن پنجره از زیرنویس؛ پخش وقتی ادامه می‌یابد که همهٔ پنجره‌های تازه (افزودن، فرم، پروفایل) بسته شوند */
   const openThenResume = (event: string, detail: unknown, wasPlaying: boolean) => {
     stopWatch();
+    stopGap();
     const dialogs = () => Array.from(document.querySelectorAll('[role="dialog"]')).filter(d => d !== stage.current && !d.closest('.hidden'));
     const before = new Set(dialogs());
     window.dispatchEvent(new CustomEvent(event, { detail }));
@@ -321,7 +341,7 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
     </div>
   );
   const controls = (
-    <div className="relative flex items-center justify-center gap-1 min-[430px]:gap-2" dir="ltr">
+    <div className="relative flex items-center justify-center gap-0.5 min-[430px]:gap-2" dir="ltr">
       <button data-no-ico type="button" aria-label={`سرعت پخش ${prefs.rate}`} aria-expanded={rateOpen} onClick={() => setRateOpen(o => !o)} className={`${round} text-2xs font-bold ${rateOpen ? '!border-primary !text-primary' : ''}`}>{prefs.rate}×</button>
       {rateOpen && (
         <>
@@ -332,12 +352,25 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
         </>
       )}
       {lines.length > 0 && <button data-no-ico type="button" aria-label="جملهٔ قبل" disabled={idx <= 0} onClick={() => playLine(idx - 1)} className={round}><SkipBack size={18} /></button>}
-      <button data-no-ico type="button" aria-label={playing ? 'توقف' : 'پخش'} onClick={togglePlay} className={round}>{playing ? <Pause size={18} /> : <Play size={18} />}</button>
+      <button data-no-ico type="button" aria-label={playing || waiting ? 'توقف' : 'پخش'} onClick={togglePlay} className={round}>{playing || waiting ? <Pause size={18} /> : <Play size={18} />}</button>
       {lines.length > 0 && <>
-        <button data-no-ico type="button" aria-label="تکرار جمله" disabled={idx < 0} onClick={() => playLine(idx, true)} className={round}><Repeat size={18} /></button>
+        <button data-no-ico type="button" aria-label="تکرار پشت‌سرهم جمله" title="تکرار پشت‌سرهم جمله" aria-pressed={loop} disabled={idx < 0 && !loop}
+          onClick={() => { if (loop) { setLoop(false); stopQueue(); } else { setLoop(true); playLine(sentenceStart(idx)); } }} className={`${round} ${loop ? '!border-primary !text-primary bg-primary-soft' : ''}`}><Repeat1 size={18} /></button>
         <button data-no-ico type="button" aria-label="جملهٔ بعد" disabled={idx >= last} onClick={() => playLine(idx + 1)} className={round}><SkipForward size={18} /></button>
       </>}
-      {lines.length > 0 && toggleBtn(prefs.auto, 'توقف بعد از هر جمله', () => set({ auto: !prefs.auto }), <CirclePause size={17} />)}
+      {lines.length > 0 && toggleBtn(prefs.gap > 0, 'مکث بین جمله‌ها', () => setGapOpen(o => !o), prefs.gap > 0 ? `${prefs.gap}s` : <Timer size={17} />)}
+      {gapOpen && (
+        <>
+          <div aria-hidden className="fixed inset-0 z-20" onClick={() => setGapOpen(false)} />
+          <div role="group" aria-label="مکث بین جمله‌ها" dir="rtl" className="absolute bottom-full right-0 mb-2 z-30 w-60 rounded-2xl border border-line bg-card p-2 shadow-xl space-y-1">
+            <p className="text-2xs font-bold text-ink text-center">مکث پیش از جملهٔ بعد (ثانیه)</p>
+            <div className="grid grid-cols-4 gap-1">
+              {[0, 1, 2, 3, 5, 7, 10, 15].map(g => <button data-no-ico key={g} type="button" aria-pressed={prefs.gap === g} onClick={() => { stopGap(); set(g ? { gap: g, auto: false } : { gap: 0 }); setGapOpen(false); }} className={`${chip(prefs.gap === g)} !px-0`}>{g || 'بدون'}</button>)}
+            </div>
+          </div>
+        </>
+      )}
+      {lines.length > 0 && toggleBtn(prefs.auto, 'توقف بعد از هر جمله', () => { stopGap(); set({ auto: !prefs.auto }); }, <CirclePause size={17} />)}
       {toggleBtn(prefs.de, 'زیرنویس آلمانی', () => set({ de: !prefs.de }), 'DE')}
       {toggleBtn(prefs.fa, 'زیرنویس فارسی', () => { setFaErr(''); set({ fa: !prefs.fa }); }, 'فا')}
     </div>
