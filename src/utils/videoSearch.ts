@@ -9,13 +9,13 @@ export const ytKey = () => { try { return localStorage.getItem('shadow_yt_key') 
 export const queryMediathek = async (queries: { fields: string[]; query: string }[], size = 40) => (await queryMediathekPage(queries, size)).hits;
 
 /** یک صفحه از نتایج؛ more یعنی هنوز قسمت قدیمی‌تر هست */
-export async function queryMediathekPage(queries: { fields: string[]; query: string }[], size = 40, offset = 0): Promise<{ hits: VideoHit[]; more: boolean }> {
+export async function queryMediathekPage(queries: { fields: string[]; query: string }[], size = 40, offset = 0, minMins = 0): Promise<{ hits: VideoHit[]; more: boolean }> {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), 20000);
   try {
     const r = await fetch('https://mediathekviewweb.de/api/query', {
       method: 'POST', headers: { 'Content-Type': 'text/plain' }, signal: ctl.signal,
-      body: JSON.stringify({ queries, sortBy: 'timestamp', sortOrder: 'desc', future: false, offset, size }),
+      body: JSON.stringify({ queries, sortBy: 'timestamp', sortOrder: 'desc', future: false, offset, size, ...(minMins ? { duration_min: minMins * 60 } : {}) }),
     });
     if (!r.ok) throw new Error('mediathek');
     const list: any[] = (await r.json())?.result?.results || [];

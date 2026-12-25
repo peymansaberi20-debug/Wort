@@ -4,6 +4,7 @@ import { Play } from 'lucide-react';
 import type { VideoHit } from '../utils/videoSearch';
 import { ChannelLogo } from './TvArt';
 import { TvChannel } from './TvChannel';
+import { FilmsPage } from './FilmsPage';
 
 interface Item { id: string; name: string; note: string; color: string; q?: string; channel?: string; yt?: string }
 const SHOWS: Item[] = [
@@ -19,7 +20,8 @@ const COURSES: Item[] = [
 const NICOS = [['A1', '4-eDoThe6qo'], ['A2', 'Lg5P2w_Ro1c'], ['B1', 'LkufozluseI']];
 const SENDER: Item[] = ([['ZDF', '#b85a10'], ['ARD', '#163a70'], ['DW', '#05506b'], ['ARTE', '#a4421f'], ['KiKA', '#2f6b35'], ['3sat', '#8e1f2b']] as const)
   .map(([n, color]) => ({ id: n, name: n, note: 'تازه‌ترین برنامه‌ها', color, channel: n }));
-const ALL = [...SHOWS, ...COURSES, ...SENDER];
+const FILMS: Item = { id: 'films', name: 'Films und Animationen', note: 'فیلم و انیمیشن', color: '#4a2766' };
+const ALL = [FILMS, ...SHOWS, ...COURSES, ...SENDER];
 const Title: React.FC<{ de: string; fa: string }> = ({ de, fa }) => (
   <div dir="ltr" className="flex items-baseline justify-between gap-2"><h2 className="text-base font-extrabold">{de}</h2><span dir="rtl" className="text-2xs text-muted">{fa}</span></div>
 );
@@ -41,6 +43,7 @@ export const DiscoverHome: React.FC<{ onOpen: (tab: string) => void; onWatch: (h
         {tile(hero, 'w-full h-32', true)}
         <div className="grid grid-cols-3 gap-2">{shows.map(s => tile(s, 'h-28'))}</div>
       </section>
+      {tile(FILMS, 'w-full h-32', true)}
       <section className="space-y-2">
         <Title de="Deutsch mit der DW" fa="دوره‌های ویدیویی" />
         <div data-no-swipe dir="ltr" className="flex gap-3 overflow-x-auto snap-x pb-1">
@@ -70,5 +73,6 @@ export const DiscoverHome: React.FC<{ onOpen: (tab: string) => void; onWatch: (h
 
 export const DiscoverPage: React.FC<{ tab: string; row: (h: VideoHit) => React.ReactNode; onWatch: (h: VideoHit) => void }> = ({ tab, row, onWatch }) => {
   const it = ALL.find(x => `d:${x.id}` === tab);
+  if (it === FILMS) return <FilmsPage color={it.color} onWatch={onWatch} />;
   return it ? <TvChannel name={it.name} channel={it.channel} term={it.q} yt={it.yt} color={it.color} row={row} onWatch={onWatch} /> : null;
 };

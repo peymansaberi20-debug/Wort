@@ -34,11 +34,11 @@ function usePages(channel: string, topic: string, q: string, term = '', yt = '')
   return { ...s, next: () => load(s.offset), retry: () => load(s.offset && s.hits.length ? s.offset : 0) };
 }
 
-const Tile: React.FC<{ h: VideoHit; cls: string; onWatch: (h: VideoHit) => void }> = ({ h, cls, onWatch }) => (
-  <button data-no-ico type="button" onClick={() => onWatch(h)} className={`snap-start text-left min-w-0 ${cls}`}>
+export const Tile: React.FC<{ h: VideoHit; cls: string; onWatch: (h: VideoHit) => void }> = ({ h, cls, onWatch }) => (
+  <button data-no-ico type="button" onClick={() => onWatch(h)} className={`flex flex-col justify-start items-stretch snap-start text-left min-w-0 ${cls}`}>
     <EpArt hit={h} className="w-full aspect-video rounded-xl" />
-    <span lang="de" className="block mt-1.5 text-xs font-bold leading-snug line-clamp-2 [overflow-wrap:anywhere]">{h.title}</span>
-    <span className="block text-2xs text-muted">{date(h)}</span>
+    <span lang="de" className="block mt-1.5 text-xs font-bold leading-snug line-clamp-2 min-h-[2lh] [overflow-wrap:anywhere]">{h.title}</span>
+    <span className="block text-2xs text-muted truncate min-h-[1lh]">{date(h)}</span>
   </button>
 );
 
