@@ -367,17 +367,19 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
   // ────────── لمس کلمه: ترجمهٔ هوش مصنوعی درون‌متنی ──────────
   const tapWord = (e: React.MouseEvent, token: string, sentence: string) => {
     e.stopPropagation();
-    const cached = wCache.current.get(token.toLowerCase());
+    // معنی به جمله وابسته است (فعل جداشدنی، واژهٔ چندمعنی)
+    const cacheKey = `${token.toLowerCase()}|${sentence}`;
+    const cached = wCache.current.get(cacheKey);
     if (cached) { setWCard({ word: token, sentence, info: cached, loading: false }); return; }
     setWCard({ word: token, sentence, info: null, loading: true });
     const lvl = ex?.level || level;
     const parts = [token, sentence, lvl];
-    getExplain<WInfo>('kpw', parts)
+    getExplain<WInfo>('kpw2', parts)
       .then(async saved => {
         if (saved) return saved;
         if (!hasAIKey()) return null;
         const fresh = parseJSONLoose<WInfo>(await askGemini(buildWordPrompt(token, sentence, lvl), SYS_AI));
-        if (fresh?.fa) saveExplain('kpw', parts, fresh);
+        if (fresh?.fa) saveExplain('kpw2', parts, fresh);
         return fresh;
       })
       .then(info => {
@@ -385,7 +387,7 @@ export const KonnektorProTrainer: React.FC<KonnektorProTrainerProps> = ({ settin
           setWCard({ word: token, sentence, info: { lemma: token, fa: 'برای ترجمهٔ خودکار، معلم را در تنظیمات برنامه فعال کن.', pos: 'other' }, loading: false });
           return;
         }
-        wCache.current.set(token.toLowerCase(), info);
+        wCache.current.set(cacheKey, info);
         setWCard(prev => (prev && prev.word === token) ? { ...prev, info, loading: false } : prev);
       })
       .catch(err => {

@@ -41,7 +41,7 @@ const GLASS: React.CSSProperties = {
 export type { Player };
 
 interface FsProps {
-  text: string; showDe: boolean; fa: string; player: Player; seq: number;
+  text: string; context?: string; showDe: boolean; fa: string; player: Player; seq: number;
   /** لمس/کلیک روی واژه‌ای که در واژگان نیست؛ wasPlaying = پیش از آن در حال پخش بود */
   onAdd: (word: string, key: string, wasPlaying: boolean) => void;
   /** مدخلِ کتابخانهٔ این واژه (اگر هست) */
@@ -50,7 +50,7 @@ interface FsProps {
   onProfile?: (word: Word, wasPlaying: boolean) => void;
 }
 
-export const FsSubtitle: React.FC<FsProps> = ({ text, showDe, fa, player, seq, onAdd, findWord, onProfile }) => {
+export const FsSubtitle: React.FC<FsProps> = ({ text, context, showDe, fa, player, seq, onAdd, findWord, onProfile }) => {
   /** ترجمهٔ خط، تا وقتی حباب باز است ثابت می‌ماند */
   const [held, setHeld] = useState<{ fa: string; touch: boolean } | null>(null);
   const line = held ? held.fa : fa;
@@ -62,7 +62,7 @@ export const FsSubtitle: React.FC<FsProps> = ({ text, showDe, fa, player, seq, o
         {showDe && (
           <FitLine dir="ltr" noLookup className="w-full text-center portrait:whitespace-normal">
             <span className="pointer-events-auto inline-block rounded-lg px-[0.6em] py-0.5 leading-relaxed" style={GLASS}>
-              <PeekWords text={text} player={player} resetKey={seq} onAdd={onAdd} findWord={findWord} onProfile={onProfile}
+              <PeekWords text={text} context={context} player={player} resetKey={seq} onAdd={onAdd} findWord={findWord} onProfile={onProfile}
                 onPeek={(open, touch) => setHeld(h => (open ? { fa: h?.fa ?? fa, touch } : null))} />
             </span>
           </FitLine>

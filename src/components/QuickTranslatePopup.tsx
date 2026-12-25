@@ -6,6 +6,7 @@ import { YouGlishModal } from './YouGlishPlayer';
 import { openMoreExamples } from './MoreExamples';
 import type { Word } from '../types';
 import { AIP, FA_RULE, aiToIMP, buildSinglePromptDepth, generateWithGemini, getDynamicCategories, parseAI } from '../utils/ai';
+import { mayBeSeparable, resolveSeparable } from '../utils/separable';
 import { getCategories, matchCat } from '../utils/storage';
 import { articleColorClass } from '../utils/articleColors';
 import { stripHeadAnnotation } from '../utils/conjugation';
@@ -157,6 +158,8 @@ export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, on
   const [busy, setBusy] = useState<Depth | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [videoOpen, setVideoOpen] = useState(false);
+  /** مصدر فعل جداشدنی، اگر واژهٔ لمس‌شده بخشی از آن باشد */
+  const [sepVerb, setSepVerb] = useState('');
   const wordsRef = useRef(words);
   wordsRef.current = words;
 
@@ -164,19 +167,28 @@ export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, on
     let alive = true;
     setStatus('loading');
     setErrMsg('');
-    // واژه از قبل در کتابخانه است؟ → اطلاعات خودش نمایش داده می‌شود و هیچ پرسشی به هوش مصنوعی نمی‌رود
-    const own = findExactWord(query, '', wordsRef.current);
-    if (own) {
-      setResult({ de: own.de, art: own.art || '', fa: own.fa || '', en: own.en || '', lvl: own.lvl || '', pos: '' });
-      setStatus('ready');
-      return () => { alive = false; };
-    }
-    wiktPrefetch(query); // همزمان با هوش مصنوعی در پس‌زمینه
-    lookupWord(query.trim())
-      .then(r => { if (alive) { setResult(r); setStatus('ready'); } })
-      .catch((e: any) => { if (alive) { setErrMsg(e?.message || 'ترجمه سریع ناموفق بود.'); setStatus('error'); } });
+    setSepVerb('');
+    const show = (target: string) => {
+      // واژه از قبل در کتابخانه است؟ → اطلاعات خودش نمایش داده می‌شود و هیچ پرسشی به هوش مصنوعی نمی‌رود
+      const own = findExactWord(target, '', wordsRef.current);
+      if (own) {
+        setResult({ de: own.de, art: own.art || '', fa: own.fa || '', en: own.en || '', lvl: own.lvl || '', pos: '' });
+        setStatus('ready');
+        return;
+      }
+      wiktPrefetch(target); // همزمان با هوش مصنوعی در پس‌زمینه
+      lookupWord(target.trim())
+        .then(r => { if (alive) { setResult(r); setStatus('ready'); } })
+        .catch((e: any) => { if (alive) { setErrMsg(e?.message || 'ترجمه سریع ناموفق بود.'); setStatus('error'); } });
+    };
+    if (mayBeSeparable(query, sentence)) {
+      // اول معلوم می‌شود فعل جداشدنی است یا نه؛ اگر پرسش ناموفق بود همان واژه ترجمه می‌شود
+      resolveSeparable(query, sentence!)
+        .catch(() => null)
+        .then(s => { if (alive) { setSepVerb(s?.lemma || ''); show(s?.lemma || query); } });
+    } else show(query);
     return () => { alive = false; };
-  }, [query, attempt]);
+  }, [query, sentence, attempt]);
 
   const categories = useMemo(() => {
     const set = new Set<string>(getDynamicCategories(words));
@@ -306,6 +318,7 @@ export const QuickTranslatePopup: React.FC<Props> = ({ query, words, onClose, on
                 {result.art && <span className={`inline-block px-2.5 py-0.5 rounded-lg font-bold text-xl mr-2 align-middle ${articleColorClass(result.art, { de: result.de, art: result.art, pl: '' })}`}>{result.art}</span>}
                 {result.de}
               </div>
+              {sepVerb && <div className="mt-1 text-xs font-bold text-primary">فعل جداشدنی (<bdi dir="ltr">{query}</bdi> در این جمله)</div>}
               {/* خط ۱: ترجمهٔ فارسی */}
               <div className="mt-1.5 text-lg font-bold text-slate-800 dark:text-slate-100">{result.fa}</div>
               {/* خط ۲: معادل انگلیسی */}

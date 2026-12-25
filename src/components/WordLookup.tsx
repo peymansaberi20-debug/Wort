@@ -3,6 +3,7 @@ import { PauseCircle, PlusCircle } from 'lucide-react';
 import { speak } from '../utils/audio';
 import { askJson, S } from '../utils/trainerKit';
 import { describeAiError } from '../utils/aiProvider';
+import { rememberSentence, sentenceAt } from '../utils/separable';
 import { findDuplicateWord } from '../utils/duplicates';
 import { useVocabGate } from './VocabDecisionDialog';
 import type { Word } from '../types';
@@ -14,10 +15,10 @@ export const ClickableText: React.FC<{ text: string; onWord: (w: string) => void
   <>
     {text.split('\n').map((para, pi) => (
       <p key={pi} className="mb-3 last:mb-0 leading-8">
-        {para.split(/(\s+)/).map((tok, ti) => {
+        {para.split(/(\s+)/).map((tok, ti, all) => {
           if (/^\s+$/.test(tok) || disabled) return <span key={ti}>{tok}</span>;
           return (
-            <span key={ti} onClick={() => { const w = cleanToken(tok); if (w.length >= 2) onWord(w); }}
+            <span key={ti} onClick={() => { const w = cleanToken(tok); if (w.length >= 2) { rememberSentence(w, sentenceAt(para, all.slice(0, ti).join('').length)); onWord(w); } }}
               className="cursor-pointer rounded-lg px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition">{tok}</span>
           );
         })}
@@ -42,7 +43,7 @@ export const ClickableWords: React.FC<{ text: string; onWord: (w: string) => voi
         return (
           <span
             key={ti}
-            onClick={e => { e.stopPropagation(); const w = cleanToken(tok); if (w.length >= 2) onWord(w); }}
+            onClick={e => { e.stopPropagation(); const w = cleanToken(tok); if (w.length >= 2) { rememberSentence(w, sentenceAt(text, toks.slice(0, ti).join('').length)); onWord(w); } }}
             className={`cursor-pointer rounded-lg px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition ${className || ''} ${wordClass?.(tok) || ''} ${ti === active * 2 ? '!bg-amber-300 !text-slate-900' : ''}`}
           >{tok}</span>
         );

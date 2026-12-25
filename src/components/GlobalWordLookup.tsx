@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Languages } from 'lucide-react';
 import type { Word } from '../types';
+import { recallSentence, sentenceAt } from '../utils/separable';
 import { QuickTranslatePopup } from './QuickTranslatePopup';
 import { PhraseTranslatePopup, MAX_PHRASE_CHARS } from './PhraseTranslatePopup';
 
@@ -66,14 +67,7 @@ const BLOCK_SEL = 'p,li,blockquote,td,dd,div,section,article';
 
 /** جملهٔ دور واژه (از نقطه/!/? قبلی تا بعدی). اگر متن اطراف فارسی داشت، فقط خودِ گرهٔ متنی. */
 function sentenceAround(node: Node, a: number): string {
-  const cut = (full: string, idx: number): string => {
-    let st = idx;
-    while (st > 0 && !/[.!?…\n]/.test(full[st - 1])) st--;
-    let en = idx;
-    while (en < full.length && !/[.!?…\n]/.test(full[en])) en++;
-    if (en < full.length) en++;
-    return full.slice(st, en).replace(/\s+/g, ' ').trim();
-  };
+  const cut = sentenceAt;
   const own = node.textContent || '';
   let out = '';
   const block = node.parentElement?.closest(BLOCK_SEL) || null;
@@ -141,7 +135,7 @@ export const GlobalWordLookup: React.FC<Props> = ({ words, onSaveWord, onSelectW
     closedCb.current?.();
     closedCb.current = d.onClosed;
     setPhrase(null);
-    setReq({ ...d, word, n: ++counter.current });
+    setReq({ ...d, word, sentence: d.sentence || recallSentence(word) || undefined, n: ++counter.current });
   };
   const openPhrase = (text: string, context?: string) => {
     setChip(null);
@@ -263,7 +257,7 @@ export const GlobalWordLookup: React.FC<Props> = ({ words, onSaveWord, onSelectW
           const w = t.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '');
           setChip(null);
           try { window.getSelection()?.removeAllRanges(); } catch { /* ignore */ }
-          if (w.length >= 2) open({ word: w });
+          if (w.length >= 2) open({ word: w, sentence: sentenceAt(chip.context, Math.max(0, chip.context.indexOf(w))) });
           return;
         }
         openPhrase(t, chip.context);

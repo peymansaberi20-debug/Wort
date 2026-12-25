@@ -4,6 +4,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { getFa, translateOne, useFa } from '../utils/podFa';
+import { cachedSeparable, mayBeSeparable, resolveSeparable } from '../utils/separable';
 import { cleanToken } from './WordLookup';
 import { wordPool } from './QuickAddPopup';
 import { findVocabWord } from '../utils/vocabFind';
@@ -18,12 +19,21 @@ export interface Player { pause: () => boolean; resume: () => void }
 let timer = 0;
 let active: { owner: symbol; hide: () => void; resume?: () => void } | null = null;
 
-const Bubble: React.FC<{ word: string; anchor?: HTMLElement }> = ({ word, anchor }) => {
+const Bubble: React.FC<{ word: string; context: string; anchor?: HTMLElement }> = ({ word, context, anchor }) => {
   useFa();
   const [err, setErr] = useState('');
   const ref = useRef<HTMLSpanElement>(null);
-  const fa = getFa(word);
-  useEffect(() => { translateOne(word).catch((e: any) => setErr(e?.message || 'ترجمه ناموفق بود')); }, [word]);
+  const maybe = mayBeSeparable(word, context);
+  const [sep, setSep] = useState(() => (maybe ? cachedSeparable(word, context) : null));
+  const fa = sep ? sep.fa : sep === null ? getFa(word) : '';
+  useEffect(() => {
+    let on = true;
+    const fail = (e: any) => { if (on) setErr(e?.message || 'ترجمه ناموفق بود'); };
+    (maybe ? resolveSeparable(word, context).catch(() => null) : Promise.resolve(null))
+      .then(r => { if (on) setSep(r); if (!r) return translateOne(word); })
+      .catch(fail);
+    return () => { on = false; };
+  }, [word, context]);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -41,6 +51,7 @@ const Bubble: React.FC<{ word: string; anchor?: HTMLElement }> = ({ word, anchor
     <span ref={ref} role="tooltip" dir="rtl" data-no-lookup
       className={`${anchor ? 'fixed left-0 top-0 z-[200] pointer-events-none' : 'absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-30'} w-max max-w-[min(16rem,80vw)] whitespace-normal rounded-xl bg-white text-slate-900 px-3 py-1.5 text-sm font-bold leading-6 shadow-lg`}
       style={{ textShadow: 'none' }}>
+      {sep && <bdi dir="ltr" className="block text-center">{sep.lemma}</bdi>}
       {fa || err || 'در حال ترجمه…'}
     </span>
   );
@@ -49,6 +60,8 @@ const Bubble: React.FC<{ word: string; anchor?: HTMLElement }> = ({ word, anchor
 
 interface Props {
   text: string;
+  /** جملهٔ کامل، اگر text فقط تکه‌ای از آن است (برای فعل‌های جداشدنی) */
+  context?: string;
   player?: Player;
   /** تغییرِ آن (دکمهٔ پخش/قبل/بعد) حباب را می‌بندد */
   resetKey?: unknown;
@@ -77,14 +90,14 @@ function openWindow(event: string, detail: unknown, wasPlaying: boolean, player?
   }, 300);
 }
 
-export const PeekWords: React.FC<Props> = ({ text, player, resetKey, float, wordClass, onAdd, findWord, onProfile, onPeek }) => {
+export const PeekWords: React.FC<Props> = ({ text, context, player, resetKey, float, wordClass, onAdd, findWord, onProfile, onPeek }) => {
   const known = useKnownWords();
   const added = useVideoAdded();
   const isNew = useMemo(() => newWordTest(known), [known]);
   const find = findWord || ((t: string) => findVocabWord(t, wordPool.current));
   const me = useRef(Symbol('peek')).current;
   /** line = خطی که واژه‌اش باز است؛ تا بسته‌شدن حباب عوض نمی‌شود */
-  const [peek, setPeek] = useState<{ i: number; word: string; line: string; touch: boolean; el: HTMLElement } | null>(null);
+  const [peek, setPeek] = useState<{ i: number; word: string; line: string; context: string; touch: boolean; el: HTMLElement } | null>(null);
   const pointer = useRef('mouse');
   const live = useRef({ onPeek, player });
   live.current = { onPeek, player };
@@ -97,7 +110,7 @@ export const PeekWords: React.FC<Props> = ({ text, player, resetKey, float, word
     const p = live.current.player;
     if (p?.pause()) resume = () => p.resume();
     active = { owner: me, hide, resume };
-    setPeek(s => ({ i, word, el, touch, line: s?.line ?? text }));
+    setPeek(s => ({ i, word, el, touch, line: s?.line ?? text, context: s?.context ?? context ?? text }));
     onPeek?.(true, touch);
   };
   /** بستن؛ خروجی = آیا حباب پخش را متوقف کرده بود */
@@ -141,8 +154,31 @@ export const PeekWords: React.FC<Props> = ({ text, player, resetKey, float, word
           const key = normToken(fresh!), was = handOff();
           if (onAdd) onAdd(fresh!, key, was); else openWindow('wb-quick-add', { de: fresh, art: '', onSaved: () => markVideoAdded([key]) }, was, player);
         };
+        /** پروفایل یا افزودن برای مصدر فعل جداشدنی (بدون مصدر = همان واژه) */
+        const go = (lemma?: string) => {
+          if (!lemma) return entry ? profile() : fresh ? add() : undefined;
+          const found = find(lemma), was = handOff();
+          const exact = found && found.de.replace(/^sich\s+/i, '').startsWith(lemma) ? found : null;
+          if (exact) { if (onProfile) onProfile(exact, was); else openWindow('wb-open-word-profile', exact, was, player); }
+          else if (onAdd) onAdd(lemma, normToken(lemma), was);
+          else openWindow('wb-quick-add', { de: lemma, art: '', onSaved: () => markVideoAdded([normToken(lemma)]) }, was, player);
+        };
+        const sentence = peek?.context ?? context ?? text;
         const act = (el: HTMLElement, touch: boolean) => {
           const shown = peek?.i === i;
+          if (mayBeSeparable(word, sentence)) {
+            const sep = cachedSeparable(word, sentence);
+            // لمس: اول حباب با مصدر کامل، لمس دوم پروفایل/افزودن. موس: صبر تا پاسخ
+            if (touch && (!shown || sep === undefined)) return open(i, word, el, true);
+            if (sep === undefined) {
+              open(i, word, el, false);
+              resolveSeparable(word, sentence).catch(() => null).then(r => {
+                if (active?.owner === me) go(r?.lemma);
+              });
+              return;
+            }
+            if (sep) return go(sep.lemma);
+          }
           if (entry) { if (!touch || shown) profile(); else open(i, word, el, true); }
           else if (fresh) add();
           else if (touch && shown) release(true);
@@ -159,7 +195,7 @@ export const PeekWords: React.FC<Props> = ({ text, player, resetKey, float, word
             onClick={e => { e.stopPropagation(); act(e.currentTarget, pointer.current !== 'mouse'); }}
             onKeyDown={e => { if (e.key === 'Enter') act(e.currentTarget, false); }}
             onBlur={() => { if (pointer.current === 'mouse') leave(); }}
-          >{pre}<span data-new={fresh ? '' : undefined} className={fresh ? 'underline decoration-dashed decoration-2 decoration-amber-400 underline-offset-[0.3em]' : undefined}>{core}</span>{post}{peek?.i === i && <Bubble key={word} word={word} anchor={float ? peek.el : undefined} />}</span>
+          >{pre}<span data-new={fresh ? '' : undefined} className={fresh ? 'underline decoration-dashed decoration-2 decoration-amber-400 underline-offset-[0.3em]' : undefined}>{core}</span>{post}{peek?.i === i && <Bubble key={word} word={word} context={peek.context} anchor={float ? peek.el : undefined} />}</span>
         );
       })}
     </>

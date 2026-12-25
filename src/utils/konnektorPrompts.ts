@@ -94,6 +94,7 @@ Kontextsatz: „${sentence}“
 
 Regeln:
 - „lemma“: die Grundform des Wortes (Infinitiv bei Verben, Nominativ Singular bei Substantiven, Positiv bei Adjektiven).
+- Trennbare Verben: Ist das Wort im Satz der Verbteil oder das abgetrennte Präfix („Ich rufe dich an“), dann ist „lemma“ der ganze Infinitiv („anrufen“) und „fa“ dessen Bedeutung.
 - „fa“: die passende Übersetzung ins Persische IM KONTEXT des Satzes (nicht nur Wörterbuch-Bedeutung), kurz.
 - „pos“: "noun" | "verb" | "adj" | "adv" | "phrase" | "other".
 - „art“: bei Substantiven "der"/"die"/"das", sonst "".

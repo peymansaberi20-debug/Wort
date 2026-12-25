@@ -1,4 +1,5 @@
 /** صفحهٔ تماشا: پخش ویدیو + زیرنویس آلمانی/فارسی، حرکت جمله‌به‌جمله و ساخت تمرین از یک بازه */
+import { cueContext } from '../utils/separable';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Captions, ChevronDown, ChevronRight, ChevronUp, ExternalLink, Maximize, Mic, Pause, Play, Repeat, Scaling, SkipBack, SkipForward, Star, X } from 'lucide-react';
 import { ZoomFrame } from './ShadowingCropper';
@@ -326,7 +327,7 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
               )}
             </ZoomFrame>
             {fs && cur && (prefs.de || prefs.fa) && (
-              <FsSubtitle text={cur.de} showDe={prefs.de} fa={prefs.fa ? fa || (faErr ? 'ترجمه در دسترس نیست' : '') : ''} player={player} seq={seq} onAdd={quickAdd} findWord={findWord} onProfile={openProfile} />
+              <FsSubtitle text={cur.de} context={cueContext(lines.map(l => l.de), idx)} showDe={prefs.de} fa={prefs.fa ? fa || (faErr ? 'ترجمه در دسترس نیست' : '') : ''} player={player} seq={seq} onAdd={quickAdd} findWord={findWord} onProfile={openProfile} />
             )}
           </div>
         </div>
@@ -351,7 +352,7 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
             <div className="p-3 min-h-[5rem] space-y-1 border-b border-line">
               {prefs.de && (
                 <FitLine dir="ltr" noLookup className="text-left text-lg font-bold leading-8">
-                  {cur ? <PeekWords text={cur.de} float player={player} resetKey={seq} findWord={findWord} onAdd={quickAdd} onProfile={openProfile} /> : '…'}
+                  {cur ? <PeekWords text={cur.de} context={cueContext(lines.map(l => l.de), idx)} float player={player} resetKey={seq} findWord={findWord} onAdd={quickAdd} onProfile={openProfile} /> : '…'}
                 </FitLine>
               )}
               {prefs.fa && cur && <FitLine dir="rtl" noLookup className="text-sm text-muted leading-7">{faText}</FitLine>}
@@ -362,7 +363,7 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
             {lines.slice(first, end).map((s, k) => { const i = first + k; return (
               <div key={i} data-i={i} dir="ltr" className={`flex gap-2 p-2 rounded-xl text-left text-sm ${i === idx ? 'bg-primary-soft font-bold' : 'text-muted'}`}>
                 <button data-no-ico type="button" onClick={() => playLine(i)} aria-label={`پخش از جملهٔ ${i + 1}`} className="shrink-0 w-7 h-7 rounded-full border border-line flex items-center justify-center text-primary"><Play size={12} /></button>
-                <FitLine noLookup className="flex-1 leading-7">{prefs.de ? <PeekWords text={s.de} float player={player} resetKey={seq} findWord={findWord} onAdd={quickAdd} onProfile={openProfile} /> : '•••'}</FitLine>
+                <FitLine noLookup className="flex-1 leading-7">{prefs.de ? <PeekWords text={s.de} context={cueContext(lines.map(l => l.de), i)} float player={player} resetKey={seq} findWord={findWord} onAdd={quickAdd} onProfile={openProfile} /> : '•••'}</FitLine>
               </div>
             ); })}
             {end < lines.length && <button data-no-ico type="button" onClick={() => setExtra(e => ({ ...e, down: e.down + 40 }))} className="w-full min-h-9 text-xs font-bold text-primary">مشاهده بیشتر</button>}

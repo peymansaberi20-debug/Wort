@@ -49,6 +49,7 @@ import { FullScreen } from './FullScreen';
 import { ModalBackdrop } from './ModalBackdrop';
 import { subsFa, autoFa } from '../utils/shadowFa';
 import { PeekWords } from './PeekWords';
+import { cueContext } from '../utils/separable';
 import { cleanToken } from './WordLookup';
 import { AddSubtitle } from './AddSubtitle';
 import { SubtitleFetcher } from './SubtitleFetcher';
@@ -1253,7 +1254,7 @@ const PlayView: React.FC<{
   const renderDe = () => {
     if (res) {
       return res.tokens.map((tk, i) => (
-        <span key={i} className={tk.mark === 'ok' ? 'text-emerald-600' : tk.mark === 'near' ? 'text-amber-600' : 'text-rose-600'}><PeekWords text={tk.raw} float player={peekPlayer} />{' '}</span>
+        <span key={i} className={tk.mark === 'ok' ? 'text-emerald-600' : tk.mark === 'near' ? 'text-amber-600' : 'text-rose-600'}><PeekWords text={tk.raw} context={seg.de} float player={peekPlayer} />{' '}</span>
       ));
     }
     // کارائوکه: زمان هر واژه از روی طول آن در بازهٔ جمله تخمین زده می‌شود
@@ -1270,7 +1271,7 @@ const PlayView: React.FC<{
       return `${i === now ? 'bg-primary-solid text-white' : isHard ? 'text-accent' : ''} ${isNew ? 'underline decoration-dotted decoration-primary underline-offset-8' : ''}`;
     });
     const own = cls.filter((_, i) => cleanToken(tokens[i]).length >= 2 && /\p{L}/u.test(tokens[i]));
-    return <PeekWords text={seg.de} float player={peekPlayer} resetKey={idx} wordClass={(_, i) => own[i] || ''} />;
+    return <PeekWords text={seg.de} context={cueContext(segs.map(s => s.de), idx)} float player={peekPlayer} resetKey={idx} wordClass={(_, i) => own[i] || ''} />;
   };
 
   const resumeButton = only === undefined && resume > 0 && resume < segs.length && (

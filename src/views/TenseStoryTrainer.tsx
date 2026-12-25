@@ -18,6 +18,7 @@
  *   - ذخیرهٔ خودکار تمرین‌ها و بازگشایی، چاپ/PDF (صفحهٔ ۱ سؤال، صفحهٔ ۲ پاسخنامه)
  */
 
+import { mayBeSeparable, recallSentence, resolveSeparable, sentenceAt } from '../utils/separable';
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { AppSettings, Word } from '../types';
 import { speak } from '../utils/audio';
@@ -560,15 +561,25 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
   };
 
   /* ── لمس کلمه: اول واژه‌نامهٔ آفلاین، اگر نبود هوش مصنوعی ── */
-  const tapWord = useCallback(async (w: string) => {
+  const tapWord = useCallback(async (w: string, context?: string) => {
+    const sentence = context || recallSentence(w);
     const lk = lookupWord(w);
     setDictCard({ word: w, lk });
+    // فعل جداشدنی: واژه‌نامهٔ آفلاین فقط همان تکه را می‌شناسد
+    if (mayBeSeparable(w, sentence)) {
+      const sep = await resolveSeparable(w, sentence).catch(() => null);
+      if (sep) {
+        const ai = { fa: `${sep.lemma}: ${sep.fa}`, pos: 'فعل', de: sep.lemma, inf: sep.lemma } as Lookup;
+        setDictCard(d => (d && d.word === w ? { ...d, ai } : d));
+        return;
+      }
+    }
     const known = lk && lk.fa && lk.fa !== 'این کلمه در واژه‌نامهٔ این تمرین نیست.';
     if (known || !ex) return;
     setBusy('word');
     try {
       const firstGap = gapList(ex.segs)[0];
-      const parts = [w, sentOf(ex.segs, firstGap?.no ?? 0), ex.lvl];
+      const parts = [w, sentence || sentOf(ex.segs, firstGap?.no ?? 0), ex.lvl];
       let j = await getExplain<Lookup>('tsw', parts);
       if (!j) {
         j = parseJSONLoose<Lookup>(await askAIJson(buildWordPrompt(parts[0], parts[1], ex.lvl)));
@@ -978,7 +989,11 @@ export const TenseStoryTrainer: React.FC<TenseStoryTrainerProps> = ({ settings, 
                   tk.isWord ? (
                     <button
                       key={`${i}-${j}`}
-                      onClick={() => tapWord(tk.w)}
+                      onClick={() => {
+                        const before = storyPlain(ex.segs.slice(0, i), true).length + tokenize(s.x).slice(0, j).map(t => t.w).join('').length;
+                        const full = storyPlain(ex.segs, true);
+                        tapWord(tk.w, sentenceAt(full, Math.max(0, full.indexOf(tk.w, Math.max(0, before - 3)))));
+                      }}
                       className="cursor-pointer rounded-lg px-0.5 hover:bg-amber-200/80 dark:hover:bg-amber-700/50 transition-colors"
                     >
                       {tk.w}
