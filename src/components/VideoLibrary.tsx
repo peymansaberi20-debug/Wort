@@ -1,3 +1,4 @@
+import { FilmsPage } from './FilmsPage';
 import { ShadowLink } from './TabExtras';
 import { ChannelLogo } from './TvArt';
 import { MoreList } from './MoreList';
@@ -19,6 +20,9 @@ import { score } from '../utils/podFuzzy';
 import type { VideoHit } from '../utils/videoSearch';
 import type { ShadowClip } from '../utils/shadowStore';
 
+type Part = 'all' | 'mine' | 'learn' | 'films' | 'channels';
+const PARTS: [Part, string][] = [['all', 'همه'], ['mine', 'برای من'], ['learn', 'یادگیری'], ['films', 'فیلم'], ['channels', 'کانال‌ها']];
+let lastPart: Part = 'all';
 let lastTab = ''; // برگشت از پخش، همان فهرست را نشان دهد
 
 type Order = 'newest' | 'oldest' | 'alpha' | 'count';
@@ -84,6 +88,9 @@ export const VideoLibrary: React.FC<{
   const lib = useVideoLib();
   const [tab, setTabState] = useState(lastTab);
   const [name, setName] = useState('');
+  const [part, setPartState] = useState<Part>(lastPart);
+  const setPart = (p: Part) => { lastPart = p; setPartState(p); };
+  const mineOn = part === 'all' || part === 'mine';
   const setTab = (t: string) => { lastTab = t; setTabState(t); setQ(''); window.scrollTo({ top: 0 }); };
   const [q, setQ] = useState('');
   const [videoOrder, setVideoOrder] = useOrder('wb_video_order_v1');
@@ -109,7 +116,7 @@ export const VideoLibrary: React.FC<{
   const folder = folders.find(f => f.id === tab);
   const open = ['saved', 'clips', 'abos', 'neu', 'ordner'].includes(tab) || folder || page ? tab : '';
 
-  const videoCard = (r: VRec): Card => ({ key: r.id, art: thumbOf(r.hit!), tv: r.hit!.src === 'mediathek', show: r.hit!.by, title: r.hit!.title, onPlay: () => onWatch(r.hit!) });
+  const videoCard = (r: VRec): Card => ({ key: r.id, hit: r.hit, art: thumbOf(r.hit!), tv: r.hit!.src === 'mediathek', show: r.hit!.by, title: r.hit!.title, onPlay: () => onWatch(r.hit!) });
   const clipCard = (c: ShadowClip): Card => ({ key: c.id, tv: isTvClip(c), art: c.source?.type === 'youtube' ? `https://i.ytimg.com/vi/${c.source.id}/mqdefault.jpg` : undefined, show: [c.lvl, `${c.segs.length} جمله`].filter(Boolean).join(' · '), title: c.title, onPlay: () => onClip(c.id) });
 
   /** ردیف ویدیو؛ برای ذخیره‌ها (r) و قسمت‌های برنامهٔ دنبال‌شده (hit) یکی است */
@@ -167,7 +174,7 @@ export const VideoLibrary: React.FC<{
     const openPage = () => setTab(showId(s));
     return { key: showId(s), tv: true, logo: s.channel, show: s.topic, title: e?.title || 'Neueste Folge', mins: e?.mins, onTitle: openPage, onPlay: e ? () => onWatch(e) : openPage };
   };
-  const epCard = (h: VideoHit): Card => ({ key: vid(h), art: thumbOf(h), wide: h.src === 'youtube', tv: h.src === 'mediathek', logo: h.src === 'mediathek' ? h.channel : undefined, show: h.src === 'mediathek' ? h.topic || h.by : h.by, title: h.title, mins: h.mins, onPlay: () => onWatch(h) });
+  const epCard = (h: VideoHit): Card => ({ key: vid(h), hit: h, art: thumbOf(h), wide: h.src === 'youtube', tv: h.src === 'mediathek', logo: h.src === 'mediathek' ? h.channel : undefined, show: h.src === 'mediathek' ? h.topic || h.by : h.by, title: h.title, mins: h.mins, onPlay: () => onWatch(h) });
   const back = <button data-no-ico data-back type="button" onClick={() => setTab(page ? 'abos' : folder ? 'ordner' : '')} className="flex items-center gap-1 text-sm font-bold text-primary"><ChevronRight size={18} />بازگشت</button>;
   const channelCard = (c: (typeof channels)[number]): Card => {
     const e = yt.feeds[c.id]?.hits[0];
@@ -317,7 +324,10 @@ export const VideoLibrary: React.FC<{
   return (
     <div className="space-y-5 pb-16">
       <div className="flex items-center justify-between gap-2"><h1 className="text-2xl font-extrabold">Videos</h1><ShadowLink onClick={onShadowing} /></div>
-      <section className="space-y-2">
+      <div data-no-swipe className="flex gap-2 overflow-x-auto">
+        {PARTS.map(([id, label]) => <button data-no-ico key={id} type="button" aria-pressed={part === id} onClick={() => setPart(id)} className={`shrink-0 px-4 min-h-9 rounded-full text-xs font-bold ${part === id ? 'bg-primary-solid text-white' : 'bg-primary-soft text-primary'}`}>{label}</button>)}
+      </div>
+      {mineOn && <section className="space-y-2">
         <div dir="ltr" className="flex items-center justify-between gap-2">
           {cont.length ? <Heading title="Weiter" count={cont.length} /> : <span />}
           <Heading title="Ordner" count={folders.length} onClick={() => { setManage(false); setPicked([]); setTab('ordner'); }} />
@@ -345,9 +355,11 @@ export const VideoLibrary: React.FC<{
             })}
           </div>
         )}
-      </section>
-      <DiscoverHome onOpen={setTab} onWatch={onWatch} />
-      <YouTubeChannels onOpen={setTab} onWatch={onWatch} />
+      </section>}
+      {(part === 'all' || part === 'learn' || part === 'channels') && <DiscoverHome part={part} onOpen={setTab} onWatch={onWatch} />}
+      {part === 'films' && <FilmsPage color="#4a2766" onWatch={onWatch} />}
+      {(part === 'all' || part === 'channels') && <YouTubeChannels onOpen={setTab} onWatch={onWatch} />}
+      {mineOn && <>
       <section className="space-y-1.5">
         <Heading title="Abos" count={aboCount} onClick={() => setTab('abos')} />
         {aboCount ? <CompactGrid cards={[...shows.map(showCard), ...channels.map(channelCard)]} onMore={() => setTab('abos')} /> : empty(noAbos)}
@@ -365,6 +377,7 @@ export const VideoLibrary: React.FC<{
         <Heading title="Übungen" count={clips.length} onClick={() => setTab('clips')} />
         {clips.length ? <CompactGrid cards={clips.map(clipCard)} onMore={() => setTab('clips')} /> : empty('هنوز تمرینی نساخته‌ای.')}
       </section>
+      </>}
     </div>
   );
 };

@@ -26,7 +26,7 @@ const Title: React.FC<{ de: string; fa: string }> = ({ de, fa }) => (
   <div dir="ltr" className="flex items-baseline justify-between gap-2"><h2 className="text-base font-extrabold">{de}</h2><span dir="rtl" className="text-2xs text-muted">{fa}</span></div>
 );
 
-export const DiscoverHome: React.FC<{ onOpen: (tab: string) => void; onWatch: (h: VideoHit) => void }> = ({ onOpen, onWatch }) => {
+export const DiscoverHome: React.FC<{ part: 'all' | 'learn' | 'channels'; onOpen: (tab: string) => void; onWatch: (h: VideoHit) => void }> = ({ part, onOpen, onWatch }) => {
   const [hero, ...shows] = SHOWS;
   const tile = (it: Item, cls: string, big?: boolean) => (
     <button data-no-ico key={it.id} type="button" dir="ltr" onClick={() => onOpen(`d:${it.id}`)} style={{ background: it.color }}
@@ -38,12 +38,13 @@ export const DiscoverHome: React.FC<{ onOpen: (tab: string) => void; onWatch: (h
   );
   return (
     <>
+      {part !== 'channels' && <>
+      {tile(FILMS, 'w-full h-32', true)}
       <section className="space-y-2">
         <Title de="Zum Lernen" fa="برای زبان‌آموز" />
         {tile(hero, 'w-full h-32', true)}
         <div className="grid grid-cols-3 gap-2">{shows.map(s => tile(s, 'h-28'))}</div>
       </section>
-      {tile(FILMS, 'w-full h-32', true)}
       <section className="space-y-2">
         <Title de="Deutsch mit der DW" fa="دوره‌های ویدیویی" />
         <div data-no-swipe dir="ltr" className="flex gap-3 overflow-x-auto snap-x pb-1">
@@ -61,12 +62,15 @@ export const DiscoverHome: React.FC<{ onOpen: (tab: string) => void; onWatch: (h
         </div>
         <div className="grid grid-cols-2 gap-2">{COURSES.map(c => tile(c, 'h-20'))}</div>
       </section>
+      </>}
+      {part !== 'learn' && (
       <section className="space-y-2">
         <Title de="Sender" fa="کانال‌ها" />
         <div className="grid grid-cols-3 gap-2">{SENDER.map(s => (
           <button data-no-ico key={s.id} type="button" onClick={() => onOpen(`d:${s.id}`)} style={{ background: s.color }} aria-label={s.name} className="h-14 rounded-2xl flex items-center justify-center active:scale-95 transition"><ChannelLogo name={s.name} size="h-9" /></button>
         ))}</div>
       </section>
+      )}
     </>
   );
 };

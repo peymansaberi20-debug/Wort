@@ -1,13 +1,41 @@
 /** فیلم و انیمیشن: یک ردیف برای هر گونه */
 import React, { useEffect, useRef, useState } from 'react';
 import { SubsOnly, useSubsOnly } from './SubsOnly';
+import { Search } from 'lucide-react';
 import { Tile } from './TvChannel';
-import { GENRES, emptyRow, loadRow, readRow, rowKey, type Genre, type Row } from '../utils/films';
-import { ytKey, type VideoHit } from '../utils/videoSearch';
+import { GENRES, emptyRow, loadRow, merge, readRow, rowKey, youTube, type Genre, type Row } from '../utils/films';
+import { queryMediathekPage, ytKey, type VideoHit } from '../utils/videoSearch';
 
 const more = 'rounded-2xl bg-primary-soft text-primary text-xs font-bold disabled:opacity-50';
 /** یکی در میان از تلویزیون و یوتیوب */
-const mix = (r: Row) => Array.from({ length: Math.max(r.tv.length, r.yt.length) }).flatMap((_, i) => [r.tv[i], r.yt[i]]).filter(Boolean) as VideoHit[];
+const mix = (r: Pick<Row, 'tv' | 'yt'>) => Array.from({ length: Math.max(r.tv.length, r.yt.length) }).flatMap((_, i) => [r.tv[i], r.yt[i]]).filter(Boolean) as VideoHit[];
+
+/** جستجوی فیلم و انیمیشن: تلویزیون و یوتیوب با هم */
+const Results: React.FC<{ q: string; cc: boolean; onWatch: (h: VideoHit) => void }> = ({ q, cc, onWatch }) => {
+  const [s, set] = useState({ tv: [] as VideoHit[], yt: [] as VideoHit[], offset: 0, more: true, token: '', ytMore: !!ytKey(), busy: true, failed: false });
+  const load = async () => {
+    const n = { ...s, busy: true, failed: false };
+    set(n);
+    await Promise.all([
+      n.more && queryMediathekPage([{ fields: ['title', 'topic'], query: q }], 60, n.offset, 3)
+        .then(r => { n.tv = merge(n.tv, r.hits); n.offset += 60; n.more = r.more; }),
+      n.ytMore && youTube(q, 0, cc, n.token || undefined)
+        .then(r => { n.yt = merge(n.yt, r.hits); n.token = r.token || ''; n.ytMore = !!r.token; }),
+    ].map(p => Promise.resolve(p).catch(() => { n.failed = true; })));
+    set({ ...n, busy: false });
+  };
+  useEffect(() => { load(); }, []);
+  const hits = mix(s).filter(h => !cc || !!h.subs);
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">{hits.map(h => <Tile key={h.id} h={h} onWatch={onWatch} cls="" />)}</div>
+      {s.busy && <p dir="rtl" role="status" className="text-xs text-muted">در حال جستجو…</p>}
+      {s.failed && <p dir="rtl" role="alert" className="text-xs text-primary font-bold">بخشی دریافت نشد.</p>}
+      {!s.busy && !hits.length && <p dir="rtl" className="text-xs text-muted">چیزی پیدا نشد.</p>}
+      {(s.more || s.ytMore) && <button data-no-ico type="button" disabled={s.busy} onClick={load} className={`w-full min-h-11 ${more}`}>مشاهده بیشتر</button>}
+    </div>
+  );
+};
 
 const GenreRow: React.FC<{ g: Genre; big: boolean; all: number; cc: boolean; onWatch: (h: VideoHit) => void }> = ({ g, big, all, cc, onWatch }) => {
   const [row, setRow] = useState(emptyRow);
@@ -42,16 +70,24 @@ const GenreRow: React.FC<{ g: Genre; big: boolean; all: number; cc: boolean; onW
 export const FilmsPage: React.FC<{ color: string; onWatch: (h: VideoHit) => void }> = ({ color, onWatch }) => {
   const [all, setAll] = useState(0);
   const [cc, setCc] = useSubsOnly();
+  const [draft, setDraft] = useState('');
+  const [q, setQ] = useState('');
   return (
     <div dir="ltr" className="space-y-5">
       <header style={{ background: color }} className="rounded-2xl p-4 text-white">
         <h1 className="text-xl font-extrabold">Films und Animationen</h1>
         <p dir="rtl" className="text-2xs text-white/80 text-right">فیلم و انیمیشن</p>
       </header>
+      <form className="flex items-center gap-2 bg-card border border-line rounded-2xl px-3" onSubmit={e => { e.preventDefault(); setQ(draft.trim()); }}>
+        <button data-no-ico type="submit" aria-label="جستجو" className="text-muted"><Search size={16} /></button>
+        <input dir="auto" value={draft} enterKeyHint="search" aria-label="جستجوی فیلم و انیمیشن" placeholder="جستجو در فیلم و انیمیشن…" onChange={e => { setDraft(e.target.value); if (!e.target.value) setQ(''); }} className="flex-1 min-w-0 bg-transparent py-2.5 text-sm outline-none" />
+      </form>
       <SubsOnly on={cc} onChange={setCc} />
       {!ytKey() && <p dir="rtl" className="text-xs text-muted">برای دیدن فیلم‌های یوتیوب هم، کلید یوتیوب را در بخش YouTube وارد کن.</p>}
+      {q ? <Results key={`${q}|${cc}`} q={q} cc={cc} onWatch={onWatch} /> : <>
       {GENRES.map((g, i) => <GenreRow key={rowKey(g, cc)} cc={cc} g={g} big={i % 3 === 0} all={all} onWatch={onWatch} />)}
       <button data-no-ico type="button" onClick={() => setAll(n => n + 1)} className={`w-full min-h-11 ${more}`}>مشاهده بیشتر</button>
+      </>}
     </div>
   );
 };

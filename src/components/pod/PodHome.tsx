@@ -1,3 +1,4 @@
+import { WatchMarks } from '../WatchMarks';
 import { ChannelLogo } from '../TvArt';
 import React from 'react';
 import { ChevronRight, Ellipsis, Heart, ListCheck, ListPlus, ListStart, Pause, Play, X } from 'lucide-react';
@@ -64,7 +65,7 @@ export const ContinueTiles: React.FC<{ items: { ep: Episode; pos: number; dur: n
   );
 };
 
-export type Card = { logo?: string; key: string; art?: string; show: string; title: string; mins?: number; onPlay: () => void; onTitle?: () => void; tv?: boolean; onMore?: () => void; /** تصویر ۱۶:۹ (ویدیو) */ wide?: boolean };
+export type Card = { logo?: string; hit?: import('../../utils/videoSearch').VideoHit; key: string; art?: string; show: string; title: string; mins?: number; onPlay: () => void; onTitle?: () => void; tv?: boolean; onMore?: () => void; /** تصویر ۱۶:۹ (ویدیو) */ wide?: boolean };
 
 /** کارت‌های فشرده: دو ردیف، اسکرول افقی؛ حدود ۱۰٪ کارت بعدی دیده می‌شود */
 export const CompactGrid: React.FC<{ cards: Card[]; onMore: () => void }> = ({ cards, onMore }) => {
@@ -74,7 +75,7 @@ export const CompactGrid: React.FC<{ cards: Card[]; onMore: () => void }> = ({ c
     {cards.slice(0, n).map((c, i) => (
       <article key={c.key} className={`${cards.length < 3 && i ? 'row-start-1' : ''} snap-start min-w-0 flex gap-3 p-2 rounded-xl border border-line bg-card text-left`}>
         <button data-no-ico type="button" aria-label={c.title} onClick={c.onTitle || c.onPlay} className="shrink-0 self-center">
-          <Art src={c.art} tv={c.tv} className={`${c.wide ? 'w-28 aspect-video' : 'w-20 h-20'} rounded-lg shadow`} />
+          <span className="relative block overflow-hidden rounded-lg"><Art src={c.art} tv={c.tv} className={`${c.wide ? 'w-28 aspect-video' : 'w-20 h-20'} rounded-lg shadow`} />{c.hit && <WatchMarks hit={c.hit} />}</span>
         </button>
         <div className="flex-1 min-w-0 flex flex-col justify-between gap-1">
           <p className="flex items-center gap-1.5 text-2xs text-muted min-w-0">{c.logo && <ChannelLogo name={c.logo} size="h-4" />}<span className="truncate">{c.show}</span></p>

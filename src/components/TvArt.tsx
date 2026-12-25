@@ -1,5 +1,6 @@
 /** آرم شبکه‌ها و عکس قسمت‌ها */
 import React, { useEffect, useRef, useState } from 'react';
+import { WatchMarks } from './WatchMarks';
 import type { VideoHit } from '../utils/videoSearch';
 import { TV_ART_URL } from '../utils/tvArtUrl';
 import { thumbOf } from '../utils/videoLib';
@@ -60,6 +61,7 @@ export const EpArt: React.FC<{ hit: VideoHit; className?: string }> = ({ hit, cl
             onTimeUpdate={e => { e.currentTarget.pause(); setFrame(true); }}
             className={`relative w-full h-full object-cover pointer-events-none ${frame ? '' : 'opacity-0'}`} />
         ) : null}
+      <WatchMarks hit={hit} />
     </span>
   );
 };

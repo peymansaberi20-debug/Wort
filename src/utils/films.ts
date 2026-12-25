@@ -31,7 +31,7 @@ export const merge = (old: VideoHit[], add: VideoHit[], first = false) => {
   return (first ? [...add, ...old] : [...old, ...add]).filter(h => !seen.has(h.id) && !!seen.add(h.id));
 };
 
-async function youTube(q: string, min: number, cc: boolean, token?: string): Promise<{ hits: VideoHit[]; token?: string }> {
+export async function youTube(q: string, min: number, cc: boolean, token?: string): Promise<{ hits: VideoHit[]; token?: string }> {
   const p = new URLSearchParams({ part: 'snippet', type: 'video', maxResults: '25', q, relevanceLanguage: 'de', videoEmbeddable: 'true', key: ytKey(), ...(cc ? { videoCaption: 'closedCaption' } : {}), ...(min >= 40 ? { videoDuration: 'long' } : {}), ...(token ? { pageToken: token } : {}) });
   const r = await fetch(`https://www.googleapis.com/youtube/v3/search?${p}`);
   if (!r.ok) throw new Error('youtube');
