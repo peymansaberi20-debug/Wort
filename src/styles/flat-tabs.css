@@ -9,3 +9,17 @@
 }
 /* کاشی ایموجی کنار سرتیتر کارت‌ها */
 .wb-flat [class~="w-10"][class~="h-10"][class~="shadow-inner"] { display: none; }
+
+/* داخل بخش‌های تنظیمات: یک سبک کارت، گردی و اندازهٔ سرتیتر (فقط ظاهر) */
+.wb-set [class*="rounded-2xl"]:not([class*="shadow-sm"]),
+.wb-set [class*="rounded-xl"]:not([class*="shadow-sm"]) { border-radius: .75rem; }
+.wb-set button,
+.wb-set select,
+.wb-set input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) { border-radius: .5rem; }
+/* کارت‌های پشتیبان/بازیابی هم همان سبک تخت بقیهٔ بخش‌ها */
+.wb-set [class*="rounded-xl"][class*="shadow-sm"][class*="p-4"] { background: transparent; box-shadow: none; border-width: 0 0 1px; border-radius: 0; padding-inline: 0; }
+.wb-set h3 { font-size: var(--text-base); }
+/* سرتیتر تکراریِ کارت (عنوان بخش بالای صفحه آمده)؛ دکمه‌های کنار آن می‌مانند */
+.wb-set .wb-dup-head { border: 0; padding-bottom: 0; justify-content: flex-end; }
+.wb-set .wb-dup-head > :not([data-head-actions]),
+.wb-set .wb-dup-head:not(:has([data-head-actions])) { display: none; }

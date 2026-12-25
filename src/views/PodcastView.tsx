@@ -306,8 +306,8 @@ export const PodcastView: React.FC<{ onShadowing?: () => void }> = ({ onShadowin
   };
   const fab = createPortal(
     <button data-no-ico data-pod-fab type="button" aria-label={searching && !show ? 'بستن جستجو' : 'جستجو'} aria-expanded={searching && !show} onClick={searching && !show ? closeSearch : openSearch}
-      className="wb-glass wb-glass-accent fixed z-[35] right-2 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] md:right-[calc(var(--wb-nav-w,270px)+2.75rem)] md:bottom-4 w-14 h-14 rounded-full flex items-center justify-center active:scale-95">
-      {searching && !show ? <X size={24} /> : <Search size={24} />}
+      className="wb-glass wb-glass-accent fixed z-[35] right-2 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] md:right-[calc(var(--wb-nav-w,270px)+2.75rem)] md:bottom-4 w-12 h-12 rounded-full flex items-center justify-center active:scale-95">
+      {searching && !show ? <X size={20} /> : <Search size={20} />}
     </button>,
     document.body,
   );

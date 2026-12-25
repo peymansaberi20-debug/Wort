@@ -170,7 +170,7 @@ export const PodDock: React.FC<{ onSend: Send; onShow: () => void }> = ({ onSend
     <>
       <div aria-hidden className={compact ? 'h-4' : 'h-28'} />
       {compact ? (
-      <div dir="ltr" data-no-swipe data-pod-dock className="fixed z-[35] left-2 right-[4.5rem] bottom-[calc(5.25rem+env(safe-area-inset-bottom))] md:bottom-4 md:left-auto md:right-[calc(var(--wb-nav-w,270px)+6.75rem)] md:w-96 h-14 rounded-2xl bg-card border border-line shadow-lg overflow-hidden flex items-center gap-1 px-1.5">
+      <div dir="ltr" data-no-swipe data-pod-dock className="fixed z-[35] left-2 right-16 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] md:bottom-4 md:left-auto md:right-[calc(var(--wb-nav-w,270px)+6.25rem)] md:w-96 h-14 rounded-2xl bg-card border border-line shadow-lg overflow-hidden flex items-center gap-1 px-1.5">
         <button data-no-ico type="button" onClick={() => setOpen(true)} className="flex-1 min-w-0 flex items-center gap-2 text-left" aria-label="باز کردن پخش‌کننده">
           <Art src={pod.ep.art} className="w-10 h-10 rounded-lg shrink-0" />
           <span className="min-w-0"><span className="block text-xs font-bold truncate">{pod.ep.title}</span><span dir="auto" className={`block text-2xs truncate ${pod.error ? 'text-danger font-bold' : 'text-muted'}`}>{pod.error || pod.ep.show}</span></span>

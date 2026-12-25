@@ -33,7 +33,7 @@ export const ThemeSettingsSection: React.FC<Props> = ({ settings, onUpdateSettin
 
   return (
     <div className="bg-card border border-slate-200/90 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-5 transition-all">
-      <div className="flex items-center gap-3.5 border-b border-slate-100 dark:border-slate-800 pb-4">
+      <div className="wb-dup-head flex items-center gap-3.5 border-b border-slate-100 dark:border-slate-800 pb-4">
         <div className="w-10 h-10 rounded-2xl bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 flex items-center justify-center text-xl shadow-inner">🎨</div>
         <div>
           <h3 className="font-extrabold text-base md:text-lg text-slate-900 dark:text-slate-100">پوسته و تم‌ها</h3>
@@ -85,7 +85,7 @@ export const ThemeSettingsSection: React.FC<Props> = ({ settings, onUpdateSettin
           </button>
 
           {open && (
-            <div role="listbox" aria-label="تم رنگی" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div role="listbox" aria-label="تم رنگی" className="flex flex-col">
               {PALETTES.map(pal => {
                 const active = currentId === pal.id;
                 return (
@@ -95,7 +95,7 @@ export const ThemeSettingsSection: React.FC<Props> = ({ settings, onUpdateSettin
                     role="option"
                     aria-selected={active}
                     onClick={() => { onUpdateSettings({ palette: pal.id }); setOpen(false); }}
-                    className={`text-right rounded-xl border-2 p-2.5 transition flex items-center gap-3 ${active ? 'border-primary bg-primary-soft' : 'border-line bg-card hover:border-primary/50'}`}
+                    className={`w-full text-right px-2 py-2.5 transition flex items-center gap-3 !border-x-0 !border-t-0 border-b border-line !rounded-none !shadow-none ${active ? 'bg-primary-soft' : 'bg-transparent'}`}
                   >
                     <Swatch id={pal.id} />
                     <span className="min-w-0 flex-1">

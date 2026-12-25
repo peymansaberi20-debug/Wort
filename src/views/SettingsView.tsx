@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { AppSettings, Word } from '../types';
 import { getCategories, fullWord } from '../utils/storage';
 import { getGermanVoices, speak, stopSpeaking, getTtsWorkerBase, setTtsWorkerBase, prewarmTts } from '../utils/audio';
@@ -11,6 +11,8 @@ import { MobileMenuCard } from '../components/MobileMenuCard';
 import { SettingsSectionCard } from '../components/SettingsSectionCard';
 import { PageTabs, PageTitle } from '../components/PageTabs';
 import { tileSpan } from '../components/tileSpan';
+import { NavCrumbs } from '../components/NavCrumbs';
+import { Ico } from '../components/AppIcon';
 import { StorageHealthCard } from '../components/StorageHealthCard';
 import { AboutModal } from '../components/AboutModal';
 import { CategoryMultiSelect } from '../components/CategoryMultiSelect';
@@ -18,19 +20,24 @@ import { CategoryMultiSelect } from '../components/CategoryMultiSelect';
 import { ModalBackdrop } from '../components/ModalBackdrop';
 /** تب‌های تنظیمات — به ترتیب: فضای ابری، پوسته و تم‌ها، سپس بقیه (یادگیری ← هدف ← صدا ← هوش مصنوعی ← داده‌ها ← درباره) */
 export const SETTINGS_TABS = [
-  { id: 'cloud', icon: '☁️', label: 'فضای ابری' },
-  { id: 'appearance', icon: '🎨', label: 'پوسته و تم‌ها' },
-  { id: 'learning', icon: '🎓', label: 'یادگیری و مرور' },
-  { id: 'goal', icon: '🎯', label: 'هدف روزانه و یادآوری' },
-  { id: 'audio', icon: '🔊', label: 'صدا و تلفظ' },
-  { id: 'ai', icon: '🤖', label: 'هوش مصنوعی' },
-  { id: 'backup', icon: '💾', label: 'ذخیره و پشتیبان‌گیری' },
-  { id: 'restore', icon: '♻️', label: 'بازیابی پشتیبان' },
-  { id: 'io', icon: '📥', label: 'ورود واژگان' },
-  { id: 'data', icon: '⚠️', label: 'مدیریت داده‌ها' },
-  { id: 'about', icon: 'ℹ️', label: 'درباره برنامه' }
+  { id: 'cloud', icon: '☁️', label: 'فضای ابری', de: 'Cloud', desc: 'ورود به حساب و همگام‌سازی بین دستگاه‌ها' },
+  { id: 'appearance', icon: '🎨', label: 'پوسته و تم‌ها', de: 'Design', desc: 'تم، اندازهٔ فونت و چیدمان منو' },
+  { id: 'learning', icon: '🎓', label: 'یادگیری و مرور', de: 'Lernen', desc: 'ترجمه، سهمیهٔ روزانه، مرور و تایمر' },
+  { id: 'goal', icon: '🎯', label: 'هدف روزانه و یادآوری', de: 'Tagesziel', desc: 'هدف کارت‌ها و یادآورها' },
+  { id: 'audio', icon: '🔊', label: 'صدا و تلفظ', de: 'Audio', desc: 'صدا، لهجه و سرعت گفتار' },
+  { id: 'ai', icon: '🤖', label: 'هوش مصنوعی', de: 'KI', desc: 'انتخاب سرویس و کلید API' },
+  { id: 'backup', icon: '💾', label: 'ذخیره و پشتیبان‌گیری', de: 'Sicherung', desc: 'نسخهٔ کامل، CSV، Anki و پشتیبان خودکار' },
+  { id: 'restore', icon: '♻️', label: 'بازیابی پشتیبان', de: 'Wiederherstellung', desc: 'برگرداندن واژگان و تنظیمات از فایل' },
+  { id: 'io', icon: '📥', label: 'ورود واژگان', de: 'Wortimport', desc: 'ورود از Excel، CSV، JSON یا تصویر' },
+  { id: 'data', icon: '⚠️', label: 'مدیریت داده‌ها', de: 'Datenverwaltung', desc: 'سابقهٔ مرور، حذف و فضای ذخیره‌سازی' },
+  { id: 'about', icon: 'ℹ️', label: 'درباره برنامه', de: 'Über die App', desc: 'نسخه، قابلیت‌ها و سازنده' }
 ] as const;
 type SettingsTabId = typeof SETTINGS_TABS[number]['id'];
+
+/** نوار تب قدیمی بالای بخش‌ها (با «همه») فعلاً پنهان است؛ برای استفادهٔ بعدی نگه داشته شده */
+const SHOW_OLD_SETTINGS_TABS: boolean = false;
+/** هم‌رنگ کاشی‌ها (styles/tiles.css) */
+const TILE_COLORS = ['#163a70', '#b85a10', '#05506b', '#a4421f', '#2f6b35', '#8e1f2b'];
 
 /** کارت انتخاب نحوهٔ نمایش داشبورد */
 const DashLayoutCard: React.FC<{ value: 'tabs' | 'classic'; onChange: (v: 'tabs' | 'classic') => void }> = ({ value, onChange }) => {
@@ -47,7 +54,7 @@ const DashLayoutCard: React.FC<{ value: 'tabs' | 'classic'; onChange: (v: 'tabs'
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">چیدمان بخش‌های صفحهٔ داشبورد را انتخاب کن</p>
         </div>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label="نحوهٔ نمایش داشبورد">
+      <div className="flex flex-col" role="radiogroup" aria-label="نحوهٔ نمایش داشبورد">
         {opts.map(o => {
           const on = value === o.id;
           return (
@@ -57,7 +64,7 @@ const DashLayoutCard: React.FC<{ value: 'tabs' | 'classic'; onChange: (v: 'tabs'
               role="radio"
               aria-checked={on}
               onClick={() => onChange(o.id)}
-              className={`flex items-start gap-3 rounded-2xl border p-4 text-right transition active:scale-[0.99] ${on ? 'border-primary-500 bg-primary-50 dark:bg-primary-950/40 ring-2 ring-primary-500/30' : 'border-slate-200 dark:border-slate-700 bg-card hover:bg-slate-50 dark:hover:bg-sunken'}`}
+              className={`w-full min-h-[3.5rem] flex items-center gap-3 px-2 py-2 text-right transition !border-x-0 !border-t-0 border-b border-line !rounded-none !shadow-none ${on ? 'bg-primary-soft' : 'bg-transparent'}`}
             >
               <span className="text-2xl leading-none mt-0.5">{o.icon}</span>
               <span className="min-w-0 flex-1">
@@ -225,26 +232,54 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const active = (SETTINGS_TABS.some(t => t.id === section) ? section : null) as SettingsTabId | null; // null = صفحهٔ کاشی‌ها
   const show = (k: string) => active === k;
   const tabs = SETTINGS_TABS.map(t => t.id === 'backup' && backupDue ? { ...t, icon: '🔔' } : t);
+  const current = tabs.find(t => t.id === active);
+  const currentColor = TILE_COLORS[tabs.findIndex(t => t.id === active) % TILE_COLORS.length];
+
+  // هر بخش از بالا باز می‌شود؛ برگشت به کاشی‌ها همان جای قبلی فهرست است
+  const listScroll = useRef(0);
+  useLayoutEffect(() => {
+    window.scrollTo({ top: active ? 0 : listScroll.current, behavior: 'instant' });
+  }, [active]);
+  const toTiles = () => onNavigateSection('home');
 
   return (
     <div className="wb-flat space-y-4 text-right" dir="rtl">
-      <PageTitle>Einstellungen</PageTitle>
-      {active === null ? (
-        <div className="wb-tiles pb-4">
+      {(!current || SHOW_OLD_SETTINGS_TABS) && <PageTitle>Einstellungen</PageTitle>}
+      {!current ? (
+        <div className="wb-tiles pb-16">
           {tabs.map((t, i) => (
-            <button key={t.id} data-no-ico type="button" onClick={() => onNavigateSection(t.id)} style={{ '--span': tileSpan(i, tabs.length) } as React.CSSProperties}
-              className={`wb-tile text-right p-3 flex flex-col justify-between gap-2 active:scale-[.98] ${i === 0 ? 'min-h-[9rem]' : 'min-h-[7rem]'}`}>
-              <span className="text-2xl">{t.icon}</span>
-              <b className={`font-extrabold leading-snug ${i === 0 ? 'text-xl' : 'text-sm'}`}>{t.label}</b>
+            <button key={t.id} data-no-ico type="button" onClick={() => { listScroll.current = window.scrollY; onNavigateSection(t.id); }} style={{ '--span': tileSpan(i, tabs.length) } as React.CSSProperties}
+              className="wb-tile text-right min-h-[7.5rem] p-3 flex flex-col justify-between gap-2 active:scale-[.98]">
+              <span className="text-xl">{t.icon}</span>
+              <b className="text-sm font-extrabold leading-snug">{t.label}</b>
             </button>
           ))}
         </div>
       ) : (
-        <div className="sticky top-16 md:top-[4.5rem] z-20 -mx-2 px-2 pb-2 bg-page">
-          <PageTabs tabs={[{ id: 'home', label: '› همه' }, ...tabs]} active={active} onSelect={id => onNavigateSection(id)} />
-        </div>
+        <>
+          {SHOW_OLD_SETTINGS_TABS ? (
+            <div className="sticky top-16 md:top-[4.5rem] z-20 -mx-2 px-2 pb-2 bg-page">
+              <PageTabs tabs={[{ id: 'home', label: '› همه' }, ...tabs]} active={active} onSelect={id => onNavigateSection(id)} />
+            </div>
+          ) : (
+            <NavCrumbs ariaLabel="مسیر تنظیمات" items={[
+              { label: 'Einstellungen', onClick: toTiles },
+              { label: current.de, onClick: () => window.scrollTo({ top: 0, behavior: 'smooth' }) },
+            ]} />
+          )}
+          <div className="flex items-center gap-2 rounded-2xl p-2.5 text-white" style={{ background: currentColor }}>
+            <div className="min-w-0 flex-1 text-right">
+              <h2 className="text-sm font-extrabold">{current.icon} {current.label}</h2>
+              <p className="text-2xs text-white/85">{current.desc}</p>
+            </div>
+            <button type="button" data-no-ico data-back onClick={toTiles} aria-label="بازگشت" title="بازگشت"
+              className="w-9 h-9 flex-shrink-0 rounded-xl bg-card border-2 border-red-600 text-red-600 flex items-center justify-center">
+              <Ico name="back" className="w-5 h-5" />
+            </button>
+          </div>
+        </>
       )}
-      <div className="space-y-6 max-w-none mx-auto pb-12">
+      <div className={current ? 'wb-set space-y-6 max-w-none mx-auto pb-20 md:pb-16' : 'hidden'}>
       {show('cloud') && (renderCloud ? renderCloud() : null)}
       {show('appearance') && (
         <>
@@ -264,7 +299,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="bg-card border border-line rounded-2xl p-6 shadow-sm space-y-3">
             <h3 id="tr-engine-label" className="block font-extrabold text-base md:text-lg">موتور ترجمه</h3>
             <p className="text-xs text-muted">ترجمهٔ فارسی متن‌های هورن، Shadowing، Lesen، پادکست و YouGlish</p>
-            <div role="radiogroup" aria-labelledby="tr-engine-label" className="grid grid-cols-1 md:grid-cols-3 gap-2">
+            <div role="radiogroup" aria-labelledby="tr-engine-label" className="flex flex-col">
               {([
                 ['auto', 'هر دو: اول گوگل، بعد هوش مصنوعی'],
                 ['google', 'فقط گوگل ترنسلیت'],
@@ -272,7 +307,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               ] as const).map(([value, label]) => {
                 const checked = (settings.trEngine ?? 'auto') === value;
                 return (
-                  <label key={value} className={`flex items-center gap-2 rounded-xl border p-2.5 text-sm font-bold cursor-pointer transition ${checked ? 'border-primary-500 bg-primary-50 dark:bg-primary-950/60' : 'border-line bg-card'}`}>
+                  <label key={value} className={`flex items-center gap-2 min-h-[3rem] border-b border-line px-2 text-sm font-bold cursor-pointer transition ${checked ? 'bg-primary-soft' : ''}`}>
                     <input type="radio" name="tr-engine" value={value} checked={checked}
                       onChange={() => onUpdateSettings({ trEngine: value })}
                       className="shrink-0 w-4 h-4 accent-primary-600" />
@@ -476,7 +511,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
       {show('audio') && (
         <div className="bg-card border border-slate-200/90 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-5 transition-all">
-          <div className="flex items-center gap-3.5 border-b border-slate-100 dark:border-slate-800 pb-4">
+          <div className="wb-dup-head flex items-center gap-3.5 border-b border-slate-100 dark:border-slate-800 pb-4">
             <div className="w-10 h-10 rounded-2xl bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 flex items-center justify-center text-xl shadow-inner">🔊</div>
             <div>
               <h3 className="font-extrabold text-base md:text-lg text-slate-900 dark:text-slate-100">تلفظ و تنظیمات صوتی آلمانی</h3>
@@ -637,7 +672,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
       {show('goal') && (
         <div className="bg-card border border-slate-200/90 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-5 transition-all">
-          <div className="flex items-center gap-3.5 border-b border-slate-100 dark:border-slate-800 pb-4">
+          <div className="wb-dup-head flex items-center gap-3.5 border-b border-slate-100 dark:border-slate-800 pb-4">
             <div className="w-10 h-10 rounded-2xl bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 flex items-center justify-center text-xl shadow-inner">🎯</div>
             <div>
               <h3 className="font-extrabold text-base md:text-lg text-slate-900 dark:text-slate-100">هدف روزانه و یادآوری پشتیبان‌گیری</h3>
@@ -789,7 +824,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
       {show('data') && (
         <div className="bg-card border border-slate-200/90 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-5 transition-all">
-          <div className="flex items-center gap-3.5 border-b border-slate-100 dark:border-slate-800 pb-4">
+          <div className="wb-dup-head flex items-center gap-3.5 border-b border-slate-100 dark:border-slate-800 pb-4">
             <div className="w-10 h-10 rounded-2xl bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 flex items-center justify-center text-xl shadow-inner">⚠️</div>
             <div>
               <h3 className="font-extrabold text-base md:text-lg text-slate-900 dark:text-slate-100">مدیریت داده‌ها و عملیات حساس</h3>

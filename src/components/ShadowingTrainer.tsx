@@ -379,8 +379,8 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [],
     </FullScreen>
     {videoTab && view === 'library' && createPortal(
       <button data-no-ico data-pod-fab type="button" aria-label="جستجوی ویدیو" onClick={() => { setWatch(null); setView('import'); }}
-        className="wb-glass wb-glass-accent fixed z-[35] right-2 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] md:right-[calc(var(--wb-nav-w,270px)+2.75rem)] md:bottom-4 w-14 h-14 rounded-full flex items-center justify-center active:scale-95">
-        <Search size={24} />
+        className="wb-glass wb-glass-accent fixed z-[35] right-2 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] md:right-[calc(var(--wb-nav-w,270px)+2.75rem)] md:bottom-4 w-12 h-12 rounded-full flex items-center justify-center active:scale-95">
+        <Search size={20} />
       </button>,
       document.body,
     )}
