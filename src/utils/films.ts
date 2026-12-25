@@ -31,19 +31,21 @@ export const merge = (old: VideoHit[], add: VideoHit[], first = false) => {
   return (first ? [...add, ...old] : [...old, ...add]).filter(h => !seen.has(h.id) && !!seen.add(h.id));
 };
 
-async function youTube(q: string, min: number, token?: string): Promise<{ hits: VideoHit[]; token?: string }> {
-  const p = new URLSearchParams({ part: 'snippet', type: 'video', maxResults: '25', q, relevanceLanguage: 'de', videoEmbeddable: 'true', key: ytKey(), ...(min >= 40 ? { videoDuration: 'long' } : {}), ...(token ? { pageToken: token } : {}) });
+async function youTube(q: string, min: number, cc: boolean, token?: string): Promise<{ hits: VideoHit[]; token?: string }> {
+  const p = new URLSearchParams({ part: 'snippet', type: 'video', maxResults: '25', q, relevanceLanguage: 'de', videoEmbeddable: 'true', key: ytKey(), ...(cc ? { videoCaption: 'closedCaption' } : {}), ...(min >= 40 ? { videoDuration: 'long' } : {}), ...(token ? { pageToken: token } : {}) });
   const r = await fetch(`https://www.googleapis.com/youtube/v3/search?${p}`);
   if (!r.ok) throw new Error('youtube');
   const d = await r.json();
   const plain = (s: string) => new DOMParser().parseFromString(s, 'text/html').body.textContent || s;
-  return { token: d.nextPageToken, hits: (d.items || []).map((i: any) => ({ src: 'youtube' as const, id: i.id.videoId, title: plain(i.snippet.title), by: plain(i.snippet.channelTitle), channelId: i.snippet.channelId, page: `https://www.youtube.com/watch?v=${i.id.videoId}` })) };
+  return { token: d.nextPageToken, hits: (d.items || []).map((i: any) => ({ src: 'youtube' as const, id: i.id.videoId, title: plain(i.snippet.title), by: plain(i.snippet.channelTitle), ...(cc ? { subs: 'cc' } : {}), channelId: i.snippet.channelId, page: `https://www.youtube.com/watch?v=${i.id.videoId}` })) };
 }
 
+/** یوتیوبِ «فقط زیرنویس‌دار» جستجوی جداست و حافظهٔ جدا دارد */
+export const rowKey = (g: Genre, cc: boolean) => (cc ? `${g.id}-cc` : g.id);
 const DAY = 24 * 3600_000;
 /** older=true یعنی «مشاهده بیشتر»؛ وگرنه فقط تازه‌سازی صفحهٔ اول */
-export async function loadRow(g: Genre, older: boolean): Promise<{ row: Row; failed: boolean }> {
-  const row = await readRow(g.id);
+export async function loadRow(g: Genre, older: boolean, cc = false): Promise<{ row: Row; failed: boolean }> {
+  const key = rowKey(g, cc), row = await readRow(key);
   let failed = false;
   const tv = async () => {
     if (older && !row.more) return;
@@ -55,12 +57,12 @@ export async function loadRow(g: Genre, older: boolean): Promise<{ row: Row; fai
   const yt = async () => {
     // هر جستجوی یوتیوب ۱۰۰ واحد سهمیه است: تازه‌سازی فقط روزی یک بار
     if (!ytKey() || (older ? row.ytDone : Date.now() - row.ytAt < DAY)) return;
-    const r = await youTube(g.yt, g.min, older ? row.token : undefined);
+    const r = await youTube(g.yt, g.min, cc, older ? row.token : undefined);
     row.yt = merge(row.yt, r.hits, !older);
     if (older || !row.ytAt) { row.token = r.token; row.ytDone = !r.token; }
     row.ytAt = Date.now();
   };
   await Promise.all([tv(), yt()].map(p => p.catch(() => { failed = true; })));
-  await writeRow(g.id, row);
+  await writeRow(key, row);
   return { row, failed };
 }
