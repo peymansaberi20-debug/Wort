@@ -13,10 +13,9 @@ import { askConfirm } from '../../utils/feedback';
 import { WhisperRange } from './WhisperRange';
 import { PeekWords, type Player } from '../PeekWords';
 import { VideoSmart } from '../VideoSmart';
-import { PlayWord } from '../WordSearch';
+import { WordResults } from '../WordSearch';
 import { cueContext } from '../../utils/separable';
-import { queryMatcher, wordHits } from '../../utils/wordHits';
-import type { Line } from '../../utils/videoSubs';
+import { toLines, type Line } from '../../utils/videoSubs';
 import { isBusy, pause, play, playSpans, resume, usePod, setCues, setLoop } from '../../utils/podPlayer';
 
 import { addMark, fold, get, put, useMarks } from '../../utils/podStudy';
@@ -152,17 +151,19 @@ export const PodTranscript: React.FC<{ ep: Episode; view?: 'text' | 'words' }> =
   const cueList = useMemo(() => segs.map((s, i) => ({ a: s.start + off, b: Math.min(s.end, segs[i + 1]?.start ?? s.end) + off })), [segs, off]);
   useEffect(() => setCues(ep.id, cueList), [ep.id, cueList]);
 
-  /** همان قالب خط‌های ویدیو تا جستجو، فهرست واژه‌ها و پخش مشترک باشند */
+  /** جمله‌بندی دقیقاً مثل ویدیو (toLines) تا جستجو، فهرست واژه‌ها و پخش جمله‌به‌جمله یکسان باشند */
   const lines = useMemo((): Line[] => {
-    let run = 0;
-    return rows.map((r, n) => {
-      const s = segs[r.seg], next = segs[r.seg + 1];
-      run++;
-      // متن بی‌نقطه: حداکثر شش سطر یک جمله حساب می‌شود
-      const eos = !s || /[.!?…]["“”»)]?\s*$/.test(s.de) || !next || next.start - s.end > 1.5 || run >= 6 || rows[n + 1]?.seg !== r.seg + 1;
-      if (eos) run = 0;
-      return { de: s?.de ?? r.de, start: s ? cueList[r.seg].a : 0, end: s ? cueList[r.seg].b : 0, eos };
+    const out: Line[] = [];
+    let run: { de: string; start: number; end: number }[] = [];
+    const flush = () => { out.push(...toLines(run)); run = []; };
+    rows.forEach(r => {
+      const s = segs[r.seg];
+      if (s) return void run.push({ de: s.de, start: cueList[r.seg].a, end: cueList[r.seg].b });
+      flush();
+      r.de.split(/(?<=[.!?…])\s+/).forEach(de => out.push({ de, start: 0, end: 0, eos: true }));
     });
+    flush();
+    return out;
   }, [rows, cueList]);
   const sents = useMemo(() => {
     const out: string[] = [];
@@ -171,36 +172,26 @@ export const PodTranscript: React.FC<{ ep: Episode; view?: 'text' | 'words' }> =
     return out;
   }, [lines]);
 
-  // جستجو: فارسی در ترجمه‌ها؛ آلمانی با صرف، فعل جداشدنی و عبارت جدا از هم (وگرنه تکهٔ متن)
+  // جستجوی فارسی سطرهای متن را فیلتر می‌کند؛ آلمانی همان نتایج جمله‌ای ویدیو را دارد
   const persian = /[\u0600-\u06FF]/.test(q);
-  const bits = (text: (de: string) => string) => lines.flatMap((l, n): [number, number][] => (fold(text(l.de)).includes(fold(q)) ? [[n, n]] : []));
-  const german = useMemo(() => {
-    if (!q || persian) return [];
-    const h = wordHits(lines, q);
-    return h.length ? h : bits(de => de);
-  }, [lines, q]);
-  const hits = !q ? [] : persian ? bits(getFa) : german;
-  const visible = new Set(hits.flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, i) => a + i)));
-  /** شمارهٔ سطر → توکن‌هایی که باید رنگی شوند */
-  const found = useMemo(() => {
-    const out = new Map<number, string>(), match = queryMatcher(q);
-    for (const [a, b] of german) {
-      const part = lines.slice(a, b + 1).map(l => l.de);
-      const set = match(part.join(' '));
-      if (!set) continue;
-      let w = 0;
-      part.forEach((de, j) => {
-        const ks: number[] = [];
-        de.split(/(\s+)/).forEach((tok, k) => {
-          const c = tok.match(/\p{L}+(?:-\p{L}+)*/gu)?.length || 0;
-          for (let x = 0; x < c; x++) if (set.has(w + x)) { ks.push(k); break; }
-          w += c;
-        });
-        out.set(a + j, ks.join(','));
-      });
-    }
-    return out;
-  }, [german]);
+  const hits: [number, number][] = persian ? rows.flatMap((r, n): [number, number][] => (fold(getFa(segs[r.seg]?.de ?? r.de)).includes(fold(q)) ? [[n, n]] : [])) : [];
+  const visible = new Set(hits.map(h => h[0]));
+  const [size, setSize] = useState(() => get('wb_pod_size_v1', 1));
+  const resize = (d: number) => { const v = Math.min(1.6, Math.max(0.8, +(size + d).toFixed(1))); setSize(v); put('wb_pod_size_v1', v); };
+  /** جملهٔ قبل / همین / بعد */
+  const goto = (i: number) => { const s = segs[Math.max(0, Math.min(segs.length - 1, i))]; if (s) play(ep, s.start + off); };
+  const keys = useRef((_e: KeyboardEvent) => {});
+  keys.current = e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).closest?.('input,select,textarea,button,[role="button"]')) return;
+    const run = e.code === 'Space' ? () => (pod.playing ? pause() : void resume())
+      : e.key === 'ArrowLeft' ? () => goto(active - 1) : e.key === 'ArrowRight' ? () => goto(active + 1) : e.code === 'KeyR' ? () => goto(active) : null;
+    if (run && segs.length) { e.preventDefault(); run(); }
+  };
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => keys.current(e);
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
+  }, []);
   const [noTime, setNoTime] = useState(false);
   const linesRef = useRef(lines);
   linesRef.current = lines;
@@ -251,15 +242,27 @@ export const PodTranscript: React.FC<{ ep: Episode; view?: 'text' | 'words' }> =
         </div>
       )}
       {!!cueList.length && <label className="flex items-center gap-1.5 text-2xs font-bold text-muted"><input type="checkbox" checked={karaoke} onChange={e => { setKaraoke(e.target.checked); put('wb_pod_karaoke_v1', e.target.checked); }} />هایلایت هم‌زمان واژه و ترجمه</label>}
-      {!!texts.length && (
-        <div className="flex items-center gap-2 shrink-0">
-          <input dir="auto" type="search" value={query} onChange={e => { setQuery(e.target.value); setNoTime(false); }} placeholder="جستجوی واژه یا عبارت (آلمانی یا فارسی)…" className="flex-1 min-w-0 bg-card border border-line rounded-xl px-3 py-2 text-xs outline-none" />
-          {!!q && <PlayWord id={`?${q}`} hits={hits} playing={pod.word} onPlay={playWord} />}
+      {!!segs.length && (
+        <div dir="ltr" className="flex items-center justify-center gap-2 shrink-0 text-xs font-bold">
+          {([['جملهٔ قبل', '⏮', () => goto(active - 1)], ['تکرار همین جمله', '↻', () => goto(active)], ['جملهٔ بعد', '⏭', () => goto(active + 1)], ['متن کوچک‌تر', 'A−', () => resize(-0.1)], ['متن بزرگ‌تر', 'A+', () => resize(0.1)]] as const).map(([name, icon, run]) =>
+            <button data-no-ico key={name} type="button" aria-label={name} title={name} onClick={run} className="min-w-9 h-8 px-2 rounded-full border border-line bg-card">{icon}</button>)}
         </div>
       )}
-      {!!q && <p className="text-2xs text-muted">{hits.length ? `در ${hits.length} جمله پیدا شد.` : 'پیدا نشد.'}{persian ? ' جستجوی فارسی فقط جمله‌های ترجمه‌شده را می‌بیند.' : ''}</p>}
+      {!!texts.length && <input dir="auto" type="search" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={query} onChange={e => { setQuery(e.target.value); setNoTime(false); }} placeholder="جستجوی واژه یا عبارت (آلمانی یا فارسی)…" className="shrink-0 min-w-0 bg-card border border-line rounded-xl px-3 py-2 text-xs outline-none" />}
+      {persian && <p className="text-2xs text-muted">{hits.length ? `در ${hits.length} جمله پیدا شد.` : 'پیدا نشد.'} جستجوی فارسی فقط جمله‌های ترجمه‌شده را می‌بیند.</p>}
       {!!texts.length && <FaBar epId={ep.id} texts={texts} job={faJob} showAll={showFa} onShowAll={setShowFa} />}
-      <div ref={box} className="relative flex-1 min-h-0 overflow-y-auto space-y-1 overscroll-contain">
+      <div ref={box} style={{ zoom: size }} className="relative flex-1 min-h-0 overflow-y-auto space-y-1 overscroll-contain">
+        {!!q && !persian && <WordResults lines={lines} q={q} noun="قسمت" playing={pod.word} onPlay={playWord} player={player}
+          actions={([a, b]) => {
+            const [span] = spanOf(lines, [a, b]);
+            if (!span) return null;
+            const de = lines.slice(a, b + 1).map(x => x.de).join(' ');
+            return <>
+              <button data-no-ico type="button" aria-label="ادامهٔ پخش از این جمله" onClick={() => play(ep, span.a)} className={`${tool} text-primary`}><AudioLines size={12} /></button>
+              <button data-no-ico type="button" aria-label="تکرار این جمله" onClick={() => { play(ep, span.a); setLoop(span); }} className={tool}><Repeat size={12} /></button>
+              <button data-no-ico type="button" aria-label="ذخیرهٔ این جمله" onClick={() => addMark(ep, span.a, de)} className={`${tool} ${isMarked(de) ? 'text-primary' : ''}`}><Bookmark size={12} fill={isMarked(de) ? 'currentColor' : 'none'} /></button>
+            </>;
+          }} />}
         {rows.map(({ de: l, seg: i }, n) => {
           if (q && !visible.has(n)) return null;
           const s = segs[i];
@@ -274,14 +277,14 @@ export const PodTranscript: React.FC<{ ep: Episode; view?: 'text' | 'words' }> =
               <button data-no-ico type="button" aria-label="ذخیرهٔ این جمله" onClick={() => addMark(ep, s.start + off, s.de)} className={`${tool} ${isMarked(s.de) ? 'text-primary' : ''}`}><Bookmark size={12} fill={isMarked(s.de) ? 'currentColor' : 'none'} /></button>
             </div>
             <div className="min-w-0 flex-1">
-              <p data-de={s.de} className="leading-8"><DeLine de={s.de} context={cueContext(texts, n)} live={cur && i === active ? word : -1} hits={found.get(n) || ''} /></p>
+              <p data-de={s.de} className="leading-8"><DeLine de={s.de} context={cueContext(texts, n)} live={cur && i === active ? word : -1} hits="" /></p>
               <FaLine de={s.de} showAll={showFa || !!q || (!!cur && i === active)} word={pickedIn(s.de)} live={cur && i === active ? faPart : ''} />
             </div>
           </div>
           ) : (
           <div key={`p-${n}`} className="p-2">
             <button data-no-ico type="button" aria-label="ذخیرهٔ این بند" onClick={() => addMark(ep, pod.time, l)} className={`${tool} ${isMarked(l) ? 'text-primary' : ''}`}><Bookmark size={12} /></button>
-            <p data-de={l} dir="ltr" className="text-left text-base leading-8"><DeLine de={l} context={l} live={-1} hits={found.get(n) || ''} /></p>
+            <p data-de={l} dir="ltr" className="text-left text-base leading-8"><DeLine de={l} context={l} live={-1} hits="" /></p>
             <FaLine de={l} showAll={showFa || !!q} word={pickedIn(l)} />
           </div>
           );

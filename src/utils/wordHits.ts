@@ -10,7 +10,7 @@ export const digitsEn = (s: string) => s.replace(/[۰-۹٠-٩]/g, d => String((d
 const SEP = 'zurück zusammen vorbei hinaus hinein heraus herein weiter wieder statt fest fern teil kennen nach nieder los mit vor weg ab an auf aus bei ein her hin zu um durch über unter'.split(' ');
 const INSEP = /^(be|ge|er|ver|zer|ent|emp|miss)(?=.{3,})/;
 /** صرف دوم/سوم شخص و امر در فعل‌هایی که ریشه‌شان عوض می‌شود */
-const PRESENT: Record<string, string> = { sein: 'bin bist ist sind seid sei', haben: 'habe hast hat', werden: 'wirst wird', wissen: 'weiss weisst', können: 'kann kannst', müssen: 'muss musst', dürfen: 'darf darfst', mögen: 'mag magst', wollen: 'will willst', sollen: 'soll', fahren: 'fährst fährt', geben: 'gibst gibt gib', nehmen: 'nimmst nimmt nimm', sehen: 'siehst sieht sieh', lesen: 'liest lies', essen: 'isst iss', sprechen: 'sprichst spricht sprich', treffen: 'triffst trifft triff', helfen: 'hilfst hilft hilf', laufen: 'läufst läuft', schlafen: 'schläfst schläft', tragen: 'trägst trägt', halten: 'hältst hält', lassen: 'lässt', fallen: 'fällst fällt', fangen: 'fängst fängt', waschen: 'wäschst wäscht', laden: 'lädst lädt', werfen: 'wirfst wirft wirf', sterben: 'stirbst stirbt', treten: 'trittst tritt', vergessen: 'vergisst', empfehlen: 'empfiehlst empfiehlt', stehlen: 'stiehlt', gelten: 'gilt', brechen: 'brichst bricht', stossen: 'stösst' };
+const PRESENT: Record<string, string> = { sein: 'bin bist ist sind seid sei', haben: 'habe hast hat', werden: 'wirst wird worden', messen: 'misst miss', wachsen: 'wächst', schlagen: 'schlägt schlägst', raten: 'rätst rät', braten: 'brätst brät', backen: 'bäckst bäckt', blasen: 'bläst', geschehen: 'geschieht', befehlen: 'befiehlst befiehlt befiehl', verderben: 'verdirbst verdirbt', schmelzen: 'schmilzt', erschrecken: 'erschrickst erschrickt', schwellen: 'schwillt', gebären: 'gebiert', erlöschen: 'erlischt', fechten: 'fichtst ficht', 'stoßen': 'stößt', wissen: 'weiss weisst', können: 'kann kannst', müssen: 'muss musst', dürfen: 'darf darfst', mögen: 'mag magst', wollen: 'will willst', sollen: 'soll', fahren: 'fährst fährt', geben: 'gibst gibt gib', nehmen: 'nimmst nimmt nimm', sehen: 'siehst sieht sieh', lesen: 'liest lies', essen: 'isst iss', sprechen: 'sprichst spricht sprich', treffen: 'triffst trifft triff', helfen: 'hilfst hilft hilf', laufen: 'läufst läuft', schlafen: 'schläfst schläft', tragen: 'trägst trägt', halten: 'hältst hält', lassen: 'lässt', fallen: 'fällst fällt', fangen: 'fängst fängt', waschen: 'wäschst wäscht', laden: 'lädst lädt', werfen: 'wirfst wirft wirf', sterben: 'stirbst stirbt', treten: 'trittst tritt', vergessen: 'vergisst', empfehlen: 'empfiehlst empfiehlt', stehlen: 'stiehlt', gelten: 'gilt', brechen: 'brichst bricht' };
 const umlaut = (s: string) => s.replace(/(a|o|u)(?!.*[aou])/, c => ({ a: 'ä', o: 'ö', u: 'ü' } as Record<string, string>)[c]);
 
 /** همهٔ شکل‌های یک فعلِ غیرجداشدنی؛ pp جدا برمی‌گردد */
@@ -49,9 +49,14 @@ const isVerb = (w: string) => w.length > 3 && /^\p{Ll}+(en|ln|rn)$/u.test(w) && 
 function matcher(word: string, loose: boolean) {
   const q = normToken(word);
   const set = (a: string[]) => new Set(a.map(normToken));
+  // «Gehen» هم فعل است، ولی فقط اگر در بانک بی‌قاعده باشد (تا اسم‌ها صرف نشوند)
+  const low = word.toLowerCase();
+  if (low !== word && IRR_VERBS.some(v => v.inf === low)) word = low;
   const verb = isVerb(word);
   const own = verb ? verbForms(word) : null;
-  const full = own ? set([...own.fin, ...own.pp]) : null;
+  // فعل جداشدنیِ بانک: «fing» بدون «an» فعل anfangen نیست
+  const split = IRR_VERBS.some(v => v.inf === word && v.prt.includes(' '));
+  const full = own && !split ? set([...own.fin, ...own.pp]) : null;
   const pre = verb ? SEP.find(p => word.startsWith(p) && word.length - p.length > 2) : undefined;
   const base = pre ? verbForms(word.slice(pre.length)) : null;
   const fin = base ? set(base.fin) : null;
@@ -77,27 +82,31 @@ export function queryMatcher(query: string) {
   return (sentence: string): Set<number> | null => {
     if (!ms.length) return null;
     const t = tokens(sentence), used = new Set<number>();
-    let at = 0;
-    for (const m of ms) {
-      let got: number[] | null = null;
-      for (let i = free ? 0 : at; i < t.length && !got; i++) if (!used.has(i)) got = m(t, i);
-      if (!got) return null;
-      got.forEach(i => used.add(i));
-      at = got[0] + 1;
+    // همهٔ تکرارها در همان متن، نه فقط اولی (ging … gehe … gegangen)
+    for (let found = false; ; found = true) {
+      let at = 0;
+      const now: number[] = [];
+      for (const m of ms) {
+        let got: number[] | null = null;
+        for (let i = free ? 0 : at; i < t.length && !got; i++) if (!used.has(i) && !now.includes(i)) got = m(t, i);
+        if (!got) return found ? used : null;
+        now.push(...got);
+        at = got[0] + 1;
+      }
+      now.forEach(i => used.add(i));
     }
-    return used;
   };
 }
 
 /** exact = همان واژه؛ وگرنه صرف، فعل جداشدنی و عبارت‌های جدا از هم */
-export function wordHits(lines: Line[], query: string, exact = false): [number, number][] {
+export function wordHits(lines: Line[], query: string, exact = false, all = false): [number, number][] {
   const match = exact ? null : queryMatcher(query);
   const out: [number, number][] = [];
   let from = 0;
   lines.forEach((l, i) => {
     if (!l.eos && i < lines.length - 1) return;
     const s = lines.slice(from, i + 1).map(x => x.de).join(' ');
-    if (match ? match(s) : tokens(s).some(t => t.w === query)) out.push([from, i]);
+    if (all || (match ? match(s) : tokens(s).some(t => t.w === query))) out.push([from, i]);
     from = i + 1;
   });
   return out;

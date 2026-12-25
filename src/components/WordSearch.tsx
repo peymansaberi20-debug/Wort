@@ -3,6 +3,10 @@ import React, { useMemo, useState } from 'react';
 import { Play, Square } from 'lucide-react';
 import { inp } from './ui';
 import { queryMatcher, wordHits, type WordPlay } from '../utils/wordHits';
+import { PeekWords } from './PeekWords';
+import { FaLine } from './pod/PodFa';
+import { getFa, useFa } from '../utils/podFa';
+import { fold } from '../utils/podStudy';
 import type { Line } from '../utils/videoSubs';
 
 type OnPlay = (key: string, hits: [number, number][]) => void;
@@ -17,31 +21,66 @@ export const PlayWord: React.FC<{ id: string; hits: [number, number][]; playing:
   );
 };
 
-export const WordSearch: React.FC<{ lines: Line[]; playing: WordPlay | null; onPlay: OnPlay }> = ({ lines, playing, onPlay }) => {
+type Peek = Pick<React.ComponentProps<typeof PeekWords>, 'player' | 'findWord' | 'onAdd' | 'onProfile'>;
+type ResultsProps = Peek & { lines: Line[]; q: string; playing: WordPlay | null; onPlay: OnPlay; noun?: string; actions?: (hit: [number, number]) => React.ReactNode };
+
+/** شمارهٔ توکن واژه‌ها → جای آن‌ها در PeekWords (جدا شده با فاصله) */
+const marked = (text: string, set: Set<number> | null) => {
+  const out = new Set<number>();
+  let w = 0;
+  text.split(/(\s+)/).forEach((tok, k) => {
+    for (let c = tok.match(/\p{L}+(?:-\p{L}+)*/gu)?.length || 0; c > 0; c--, w++) if (set?.has(w)) out.add(k);
+  });
+  return out;
+};
+
+/** نتایج مشترک ویدیو و پادکست: آلمانی با همهٔ صرف‌ها، فارسی در ترجمه‌ها */
+export const WordResults: React.FC<ResultsProps> = ({ lines, q: raw, playing, onPlay, noun = 'ویدیو', actions, ...peek }) => {
+  useFa();
+  const q = raw.trim();
+  const [limit, setLimit] = useState(50);
+  const persian = /[\u0600-\u06FF]/.test(q);
+  const text = ([a, b]: [number, number]) => lines.slice(a, b + 1).map(l => l.de).join(' ');
+  const all = useMemo(() => wordHits(lines, '', false, true), [lines]);
+  const german = useMemo(() => (persian ? [] : wordHits(lines, q)), [lines, q]);
+  const has = (s: string) => fold(s).includes(fold(q));
+  const hits = !q ? [] : german.length ? german : all.filter(h => has(persian
+    ? [getFa(text(h)), ...lines.slice(h[0], h[1] + 1).map(l => getFa(l.de))].join(' ') : text(h)));
+  const match = queryMatcher(q);
+  if (!q) return null;
+  return (
+    <>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-2xs text-muted">{hits.length ? `در ${hits.length} جمله پیدا شد.` : `در این ${noun} پیدا نشد.`}{persian ? ' جستجوی فارسی فقط جمله‌های ترجمه‌شده را می‌بیند.' : ''}</p>
+        <PlayWord id={`?${q}`} hits={hits} playing={playing} onPlay={onPlay} />
+      </div>
+      {hits.slice(0, limit).map(h => {
+        const s = text(h), on = persian ? null : marked(s, match(s));
+        return (
+          <div key={`${h[0]}-${s}`} data-no-lookup className="flex gap-2 p-1.5 text-left text-sm" dir="ltr">
+            <div className="shrink-0 flex flex-col items-center gap-1">
+              <PlayWord id={`#${h[0]}`} hits={[h]} playing={playing} onPlay={onPlay} />
+              {actions?.(h)}
+            </div>
+            <div className="min-w-0 flex-1 break-words leading-7">
+              <p><PeekWords text={s} float {...peek} wordClass={(_t, _i, k) => (on?.has(k) ? 'bg-primary-soft !text-primary font-bold' : '')} /></p>
+              <FaLine de={s} showAll />
+            </div>
+          </div>
+        );
+      })}
+      {hits.length > limit && <button data-no-ico type="button" onClick={() => setLimit(limit + 50)} className="w-full py-2 text-xs font-bold text-primary">بیشتر</button>}
+    </>
+  );
+};
+
+export const WordSearch: React.FC<Omit<ResultsProps, 'q'>> = props => {
   const [q, setQ] = useState('');
-  const hits = useMemo(() => wordHits(lines, q), [lines, q]);
-  const match = useMemo(() => queryMatcher(q), [q]);
-  const mark = (s: string) => {
-    const on = match(s);
-    let i = 0;
-    return s.split(/(\p{L}+(?:-\p{L}+)*)/u).map((p, k) => k % 2 && on?.has(i++) ? <mark key={k} className="rounded bg-primary-soft text-primary font-bold">{p}</mark> : p);
-  };
   return (
     <section className="rounded-2xl border border-line bg-card p-3 space-y-2 min-w-0">
       <p className="text-sm font-bold">جستجوی واژه در این ویدیو</p>
-      <div className="flex items-center gap-2" dir="ltr">
-        <input dir="ltr" type="search" className={`${inp} flex-1 min-w-0`} value={q} onChange={e => setQ(e.target.value)} placeholder="Wort suchen" />
-        <PlayWord id={`?${q}`} hits={hits} playing={playing} onPlay={onPlay} />
-      </div>
-      {q.trim() && <p className="text-2xs text-muted">{hits.length ? `در ${hits.length} جمله پیدا شد.` : 'در این ویدیو پیدا نشد.'}</p>}
-      <div className="max-h-48 overflow-y-auto overscroll-contain space-y-1" dir="ltr">
-        {hits.slice(0, 50).map(h => (
-          <div key={h[0]} data-no-lookup className="flex gap-2 p-1.5 text-left text-sm">
-            <PlayWord id={`#${h[0]}`} hits={[h]} playing={playing} onPlay={onPlay} />
-            <span className="min-w-0 break-words leading-6">{mark(lines.slice(h[0], h[1] + 1).map(l => l.de).join(' '))}</span>
-          </div>
-        ))}
-      </div>
+      <input dir="auto" type="search" autoCapitalize="none" autoCorrect="off" spellCheck={false} className={`${inp} w-full min-w-0`} value={q} onChange={e => setQ(e.target.value)} placeholder="Wort suchen / جستجوی فارسی" />
+      <div className="max-h-72 overflow-y-auto overscroll-contain space-y-1"><WordResults {...props} q={q} /></div>
     </section>
   );
 };

@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import { wordHits, queryMatcher } from '../utils/wordHits';
+const one = (s: string) => [{ de: s, start: 0, end: 1, eos: true }];
+assert.equal(queryMatcher('gehen')('Er ging. Ich gehe. Er ist gegangen.')!.size, 3);
+assert.equal(queryMatcher('anfangen')('Er fängt an. Sie fing an.')!.size, 4);
+for (const [q, s] of [['Gehen', 'Er ging.'], ['werden', 'Er ist gesehen worden.'], ['stoßen', 'Er stößt an.'], ['messen', 'Er misst.'], ['geschehen', 'Was geschieht?']]) assert.equal(wordHits(one(s), q).length, 1, q);
+assert.equal(wordHits(one('Hallo.'), 'gehen').length, 0);
+assert.equal(wordHits(one('Ich fing den Ball.'), 'anfangen').length, 0);
+for (const s of ['Er hat angefangen.', 'Um anzufangen.', 'Sie fangen an.']) assert.equal(wordHits(one(s), 'anfangen').length, 1, s);
+console.log('word-hits ok');
