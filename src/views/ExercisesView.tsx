@@ -250,20 +250,20 @@ export const HOEREN_MODES: ExerciseMode[] = ['hoeren_new', 'hoeren_archive', 'di
 type MainTab = 'flash' | 'wortschatz' | 'grammatik' | 'phrases' | 'schreiben' | 'hoeren' | 'shadowing' | 'sprechen' | 'lesen' | 'comp_exam';
 
 export const MAIN_TABS: { id: MainTab; icon: string; label: string }[] = [
-  { id: 'flash', icon: '🃏', label: 'Lernkarten' },
-  { id: 'wortschatz', icon: '📚', label: 'Wortschatz' },
-  { id: 'grammatik', icon: '🧩', label: 'Grammatik' },
+  { id: 'flash', icon: '🃏', label: 'فلش‌کارت' },
+  { id: 'wortschatz', icon: '📚', label: 'واژگان' },
+  { id: 'grammatik', icon: '🧩', label: 'دستور زبان' },
   // Redemittel + Nomen-Verb-Verbindungen + Kollokationen برای Schreiben/Sprechen B2→C1
-  { id: 'phrases', icon: '💬', label: 'Redemittel' },
-  { id: 'schreiben', icon: '✍️', label: 'Schreiben' },
-  { id: 'hoeren', icon: '🎧', label: 'Hören' },
+  { id: 'phrases', icon: '💬', label: 'عبارت‌ها' },
+  { id: 'schreiben', icon: '✍️', label: 'نوشتن' },
+  { id: 'hoeren', icon: '🎧', label: 'شنیدن' },
   // Shadowing با صدای واقعی (ویدیو/صوت خودِ کاربر) — جمله‌به‌جمله با توقف خودکار؛ کنار Hören و Sprechen
-  { id: 'shadowing', icon: '🎙️', label: 'Shadowing' },
-  { id: 'sprechen', icon: '🗣️', label: 'Sprechen' },
-  { id: 'lesen', icon: '📖', label: 'Lesen' },
+  { id: 'shadowing', icon: '🎙️', label: 'شدوئینگ' },
+  { id: 'sprechen', icon: '🗣️', label: 'صحبت کردن' },
+  { id: 'lesen', icon: '📖', label: 'خواندن' },
   // درخواست کاربر ۱۳: تب «آزمون جامع» بعد از تب Lesen — آزمون چندبخشی ساخته‌شده از تمرین‌های موجود
   // شناسهٔ comp_exam برای سازگاری حفظ شد؛ حالا هاب Prüfung است (هدف/برنامه + آزمون کامل ۴ مهارت + آزمون جامع قبلی)
-  { id: 'comp_exam', icon: '🏁', label: 'Prüfung' }
+  { id: 'comp_exam', icon: '🏁', label: 'آزمون' }
 ];
 
 const isSelfContainedMode = (m: ExerciseMode | null): boolean =>
@@ -2089,7 +2089,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   /** نوار چسبان: تب‌های اصلی + (اختیاری) نوار زیرتب‌های گرامر — همیشه هنگام اسکرول ثابت می‌ماند */
   const renderTabHeader = (extras?: React.ReactNode) => (
     <>
-      <PageTitle>Übungen</PageTitle>
+      <PageTitle>تمرین‌ها</PageTitle>
       <div className="sticky top-16 md:top-[4.5rem] z-20 bg-page -mx-2 px-2 pb-2 space-y-1.5">
         <PageTabs tabs={MAIN_TABS} active={mainTab} onSelect={handleMainTab} />
         {extras}
@@ -2280,7 +2280,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
         {renderTabHeader()}
         {phraseKind === null ? (
           <div className="space-y-5">
-            <ExHero icon="💬" title="Redemittel" subtitle="عبارت‌های آماده، ترکیب‌ها و اصطلاحات برای نوشتن و حرف زدن" chips={[`${faNum(PHRASE_ITEMS.length + 1)} بخش`]} />
+            <ExHero icon="💬" title="عبارت‌ها" subtitle="عبارت‌های آماده، ترکیب‌ها و اصطلاحات برای نوشتن و حرف زدن" chips={[`${faNum(PHRASE_ITEMS.length + 1)} بخش`]} />
             <ExGrid>
               {PHRASE_ITEMS.map((it, i) => (
                 <ExCard key={it.kind} index={i} tone={i % 2 ? 'accent' : 'primary'} icon={it.icon}
@@ -2318,7 +2318,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     return (
       <div ref={topRef} className="wb-flat relative z-0 space-y-4 text-right max-w-none mx-auto pb-10">
         {renderTabHeader()}
-        <ExHero icon="🎧" title="Hören" subtitle="ساخت تمرین شنیداری، آرشیو و دیکته؛ هر تمرین در صفحهٔ جدا باز می‌شود" chips={[`${faNum(HOEREN_MODES.length)} تمرین`]} />
+        <ExHero icon="🎧" title="شنیدن" subtitle="ساخت تمرین شنیداری، آرشیو و دیکته؛ هر تمرین در صفحهٔ جدا باز می‌شود" chips={[`${faNum(HOEREN_MODES.length)} تمرین`]} />
         {renderModeGroups(HOEREN_MODES, [
           { label: 'تمرین شنیداری', tone: 'primary', modes: ['hoeren_new', 'hoeren_archive'] },
           { label: 'دیکته و تشخیص از روی صدا', tone: 'accent', modes: ['dict', 'dikt'] },
@@ -2376,7 +2376,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
           const list = WORTSCHATZ_MODES.filter(m => m !== 'flash' && m !== 'review' && m !== 'daily' && m !== 'free');
           return (
             <div className="space-y-5">
-              <ExHero icon="📚" title="Wortschatz" subtitle="از فعال‌سازی واژه تا ساخت جمله و خانوادهٔ واژگان" chips={[`${faNum(list.length)} تمرین`]} />
+              <ExHero icon="📚" title="واژگان" subtitle="از فعال‌سازی واژه تا ساخت جمله و خانوادهٔ واژگان" chips={[`${faNum(list.length)} تمرین`]} />
               {renderModeGroups(list, [
                 { label: 'یادگیری و ارتقای واژه', tone: 'primary', modes: ['vmix', 'act'] },
                 { label: 'جمله و جای‌خالی', tone: 'accent', modes: ['sent', 'cloze', 'prod'] },
@@ -2389,7 +2389,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
 
         {mainTab === 'grammatik' && (
           <div className="space-y-4">
-            {!gramInCat && <ExHero icon="🧩" title="Grammatik" subtitle="دسته ← گروه ← مبحث؛ جای تو همیشه حفظ می‌شود" chips={[`${faNum(GRAMMATIK_CATS.length)} دسته`, `${faNum(GRAMMATIK_CATS.reduce((a, c) => a + catLeaves(c).length, 0))} مبحث`]} />}
+            {!gramInCat && <ExHero icon="🧩" title="دستور زبان" subtitle="دسته ← گروه ← مبحث؛ جای تو همیشه حفظ می‌شود" chips={[`${faNum(GRAMMATIK_CATS.length)} دسته`, `${faNum(GRAMMATIK_CATS.reduce((a, c) => a + catLeaves(c).length, 0))} مبحث`]} />}
             {/* باکس جستجو: موضوع را بنویس؛ تمرین مربوطه و نزدیک‌ها فهرست می‌شوند (فارسی و آلمانی) */}
             {!gramInCat && <GrammarSearchBox onOpen={openGramHit} onSearching={setGramSearching} />}
             {/* دو صفحه: کاشی دسته‌ها، سپس دکمه‌های گروه و کاشی مبحث‌ها */}
@@ -2410,7 +2410,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
 
         {mainTab === 'schreiben' && (
           <div className="space-y-5">
-            <ExHero icon="✍️" title="Schreiben" subtitle="تصحیح نوشته، آزمون استاندارد و تمرین آزاد جمله" chips={[`${faNum(SCHREIBEN_MODES.length)} تمرین`]} />
+            <ExHero icon="✍️" title="نوشتن" subtitle="تصحیح نوشته، آزمون استاندارد و تمرین آزاد جمله" chips={[`${faNum(SCHREIBEN_MODES.length)} تمرین`]} />
             {renderModeGroups(SCHREIBEN_MODES, [
               { label: 'تصحیح و آزمون', tone: 'primary', modes: ['schreiben', 'schreiben_exam'] },
               { label: 'تمرین آزاد و مرور خطاها', tone: 'accent', modes: ['freesent', 'errnb'] },

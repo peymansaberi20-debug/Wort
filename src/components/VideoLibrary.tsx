@@ -2,6 +2,7 @@ import { FilmsPage } from './FilmsPage';
 import { ShadowLink } from './TabExtras';
 import { ChannelLogo } from './TvArt';
 import { MoreList } from './MoreList';
+import { PageTabs } from './PageTabs';
 /** صفحهٔ اصلی تب ویدیو، هم‌شکل تب پادکست: Weiter، Abos، Neu، Gespeichert، Ordner، Übungen */
 import React, { useState } from 'react';
 import { ChevronRight, Folder, Play, Search, Settings, Star, Trash2, X } from 'lucide-react';
@@ -323,9 +324,9 @@ export const VideoLibrary: React.FC<{
 
   return (
     <div className="space-y-5 pb-16">
-      <div className="flex items-center justify-between gap-2"><h1 className="text-2xl font-extrabold">Videos</h1><ShadowLink onClick={onShadowing} /></div>
-      <div data-no-swipe className="flex gap-2 overflow-x-auto">
-        {PARTS.map(([id, label]) => <button data-no-ico key={id} type="button" aria-pressed={part === id} onClick={() => setPart(id)} className={`shrink-0 px-4 min-h-9 rounded-full text-xs font-bold ${part === id ? 'bg-primary-solid text-white' : 'bg-primary-soft text-primary'}`}>{label}</button>)}
+      <div className="flex items-center justify-between gap-2"><h1 className="text-2xl font-extrabold">ویدیوها</h1><ShadowLink onClick={onShadowing} /></div>
+      <div data-no-swipe className="sticky top-16 md:top-[4.5rem] z-20 bg-page -mx-2 px-2 pb-2">
+        <PageTabs tabs={PARTS.map(([id, label]) => ({ id, label }))} active={part} onSelect={setPart} />
       </div>
       {mineOn && <section className="space-y-2">
         <div dir="ltr" className="flex items-center justify-between gap-2">

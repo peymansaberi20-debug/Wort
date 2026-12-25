@@ -15,12 +15,12 @@ interface NavigationProps {
 }
 
 const MOBILE_TABS = [
-  { id: 'dash' as const, label: 'Dashboard', Icon: Home },
-  { id: 'prac' as const, label: 'Übungen', Icon: Dumbbell },
-  { id: 'lib' as const, label: 'Wortschatz', Icon: BookOpen },
-  { id: 'video' as const, label: 'Videos', Icon: Clapperboard },
-  { id: 'pod' as const, label: 'Podcasts', Icon: Podcast },
-  { id: 'set' as const, label: 'Einstellungen', Icon: Settings }
+  { id: 'dash' as const, label: 'داشبورد', Icon: Home },
+  { id: 'prac' as const, label: 'تمرین‌ها', Icon: Dumbbell },
+  { id: 'lib' as const, label: 'واژگان', Icon: BookOpen },
+  { id: 'video' as const, label: 'ویدیوها', Icon: Clapperboard },
+  { id: 'pod' as const, label: 'پادکست‌ها', Icon: Podcast },
+  { id: 'set' as const, label: 'تنظیمات', Icon: Settings }
 ];
 
 export const Navigation: React.FC<NavigationProps> = ({ currentTab, onSelectTab, tree, mobileTree }) => {

@@ -15,6 +15,7 @@ import { POD_SYNCED_EVENT } from '../utils/podSync';
 import { fuzzySearch, score, seenShows } from '../utils/podFuzzy';
 import { useTextOnly } from '../utils/podTextOnly';
 import { setPodSearchTab } from '../utils/podDockLayout';
+import { PageTabs } from '../components/PageTabs';
 import { Card, CompactGrid, ContinueTiles, Heading } from '../components/pod/PodHome';
 
 const ART_KEY = 'wb_pod_ideas_v1';
@@ -26,6 +27,11 @@ const h2 = 'text-base font-extrabold';
 
 const TABS = [['abos', 'Abos'], ['fav', 'Favoriten'], ['neu', 'Neu'], ['mark', 'Gemerkt']] as const;
 type Tab = typeof TABS[number][0];
+type Part = 'all' | 'mine' | 'neu' | 'saved' | 'levels';
+const PARTS: { id: Part; label: string }[] = [{ id: 'all', label: 'همه' }, { id: 'mine', label: 'برای من' }, { id: 'neu', label: 'تازه‌ها' }, { id: 'saved', label: 'ذخیره‌شده‌ها' }, { id: 'levels', label: 'سطح‌ها' }];
+/** کدام فهرست‌ها زیر هر سربرگ دیده شوند */
+const PART_LISTS: Record<Part, Tab[]> = { all: ['abos', 'fav', 'neu', 'mark'], mine: ['abos', 'fav', 'neu', 'mark'], neu: ['neu'], saved: ['fav', 'mark'], levels: [] };
+let lastPart: Part = 'all';
 const Q_KEY = 'wb_pod_q_v1';
 const read = (k: string) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
 const write = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* حافظه پر */ } };
@@ -94,6 +100,10 @@ export const PodcastView: React.FC<{ onShadowing?: () => void }> = ({ onShadowin
   const [tab, setTab] = useState<Tab | ''>(memo.tab as Tab | '');
   const [history, setHistory] = useState(recentQ);
   const [searching, setSearching] = useState(memo.searching);
+  const [part, setPartState] = useState<Part>(lastPart);
+  const setPart = (p: Part) => { lastPart = p; setPartState(p); window.scrollTo({ top: 0 }); };
+  const shownPart: Part = searching ? 'all' : part; // هنگام جستجو همه‌چیز مثل قبل
+  const mine = shownPart === 'all' || shownPart === 'mine';
   const input = useRef<HTMLInputElement>(null);
   memo = { q, found, show, sheet, tab, y: memo.y, searching };
   // مینی‌پلیر در این تب جمع می‌شود و کنار دکمهٔ جستجو می‌نشیند
@@ -347,7 +357,7 @@ export const PodcastView: React.FC<{ onShadowing?: () => void }> = ({ onShadowin
   return (
     <div className="space-y-5 max-w-none mx-auto" dir="rtl">
       <header className={searching ? 'sticky top-16 md:top-[4.5rem] z-10 bg-page -mx-1 px-1 py-2' : ''}>
-        {!searching && <div className="flex items-center justify-between gap-2"><h1 className="text-2xl font-extrabold">Podcasts</h1><ShadowLink onClick={onShadowing} /></div>}
+        {!searching && <div className="flex items-center justify-between gap-2"><h1 className="text-2xl font-extrabold">پادکست‌ها</h1><ShadowLink onClick={onShadowing} /></div>}
         {searching && (
           <div className="flex items-center gap-2 bg-card border border-line rounded-xl px-3">
             <button data-no-ico type="button" aria-label="جستجو کن" onClick={() => search()} className="shrink-0 p-2 -mr-2 text-primary active:scale-90"><Search size={20} /></button>
@@ -357,6 +367,11 @@ export const PodcastView: React.FC<{ onShadowing?: () => void }> = ({ onShadowin
         )}
         {onlyBox}
       </header>
+      {!searching && !found && !tab && (
+        <div data-no-swipe className="sticky top-16 md:top-[4.5rem] z-10 bg-page -mx-2 px-2 pb-2">
+          <PageTabs tabs={PARTS} active={part} onSelect={setPart} />
+        </div>
+      )}
       {msg && <p className="text-sm font-bold text-primary">{msg}</p>}
 
       {found && onlyText && !checking && !!found.length && probed.every(s => has[s.id] !== true) && <p className="text-sm text-muted">هیچ پادکست متن‌داری در این نتایج نبود؛ تیک را بردار یا عبارت دیگری جستجو کن.</p>}
@@ -381,8 +396,8 @@ export const PodcastView: React.FC<{ onShadowing?: () => void }> = ({ onShadowin
             </section>
           ) : (
             <>
-              {!!vCont.length && <section className="space-y-2"><Heading title="Weiter" count={vCont.length} /><ContinueTiles items={vCont} onShow={openFrom} /></section>}
-              {TABS.map(([k, l]) => (
+              {mine && !!vCont.length && <section className="space-y-2"><Heading title="Weiter" count={vCont.length} /><ContinueTiles items={vCont} onShow={openFrom} /></section>}
+              {TABS.filter(([k]) => PART_LISTS[shownPart].includes(k)).map(([k, l]) => (
                 <section key={k} className="space-y-1.5">
                   <Heading title={l} count={cards[k].length} onClick={() => openList(k)} />
                   {cards[k].length ? <CompactGrid cards={cards[k]} onMore={() => openList(k)} /> : <p className="text-xs text-muted">{emptyText[k]}</p>}
@@ -390,8 +405,8 @@ export const PodcastView: React.FC<{ onShadowing?: () => void }> = ({ onShadowin
               ))}
             </>
           )}
-          {!!vQueue.length && <section className="space-y-2"><div className="flex justify-between items-center"><h2 className={h2}>صف پخش</h2><button data-no-ico type="button" onClick={clearQueue} className="text-xs font-bold text-danger">خالی کردن صف</button></div>{vQueue.map(e => <div key={e.id} className="flex gap-1"><QueueArrows id={e.id} i={pod.queue.indexOf(e)} n={pod.queue.length} /><div className="flex-1 min-w-0"><Row e={e} onShow={openFrom} /></div></div>)}</section>}
-          {!tab && <section className="space-y-3">
+          {(!!tab || !!found || mine) && !!vQueue.length && <section className="space-y-2"><div className="flex justify-between items-center"><h2 className={h2}>صف پخش</h2><button data-no-ico type="button" onClick={clearQueue} className="text-xs font-bold text-danger">خالی کردن صف</button></div>{vQueue.map(e => <div key={e.id} className="flex gap-1"><QueueArrows id={e.id} i={pod.queue.indexOf(e)} n={pod.queue.length} /><div className="flex-1 min-w-0"><Row e={e} onShow={openFrom} /></div></div>)}</section>}
+          {!tab && (shownPart === 'all' || shownPart === 'levels') && <section className="space-y-3">
             <h2 className={h2}>پیشنهاد بر اساس سطح</h2>
             <LevelRows keep={onlyText ? term => t.show(ideas[term]) : undefined} ideas={ideas} onOpenLevel={setSheet} onPick={pickIdea} />
           </section>}

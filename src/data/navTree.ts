@@ -112,25 +112,25 @@ export function getNavTree(): NavNode[] {
   if (cache) return cache;
   cache = [
     {
-      key: 'dash', label: 'Dashboard', ltr: true, icon: '🏠', action: { tab: 'dash' },
+      key: 'dash', label: 'داشبورد', icon: '🏠', action: { tab: 'dash' },
       children: DASH_TABS.map(t => ({ key: `dash/${t.id}`, label: t.label, icon: t.icon, action: { tab: 'dash' as const, sub: t.id } })),
     },
     {
-      key: 'prac', label: 'Übungen', ltr: true, icon: '🎯', action: { tab: 'prac' },
+      key: 'prac', label: 'تمرین‌ها', icon: '🎯', action: { tab: 'prac' },
       children: MAIN_TABS.map(t => ({
-        key: `prac/${t.id}`, label: t.label, icon: t.icon, ltr: true,
+        key: `prac/${t.id}`, label: t.label, icon: t.icon,
         action: { tab: 'prac' as const, main: t.id },
         children: practiceChildren(t.id),
       })),
     },
     {
-      key: 'lib', label: 'Wortschatz', ltr: true, icon: '📚', action: { tab: 'lib' },
+      key: 'lib', label: 'واژگان', icon: '📚', action: { tab: 'lib' },
       children: LIB_TABS.map(t => ({ key: `lib/${t.id}`, label: t.label, icon: t.icon, action: { tab: 'lib' as const, sub: t.id } })),
     },
-    { key: 'video', label: 'Videos', ltr: true, icon: '🎬', action: { tab: 'video' } },
-    { key: 'pod', label: 'Podcasts', ltr: true, icon: '🎙️', action: { tab: 'pod' } },
+    { key: 'video', label: 'ویدیوها', icon: '🎬', action: { tab: 'video' } },
+    { key: 'pod', label: 'پادکست‌ها', icon: '🎙️', action: { tab: 'pod' } },
     {
-      key: 'set', label: 'Einstellungen', ltr: true, icon: '⚙️', action: { tab: 'set' },
+      key: 'set', label: 'تنظیمات', icon: '⚙️', action: { tab: 'set' },
       children: SETTINGS_TABS.map(t => ({ key: `set/${t.id}`, label: t.label, icon: t.icon, action: { tab: 'set' as const, sub: t.id } })),
     },
   ];

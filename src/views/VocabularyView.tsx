@@ -1515,7 +1515,7 @@ FILE SIZE
 
   return (
     <div className="space-y-4 text-right">
-      {!addOnly && <PageTitle>Wortschatz</PageTitle>}
+      {!addOnly && <PageTitle>واژگان</PageTitle>}
       {/* Tab bar (same look as the dashboard tabs) */}
       <div className={addOnly ? 'hidden' : 'sticky top-16 md:top-[4.5rem] z-20 -mx-2 px-2 py-2 bg-page'}>
         {(() => {

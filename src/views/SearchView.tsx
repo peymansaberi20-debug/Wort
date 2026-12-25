@@ -71,16 +71,16 @@ const FEATURES: Feature[] = [
   { icon: '🔍', title: 'تکراری‌ها و مشابه', hint: 'پیدا کردن واژه‌های تکراری', kw: 'تکراری duplicate مشابه ادغام', to: { k: 'lib', tab: 'dups' } },
   { icon: '🎯', title: 'پوشش واژگان', hint: 'ردیاب wichtige B2', kw: 'پوشش coverage wichtige b2 werkstatt', to: { k: 'lib', tab: 'cover' } },
   // — تب‌های اصلی تمرین‌ها —
-  { icon: '🃏', title: 'Lernkarten', hint: 'تمرین‌ها › فلش‌کارت', kw: 'lernkarten فلش کارت flashcard flash روزانه', to: { k: 'exmain', tab: 'flash' } },
-  { icon: '📚', title: 'Wortschatz', hint: 'تمرین‌ها › واژگان', kw: 'wortschatz تمرین واژگان آرتیکل جمع دیکته', to: { k: 'exmain', tab: 'wortschatz' } },
-  { icon: '🧩', title: 'Grammatik', hint: 'تمرین‌ها › گرامر', kw: 'grammatik گرامر دستور', to: { k: 'exmain', tab: 'grammatik' } },
-  { icon: '💬', title: 'Redemittel', hint: 'عبارت‌ها، Nomen-Verb، Kollokationen', kw: 'redemittel nomen verb kollokationen عبارت اصطلاح کولوکیشن', to: { k: 'exmain', tab: 'phrases' } },
-  { icon: '✍️', title: 'Schreiben', hint: 'تمرین نوشتن', kw: 'schreiben نوشتن نامه ایمیل تصحیح', to: { k: 'exmain', tab: 'schreiben' } },
-  { icon: '🎧', title: 'Hören', hint: 'تمرین شنیداری', kw: 'hören hoeren horen شنیداری گوش دادن listening', to: { k: 'exmain', tab: 'hoeren' } },
-  { icon: '🎙️', title: 'Shadowing', hint: 'تکرار جمله‌به‌جمله با صدای واقعی', kw: 'shadowing شدوینگ شدوئینگ تقلید تکرار نشنیدن تلفظ کلیپ ویدیو easy german', to: { k: 'exmain', tab: 'shadowing' } },
-  { icon: '🗣️', title: 'Sprechen', hint: 'تمرین صحبت', kw: 'sprechen صحبت گفتار speaking', to: { k: 'exmain', tab: 'sprechen' } },
-  { icon: '📖', title: 'Lesen', hint: 'تمرین خواندن', kw: 'lesen خواندن متن reading', to: { k: 'exmain', tab: 'lesen' } },
-  { icon: '🏁', title: 'Prüfung', hint: 'آزمون، هدف آزمون، پوشش B2', kw: 'prüfung pruefung آزمون امتحان exam هدف آزمون', to: { k: 'exmain', tab: 'comp_exam' } }
+  { icon: '🃏', title: 'فلش‌کارت', hint: 'تمرین‌ها › فلش‌کارت', kw: 'lernkarten فلش کارت flashcard flash روزانه', to: { k: 'exmain', tab: 'flash' } },
+  { icon: '📚', title: 'واژگان', hint: 'تمرین‌ها › واژگان', kw: 'wortschatz تمرین واژگان آرتیکل جمع دیکته', to: { k: 'exmain', tab: 'wortschatz' } },
+  { icon: '🧩', title: 'دستور زبان', hint: 'تمرین‌ها › گرامر', kw: 'grammatik گرامر دستور', to: { k: 'exmain', tab: 'grammatik' } },
+  { icon: '💬', title: 'عبارت‌ها', hint: 'عبارت‌ها، Nomen-Verb، Kollokationen', kw: 'redemittel nomen verb kollokationen عبارت اصطلاح کولوکیشن', to: { k: 'exmain', tab: 'phrases' } },
+  { icon: '✍️', title: 'نوشتن', hint: 'تمرین نوشتن', kw: 'schreiben نوشتن نامه ایمیل تصحیح', to: { k: 'exmain', tab: 'schreiben' } },
+  { icon: '🎧', title: 'شنیدن', hint: 'تمرین شنیداری', kw: 'hören hoeren horen شنیداری گوش دادن listening', to: { k: 'exmain', tab: 'hoeren' } },
+  { icon: '🎙️', title: 'شدوئینگ', hint: 'تکرار جمله‌به‌جمله با صدای واقعی', kw: 'shadowing شدوینگ شدوئینگ تقلید تکرار نشنیدن تلفظ کلیپ ویدیو easy german', to: { k: 'exmain', tab: 'shadowing' } },
+  { icon: '🗣️', title: 'صحبت کردن', hint: 'تمرین صحبت', kw: 'sprechen صحبت گفتار speaking', to: { k: 'exmain', tab: 'sprechen' } },
+  { icon: '📖', title: 'خواندن', hint: 'تمرین خواندن', kw: 'lesen خواندن متن reading', to: { k: 'exmain', tab: 'lesen' } },
+  { icon: '🏁', title: 'آزمون', hint: 'آزمون، هدف آزمون، پوشش B2', kw: 'prüfung pruefung آزمون امتحان exam هدف آزمون', to: { k: 'exmain', tab: 'comp_exam' } }
 ];
 
 /** مودهایی که مستقیم قابل شروع نیستند (نیازمند ورودی دیگر یا زیرمد) */
@@ -104,10 +104,10 @@ const DASH_KW: Record<string, string> = {
 };
 
 const SCOPES: Record<SearchScope, { title: string; quick: string[]; order: string[] }> = {
-  dash: { title: 'Dashboard', quick: ['هدف', 'مرور', 'سخت', 'فراموشی'], order: ['features'] },
-  lib: { title: 'Wortschatz', quick: ['افزودن', 'صرف فعل', 'دسته', 'تکراری'], order: ['words', 'syn', 'ant', 'irr', 'features'] },
-  prac: { title: 'Übungen', quick: ['Hören', 'آرتیکل', 'Konjunktiv', 'Shadowing'], order: ['features', 'exercises', 'grammar', 'phrases'] },
-  set: { title: 'Einstellungen', quick: ['تایمر', 'پشتیبان', 'تم تیره', 'صدا'], order: ['features'] },
+  dash: { title: 'داشبورد', quick: ['هدف', 'مرور', 'سخت', 'فراموشی'], order: ['features'] },
+  lib: { title: 'واژگان', quick: ['افزودن', 'صرف فعل', 'دسته', 'تکراری'], order: ['words', 'syn', 'ant', 'irr', 'features'] },
+  prac: { title: 'تمرین‌ها', quick: ['Hören', 'آرتیکل', 'Konjunktiv', 'Shadowing'], order: ['features', 'exercises', 'grammar', 'phrases'] },
+  set: { title: 'تنظیمات', quick: ['تایمر', 'پشتیبان', 'تم تیره', 'صدا'], order: ['features'] },
 };
 const inScope = (f: Feature, s: SearchScope) => f.to.k === (s === 'prac' ? 'exmain' : s);
 

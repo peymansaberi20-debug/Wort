@@ -243,7 +243,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   return (
     <div className="wb-flat space-y-4 text-right" dir="rtl">
-      {(!current || SHOW_OLD_SETTINGS_TABS) && <PageTitle>Einstellungen</PageTitle>}
+      {(!current || SHOW_OLD_SETTINGS_TABS) && <PageTitle>تنظیمات</PageTitle>}
       {!current ? (
         <div className="wb-tiles">
           {tabs.map((t, i) => (
@@ -262,7 +262,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
           ) : (
             <NavCrumbs ariaLabel="مسیر تنظیمات" items={[
-              { label: 'Einstellungen', onClick: toTiles },
+              { label: 'تنظیمات', onClick: toTiles },
               { label: current.de, onClick: () => window.scrollTo({ top: 0, behavior: 'smooth' }) },
             ]} />
           )}
