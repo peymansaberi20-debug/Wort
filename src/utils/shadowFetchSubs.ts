@@ -54,9 +54,9 @@ export const keepSubs = (id: string, segs: { start: number; end: number; de: str
 };
 export const dropSubs = (id: string) => { try { localStorage.removeItem(CACHE + id); } catch { /* ignore */ } markSubs(id, null); };
 
-export async function fetchSubs(id: string, want = 'de'): Promise<Subs> {
+export async function fetchSubs(id: string, want = 'de', force = false): Promise<Subs> {
   // هر ویدیو فقط یک بار از سهمیه کم می‌کند
-  try { const c = localStorage.getItem(CACHE + id + (want === 'de' ? '' : `_${want}`)); if (c) return JSON.parse(c); } catch { /* ignore */ }
+  try { const c = !force && localStorage.getItem(CACHE + id + (want === 'de' ? '' : `_${want}`)); if (c) return JSON.parse(c); } catch { /* ignore */ }
   const key = getSubKey();
   const q = new URLSearchParams({ url: `https://www.youtube.com/watch?v=${id}`, lang: want, mode: 'native' });
   let { status, data } = await call(`${API}?${q}`, key);

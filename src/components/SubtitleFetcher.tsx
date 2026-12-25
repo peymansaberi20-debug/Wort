@@ -6,9 +6,9 @@ import { downsubUrl, fetchSubs, getSubKey, setSubKey } from '../utils/shadowFetc
 import { parseTranscript } from '../utils/shadowSubtitles';
 
 /** timedOnly (صفحهٔ تماشا): فقط متن زمان‌دار پذیرفته می‌شود و زیرنویس غیرآلمانی رد می‌شود */
-type Props = { ytId: string; hasText: boolean; onText: (t: string) => void; timedOnly?: boolean };
+type Props = { ytId: string; hasText: boolean; onText: (t: string) => void; timedOnly?: boolean; force?: boolean };
 
-export const SubtitleFetcher: React.FC<Props> = ({ ytId, hasText, onText, timedOnly }) => {
+export const SubtitleFetcher: React.FC<Props> = ({ ytId, hasText, onText, timedOnly, force }) => {
   const [key, setKey] = useState(getSubKey);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
@@ -26,7 +26,7 @@ export const SubtitleFetcher: React.FC<Props> = ({ ytId, hasText, onText, timedO
     const id = ytId;
     setBusy(true); setMsg('در حال گرفتن زیرنویس…');
     try {
-      const r = await fetchSubs(id);
+      const r = await fetchSubs(id, 'de', force);
       if (current.current !== id) return; // لینک عوض شده
       const wrong = `زیرنویس آلمانی نبود؛ زبان دریافت‌شده: ${r.lang || 'نامشخص'}`;
       if (timedOnly && !r.lang.startsWith('de')) { setMsg(wrong); return; }

@@ -1,7 +1,7 @@
 /** صفحهٔ تماشا: پخش ویدیو + زیرنویس آلمانی/فارسی، حرکت جمله‌به‌جمله و ساخت تمرین از یک بازه */
 import { cueContext } from '../utils/separable';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Captions, ChevronDown, ChevronRight, ChevronUp, ExternalLink, Maximize, Mic, Pause, Play, Repeat, Scaling, SkipBack, SkipForward, Star, X } from 'lucide-react';
+import { Captions, ChevronDown, CirclePause, ChevronRight, ChevronUp, ExternalLink, Maximize, Mic, Pause, Play, Repeat, Scaling, SkipBack, SkipForward, Star, X } from 'lucide-react';
 import { ZoomFrame } from './ShadowingCropper';
 import { lockScroll, unlockScroll } from './ModalBackdrop';
 import { useVideoFullscreen } from '../utils/useVideoFullscreen';
@@ -19,6 +19,9 @@ import { FitLine, FsSubtitle } from './FsSubtitle';
 import { PeekWords } from './PeekWords';
 import { SubtitleFetcher } from './SubtitleFetcher';
 import { card, chip, btnPrimary } from './ui';
+import { SubEditor } from './SubEditor';
+import { WordSearch } from './WordSearch';
+import { digitsEn, type WordPlay } from '../utils/wordHits';
 import { parseSubs, type Cue, type VideoHit } from '../utils/videoSearch';
 import { parseTranscript, type Seg } from '../utils/shadowSubtitles';
 import { cachedSubs, dropSubs, keepSubs } from '../utils/shadowFetchSubs';
@@ -37,7 +40,7 @@ const faNum = (n: number | string) => String(n).replace(/\d/g, d => '۰۱۲۳۴�
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 const savedSubs = (hit: VideoHit): Cue[] => {
-  const p = hit.src === 'youtube' ? parseTranscript(cachedSubs(hit.id)?.srt || '') : null;
+  const p = parseTranscript(cachedSubs(hit.id)?.srt || '');
   return p?.kind === 'timed' ? p.segs.map(s => ({ start: s.start, end: s.end, text: s.de })) : [];
 };
 
@@ -80,7 +83,7 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
   const lines = useMemo(() => toLines(raw), [raw]);
   /** جمله‌های کامل برای برآورد سختی و کوییز */
   const full = useMemo(() => toSentences(raw), [raw]);
-  const [prefs, setPrefs] = useState(() => ({ de: true, fa: true, auto: false, rate: 1, ...get<object>(PREFS, {}) }));
+  const [prefs, setPrefs] = useState(() => ({ de: true, fa: true, auto: false, rate: 1, size: 1, ...get<object>(PREFS, {}) }));
   const set = (p: Partial<typeof prefs>) => setPrefs(o => { const n = { ...o, ...p }; put(PREFS, n); return n; });
 
   /** جملهٔ فعلی؛ بعد از توقف، همان جملهٔ تمام‌شده می‌ماند */
@@ -89,6 +92,12 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
   st.current = { lines, auto: prefs.auto, rate: prefs.rate };
   const nav = useRef({ prev: 0, floor: 0, once: -1, held: -1, heldAt: 0 });
 
+  /** پخش پشت‌سرهم همهٔ جمله‌های دارای یک واژه */
+  const queue = useRef({ key: '', list: [] as [number, number][], at: 0, timer: 0 });
+  const [playingWord, setPlayingWord] = useState<WordPlay | null>(null);
+  const stopQueue = () => { clearTimeout(queue.current.timer); queue.current.list = []; setPlayingWord(null); };
+  const nextRef = useRef<() => void>(() => undefined);
+  useEffect(() => stopQueue, [hit, lines]);
   const applyRate = () => driver.current?.setRate(st.current.rate);
   useEffect(applyRate, [prefs.rate]);
 
@@ -115,7 +124,7 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
   }, [hit]);
 
   useEffect(() => {
-    if (hit.src !== 'mediathek') return;
+    if (hit.src !== 'mediathek' || cachedSubs(hit.id)) return;
     if (!hit.subs) { setNote('این ویدیو زیرنویس ندارد.'); return; }
     let live = true;
     fetch(hit.subs).then(r => { if (!r.ok) throw 0; return r.text(); })
@@ -138,6 +147,7 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
       if (end >= 0 && ((st.current.auto && st.current.lines[end].eos) || n.once === end)) {
         d.pause();
         n.once = -1; n.held = end; n.heldAt = now;
+        if (queue.current.list.length) queue.current.timer = window.setTimeout(() => nextRef.current(), 700);
       } else if (n.held >= 0 && (now - n.heldAt > 0.35 || n.heldAt - now > 0.5)) n.held = -1;
       setIdx(n.held >= 0 ? n.held : segIndexAt(st.current.lines, now + 0.1));
     };
@@ -153,14 +163,32 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
   /** هر دستور پخش از دکمه‌ها؛ حباب ترجمهٔ تمام‌صفحه را می‌بندد */
   const [seq, setSeq] = useState(0);
   /** once = فقط همین جمله پخش شود و بایستد */
-  const playLine = (i: number, once = false) => {
+  const playLine = (i: number, once: boolean | number = false, queued = false) => {
+    if (!queued) stopQueue();
     stopWatch();
     const d = driver.current, s = lines[i];
     if (!d || !s) return;
-    nav.current = { prev: s.start, floor: i, once: once ? i : -1, held: -1, heldAt: 0 };
+    nav.current = { prev: s.start, floor: i, once: once === true ? i : once === false ? -1 : once, held: -1, heldAt: 0 };
     setIdx(i); setSeq(x => x + 1);
     d.seek(s.start); applyRate();
     d.play().catch(() => undefined);
+  };
+
+  nextRef.current = () => {
+    const q = queue.current, r = q.list[q.at];
+    if (!r) { stopQueue(); return; }
+    q.at++;
+    setPlayingWord({ key: q.key, at: q.at, total: q.list.length });
+    playLine(r[0], r[1], true);
+  };
+  /** key = کلید واژه یا عبارت؛ دوباره زدن = توقف */
+  const playWord = (key: string, hits: [number, number][]) => {
+    const same = playingWord?.key === key;
+    stopQueue();
+    if (same) { driver.current?.pause(); return; }
+    setHidden(false);
+    queue.current = { key, list: hits, at: 0, timer: 0 };
+    nextRef.current();
   };
 
   const cur = lines[idx];
@@ -194,6 +222,7 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
     const d = driver.current;
     if (!d) return;
     stopWatch();
+    stopQueue();
     setSeq(x => x + 1);
     if (isPlaying()) d.pause(); else { applyRate(); d.play().catch(() => undefined); }
     setPlaying(!playing);
@@ -253,24 +282,46 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
     if (p.kind !== 'timed') return;
     keepSubs(hit.id, p.segs);
     setCues(p.segs.map(s => ({ start: s.start, end: s.end, text: s.de })));
-    setAdding(false); setNote('');
+    setNote('');
   };
 
-  const round = 'w-10 h-10 shrink-0 rounded-full border border-line bg-card flex items-center justify-center text-ink disabled:opacity-30';
+  const round = 'w-8 h-8 min-[430px]:w-10 min-[430px]:h-10 shrink-0 rounded-full border border-line bg-card flex items-center justify-center text-ink disabled:opacity-30';
+  /** «۱۲» = دقیقهٔ ۱۲ ، «12:30» = دقیقه و ثانیه */
+  const byTime = (v: string) => {
+    const [m, s = '0'] = digitsEn(v).trim().split(':');
+    const t = Number(m) * 60 + Number(s);
+    if (!v.trim() || !Number.isFinite(t)) return -1;
+    const k = lines.findIndex(l => l.end > t);
+    return k < 0 ? last : k;
+  };
+  const field = 'shrink-0 bg-card border border-line rounded-xl px-1 py-2 text-xs text-center';
+  const commit = (e: React.KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Enter') e.currentTarget.blur(); };
   const rangeRow = (label: string, value: number, pick: (i: number) => void) => (
-    <div className="flex items-center gap-2">
-      <label className="flex items-center gap-2 flex-1 min-w-0 text-xs font-bold">
-        <span className="w-8 shrink-0">{label}</span>
-        <select aria-label={`${label} بازه`} dir="ltr" value={value} onChange={e => pick(Number(e.target.value))} className="flex-1 min-w-0 w-full bg-card border border-line rounded-xl px-2 py-2 text-xs">
-          {lines.map((s, i) => <option key={i} value={i}>{i + 1}. {prefs.de ? s.de.slice(0, 40) : clock(s.start)}</option>)}
-        </select>
-      </label>
-      <button data-no-ico type="button" disabled={idx < 0} onClick={() => pick(idx)} className={`${chip(false)} disabled:opacity-40`}>فعلی</button>
+    <div className="flex items-center gap-1 min-w-0">
+      <span className="w-5 shrink-0 text-xs font-bold">{label}</span>
+      <select aria-label={`${label} بازه`} dir="ltr" value={value} onChange={e => pick(Number(e.target.value))} className="flex-1 min-w-0 w-0 bg-card border border-line rounded-xl px-1 py-2 text-xs">
+        {lines.map((s, i) => <option key={i} value={i}>{i + 1}. {prefs.de ? s.de.slice(0, 40) : clock(s.start)}</option>)}
+      </select>
+      <input key={`n${value}`} dir="ltr" inputMode="numeric" aria-label={`${label}: شمارهٔ جمله`} title="شمارهٔ جمله" defaultValue={value + 1} onKeyDown={commit}
+        onBlur={e => { const n = Number(digitsEn(e.target.value)); if (n >= 1 && n !== value + 1) pick(Math.min(Math.floor(n) - 1, last)); }} className={`${field} w-11`} />
+      <input key={`t${value}`} dir="ltr" aria-label={`${label}: دقیقه`} title="دقیقه یا دقیقه:ثانیه" defaultValue={clock(lines[value]?.start || 0)} onKeyDown={commit}
+        onBlur={e => { if (e.target.value === clock(lines[value]?.start || 0)) return; const k = byTime(e.target.value); if (k >= 0) pick(k); }} className={`${field} w-14`} />
+      <button data-no-ico type="button" disabled={idx < 0} onClick={() => pick(idx)} className={`${chip(false)} !px-2 shrink-0 disabled:opacity-40`}>فعلی</button>
     </div>
   );
 
+  const toggleBtn = (on: boolean, label: string, click: () => void, body: React.ReactNode) => (
+    <button data-no-ico type="button" aria-pressed={on} aria-label={label} title={label} onClick={click} className={`${round} text-2xs font-bold ${on ? '!border-primary !text-primary bg-primary-soft' : 'opacity-60'}`}>{body}</button>
+  );
+  const sizeBy = (d: number) => set({ size: Math.round(Math.min(1.8, Math.max(0.7, prefs.size + d)) * 10) / 10 });
+  const sizeBtns = lines.length > 0 && (
+    <div className="flex items-center gap-1" dir="ltr">
+      <button data-no-ico type="button" aria-label="کوچک‌کردن زیرنویس" onClick={() => sizeBy(-0.1)} disabled={prefs.size <= 0.7} className={`${round} text-2xs font-bold`}>A−</button>
+      <button data-no-ico type="button" aria-label="بزرگ‌کردن زیرنویس" onClick={() => sizeBy(0.1)} disabled={prefs.size >= 1.8} className={`${round} text-sm font-bold`}>A+</button>
+    </div>
+  );
   const controls = (
-    <div className="relative flex items-center justify-center gap-2 max-[359px]:gap-1" dir="ltr">
+    <div className="relative flex items-center justify-center gap-1 min-[430px]:gap-2" dir="ltr">
       <button data-no-ico type="button" aria-label={`سرعت پخش ${prefs.rate}`} aria-expanded={rateOpen} onClick={() => setRateOpen(o => !o)} className={`${round} text-2xs font-bold ${rateOpen ? '!border-primary !text-primary' : ''}`}>{prefs.rate}×</button>
       {rateOpen && (
         <>
@@ -285,15 +336,11 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
       {lines.length > 0 && <>
         <button data-no-ico type="button" aria-label="تکرار جمله" disabled={idx < 0} onClick={() => playLine(idx, true)} className={round}><Repeat size={18} /></button>
         <button data-no-ico type="button" aria-label="جملهٔ بعد" disabled={idx >= last} onClick={() => playLine(idx + 1)} className={round}><SkipForward size={18} /></button>
-        <span className="text-2xs text-muted min-w-12 text-center">{faNum(idx + 1)}/{faNum(lines.length)}</span>
       </>}
+      {lines.length > 0 && toggleBtn(prefs.auto, 'توقف بعد از هر جمله', () => set({ auto: !prefs.auto }), <CirclePause size={17} />)}
+      {toggleBtn(prefs.de, 'زیرنویس آلمانی', () => set({ de: !prefs.de }), 'DE')}
+      {toggleBtn(prefs.fa, 'زیرنویس فارسی', () => { setFaErr(''); set({ fa: !prefs.fa }); }, 'فا')}
     </div>
-  );
-  const langChips = (
-    <>
-      <button data-no-ico type="button" aria-pressed={prefs.de} onClick={() => set({ de: !prefs.de })} className={chip(prefs.de)}>آلمانی</button>
-      <button data-no-ico type="button" aria-pressed={prefs.fa} onClick={() => { setFaErr(''); set({ fa: !prefs.fa }); }} className={chip(prefs.fa)}>فارسی</button>
-    </>
   );
   const faText = fa || (faErr ? <button data-no-ico type="button" onClick={() => setFaErr('')} className="pointer-events-auto text-danger font-bold">{faErr} دوباره امتحان کن</button> : '…');
   const action = 'flex-1 min-w-0 max-w-[15rem] h-11 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5';
@@ -327,12 +374,12 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
               )}
             </ZoomFrame>
             {fs && cur && (prefs.de || prefs.fa) && (
-              <FsSubtitle text={cur.de} context={cueContext(lines.map(l => l.de), idx)} showDe={prefs.de} fa={prefs.fa ? fa || (faErr ? 'ترجمه در دسترس نیست' : '') : ''} player={player} seq={seq} onAdd={quickAdd} findWord={findWord} onProfile={openProfile} />
+              <FsSubtitle scale={prefs.size} text={cur.de} context={cueContext(lines.map(l => l.de), idx)} showDe={prefs.de} fa={prefs.fa ? fa || (faErr ? 'ترجمه در دسترس نیست' : '') : ''} player={player} seq={seq} onAdd={quickAdd} findWord={findWord} onProfile={openProfile} />
             )}
           </div>
         </div>
         {fs ? (
-          <div className="shrink-0 flex flex-wrap items-center justify-center gap-1.5 p-1.5">{controls}<div className="flex gap-1.5">{langChips}</div></div>
+          <div className="shrink-0 flex flex-wrap items-center justify-center gap-1.5 p-1.5">{controls}{sizeBtns}</div>
         ) : (
           <div className={`relative flex items-center justify-center gap-1.5 px-10 ${hidden ? '' : '[@media(max-height:500px)]:flex-col [@media(max-height:500px)]:items-stretch'}`}>
             <button data-no-ico type="button" onClick={goFs} className={tool}><Maximize size={14} />تمام‌صفحه</button>
@@ -349,13 +396,13 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
       {lines.length > 0 && (
         <div className="rounded-xl border border-line bg-card overflow-hidden">
           {(prefs.de || prefs.fa) && (
-            <div className="p-3 min-h-[5rem] space-y-1 border-b border-line">
+            <div style={{ zoom: prefs.size }} className="p-3 min-h-[5rem] space-y-1 border-b border-line">
               {prefs.de && (
-                <FitLine dir="ltr" noLookup className="text-left text-lg font-bold leading-8">
+                <FitLine dir="ltr" noLookup className={`text-left text-lg font-bold leading-8 ${prefs.size > 1 ? '!whitespace-normal' : ''}`}>
                   {cur ? <PeekWords text={cur.de} context={cueContext(lines.map(l => l.de), idx)} float player={player} resetKey={seq} findWord={findWord} onAdd={quickAdd} onProfile={openProfile} /> : '…'}
                 </FitLine>
               )}
-              {prefs.fa && cur && <FitLine dir="rtl" noLookup className="text-sm text-muted leading-7">{faText}</FitLine>}
+              {prefs.fa && cur && <FitLine dir="rtl" noLookup className={`text-sm text-muted leading-7 ${prefs.size > 1 ? '!whitespace-normal' : ''}`}>{faText}</FitLine>}
             </div>
           )}
           <div ref={list} className="relative max-h-[min(9rem,20dvh)] overflow-y-auto overscroll-contain space-y-1 p-1.5">
@@ -363,7 +410,7 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
             {lines.slice(first, end).map((s, k) => { const i = first + k; return (
               <div key={i} data-i={i} dir="ltr" className={`flex gap-2 p-2 rounded-xl text-left text-sm ${i === idx ? 'bg-primary-soft font-bold' : 'text-muted'}`}>
                 <button data-no-ico type="button" onClick={() => playLine(i)} aria-label={`پخش از جملهٔ ${i + 1}`} className="shrink-0 w-7 h-7 rounded-full border border-line flex items-center justify-center text-primary"><Play size={12} /></button>
-                <FitLine noLookup className="flex-1 leading-7">{prefs.de ? <PeekWords text={s.de} context={cueContext(lines.map(l => l.de), i)} float player={player} resetKey={seq} findWord={findWord} onAdd={quickAdd} onProfile={openProfile} /> : '•••'}</FitLine>
+                <div style={{ zoom: prefs.size }} className="flex-1 min-w-0"><FitLine noLookup className={`leading-7 ${prefs.size > 1 ? '!whitespace-normal' : ''}`}>{prefs.de ? <PeekWords text={s.de} context={cueContext(lines.map(l => l.de), i)} float player={player} resetKey={seq} findWord={findWord} onAdd={quickAdd} onProfile={openProfile} /> : '•••'}</FitLine></div>
               </div>
             ); })}
             {end < lines.length && <button data-no-ico type="button" onClick={() => setExtra(e => ({ ...e, down: e.down + 40 }))} className="w-full min-h-9 text-xs font-bold text-primary">مشاهده بیشتر</button>}
@@ -373,10 +420,7 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
 
       <div className="rounded-xl bg-sunken p-2 space-y-2">
         {controls}
-        <div className="flex flex-wrap items-center justify-center gap-1.5">
-          {lines.length > 0 && <button data-no-ico type="button" aria-pressed={prefs.auto} onClick={() => set({ auto: !prefs.auto })} className={chip(prefs.auto)}>توقف بعد از هر جمله</button>}
-          {langChips}
-        </div>
+        {lines.length > 0 && <div className="flex items-center justify-center gap-2">{sizeBtns}<span className="text-2xs text-muted">{faNum(idx + 1)}/{faNum(lines.length)}</span></div>}
       </div>
 
       {hit.src === 'youtube' && (
@@ -391,9 +435,9 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
 
       <div className="space-y-2">
         <div className="flex justify-center gap-2">
-          {hit.src === 'youtube' && (
-            <button data-no-ico type="button" aria-expanded={adding} onClick={() => { if (lines.length) { dropSubs(hit.id); setCues([]); } setAdding(true); }} className={`${action} ${lines.length ? 'bg-primary-soft text-primary' : 'bg-primary-solid text-white'}`}>
-              <Captions size={16} className="shrink-0" />{lines.length ? 'تعویض زیرنویس' : 'افزودن زیرنویس آلمانی'}
+          {(hit.src === 'youtube' || lines.length > 0) && (
+            <button data-no-ico type="button" aria-expanded={adding} onClick={() => { driver.current?.pause(); stopQueue(); setAdding(true); }} className={`${action} ${lines.length ? 'bg-primary-soft text-primary' : 'bg-primary-solid text-white'}`}>
+              <Captions size={16} className="shrink-0" />{lines.length ? 'تعویض / ویرایش زیرنویس' : 'افزودن زیرنویس آلمانی'}
             </button>
           )}
           {(lines.length > 0 || hit.src === 'youtube') && (
@@ -402,7 +446,8 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
             </button>
           )}
         </div>
-        {hit.src === 'youtube' && adding && <SubtitleFetcher ytId={hit.id} hasText={false} onText={addSubs} timedOnly />}
+        {adding && <SubEditor ytId={hit.src === 'youtube' ? hit.id : ''} lines={lines} onText={addSubs} onClose={() => setAdding(false)}
+          onSave={next => { if (next.length) { keepSubs(hit.id, next); setCues(next.map(s => ({ start: s.start, end: s.end, text: s.de }))); } else { dropSubs(hit.id); setCues([]); } }} />}
         {lines.length > 0 && practice && (
           <div className={`${card} !p-3 space-y-2`}>
             {rangeRow('از', from, pickFrom)}
@@ -414,10 +459,12 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
         )}
       </div>
 
+      {lines.length > 0 && <WordSearch lines={lines} playing={playingWord} onPlay={playWord} />}
+
       {lines.length > 0
         ? long && !analyze
           ? <button data-no-ico type="button" onClick={() => setAnalyze(true)} className={`${btnPrimary} w-full`}>تحلیل واژه‌های این فیلم</button>
-          : <VideoSmart key={sentences[0] + sentences.length} sentences={sentences} />
+          : <VideoSmart key={sentences[0] + sentences.length} sentences={sentences} lines={lines} playing={playingWord} onPlay={playWord} />
         : !loadingSubs && <p className="rounded-2xl border border-line bg-card p-3 text-xs leading-6">این ویدیو زیرنویس زمان‌دار ندارد؛ برآورد سختی، فهرست واژه‌های تازه و کوییز فقط با زیرنویس آلمانی کار می‌کنند.</p>}
     </div>
   );

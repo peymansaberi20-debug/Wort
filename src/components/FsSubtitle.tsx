@@ -41,6 +41,7 @@ const GLASS: React.CSSProperties = {
 export type { Player };
 
 interface FsProps {
+  scale?: number;
   text: string; context?: string; showDe: boolean; fa: string; player: Player; seq: number;
   /** لمس/کلیک روی واژه‌ای که در واژگان نیست؛ wasPlaying = پیش از آن در حال پخش بود */
   onAdd: (word: string, key: string, wasPlaying: boolean) => void;
@@ -50,7 +51,7 @@ interface FsProps {
   onProfile?: (word: Word, wasPlaying: boolean) => void;
 }
 
-export const FsSubtitle: React.FC<FsProps> = ({ text, context, showDe, fa, player, seq, onAdd, findWord, onProfile }) => {
+export const FsSubtitle: React.FC<FsProps> = ({ text, context, showDe, fa, player, seq, onAdd, findWord, onProfile, scale = 1 }) => {
   /** ترجمهٔ خط، تا وقتی حباب باز است ثابت می‌ماند */
   const [held, setHeld] = useState<{ fa: string; touch: boolean } | null>(null);
   const line = held ? held.fa : fa;
@@ -58,9 +59,9 @@ export const FsSubtitle: React.FC<FsProps> = ({ text, context, showDe, fa, playe
     <>
       {/* روی گوشی، لمسِ هر جای دیگرِ تصویر فقط حباب را می‌بندد */}
       {held?.touch && <div aria-hidden className="absolute inset-0 portrait:-inset-y-[20vh] z-10" />}
-      <div className="pointer-events-none absolute inset-x-2 bottom-[10%] portrait:bottom-auto portrait:top-full portrait:mt-3 z-20 flex flex-col items-center gap-1 text-white font-bold" style={{ fontSize: 'clamp(0.9rem, 2.2vw + 0.4rem, 2rem)' }}>
+      <div className="pointer-events-none absolute inset-x-2 bottom-[10%] portrait:bottom-auto portrait:top-full portrait:mt-3 z-20 flex flex-col items-center gap-1 text-white font-bold" style={{ fontSize: `calc(clamp(0.9rem, 2.2vw + 0.4rem, 2rem) * ${scale})` }}>
         {showDe && (
-          <FitLine dir="ltr" noLookup className="w-full text-center portrait:whitespace-normal">
+          <FitLine dir="ltr" noLookup className={`w-full text-center portrait:whitespace-normal ${scale > 1 ? '!whitespace-normal' : ''}`}>
             <span className="pointer-events-auto inline-block rounded-lg px-[0.6em] py-0.5 leading-relaxed" style={GLASS}>
               <PeekWords text={text} context={context} player={player} resetKey={seq} onAdd={onAdd} findWord={findWord} onProfile={onProfile}
                 onPeek={(open, touch) => setHeld(h => (open ? { fa: h?.fa ?? fa, touch } : null))} />
@@ -68,7 +69,7 @@ export const FsSubtitle: React.FC<FsProps> = ({ text, context, showDe, fa, playe
           </FitLine>
         )}
         {line && (
-          <FitLine dir="rtl" noLookup className="w-full text-center portrait:whitespace-normal">
+          <FitLine dir="rtl" noLookup className={`w-full text-center portrait:whitespace-normal ${scale > 1 ? '!whitespace-normal' : ''}`}>
             <span className="inline-block rounded-lg px-[0.6em] py-0.5 leading-relaxed" style={GLASS}>{line}</span>
           </FitLine>
         )}

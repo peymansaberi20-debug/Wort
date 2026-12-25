@@ -41,6 +41,9 @@ const saveMany = (pairs: [string, string][]) => {
   emit();
 };
 
+/** ترجمهٔ دستی کاربر (خالی = دوباره خودکار ترجمه شود) */
+export const setFaMany = (pairs: [string, string][]) => saveMany(pairs);
+
 const digits = (s: string) => s.replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
 
 async function ask(part: string[]): Promise<[string, string][]> {

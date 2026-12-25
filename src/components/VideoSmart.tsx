@@ -11,9 +11,13 @@ import type { PromptDepth } from '../utils/ai';
 import { hasApiKey, describeAiError } from '../utils/aiProvider';
 import type { Word } from '../types';
 
+import { PlayWord } from './WordSearch';
+import { wordHits, type WordPlay } from '../utils/wordHits';
+import type { Line } from '../utils/videoSubs';
+
 const box = 'rounded-2xl border border-line bg-card p-3 space-y-2 min-w-0';
 
-export const VideoSmart: React.FC<{ sentences: string[] }> = ({ sentences }) => {
+export const VideoSmart: React.FC<{ sentences: string[]; lines: Line[]; playing: WordPlay | null; onPlay: (key: string, hits: [number, number][]) => void }> = ({ sentences, lines, playing, onPlay }) => {
   const known = useKnownWords();
   const base = useMemo(() => analyzeSubs(sentences, known), [sentences, known]);
   const added = useVideoAdded();
@@ -91,6 +95,7 @@ export const VideoSmart: React.FC<{ sentences: string[] }> = ({ sentences }) => 
           {shown.map(f => (
             <div key={f.key} dir="ltr" data-no-lookup className={`flex gap-2 p-2 rounded-xl text-left ${sel.has(f.key) ? 'bg-primary-soft' : ''}`}>
               <input type="checkbox" aria-label={`انتخاب ${f.word}`} checked={sel.has(f.key)} onChange={() => toggle(f.key)} className="mt-1 shrink-0 accent-current text-primary" />
+              <PlayWord id={f.key} hits={wordHits(lines, f.key, true)} playing={playing} onPlay={onPlay} />
               <div className="min-w-0 flex-1 break-words">
                 <button data-no-ico type="button" onClick={() => window.dispatchEvent(new CustomEvent('wb-quick-add', { detail: { de: f.word, art: '', onSaved: () => markVideoAdded([f.key]) } }))} className="text-sm font-bold text-primary underline decoration-dotted underline-offset-4 break-all text-left">{f.word}</button> <span className="text-2xs text-muted">×{f.count}</span>
                 <span onClick={() => toggle(f.key)} className="block text-2xs text-muted leading-5 cursor-pointer">{f.example}</span>
