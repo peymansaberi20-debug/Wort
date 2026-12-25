@@ -9,6 +9,7 @@ import { ModalBackdrop } from './ModalBackdrop';
 import { card, inp, btnPrimary } from './ui';
 import { PeekWords } from './PeekWords';
 import { ZoomFrame, VideoShowBar } from './ShadowingCropper';
+import { noNativeFullscreen } from '../utils/noNativeFullscreen';
 import { useVideoFullscreen } from '../utils/useVideoFullscreen';
 import { lockScroll, unlockScroll } from './ModalBackdrop';
 import { useKnownWords } from '../utils/knownWords';
@@ -97,6 +98,8 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; headerS
     window.addEventListener('wb:yg-play', stop);
     return () => window.removeEventListener('wb:yg-play', stop);
   }, []);
+
+  useEffect(() => (ok && box.current ? noNativeFullscreen(box.current) : undefined), [ok, q]);
 
   useEffect(() => {
     if (!ok || !q) return;
@@ -243,7 +246,7 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; headerS
         className={fs ? 'fixed inset-0 z-[60] !m-0 flex flex-col bg-black' : 'space-y-2'}>
       <div className={fs ? 'flex-1 min-h-0' : videoHidden ? 'h-0 overflow-hidden invisible !m-0' : ''}>
         <div className={fs ? 'h-full' : 'mx-auto'} style={fs ? undefined : { maxWidth: natural.width }}>
-          <ZoomFrame natural={natural} fill={fs} tools={sizeTools} actions={ready ? { onFs: enterFs, onHide: () => setVideoHidden(true), onTools: () => setSizeTools(v => !v), source } : undefined} initialHeight={null} nativeControls dimZoom>
+          <ZoomFrame natural={natural} fill={fs} tools={sizeTools} actions={ready ? { onFs: enterFs, onHide: () => setVideoHidden(true), onTools: () => setSizeTools(v => !v), source } : undefined} initialHeight={null} nativeControls>
             <div ref={box} dir="ltr" className="min-h-[200px]" />
           </ZoomFrame>
         </div>

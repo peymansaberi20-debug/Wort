@@ -223,7 +223,7 @@ const MediaStage: React.FC<StageProps> = ({ clip, src, onDriver, onEnded, onErro
   }, [ytId]);
 
   if (ytId) return (
-    <ZoomFrame key={ytId} fill={fill} tools={tools} actions={actions} dimZoom initialHeight={null} autoClass="md:max-w-[calc(38dvh*16/9)] lg:max-w-[calc(max(16rem,100dvh-25rem)*16/9)]">
+    <ZoomFrame key={ytId} fill={fill} tools={tools} actions={actions} initialHeight={null} autoClass="md:max-w-[calc(38dvh*16/9)] lg:max-w-[calc(max(16rem,100dvh-25rem)*16/9)]">
       <div ref={boxRef} className="w-full h-full" />
     </ZoomFrame>
   );

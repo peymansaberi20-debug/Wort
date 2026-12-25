@@ -2,6 +2,7 @@
 import React, { useRef, useState } from 'react';
 import { ModalBackdrop } from './ModalBackdrop';
 import { btnPrimary, inp } from './ui';
+import { SimpleVideo } from './SimpleVideo';
 
 const KEY = 'shadow_yt_key';
 const read = () => { try { return localStorage.getItem(KEY) || ''; } catch { return ''; } };
@@ -99,12 +100,14 @@ export const YouTubeSearch: React.FC<{ onPick: (url: string) => void }> = ({ onP
         <ModalBackdrop onClose={() => setPicked(null)} className="flex items-center justify-center bg-black/60 p-3">
           <div className="w-full max-w-lg max-h-full overflow-y-auto rounded-2xl bg-card p-3 space-y-3">
             <div dir="auto" className="text-xs font-bold">{picked.title}</div>
-            <iframe
-              className="w-full aspect-video rounded-lg bg-black" title={picked.title}
-              src={`https://www.youtube.com/embed/${picked.id}?playsinline=1&rel=0&cc_lang_pref=de&hl=de`}
-              allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen
-              referrerPolicy="strict-origin-when-cross-origin"
-            />
+            <SimpleVideo source={{ url: `https://youtu.be/${picked.id}` }}>
+              <iframe
+                className="w-full h-full" title={picked.title}
+                src={`https://www.youtube.com/embed/${picked.id}?playsinline=1&rel=0&cc_lang_pref=de&hl=de&fs=0`}
+                allow="autoplay; encrypted-media; picture-in-picture; fullscreen 'none'"
+                referrerPolicy="strict-origin-when-cross-origin"
+              />
+            </SimpleVideo>
             <div className="flex gap-2">
               <button type="button" className={`${btnPrimary} flex-1 py-2`} onClick={() => { setPicked(null); onPick(`https://www.youtube.com/watch?v=${picked.id}`); }}>ایجاد تمرین</button>
               <button type="button" className="flex-1 py-2 rounded-xl border border-line text-sm font-bold" onClick={() => setPicked(null)}>انصراف</button>

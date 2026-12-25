@@ -36,8 +36,6 @@ interface FrameProps {
   maxHeight?: string;
   /** ویدیو کنترل‌های خودش را پایین دارد؛ لغزندهٔ زوم بالاتر می‌نشیند */
   nativeControls?: boolean;
-  /** نوار زوم کم‌رنگ باشد تا وقتی نشانگر رویش برود یا انتخاب شود */
-  dimZoom?: boolean;
   /** محتوای با اندازهٔ ثابت (ویجت YouGlish): بدون بارگذاری دوباره، با CSS هم‌اندازهٔ کادر می‌شود */
   natural?: { width: number; height: number };
   /** آیکون‌های روی ویدیو: تمام‌صفحه، پنهان‌کردن، اندازه و منبع */
@@ -46,12 +44,12 @@ interface FrameProps {
 
 export interface VideoActions {
   onFs: () => void;
-  onHide: () => void;
-  onTools: () => void;
+  onHide?: () => void;
+  onTools?: () => void;
   source?: { url: string; label?: string };
 }
 
-const overBtn = 'w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-white pointer-events-auto hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-white';
+const overBtn = 'w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-white hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-white';
 const overBox = 'absolute right-1.5 z-10 flex items-center gap-0.5 rounded-full bg-black/55 p-0.5';
 
 const SourceLink: React.FC<{ source: NonNullable<VideoActions['source']>; className: string }> = ({ source, className }) => (
@@ -70,7 +68,17 @@ export const VideoShowBar: React.FC<{ onShow: () => void; onFs: () => void; sour
   );
 };
 
-export const ZoomFrame: React.FC<FrameProps> = ({ children, initialHeight, autoClass = '', dragAlways, fill, tools = true, maxHeight, nativeControls, dimZoom, natural, actions }) => {
+export const ZoomFrame: React.FC<FrameProps> = ({ children, initialHeight, autoClass = '', dragAlways, fill, tools = true, maxHeight, nativeControls, natural, actions }) => {
+  /** آیکون‌های روی ویدیو فقط با بودن موس روی آن، فوکوس صفحه‌کلید یا لمس دیده می‌شوند */
+  const [touched, setTouched] = useState(false);
+  const touchTimer = useRef(0);
+  const reveal = () => {
+    setTouched(true);
+    clearTimeout(touchTimer.current);
+    touchTimer.current = window.setTimeout(() => setTouched(false), 3500);
+  };
+  useEffect(() => () => clearTimeout(touchTimer.current), []);
+  const veil = `transition-opacity ${touched ? 'opacity-100' : 'opacity-0 pointer-events-none group-hover/video:opacity-100 group-hover/video:pointer-events-auto group-has-[:focus-visible]/video:opacity-100 group-has-[:focus-visible]/video:pointer-events-auto'}`;
   /** 0 = کامل (فقط برای محتوای natural) */
   const [picked, setAspect] = useState(natural ? 0 : 16 / 9);
   const aspect = picked || (natural ? natural.width / Math.max(1, natural.height) : 16 / 9);
@@ -191,10 +199,12 @@ export const ZoomFrame: React.FC<FrameProps> = ({ children, initialHeight, autoC
       {/* پنجرهٔ نمایش */}
       <div
         ref={boxRef}
+        onClick={reveal}
+        onPointerMove={touched ? reveal : undefined}
         style={fill ? undefined : height === null
           ? { aspectRatio: String(aspect), maxHeight }
           : { height, width: `min(100%, ${Math.round(height * aspect)}px)`, maxHeight }}
-        className={fill ? 'relative bg-black overflow-hidden w-full h-full' : `relative bg-black rounded-xl overflow-hidden mx-auto max-w-full ${height === null ? `w-full ${autoClass}` : ''}`}
+        className={fill ? 'relative bg-black overflow-hidden w-full h-full' : `group/video relative bg-black rounded-xl overflow-hidden mx-auto max-w-full ${height === null ? `w-full ${autoClass}` : ''}`}
       >
         <div
           className="absolute inset-0"
@@ -209,13 +219,15 @@ export const ZoomFrame: React.FC<FrameProps> = ({ children, initialHeight, autoC
             style={{ touchAction: 'none' }}
           />
         )}
+        {/* گوشی: لمس داخل iframe به برنامه نمی‌رسد؛ لمس اول آیکون‌ها را نشان می‌دهد و لمس بعدی به خود ویدیو می‌رسد */}
+        {!fill && !touched && <div aria-hidden className="absolute inset-0 [@media(hover:hover)]:hidden" />}
         {/* کادر برش */}
         {!fill && <div className="absolute inset-0 pointer-events-none border-2 border-primary/60 rounded-xl" />}
 
         {!fill && (
           <>
             {/* زوم عمودی، سمت چپ */}
-            <div className={`absolute left-1.5 ${nativeControls ? 'top-1.5 h-[62%]' : 'top-1/2 -translate-y-1/2 h-[80%]'} z-10 ${dimZoom ? 'opacity-30 hover:opacity-100 focus-within:opacity-100 active:opacity-100 transition-opacity' : ''} max-h-56 flex flex-col items-center gap-1 rounded-full bg-black/50 px-0.5 py-1.5 text-white`}>
+            <div className={`absolute left-1.5 ${nativeControls ? 'top-1.5 h-[62%]' : 'top-1/2 -translate-y-1/2 h-[80%]'} z-10 ${veil} max-h-56 flex flex-col items-center gap-1 rounded-full bg-black/50 px-0.5 py-1.5 text-white`}>
               <input
                 type="range" min={1} max={3} step={0.1} value={zoom} aria-label="زوم"
                 onChange={(e) => changeZoom(Number(e.target.value))}
@@ -230,7 +242,7 @@ export const ZoomFrame: React.FC<FrameProps> = ({ children, initialHeight, autoC
               onPointerDown={onHDown} onPointerMove={onHMove} onPointerUp={onHUp} onPointerCancel={onHUp}
               onKeyDown={(e) => { if (e.key === 'ArrowUp') { e.preventDefault(); resize(curH() - 20); } if (e.key === 'ArrowDown') { e.preventDefault(); resize(curH() + 20); } }}
               style={{ touchAction: 'none' }}
-              className="absolute right-0 bottom-0 z-10 w-9 h-9 flex items-end justify-end p-1 cursor-nwse-resize select-none"
+              className={`absolute right-0 bottom-0 z-10 w-9 h-9 flex items-end justify-end p-1 cursor-nwse-resize select-none ${veil}`}
             >
               <svg width="18" height="18" viewBox="0 0 18 18" stroke="white" strokeWidth="2" strokeLinecap="round" style={{ filter: 'drop-shadow(0 0 2px black)' }} aria-hidden="true">
                 <path d="M2 16L16 2M7 16L16 7M12 16L16 12" />
@@ -241,12 +253,12 @@ export const ZoomFrame: React.FC<FrameProps> = ({ children, initialHeight, autoC
         {/* بالا-راست: پنهان‌کردن، اندازه، منبع. پایین-راست (بالای کنترل‌های خود ویدیو و دستهٔ اندازه): تمام‌صفحه */}
         {!fill && actions && (
           <>
-            <div className={`${overBox} top-1.5`}>
-              <button data-no-ico type="button" onClick={actions.onHide} aria-label="پنهان‌کردن ویدیو" title="پنهان‌کردن ویدیو" className={overBtn}><EyeOff size={16} /></button>
-              <button data-no-ico type="button" onClick={actions.onTools} aria-pressed={tools} aria-label="اندازه" title="اندازه" className={`${overBtn} ${tools ? 'bg-white/30' : ''}`}><Scaling size={16} /></button>
+            {(actions.onHide || actions.onTools || actions.source) && <div className={`${overBox} top-1.5 ${veil}`}>
+              {actions.onHide && <button data-no-ico type="button" onClick={actions.onHide} aria-label="پنهان‌کردن ویدیو" title="پنهان‌کردن ویدیو" className={overBtn}><EyeOff size={16} /></button>}
+              {actions.onTools && <button data-no-ico type="button" onClick={actions.onTools} aria-pressed={tools} aria-label="اندازه" title="اندازه" className={`${overBtn} ${tools ? 'bg-white/30' : ''}`}><Scaling size={16} /></button>}
               {actions.source && <SourceLink source={actions.source} className={overBtn} />}
-            </div>
-            <div className={`${overBox} bottom-12`}>
+            </div>}
+            <div className={`${overBox} bottom-12 ${veil}`}>
               <button data-no-ico type="button" onClick={actions.onFs} aria-label="تمام‌صفحه" title="تمام‌صفحه" className={overBtn}><Maximize size={16} /></button>
             </div>
           </>
@@ -280,7 +292,7 @@ export const ShadowingCropper: React.FC<Props> = ({ videoSrc, onDriver, onEnded,
   }, [videoSrc]);
 
   return (
-    <ZoomFrame initialHeight={320} dragAlways fill={fill} tools={tools} actions={actions} dimZoom>
+    <ZoomFrame initialHeight={320} dragAlways fill={fill} tools={tools} actions={actions}>
       <video
         ref={videoRef}
         src={videoSrc || undefined}

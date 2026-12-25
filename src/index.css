@@ -310,3 +310,6 @@ summary.justify-between > :first-child { margin-inline-end: auto; }
   border-color: color-mix(in srgb, var(--c-ink) 22%, transparent);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 3px 10px rgb(0 0 0 / .16);
 }
+
+/* تمام‌صفحهٔ خودِ ویدیو خاموش است؛ برنامه آیکون خودش را دارد */
+video::-webkit-media-controls-fullscreen-button { display: none !important; }

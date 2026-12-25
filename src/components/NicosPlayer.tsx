@@ -1,5 +1,6 @@
 /** پخش عبارت فقط از فیلم‌های Nicos Weg (A1/A2/B1) با جستجو در زیرنویس آلمانی آن‌ها */
 import React, { useEffect, useState } from 'react';
+import { SimpleVideo } from './SimpleVideo';
 import { card, chip, inp, btnPrimary } from './ui';
 import { fetchSubs, getSubKey, setSubKey } from '../utils/shadowFetchSubs';
 import { parseTranscript, type Seg } from '../utils/shadowSubtitles';
@@ -57,8 +58,10 @@ export const NicosPlayer: React.FC<{ query: string }> = ({ query }) => {
       )}
       {h ? (<>
         {!exact && <p className="text-xs text-muted">عین عبارت در فیلم‌ها نبود؛ نزدیک‌ترین جمله‌ها:</p>}
-        <iframe key={`${h.id}-${h.start}-${rep}`} className="w-full aspect-video rounded-xl" allow="autoplay; encrypted-media" allowFullScreen title="Nicos Weg"
-          src={`https://www.youtube.com/embed/${h.id}?start=${Math.max(0, Math.floor(h.start) - 1)}&end=${Math.ceil(h.end) + 1}&autoplay=1&rel=0&playsinline=1&cc_load_policy=1&cc_lang_pref=de`} />
+        <SimpleVideo source={{ url: `https://youtu.be/${h.id}?t=${Math.floor(h.start)}` }}>
+          <iframe key={`${h.id}-${h.start}-${rep}`} className="w-full h-full" allow="autoplay; encrypted-media; fullscreen 'none'" title="Nicos Weg"
+            src={`https://www.youtube.com/embed/${h.id}?start=${Math.max(0, Math.floor(h.start) - 1)}&end=${Math.ceil(h.end) + 1}&autoplay=1&rel=0&playsinline=1&cc_load_policy=1&cc_lang_pref=de&fs=0`} />
+        </SimpleVideo>
         <p dir="ltr" className={`${card} text-left text-sm font-bold`}>{h.de}</p>
         <div className="flex items-center justify-center gap-2">
           <button type="button" className={chip(false)} onClick={() => setN((Math.min(n, hits.length - 1) - 1 + hits.length) % hits.length)}>قبلی</button>
