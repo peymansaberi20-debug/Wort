@@ -1,3 +1,4 @@
+import { VideoWords } from './VideoWords';
 import { FilmsPage } from './FilmsPage';
 import { ShadowLink } from './TabExtras';
 import { ChannelLogo } from './TvArt';
@@ -22,8 +23,8 @@ import { score } from '../utils/podFuzzy';
 import type { VideoHit } from '../utils/videoSearch';
 import type { ShadowClip } from '../utils/shadowStore';
 
-type Part = 'all' | 'mine' | 'learn' | 'films' | 'channels';
-const PARTS: [Part, string][] = [['all', 'همه'], ['mine', 'برای من'], ['learn', 'یادگیری'], ['films', 'فیلم'], ['channels', 'کانال‌ها']];
+type Part = 'all' | 'mine' | 'learn' | 'films' | 'channels' | 'words';
+const PARTS: [Part, string][] = [['all', 'همه'], ['mine', 'برای من'], ['learn', 'یادگیری'], ['films', 'فیلم'], ['channels', 'کانال‌ها'], ['words', 'واژه در ویدیو']];
 let lastPart: Part = 'all';
 let lastTab = ''; // برگشت از پخش، همان فهرست را نشان دهد
 
@@ -334,6 +335,7 @@ export const VideoLibrary: React.FC<{
       <div data-no-swipe className="sticky top-16 md:top-[4.5rem] z-20 bg-page -mx-2 px-2 pb-2">
         <PageTabs tabs={PARTS.map(([id, label]) => ({ id, label }))} active={part} onSelect={setPart} />
       </div>
+      {part === 'words' && <VideoWords />}
       {mineOn && <section className="space-y-2">
         <div dir="ltr" className="flex items-center justify-between gap-2">
           {cont.length ? <Heading title="Weiter" count={cont.length} /> : <span />}

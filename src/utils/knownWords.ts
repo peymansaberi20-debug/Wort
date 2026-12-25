@@ -23,6 +23,8 @@ export function buildKnown(words: Word[]): { known: Set<string>; hard: Set<strin
 }
 
 let known = new Set<string>();
+let vocab: Word[] = [];
+export const vocabList = () => vocab;
 const subs = new Set<() => void>();
-export const setKnownWords = (words: Word[]) => { known = buildKnown(words).known; subs.forEach(f => f()); };
+export const setKnownWords = (words: Word[]) => { vocab = words; known = buildKnown(words).known; subs.forEach(f => f()); };
 export const useKnownWords = () => useSyncExternalStore(f => { subs.add(f); return () => { subs.delete(f); }; }, () => known);

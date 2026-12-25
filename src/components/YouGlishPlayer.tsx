@@ -4,7 +4,7 @@
  */
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Pause, Play, RotateCcw, SkipBack, SkipForward, Mic, Eye, EyeOff, Timer, X } from 'lucide-react';
+import { Pause, Play, RotateCcw, SkipBack, SkipForward, Mic, Eye, EyeOff, Timer, X, ChevronDown } from 'lucide-react';
 import { ModalBackdrop } from './ModalBackdrop';
 import { card, inp, btnPrimary } from './ui';
 import { PeekWords } from './PeekWords';
@@ -49,7 +49,9 @@ const captionParts = (marked: string, q: string): string[] => {
 };
 const faNum = (n: number) => n.toLocaleString('fa-IR');
 
-export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; headerSlot?: HTMLElement | null }> = ({ query, shadow = false, headerSlot }) => {
+export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; headerSlot?: HTMLElement | null; variant?: 'video' }> = ({ query, shadow = false, headerSlot, variant }) => {
+  const tabLook = variant === 'video';
+  const [practice, setPractice] = useState(false);
   const [ok, setOk] = useState(hasConsent);
   const [status, setStatus] = useState<'loading' | 'ready' | 'empty' | 'error'>('loading');
   const [retry, setRetry] = useState(0);
@@ -210,14 +212,14 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; headerS
     );
   }
 
-  const ctl = 'w-11 h-10 rounded-xl bg-card border border-line flex items-center justify-center gap-1 text-xs font-bold disabled:opacity-40';
+  const ctl = (tabLook ? 'w-11 h-11 rounded-full' : 'w-11 h-10 rounded-xl') + ' bg-card border border-line flex items-center justify-center gap-1 text-xs font-bold disabled:opacity-40';
   const ready = status === 'ready';
   const source = /^[\w-]{11}$/.test(videoId) ? { url: `https://youtu.be/${videoId}` } : undefined;
   const passed = !!heard && heard.score >= strict;
   const act = 'rounded-xl py-3 px-1 text-2xs font-bold border flex items-center justify-center gap-1 disabled:opacity-40';
   const addBtn = (
     <button type="button" disabled={!ready} title="افزودن این ویدیو به تمرین‌های شدوئینگ"
-      className="h-10 px-2.5 rounded-xl bg-emerald-600 text-white text-2xs font-bold whitespace-nowrap disabled:opacity-40"
+      className={`h-10 px-2.5 rounded-xl ${tabLook ? 'bg-primary-soft text-primary' : 'bg-emerald-600 text-white'} text-2xs font-bold whitespace-nowrap disabled:opacity-40`}
       onClick={() => {
         if (!/^[\w-]{11}$/.test(video.current)) { setMicErr('شناسهٔ این ویدیو دریافت نشد؛ ویدیوی بعدی و دوباره قبلی را بزن.'); return; }
         widget.current?.pause(); setShadowLink(`https://youtu.be/${video.current}`);
@@ -235,7 +237,13 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; headerS
       )}
       {qFa && <p className="text-center text-sm font-bold text-primary">{qFa}</p>}
       {headerSlot ? createPortal(addBtn, headerSlot) : <div className="flex justify-end">{addBtn}</div>}
-      {ready && (
+      {ready && tabLook && (
+        <div dir="ltr" className="flex items-center justify-between gap-2">
+          <p lang="de" className="min-w-0 truncate text-lg font-extrabold">{q}</p>
+          {total > 0 && <span className="shrink-0 px-2.5 py-1 rounded-full bg-primary-soft text-primary text-2xs font-bold tabular-nums">{num ? `${num} / ${total}` : total}</span>}
+        </div>
+      )}
+      {ready && !tabLook && (
         <p className="text-[10px] text-muted text-center">
           تلفظ «<bdi>{q}</bdi>» در آلمانی{total > 0 && ` — ${num ? `ویدیوی ${faNum(num)} از ` : 'تعداد ویدیو: '}${faNum(total)}`}
         </p>
@@ -245,7 +253,7 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; headerS
         style={fs ? { padding: 'env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px)' } : undefined}
         className={fs ? 'fixed inset-0 z-[60] !m-0 flex flex-col bg-black' : 'space-y-2'}>
       <div className={fs ? 'flex-1 min-h-0' : videoHidden ? 'h-0 overflow-hidden invisible !m-0' : ''}>
-        <div className={fs ? 'h-full' : 'mx-auto'} style={fs ? undefined : { maxWidth: natural.width }}>
+        <div className={fs ? 'h-full' : tabLook ? 'mx-auto rounded-2xl overflow-hidden border border-line shadow-sm bg-card' : 'mx-auto'} style={fs ? undefined : { maxWidth: natural.width }}>
           <ZoomFrame natural={natural} fill={fs} tools={sizeTools} actions={ready ? { onFs: enterFs, onHide: () => setVideoHidden(true), onTools: () => setSizeTools(v => !v), source } : undefined} initialHeight={null} nativeControls>
             <div ref={box} dir="ltr" className="min-h-[200px]" />
           </ZoomFrame>
@@ -256,6 +264,7 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; headerS
       )}
       {!fs && ready && videoHidden && <VideoShowBar onShow={() => setVideoHidden(false)} onFs={enterFs} source={source} />}
       <div className={fs ? 'shrink-0 max-h-[45%] overflow-y-auto bg-card text-ink p-2 space-y-1.5' : 'space-y-2'}>
+      <div className={tabLook && !fs && ready ? 'space-y-2 rounded-2xl border border-line bg-card p-3' : 'contents'}>
       {ready && caption && <p dir="ltr" lang="de" data-no-lookup className="text-center text-sm font-semibold leading-6 font-sans">
         <PeekWords text={caption} float player={peekPlayer} wordClass={w => (hits.has(normToken(w))
           ? 'bg-amber-200 text-slate-900 font-extrabold'
@@ -270,10 +279,11 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; headerS
           <p className="flex-1 text-center text-sm leading-7">{showFa ? fa : <span className="text-2xs text-muted">ترجمه پنهان است</span>}</p>
         </div>
       )}
-      <div className="flex justify-center gap-1.5 flex-wrap" dir="ltr">
+      </div>
+      <div className="flex justify-center items-center gap-1.5 flex-wrap" dir="ltr">
         <button type="button" disabled={!ready} className={ctl} title="ویدیوی قبلی" onClick={() => widget.current?.previous()}><SkipBack size={16} /></button>
         <button type="button" disabled={!ready} className={ctl} title="تکرار جمله" onClick={() => widget.current?.replay()}><RotateCcw size={16} /></button>
-        <button type="button" disabled={!ready} className={ctl} title={playing ? 'توقف' : 'پخش'} onClick={() => (playing ? widget.current?.pause() : widget.current?.play())}>
+        <button type="button" disabled={!ready} className={tabLook ? `${ctl} !w-14 !h-14 !bg-primary-solid !border-transparent !text-white` : ctl} title={playing ? 'توقف' : 'پخش'} onClick={() => (playing ? widget.current?.pause() : widget.current?.play())}>
           {playing ? <Pause size={16} /> : <Play size={16} />}
         </button>
         <button type="button" disabled={!ready} className={ctl} title="ویدیوی بعدی" onClick={() => widget.current?.next()}><SkipForward size={16} /></button>
@@ -296,6 +306,14 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; headerS
           <div dir="ltr" className="text-2xs text-subtle">{heard.heard}</div>
         </div>
       )}
+      {tabLook && (
+        <button data-no-ico type="button" aria-expanded={practice} onClick={() => setPractice(v => !v)} className="w-full flex items-center gap-3 p-3 rounded-2xl border border-line bg-card text-right">
+          <span className="w-11 h-11 shrink-0 flex items-center justify-center rounded-xl bg-primary-soft text-primary"><Mic size={20} /></span>
+          <span className="flex-1 text-sm font-bold">تمرین تلفظ</span>
+          <ChevronDown size={18} className={`text-muted ${practice ? 'rotate-180' : ''}`} />
+        </button>
+      )}
+      <div className={tabLook && !practice ? 'hidden' : 'space-y-2'}>
       <div className="grid grid-cols-3 gap-2">
         <button type="button" onClick={again} disabled={!ready} className={`${act} bg-card border-line text-ink`}><RotateCcw size={13} /> تلاش دوباره</button>
         <button type="button" onClick={next} disabled={!ready} className={`${act} bg-danger-soft text-danger border-red-200 dark:border-red-900`}>نتونستم بگم، بعدی</button>
@@ -306,6 +324,7 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; headerS
         <input type="range" min={50} max={100} step={5} value={strict} dir="ltr" aria-label="سخت‌گیری تشخیص تلفظ" className="w-full accent-[var(--color-primary,#7c3aed)]"
           onChange={e => { const v = Number(e.target.value); setStrict(v); lsSet(STRICT_KEY, String(v)); }} />
         <div className="flex justify-between text-2xs text-subtle"><span>آسان</span><span>سخت</span></div>
+      </div>
       </div>
       {shadowLink && (
         <ModalBackdrop onClose={() => setShadowLink('')} closeOnBackdrop={false} role="presentation" className="overflow-y-auto bg-page text-ink">
