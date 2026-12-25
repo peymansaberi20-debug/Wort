@@ -18,7 +18,9 @@ import type { Line } from '../utils/videoSubs';
 
 const box = 'rounded-2xl border border-line bg-card p-3 space-y-2 min-w-0';
 
-export const VideoSmart: React.FC<{ sentences: string[]; lines: Line[]; playing: WordPlay | null; onPlay: (key: string, hits: [number, number][]) => void }> = ({ sentences, lines, playing, onPlay }) => {
+export const VideoSmart: React.FC<{ sentences: string[]; lines: Line[]; playing: WordPlay | null; onPlay: (key: string, hits: [number, number][]) => void;
+  /** نام منبع در متن‌ها؛ پادکست = «قسمت» */
+  noun?: string; defaultOpen?: boolean }> = ({ sentences, lines, playing, onPlay, noun = 'ویدیو', defaultOpen = false }) => {
   const known = useKnownWords();
   const base = useMemo(() => analyzeSubs(sentences, known), [sentences, known]);
   const added = useVideoAdded();
@@ -26,7 +28,7 @@ export const VideoSmart: React.FC<{ sentences: string[]; lines: Line[]; playing:
     const fresh = base.fresh.filter(f => !added.has(f.key));
     return { ...base, fresh, pct: coverage(base.unique, fresh.length) };
   }, [base, added]);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [limit, setLimit] = useState(30);
   const [adding, setAdding] = useState<PromptDepth | null>(null);
@@ -42,6 +44,8 @@ export const VideoSmart: React.FC<{ sentences: string[]; lines: Line[]; playing:
   const [err, setErr] = useState('');
   const chosen = a.fresh.filter(f => sel.has(f.key));
   const shown = a.fresh.slice(0, limit);
+  const shownKeys = shown.map(f => f.key).join('\n');
+  const hits = useMemo(() => new Map(shownKeys.split('\n').map(k => [k, wordHits(lines, k, true)])), [lines, shownKeys]);
 
   useFa();
   const [faFail, setFaFail] = useState(false);
@@ -71,7 +75,7 @@ export const VideoSmart: React.FC<{ sentences: string[]; lines: Line[]; playing:
     if (fail) setAddErr(`${chosen.length - list.length} واژه اضافه نشد: ${fail}`);
     setAdding(null);
   };
-  const start = (q: Question[]) => { setQuiz(q); setPicked({}); setErr(q.length ? '' : 'برای جای‌خالی، واژهٔ تازهٔ کافی در این ویدیو نیست.'); };
+  const start = (q: Question[]) => { setQuiz(q); setPicked({}); setErr(q.length ? '' : 'برای جای‌خالی، واژهٔ تازهٔ کافی در این ' + noun + ' نیست.'); };
   const askAi = async () => {
     setBusy(true); setErr('');
     try { start(await aiQuiz(sentences)); }
@@ -84,11 +88,11 @@ export const VideoSmart: React.FC<{ sentences: string[]; lines: Line[]; playing:
     <div className="space-y-3 text-right min-w-0" dir="rtl">
       <section className={box}>
         <div className="flex items-center justify-between gap-2">
-          <p className="text-sm font-bold leading-7">حدود <bdi dir="ltr">{a.pct}%</bdi> واژه‌ها در واژگان برنامه موجود است (تعداد کل واژه‌های این ویدیو <bdi dir="ltr">{a.unique}</bdi>، تعداد جدید <bdi dir="ltr">{a.fresh.length}</bdi>)</p>
+          <p className="text-sm font-bold leading-7">حدود <bdi dir="ltr">{a.pct}%</bdi> واژه‌ها در واژگان برنامه موجود است (تعداد کل واژه‌های این {noun} <bdi dir="ltr">{a.unique}</bdi>، تعداد جدید <bdi dir="ltr">{a.fresh.length}</bdi>)</p>
           <span className="text-2xs text-muted shrink-0">برآورد</span>
         </div>
         <div className="h-2 rounded-full bg-sunken overflow-hidden"><div className="h-full bg-primary-solid" style={{ width: `${a.pct}%` }} /></div>
-        <p className="text-2xs text-muted leading-5">بر اساس مقایسهٔ زیرنویس با کتابخانهٔ تو؛ واژه‌های دستوری پایه موجود حساب شده‌اند. صرف‌ها و اسم‌های خاص ممکن است خطا بدهند.</p>
+        <p className="text-2xs text-muted leading-5">بر اساس مقایسهٔ {noun === 'ویدیو' ? 'زیرنویس' : 'متن'} با کتابخانهٔ تو؛ واژه‌های دستوری پایه موجود حساب شده‌اند. صرف‌ها و اسم‌های خاص ممکن است خطا بدهند.</p>
       </section>
 
       <section className={box}>
@@ -102,9 +106,9 @@ export const VideoSmart: React.FC<{ sentences: string[]; lines: Line[]; playing:
           {shown.map(f => (
             <div key={f.key} dir="ltr" data-no-lookup className={`flex gap-2 p-2 rounded-xl text-left ${sel.has(f.key) ? 'bg-primary-soft' : ''}`}>
               <input type="checkbox" aria-label={`انتخاب ${f.word}`} checked={sel.has(f.key)} onChange={() => toggle(f.key)} className="mt-1 shrink-0 accent-current text-primary" />
-              <PlayWord id={f.key} hits={wordHits(lines, f.key, true)} playing={playing} onPlay={onPlay} />
+              <PlayWord id={f.key} hits={hits.get(f.key) || []} playing={playing} onPlay={onPlay} />
               <div className="min-w-0 break-words">
-                <button data-no-ico type="button" onClick={() => window.dispatchEvent(new CustomEvent('wb-quick-add', { detail: { de: f.word, art: '', onSaved: () => markVideoAdded([f.key]) } }))} className="text-sm font-bold text-primary underline decoration-dotted underline-offset-4 break-all text-left">{f.word}</button> <span className="text-2xs text-muted">×{f.count}</span>
+                <button data-no-ico type="button" onClick={() => window.dispatchEvent(new CustomEvent('wb-quick-add', { detail: { de: f.word, art: '', onSaved: () => markVideoAdded([f.key]) } }))} className="text-sm font-bold text-primary underline decoration-dotted underline-offset-4 break-all text-left">{f.word}</button> <span className="text-2xs text-muted whitespace-nowrap">×{f.count}</span><span dir="rtl" className="block text-2xs text-muted">{hits.get(f.key)?.length || 0} جمله</span>
               </div>
               <span dir="rtl" onClick={() => toggle(f.key)} className="flex-1 min-w-0 text-right text-sm leading-6 cursor-pointer">{getFa(f.word) || (faFail ? '—' : '…')}</span>
             </div>
@@ -125,7 +129,7 @@ export const VideoSmart: React.FC<{ sentences: string[]; lines: Line[]; playing:
 
       <section className={box}>
         <Heading title="آزمون" count={quiz.length} />
-        <p className="text-2xs text-muted">بعد از تماشا خودت را بسنج.</p>
+        <p className="text-2xs text-muted">{noun === 'ویدیو' ? 'بعد از تماشا' : 'بعد از شنیدن'} خودت را بسنج.</p>
         <div className="flex flex-wrap gap-2">
           {hasApiKey() && <button data-no-ico type="button" disabled={busy} onClick={askAi} className={btnPrimary}>{busy ? 'در حال ساخت…' : 'سؤال درک مطلب (هوش مصنوعی)'}</button>}
           <button data-no-ico type="button" disabled={busy} onClick={() => start(gapQuiz(a))} className={chip(false)}>جای‌خالی (بدون هوش مصنوعی)</button>

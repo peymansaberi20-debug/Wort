@@ -5,7 +5,7 @@ import { Art, clock } from './Art';
 import { PodTranscript, cachedTx } from './PodTranscript';
 import { findShow } from '../../utils/podcasts';
 import type { Episode, HandoffTo, Range } from '../../utils/podcasts';
-import { enqueue, next, play, seek, setOpen, setRate, setSleep, skip, stop, toggle, usePod, step, toggleLove, requestShow, cycleAB, clearQueue, setStudy, setRepeat, type Repeat as RepeatMode } from '../../utils/podPlayer';
+import { enqueue, next, play, seek, setOpen, setRate, setSleep, skip, stop, toggle, usePod, step, toggleLove, requestShow, cycleAB, clearQueue, setStudy, setRepeat, stopSpans, type Repeat as RepeatMode } from '../../utils/podPlayer';
 import { addMark } from '../../utils/podStudy';
 import { QueueArrows } from './PodStudy';
 
@@ -16,7 +16,7 @@ const round = 'rounded-full flex items-center justify-center active:scale-95 tra
 const Full: React.FC<{ onSend: Send; onShow: () => void }> = ({ onSend, onShow }) => {
   const pod = usePod();
   const ep = pod.ep!;
-  const [tab, setTab] = useState<'now' | 'text' | 'queue'>('now');
+  const [tab, setTab] = useState<'now' | 'text' | 'words' | 'queue'>('now');
   // دکمهٔ برگشت گوشی فقط پخش‌کننده را می‌بندد
   useEffect(() => {
     window.history.pushState({ wbPod: true }, '');
@@ -53,7 +53,7 @@ const Full: React.FC<{ onSend: Send; onShow: () => void }> = ({ onSend, onShow }
   const skipBtn = `${round} w-11 h-11 max-[359px]:w-9 relative`;
   const sleepText = pod.sleep === 'end' ? 'پایان قسمت' : pod.sleep ? clock((pod.sleep - Date.now()) / 1000) : 'خواب';
   const repeatText = { off: 'تکرار', one: 'همین قسمت', queue: 'لیست پخش', show: 'کل پادکست' }[pod.repeat];
-  const tabs = [['now', 'پخش'], ['text', 'متن'], ['queue', `صف (${pod.queue.length})`]] as const;
+  const tabs = [['now', 'پخش'], ['text', 'متن'], ['words', 'واژه‌ها'], ['queue', `صف (${pod.queue.length})`]] as const;
 
   return (
     <div role="dialog" aria-modal="true" aria-label="پخش‌کنندهٔ پادکست" dir="rtl" className="fixed inset-0 z-[900] bg-page flex flex-col" style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
@@ -101,13 +101,20 @@ const Full: React.FC<{ onSend: Send; onShow: () => void }> = ({ onSend, onShow }
                   </div>
                 ))}
               </div>
-            ) : <PodTranscript key={ep.id} ep={ep} />}
+            ) : <PodTranscript key={ep.id} ep={ep} view={tab === 'words' ? 'words' : 'text'} />}
           </section>
 
           {/* نوار پیشرفت، کنترل‌ها و کارهای فرعی */}
           <section className="shrink-0 w-full max-w-md mx-auto md:col-start-1 md:row-start-2 pt-2 pb-3 space-y-2">
             {failed && <p className="text-xs font-bold text-danger text-center">صفحهٔ این پادکست پیدا نشد؛ اتصال را بررسی کن.</p>}
             {pod.error && <p className="text-xs font-bold text-danger text-center">{pod.error}</p>}
+            {pod.word && (
+              <div role="status" className="flex items-center justify-between gap-2 rounded-2xl border border-primary bg-primary-soft px-3 py-1 text-xs font-bold text-primary">
+                <span className="min-w-0 truncate">{pod.word.key.startsWith('#') ? 'پخش این جمله' : <>پخش جمله‌های <bdi dir="ltr">{pod.word.key.replace(/^\?/, '')}</bdi></>}</span>
+                <span dir="ltr" className="shrink-0 tabular-nums">{pod.word.at}/{pod.word.total}</span>
+                <button data-no-ico type="button" aria-label="توقف پخش واژه" onClick={stopSpans} className="shrink-0 p-1"><X size={16} /></button>
+              </div>
+            )}
             <div dir="ltr">
               <input type="range" aria-label="موقعیت پخش" min={0} max={dur} step={1} value={Math.min(pod.time, dur)} onChange={e => seek(+e.target.value)} className="block w-full h-6 cursor-pointer accent-[var(--color-primary-solid)]" />
               <div className="flex justify-between text-2xs text-muted tabular-nums"><span>{clock(pod.time)}</span><span>-{clock(dur - pod.time)}</span></div>

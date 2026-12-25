@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Play, Minus, Plus, Repeat, Bookmark, AudioLines, Check } from 'lucide-react';
 import type { Episode, Range } from '../../utils/podcasts';
 import { findTranscript } from '../../utils/podcasts';
@@ -11,19 +11,36 @@ import { transcribeSpan } from '../../utils/whisper';
 import { sentences, type Span } from '../../utils/podWhisper';
 import { askConfirm } from '../../utils/feedback';
 import { WhisperRange } from './WhisperRange';
-import { ClickableWords, OPEN_LOOKUP_EVENT } from '../WordLookup';
-import { useKnownWords } from '../../utils/knownWords';
-import { normToken } from '../../utils/shadowScore';
-import { pause, play, resume, usePod, setCues, setLoop } from '../../utils/podPlayer';
+import { PeekWords, type Player } from '../PeekWords';
+import { VideoSmart } from '../VideoSmart';
+import { PlayWord } from '../WordSearch';
+import { cueContext } from '../../utils/separable';
+import { queryMatcher, wordHits } from '../../utils/wordHits';
+import type { Line } from '../../utils/videoSubs';
+import { isBusy, pause, play, playSpans, resume, usePod, setCues, setLoop } from '../../utils/podPlayer';
 
 import { addMark, fold, get, put, useMarks } from '../../utils/podStudy';
 
 export { cachedTx };
 export type { Tx };
 
-const tap = (word: string, sentence: string, playing: boolean) => {
-  pause();
-  window.dispatchEvent(new CustomEvent(OPEN_LOOKUP_EVENT, { detail: { word, sentence, onClosed: playing ? () => void resume() : undefined } }));
+const player: Player = {
+  pause: () => { const was = isBusy(); pause(); return was; },
+  resume: () => void resume(),
+};
+const HOVER = 'hover:bg-amber-200/80 dark:hover:bg-amber-700/50';
+const NEW = 'underline decoration-dotted decoration-primary underline-offset-8';
+
+/** واژه‌های یک سطر؛ memo تا با هر تیک پخش، صدها سطر دوباره ساخته نشوند */
+const DeLine = React.memo(({ de, context, live, hits }: { de: string; context: string; live: number; hits: string }) => {
+  const set = new Set(hits ? hits.split(',').map(Number) : []);
+  return <PeekWords text={de} context={context} float player={player} newClass={NEW}
+    wordClass={(_t, _i, k) => `${HOVER} ${k === live * 2 ? '!bg-amber-300 !text-slate-900' : set.has(k) ? 'bg-primary-soft !text-primary font-bold' : ''}`} />;
+});
+const Smart = React.memo(VideoSmart);
+const spanOf = (lines: Line[], [a, b]: [number, number]) => {
+  const t = lines.slice(a, b + 1).filter(l => l.end > l.start);
+  return t.length ? [{ a: t[0].start, b: t[t.length - 1].end }] : [];
 };
 
 /** متن ساده‌ای که پاراگراف خیلی بلند دارد به تکه‌های چندجمله‌ای شکسته می‌شود */
@@ -57,7 +74,7 @@ const usePickedWord = (box: React.RefObject<HTMLDivElement | null>) => {
   return picked;
 };
 
-export const PodTranscript: React.FC<{ ep: Episode }> = ({ ep }) => {
+export const PodTranscript: React.FC<{ ep: Episode; view?: 'text' | 'words' }> = ({ ep, view = 'text' }) => {
   const pod = usePod();
   const [tx, setTx] = useState<Tx | null>(() => cachedTx(ep.id));
   const [busy, setBusy] = useState('');
@@ -66,12 +83,6 @@ export const PodTranscript: React.FC<{ ep: Episode }> = ({ ep }) => {
   const box = useRef<HTMLDivElement>(null);
   const job = useRef<AbortController | null>(null);
   const faJob = useFa();
-  const known = useKnownWords();
-  /** زیر واژه‌هایی که در «واژگان» نیستند نقطه‌چین (همان قالب تمرین Shadowing) */
-  const newWord = (raw: string) => {
-    const n = normToken(raw);
-    return n.length >= 2 && /\p{L}/u.test(n) && !known.has(n) ? 'underline decoration-dotted decoration-primary underline-offset-8' : '';
-  };
   const picked = usePickedWord(box);
   const pickedIn = (de: string) => (picked?.line === de ? picked.word : '');
   const [showFa, setShowFa] = useState(false);
@@ -90,9 +101,7 @@ export const PodTranscript: React.FC<{ ep: Episode }> = ({ ep }) => {
   const [query, setQuery] = useState('');
   const marks = useMarks();
   const isMarked = (text: string) => marks.some(m => m.ep.id === ep.id && m.text === text);
-  const q = fold(query.trim());
-  const match = (de: string) => !q || fold(de).includes(q) || fold(getFa(de)).includes(q);
-  const found = q ? texts.filter(match).length : 0;
+  const q = query.trim();
   const tool = 'w-7 h-7 rounded-full border border-line flex items-center justify-center';
   const update = (t: Tx) => { setTx(t); if (!t.none) saveTx(ep.id, t); };
 
@@ -142,10 +151,70 @@ export const PodTranscript: React.FC<{ ep: Episode }> = ({ ep }) => {
   segs.forEach((s, i) => { if (s.start + off <= pod.time + 0.2) active = i; });
   const cueList = useMemo(() => segs.map((s, i) => ({ a: s.start + off, b: Math.min(s.end, segs[i + 1]?.start ?? s.end) + off })), [segs, off]);
   useEffect(() => setCues(ep.id, cueList), [ep.id, cueList]);
+
+  /** همان قالب خط‌های ویدیو تا جستجو، فهرست واژه‌ها و پخش مشترک باشند */
+  const lines = useMemo((): Line[] => {
+    let run = 0;
+    return rows.map((r, n) => {
+      const s = segs[r.seg], next = segs[r.seg + 1];
+      run++;
+      // متن بی‌نقطه: حداکثر شش سطر یک جمله حساب می‌شود
+      const eos = !s || /[.!?…]["“”»)]?\s*$/.test(s.de) || !next || next.start - s.end > 1.5 || run >= 6 || rows[n + 1]?.seg !== r.seg + 1;
+      if (eos) run = 0;
+      return { de: s?.de ?? r.de, start: s ? cueList[r.seg].a : 0, end: s ? cueList[r.seg].b : 0, eos };
+    });
+  }, [rows, cueList]);
+  const sents = useMemo(() => {
+    const out: string[] = [];
+    let part: string[] = [];
+    lines.forEach((l, i) => { part.push(l.de); if (l.eos || i === lines.length - 1) { out.push(part.join(' ')); part = []; } });
+    return out;
+  }, [lines]);
+
+  // جستجو: فارسی در ترجمه‌ها؛ آلمانی با صرف، فعل جداشدنی و عبارت جدا از هم (وگرنه تکهٔ متن)
+  const persian = /[\u0600-\u06FF]/.test(q);
+  const bits = (text: (de: string) => string) => lines.flatMap((l, n): [number, number][] => (fold(text(l.de)).includes(fold(q)) ? [[n, n]] : []));
+  const german = useMemo(() => {
+    if (!q || persian) return [];
+    const h = wordHits(lines, q);
+    return h.length ? h : bits(de => de);
+  }, [lines, q]);
+  const hits = !q ? [] : persian ? bits(getFa) : german;
+  const visible = new Set(hits.flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, i) => a + i)));
+  /** شمارهٔ سطر → توکن‌هایی که باید رنگی شوند */
+  const found = useMemo(() => {
+    const out = new Map<number, string>(), match = queryMatcher(q);
+    for (const [a, b] of german) {
+      const part = lines.slice(a, b + 1).map(l => l.de);
+      const set = match(part.join(' '));
+      if (!set) continue;
+      let w = 0;
+      part.forEach((de, j) => {
+        const ks: number[] = [];
+        de.split(/(\s+)/).forEach((tok, k) => {
+          const c = tok.match(/\p{L}+(?:-\p{L}+)*/gu)?.length || 0;
+          for (let x = 0; x < c; x++) if (set.has(w + x)) { ks.push(k); break; }
+          w += c;
+        });
+        out.set(a + j, ks.join(','));
+      });
+    }
+    return out;
+  }, [german]);
+  const [noTime, setNoTime] = useState(false);
+  const linesRef = useRef(lines);
+  linesRef.current = lines;
+  const playWord = useCallback((key: string, list: [number, number][]) => {
+    const spans = list.flatMap(h => spanOf(linesRef.current, h));
+    setNoTime(!spans.length);
+    if (spans.length) playSpans(ep.id, key, spans);
+  }, [ep.id]);
+  const [smart, setSmart] = useState(view === 'words');
+  useEffect(() => { if (view === 'words') setSmart(true); }, [view]);
   useEffect(() => {
     const c = box.current, el = c?.querySelector<HTMLElement>(`[data-i="${active}"]`);
     if (follow && !q && c && el) c.scrollTo({ top: el.offsetTop - c.clientHeight / 3, behavior: 'smooth' });
-  }, [active, follow]);
+  }, [active, follow, view]);
 
   const [karaoke, setKaraoke] = useState(() => get('wb_pod_karaoke_v1', true));
   const cur = karaoke && active >= 0 ? segs[active] : undefined;
@@ -164,6 +233,14 @@ export const PodTranscript: React.FC<{ ep: Episode }> = ({ ep }) => {
   const small = 'px-3 py-1.5 rounded-full border border-line bg-card text-xs font-bold';
   return (
     <div className="flex flex-col h-full min-h-0 gap-2">
+      {noTime && <p role="status" className="text-2xs font-bold text-danger">برای پخش، اول متن را با دکمهٔ پایین با صدا همگام کن.</p>}
+      {smart && (
+        <div className={view === 'words' ? 'flex-1 min-h-0 overflow-y-auto overscroll-contain' : 'hidden'}>
+          {lines.length ? <Smart noun="قسمت" defaultOpen sentences={sents} lines={lines} playing={pod.word} onPlay={playWord} />
+            : <p className="text-sm text-muted text-center leading-7 py-6">فهرست واژه‌ها از متن قسمت ساخته می‌شود؛ هنوز متنی در دسترس نیست.</p>}
+        </div>
+      )}
+      {view === 'text' && <>
       {!!tx?.segs.length && (
         <div className="flex items-center gap-2 text-2xs font-bold text-muted">
           <label className="flex items-center gap-1.5"><input type="checkbox" checked={follow} onChange={e => setFollow(e.target.checked)} />دنبال کردن متن</label>
@@ -174,12 +251,17 @@ export const PodTranscript: React.FC<{ ep: Episode }> = ({ ep }) => {
         </div>
       )}
       {!!cueList.length && <label className="flex items-center gap-1.5 text-2xs font-bold text-muted"><input type="checkbox" checked={karaoke} onChange={e => { setKaraoke(e.target.checked); put('wb_pod_karaoke_v1', e.target.checked); }} />هایلایت هم‌زمان واژه و ترجمه</label>}
-      {!!texts.length && <input dir="auto" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="جستجو در متن (آلمانی یا فارسی)…" className="w-full shrink-0 bg-card border border-line rounded-xl px-3 py-2 text-xs outline-none" />}
-      {!!q && <p className="text-2xs text-muted">{found} مورد. جستجوی فارسی فقط جمله‌های ترجمه‌شده را پیدا می‌کند.</p>}
+      {!!texts.length && (
+        <div className="flex items-center gap-2 shrink-0">
+          <input dir="auto" type="search" value={query} onChange={e => { setQuery(e.target.value); setNoTime(false); }} placeholder="جستجوی واژه یا عبارت (آلمانی یا فارسی)…" className="flex-1 min-w-0 bg-card border border-line rounded-xl px-3 py-2 text-xs outline-none" />
+          {!!q && <PlayWord id={`?${q}`} hits={hits} playing={pod.word} onPlay={playWord} />}
+        </div>
+      )}
+      {!!q && <p className="text-2xs text-muted">{hits.length ? `در ${hits.length} جمله پیدا شد.` : 'پیدا نشد.'}{persian ? ' جستجوی فارسی فقط جمله‌های ترجمه‌شده را می‌بیند.' : ''}</p>}
       {!!texts.length && <FaBar epId={ep.id} texts={texts} job={faJob} showAll={showFa} onShowAll={setShowFa} />}
       <div ref={box} className="relative flex-1 min-h-0 overflow-y-auto space-y-1 overscroll-contain">
         {rows.map(({ de: l, seg: i }, n) => {
-          if (!match(l)) return null;
+          if (q && !visible.has(n)) return null;
           const s = segs[i];
           return s ? (
           <div key={`t-${i}`} data-i={i} dir="ltr" className={`flex gap-2 rounded-xl p-2 text-left ${i === active ? 'bg-primary-soft text-ink text-lg font-bold' : 'text-muted text-base'}`}>
@@ -192,20 +274,21 @@ export const PodTranscript: React.FC<{ ep: Episode }> = ({ ep }) => {
               <button data-no-ico type="button" aria-label="ذخیرهٔ این جمله" onClick={() => addMark(ep, s.start + off, s.de)} className={`${tool} ${isMarked(s.de) ? 'text-primary' : ''}`}><Bookmark size={12} fill={isMarked(s.de) ? 'currentColor' : 'none'} /></button>
             </div>
             <div className="min-w-0 flex-1">
-              <p data-de={s.de} className="leading-8"><ClickableWords wordClass={newWord} text={s.de} active={cur && i === active ? word : -1} onWord={w => tap(w, s.de, pod.playing)} /></p>
+              <p data-de={s.de} className="leading-8"><DeLine de={s.de} context={cueContext(texts, n)} live={cur && i === active ? word : -1} hits={found.get(n) || ''} /></p>
               <FaLine de={s.de} showAll={showFa || !!q || (!!cur && i === active)} word={pickedIn(s.de)} live={cur && i === active ? faPart : ''} />
             </div>
           </div>
           ) : (
           <div key={`p-${n}`} className="p-2">
             <button data-no-ico type="button" aria-label="ذخیرهٔ این بند" onClick={() => addMark(ep, pod.time, l)} className={`${tool} ${isMarked(l) ? 'text-primary' : ''}`}><Bookmark size={12} /></button>
-            <p data-de={l} dir="ltr" className="text-left text-base leading-8"><ClickableWords wordClass={newWord} text={l} onWord={w => tap(w, l, pod.playing)} /></p>
+            <p data-de={l} dir="ltr" className="text-left text-base leading-8"><DeLine de={l} context={l} live={-1} hits={found.get(n) || ''} /></p>
             <FaLine de={l} showAll={showFa || !!q} word={pickedIn(l)} />
           </div>
           );
         })}
         {tx?.none && !busy && <p className="text-sm text-muted text-center leading-7 py-6">ناشر برای این قسمت متنی نگذاشته است.</p>}
       </div>
+      </>}
       {err && <p className="text-xs font-bold text-danger">{err}</p>}
       {busy
         ? <p role="status" className="shrink-0 text-xs font-bold text-primary text-center py-2.5">{busy}</p>

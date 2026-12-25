@@ -49,7 +49,7 @@ const Bubble: React.FC<{ word: string; context: string; anchor?: HTMLElement }> 
   });
   const node = (
     <span ref={ref} role="tooltip" dir="rtl" data-no-lookup
-      className={`${anchor ? 'fixed left-0 top-0 z-[200] pointer-events-none' : 'absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-30'} w-max max-w-[min(16rem,80vw)] whitespace-normal rounded-xl bg-white text-slate-900 px-3 py-1.5 text-sm font-bold leading-6 shadow-lg`}
+      className={`${anchor ? 'fixed left-0 top-0 z-[950] pointer-events-none' : 'absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-30'} w-max max-w-[min(16rem,80vw)] whitespace-normal rounded-xl bg-white text-slate-900 px-3 py-1.5 text-sm font-bold leading-6 shadow-lg`}
       style={{ textShadow: 'none' }}>
       {sep && <bdi dir="ltr" className="block text-center">{sep.lemma}</bdi>}
       {fa || err || 'در حال ترجمه…'}
@@ -67,7 +67,10 @@ interface Props {
   resetKey?: unknown;
   /** حباب شناور بیرون از کادر، تا در فهرست‌های اسکرولی بریده نشود */
   float?: boolean;
-  wordClass?: (token: string, index: number) => string;
+  /** at = جای توکن در متن (با فاصله‌ها) */
+  wordClass?: (token: string, index: number, at: number) => string;
+  /** سبک خط زیر واژهٔ تازه */
+  newClass?: string;
   onAdd?: (word: string, key: string, wasPlaying: boolean) => void;
   findWord?: (token: string) => Word | null;
   onProfile?: (word: Word, wasPlaying: boolean) => void;
@@ -90,7 +93,7 @@ function openWindow(event: string, detail: unknown, wasPlaying: boolean, player?
   }, 300);
 }
 
-export const PeekWords: React.FC<Props> = ({ text, context, player, resetKey, float, wordClass, onAdd, findWord, onProfile, onPeek }) => {
+export const PeekWords: React.FC<Props> = ({ text, context, player, resetKey, float, wordClass, newClass = 'underline decoration-dashed decoration-2 decoration-amber-400 underline-offset-[0.3em]', onAdd, findWord, onProfile, onPeek }) => {
   const known = useKnownWords();
   const added = useVideoAdded();
   const isNew = useMemo(() => newWordTest(known), [known]);
@@ -188,14 +191,14 @@ export const PeekWords: React.FC<Props> = ({ text, context, player, resetKey, fl
         const [, pre, core, post] = tok.match(/^([^\p{L}]*)(.*?)([^\p{L}]*)$/u)!;
         return (
           <span key={k} data-peek role="button" tabIndex={0} aria-label={tok}
-            className={`relative inline-block cursor-pointer rounded px-[0.1em] ${wordClass?.(tok, i) || ''} ${peek?.i === i ? '!bg-amber-300 !text-slate-900 [text-shadow:none]' : ''}`}
+            className={`relative inline-block cursor-pointer rounded px-[0.1em] ${wordClass?.(tok, i, k) || ''} ${peek?.i === i ? '!bg-amber-300 !text-slate-900 [text-shadow:none]' : ''}`}
             onPointerDown={e => { pointer.current = e.pointerType; }}
             onPointerEnter={e => { if (e.pointerType === 'mouse') open(i, word, e.currentTarget, false); }}
             onPointerLeave={e => { if (e.pointerType === 'mouse') leave(); }}
             onClick={e => { e.stopPropagation(); act(e.currentTarget, pointer.current !== 'mouse'); }}
             onKeyDown={e => { if (e.key === 'Enter') act(e.currentTarget, false); }}
             onBlur={() => { if (pointer.current === 'mouse') leave(); }}
-          >{pre}<span data-new={fresh ? '' : undefined} className={fresh ? 'underline decoration-dashed decoration-2 decoration-amber-400 underline-offset-[0.3em]' : undefined}>{core}</span>{post}{peek?.i === i && <Bubble key={word} word={word} context={peek.context} anchor={float ? peek.el : undefined} />}</span>
+          >{pre}<span data-new={fresh ? '' : undefined} className={fresh ? newClass : undefined}>{core}</span>{post}{peek?.i === i && <Bubble key={word} word={word} context={peek.context} anchor={float ? peek.el : undefined} />}</span>
         );
       })}
     </>

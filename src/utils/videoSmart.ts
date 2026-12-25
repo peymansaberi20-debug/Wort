@@ -25,9 +25,13 @@ export const coverage = (unique: number, fresh: number) => (unique ? Math.round(
 
 /** کلید نرمال‌شده → آیا واژه در کتابخانه نیست؟ (منطق مشترک فهرست Neue Wörter و زیرنویس تمام‌صفحه) */
 export function newWordTest(known: Set<string>): (key: string) => boolean {
-  const stems = new Set([...known].map(stem));
-  return key => key.length >= 2 && !BASIC.has(key) && !known.has(key) && !stems.has(stem(key));
+  // متن بلند پادکست صدها خط دارد؛ ریشه‌ها یک بار برای هر کتابخانه ساخته می‌شوند
+  let stems = stemCache.get(known);
+  if (!stems) stemCache.set(known, (stems = new Set([...known].map(stem))));
+  const s = stems;
+  return key => key.length >= 2 && !BASIC.has(key) && !known.has(key) && !s.has(stem(key));
 }
+const stemCache = new WeakMap<Set<string>, Set<string>>();
 
 /** افزوده‌شده‌ها تا بستن برنامه دوباره «تازه» حساب نمی‌شوند (فرم صرف‌شده شاید در کتابخانه نباشد) */
 let added: ReadonlySet<string> = new Set<string>();

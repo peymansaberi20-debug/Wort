@@ -16,6 +16,8 @@ export interface PodState {
   time: number; dur: number; rate: number; queue: Episode[]; recent: Progress[];
   sleep: number | 'end' | null; open: boolean; loved: Episode[];
   loop: { a: number; b?: number } | null; auto: boolean; gap: number; repeat: Repeat;
+  /** پخش پشت‌سرهم جمله‌های یک واژه یا نتیجهٔ جستجو */
+  word: { key: string; at: number; total: number } | null;
 }
 
 const LOVED = 'wb_podcast_fav_ep_v1';
@@ -32,7 +34,7 @@ const rateFor = (show: string) => get<Record<string, number>>(RATE_BY, {})[show]
 const pref = get(PREF, { auto: false, gap: 4 });
 let state: PodState = {
   ep: null, playing: false, loading: false, error: '', time: 0, dur: 0, sleep: null, open: false,
-  rate: baseRate, loop: null, auto: pref.auto, gap: pref.gap, repeat: get<Repeat>(REPEAT, 'off'), queue: saved.queue || [], recent: saved.recent || [], loved: loadLoved(),
+  rate: baseRate, loop: null, auto: pref.auto, gap: pref.gap, repeat: get<Repeat>(REPEAT, 'off'), word: null, queue: saved.queue || [], recent: saved.recent || [], loved: loadLoved(),
 };
 const subs = new Set<() => void>();
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify({ rate: baseRate, queue: state.queue, recent: state.recent })); } catch { /* حافظه پر */ } };
@@ -98,9 +100,43 @@ let ticker = 0;
 let waiting = 0;
 const cancelWait = () => { clearTimeout(waiting); waiting = 0; };
 export const setCues = (id: number, list: Cue[]) => { cues = { id, list }; stopAt = null; };
+
+/* ── جمله‌های یک واژه؛ در موتور پخش است تا با کوچک‌کردن پخش‌کننده هم ادامه پیدا کند ── */
+let spans: Cue[] = [];
+const endRun = () => { spans = []; if (state.word) set({ word: null }); };
+const goSpan = (i: number) => {
+  if (!audio || !state.word || !spans[i]) return endRun();
+  audio.currentTime = Math.max(0, spans[i].a);
+  set({ word: { ...state.word, at: i + 1 }, time: audio.currentTime });
+  void resume();
+};
+/** key = واژه یا عبارت؛ دوباره زدن همان = توقف */
+export const playSpans = (id: number, key: string, list: Cue[]) => {
+  const same = state.word?.key === key;
+  cancelWait(); endRun();
+  if (same) { audio?.pause(); return; }
+  if (!list.length || state.ep?.id !== id) return;
+  spans = list; stopAt = null;
+  set({ loop: null, word: { key, at: 1, total: list.length } });
+  goSpan(0);
+};
+export const stopSpans = () => { cancelWait(); endRun(); audio?.pause(); };
+/** در حال پخش، یا در مکث کوتاهی که خودش ادامه می‌دهد */
+export const isBusy = () => state.playing || !!waiting;
+
 const tick = () => {
   if (!audio || audio.paused || audio.seeking) return;
   const t = audio.currentTime, l = state.loop;
+  if (state.word) {
+    const i = state.word.at, s = spans[i - 1];
+    if (!s || t < s.b - 0.08) return;
+    if (i >= spans.length) { audio.pause(); endRun(); return; }
+    // در پس‌زمینه (صفحهٔ قفل) بدون مکث، چون تایمر کند یا متوقف می‌شود
+    if (document.hidden) return goSpan(i);
+    audio.pause();
+    waiting = window.setTimeout(() => goSpan(i), 700);
+    return;
+  }
   if (l?.b != null) { if (t >= l.b || t < l.a - 0.5) audio.currentTime = l.a; return; }
   if (!state.auto || cues.id !== state.ep?.id) return;
   stopAt ||= cues.list.find(c => c.b > t + 0.15) || null;
@@ -116,11 +152,13 @@ export const setStudy = (p: { auto?: boolean; gap?: number }) => {
 };
 export const setLoop = (loop: PodState['loop']) => {
   set({ loop }); stopAt = null;
+  if (loop) endRun();
   if (loop?.b != null) { cancelWait(); seek(loop.a); void resume(); }
 };
 /** دکمهٔ A–B: بار اول A، بار دوم B، بار سوم پاک */
 export const cycleAB = () => {
   const t = audio?.currentTime || 0, l = state.loop;
+  endRun();
   if (!l) set({ loop: { a: t } });
   else if (l.b == null && t > l.a + 0.5) setLoop({ a: l.a, b: t });
   else set({ loop: null });
@@ -150,6 +188,7 @@ const el = () => {
   });
   on('ended', () => {
     if (state.loop?.b != null) { a.currentTime = state.loop.a; void a.play(); return; }
+    if (state.word) { if (state.word.at < spans.length) goSpan(state.word.at); else endRun(); return; }
     remember(true);
     if (state.sleep === 'end') { set({ sleep: null }); return; }
     advance(); // هم‌زمان و بدون await تا در صفحهٔ قفل هم قسمت بعد شروع شود
@@ -196,6 +235,7 @@ export function play(ep: Episode, at?: number, list?: Episode[]) {
   const a = el();
   if (list) ctx = list;
   cancelWait();
+  if (state.ep?.id !== ep.id || at != null) endRun();
   setHidden(ep.id, false); // پخش دوباره به خواست کاربر ← دوباره در «Weiter»
   if (state.ep?.id !== ep.id) {
     remember();
@@ -217,7 +257,7 @@ export const toggle = () => {
   if (state.ep) setHidden(state.ep.id, false);
   void resume();
 };
-export const seek = (t: number) => { if (!audio) return; cancelWait(); leaveLoop(t); audio.currentTime = Math.max(0, Math.min(t, audio.duration || t)); set({ time: audio.currentTime }); };
+export const seek = (t: number) => { if (!audio) return; cancelWait(); endRun(); leaveLoop(t); audio.currentTime = Math.max(0, Math.min(t, audio.duration || t)); set({ time: audio.currentTime }); };
 export const skip = (d: number) => seek((audio?.currentTime || 0) + d);
 export const setRate = (rate: number) => { if (audio) audio.defaultPlaybackRate = audio.playbackRate = rate; set({ rate });
   if (state.ep) put(RATE_BY, { ...get<Record<string, number>>(RATE_BY, {}), [state.ep.show]: rate });
@@ -285,7 +325,7 @@ export const requestShow = (s: Show) => { wanted = s; window.dispatchEvent(new E
 export const takeShow = () => { const s = wanted; wanted = null; return s; };
 
 export function stop() {
-  cancelWait();
+  cancelWait(); endRun();
   if (audio) { remember(); audio.pause(); audio.removeAttribute('src'); audio.load(); }
   const m = ms(); if (m) { m.metadata = null; m.playbackState = 'none'; }
   set({ ep: null, loop: null, open: false, playing: false, time: 0, sleep: null });
