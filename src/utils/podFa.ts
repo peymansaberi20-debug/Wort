@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 import { generateText, unwrapChatText } from './aiProvider';
 import { translateLines } from './faTranslate';
+import { faKey } from './genderHomonyms';
 
 const KEY = 'wb_pod_fa_v1';
 const MAX_ITEMS = 6000;
@@ -30,12 +31,12 @@ const store = () => {
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach(f => f());
 
-export const getFa = (de: string): string => store().get(hash(de.trim())) || '';
+export const getFa = (de: string): string => store().get(hash(faKey(de.trim()))) || '';
 
 const saveMany = (pairs: [string, string][]) => {
   if (!pairs.length) return;
   const m = store();
-  pairs.forEach(([de, fa]) => m.set(hash(de.trim()), fa));
+  pairs.forEach(([de, fa]) => m.set(hash(faKey(de.trim())), fa));
   while (m.size > MAX_ITEMS) m.delete(m.keys().next().value as string);
   try { localStorage.setItem(KEY, JSON.stringify([...m])); } catch { /* حافظه پر: فعلاً فقط در همین نشست */ }
   emit();

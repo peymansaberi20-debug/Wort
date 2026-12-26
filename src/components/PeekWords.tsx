@@ -3,11 +3,13 @@
  *  لمس: واژهٔ موجود در واژگان: لمس اول = معنی، لمس دوم = پروفایل؛ واژهٔ تازه = افزودن. */
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { BookOpen } from 'lucide-react';
 import { getFa, translateOne, useFa } from '../utils/podFa';
 import { cachedSeparable, mayBeSeparable, resolveSeparable } from '../utils/separable';
 import { cleanToken } from './WordLookup';
 import { wordPool } from './QuickAddPopup';
-import { findVocabWord } from '../utils/vocabFind';
+import { findVocabWord, matchVocab, type VocabMatch } from '../utils/vocabFind';
+import { sensesAt, type Sense } from '../utils/genderHomonyms';
 import { useKnownWords } from '../utils/knownWords';
 import { normToken } from '../utils/shadowScore';
 import { markVideoAdded, newWordTest, sentencesWords, useVideoAdded } from '../utils/videoSmart';
@@ -19,21 +21,46 @@ export interface Player { pause: () => boolean; resume: () => void }
 let timer = 0;
 let active: { owner: symbol; hide: () => void; resume?: () => void } | null = null;
 
-const Bubble: React.FC<{ word: string; context: string; anchor?: HTMLElement }> = ({ word, context, anchor }) => {
+/** مکث پیش از درخواست اینترنتی، تا رد شدن موس از روی خط درخواست نفرستد */
+const NET_DELAY = 200;
+/** بیشترین تعداد مدخل در یک حباب */
+const MAX_ROWS = 3;
+const headword = (w: Word) => [w.art, w.de].filter(Boolean).join(' ');
+
+const Bubble: React.FC<{ word: string; context: string; match: VocabMatch; senses: Sense[] | null; touch: boolean; anchor?: HTMLElement }> = ({ word, context, match, senses, touch, anchor }) => {
   useFa();
   const [err, setErr] = useState('');
   const ref = useRef<HTMLSpanElement>(null);
   const maybe = mayBeSeparable(word, context);
+  /** undefined = هنوز پرسیده نشده، null = جداشدنی نیست */
   const [sep, setSep] = useState(() => (maybe ? cachedSeparable(word, context) : null));
-  const fa = sep ? sep.fa : sep === null ? getFa(word) : '';
+  const own = match.sure.filter(w => w.fa?.trim());
+  // مصدر جداشدنی: اگر در واژه‌هاست معنیِ خود کاربر، وگرنه پاسخ هوش مصنوعی
+  const sepOwn = sep
+    ? matchVocab(sep.lemma, wordPool.current).sure.filter(w => w.fa?.trim() && w.de.replace(/^sich\s+/i, '').startsWith(sep.lemma))
+    : [];
+  const asRow = (w: Word) => ({ head: headword(w), fa: w.fa, own: true });
+  // واژهٔ دو آرتیکلی: فقط معنیِ سازگار با متن؛ اول معنیِ خود کاربر، وگرنه فهرست داخلی
+  const bySense = !sep && senses?.flatMap(x => {
+    const mine = own.filter(w => w.art === x.art).map(asRow);
+    return mine.length ? mine : [{ head: `${x.art} ${word}`, fa: x.fa, own: false }];
+  });
+  const rows = bySense || (sep ? sepOwn : own).map(asRow);
+  const needGoogle = !sep && !rows.length;
+  const fa = sep ? sep.fa : needGoogle ? getFa(word) : '';
   useEffect(() => {
     let on = true;
-    const fail = (e: any) => { if (on) setErr(e?.message || 'ترجمه ناموفق بود'); };
-    (maybe ? resolveSeparable(word, context).catch(() => null) : Promise.resolve(null))
-      .then(r => { if (on) setSep(r); if (!r) return translateOne(word); })
-      .catch(fail);
-    return () => { on = false; };
+    const ask = maybe && sep === undefined;
+    const tr = needGoogle && !getFa(word);
+    if (!ask && !tr) return;
+    const id = window.setTimeout(() => {
+      if (ask) resolveSeparable(word, context).catch(() => null).then(r => { if (on) setSep(r); });
+      if (tr) translateOne(word).catch((e: any) => { if (on) setErr(e?.message || 'ترجمه ناموفق بود'); });
+    }, touch ? 0 : NET_DELAY);
+    return () => { on = false; clearTimeout(id); };
   }, [word, context]);
+  const guess = needGoogle ? match.guess.find(w => w.fa?.trim()) : undefined;
+  const long = rows.length > 1 || (rows[0]?.fa || fa).length > 40;
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -49,10 +76,24 @@ const Bubble: React.FC<{ word: string; context: string; anchor?: HTMLElement }> 
   });
   const node = (
     <span ref={ref} role="tooltip" dir="rtl" data-no-lookup
-      className={`${anchor ? 'fixed left-0 top-0 z-[950] pointer-events-none' : 'absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-30'} w-max max-w-[min(16rem,80vw)] whitespace-normal rounded-xl bg-white text-slate-900 px-3 py-1.5 text-sm font-bold leading-6 shadow-lg`}
+      className={`${anchor ? 'fixed left-0 top-0 z-[950] pointer-events-none' : 'absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-30'} w-max max-w-[min(16rem,80vw)] whitespace-normal rounded-xl bg-white text-slate-900 px-3 py-1.5 ${long ? 'text-xs leading-5' : 'text-sm leading-6'} font-bold shadow-lg`}
       style={{ textShadow: 'none' }}>
       {sep && <bdi dir="ltr" className="block text-center">{sep.lemma}</bdi>}
-      {fa || err || 'در حال ترجمه…'}
+      {rows.length ? rows.slice(0, MAX_ROWS).map((w, i) => (
+        <span key={i} data-own={w.own || undefined} className={`block ${i ? 'mt-1 border-t border-slate-200 pt-1' : ''}`}>
+          <span dir="ltr" className="flex items-center justify-center gap-1 text-2xs font-semibold leading-4 text-slate-500">
+            {w.own && <BookOpen size={12} strokeWidth={2} aria-label="از واژه‌های من" className="shrink-0" />}
+            <bdi className="truncate">{w.head}</bdi>
+          </span>
+          <span className={`text-center break-words ${long ? 'line-clamp-2' : 'block'}`}>{w.fa}</span>
+        </span>
+      )) : <span className="text-center line-clamp-3">{fa || err || 'در حال ترجمه…'}</span>}
+      {rows.length > MAX_ROWS && <span className="block text-center text-2xs text-slate-500">+ {(rows.length - MAX_ROWS).toLocaleString('fa-IR')} مورد دیگر</span>}
+      {guess && (
+        <span data-guess className="mt-1 border-t border-slate-200 pt-1 text-2xs font-semibold leading-4 text-slate-500 line-clamp-2">
+          شاید: <bdi dir="ltr">{headword(guess)}</bdi>، {guess.fa}
+        </span>
+      )}
     </span>
   );
   return anchor ? createPortal(node, document.fullscreenElement || document.body) : node;
@@ -141,13 +182,26 @@ export const PeekWords: React.FC<Props> = ({ text, context, player, resetKey, fl
   }, [peek, float]);
 
   let n = 0;
+  let at = 0;
   return (
     <>
       {(peek?.line ?? text).split(/(\s+)/).map((tok, k) => {
         const word = cleanToken(tok);
+        const from = at;
+        at += tok.length;
         if (word.length < 2 || !/\p{L}/u.test(word)) return <span key={k}>{tok}</span>;
         const i = n++;
-        const entry = sentencesWords(word).map(find).find(Boolean);
+        const line = peek?.line ?? text;
+        const whole = peek?.context ?? context ?? text;
+        const before = whole.slice(0, Math.max(0, whole.indexOf(line)) + from).trimEnd();
+        const atStart = !before || /[.!?…:]["“”»«)]*$/.test(before) || /^[„“"«»–—-]/.test(tok);
+        const parts = sentencesWords(word);
+        const matches = parts.map(w => matchVocab(w, wordPool.current, atStart));
+        const match = matches.find(m => m.sure.length) || matches.find(m => m.guess.length);
+        let entry = parts.map(find).find(Boolean);
+        // حدسی که اسم‌بودنش با متن نمی‌خواند (Stelle ≠ stellen) مدخلِ این واژه نیست
+        if (entry && !match && parts.some(w => findVocabWord(w, wordPool.current))) entry = undefined;
+        const shown: VocabMatch = match || { sure: entry ? [entry] : [], guess: [] };
         const fresh = entry ? undefined : sentencesWords(word).find(w => { const key = normToken(w); return isNew(key) && !added.has(key); });
         const profile = () => {
           const was = handOff();
@@ -198,7 +252,7 @@ export const PeekWords: React.FC<Props> = ({ text, context, player, resetKey, fl
             onClick={e => { e.stopPropagation(); act(e.currentTarget, pointer.current !== 'mouse'); }}
             onKeyDown={e => { if (e.key === 'Enter') act(e.currentTarget, false); }}
             onBlur={() => { if (pointer.current === 'mouse') leave(); }}
-          >{pre}<span data-new={fresh ? '' : undefined} className={fresh ? newClass : undefined}>{core}</span>{post}{peek?.i === i && <Bubble key={word} word={word} context={peek.context} anchor={float ? peek.el : undefined} />}</span>
+          >{pre}<span data-new={fresh ? '' : undefined} className={fresh ? newClass : undefined}>{core}</span>{post}{peek?.i === i && <Bubble key={word} word={word} context={peek.context} match={shown} senses={sensesAt(word, before)} touch={peek.touch} anchor={float ? peek.el : undefined} />}</span>
         );
       })}
     </>

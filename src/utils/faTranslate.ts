@@ -1,5 +1,6 @@
 /** سرویس مشترک ترجمهٔ متن به فارسی (هورن، Shadowing، Lesen، پادکست) */
-import { generateText, unwrapChatText } from './aiProvider';
+import { generateText, hasApiKey, unwrapChatText } from './aiProvider';
+import { faKey, trapHint } from './genderHomonyms';
 
 export type TrEngine = 'auto' | 'google' | 'ai';
 export const GOOGLE_FAIL = 'ترجمهٔ گوگل ناموفق بود. اینترنت را بررسی کن و دوباره امتحان کن، یا موتور ترجمه را در تنظیمات عوض کن.';
@@ -31,6 +32,15 @@ export async function googleLines(lines: string[]): Promise<Map<string, string>>
   const out = new Map<string, string>();
   const put = (de: string, fa?: string) => { if (ok(de, fa)) out.set(de, fa!.trim()); };
   const one = (s: string) => s.replace(/\s+/g, ' ');
+  // جمله‌های «das Steuer» و مانند آن: گوگل اشتباه می‌کند. اگر کلید نبود یا AI جواب نداد، همان گوگل
+  const traps = engine !== 'google' && hasApiKey() ? lines.filter(l => trapHint(l)) : [];
+  for (const de of traps) {
+    try {
+      const raw = await generateText(`Translate this German subtitle line into natural, idiomatic Persian. Note: ${trapHint(de)}. Reply only with the translation.\n${one(de)}`, { json: false, timeoutMs: 15000, retries: 0, lean: true });
+      put(de, unwrapChatText(raw));
+    } catch { /* پایین با گوگل */ }
+  }
+  lines = lines.filter(l => !out.has(l));
   for (let i = 0; i < lines.length;) {
     const part = [lines[i++]];
     let size = part[0].length;
@@ -46,8 +56,8 @@ export async function googleLines(lines: string[]): Promise<Map<string, string>>
 }
 
 const CACHE = 'wb_fa_line:';
-export const cacheGet = (de: string) => { try { return localStorage.getItem(CACHE + de); } catch { return null; } };
-const cacheSet = (de: string, fa: string) => { try { localStorage.setItem(CACHE + de, fa); } catch { /* حافظه پر است */ } };
+export const cacheGet = (de: string) => { try { return localStorage.getItem(CACHE + faKey(de)); } catch { return null; } };
+const cacheSet = (de: string, fa: string) => { try { localStorage.setItem(CACHE + faKey(de), fa); } catch { /* حافظه پر است */ } };
 
 /**
  * ترجمهٔ تدریجی با گوگل: دسته‌های کوچک، و هر دسته فوراً به onPart داده می‌شود.
