@@ -3,17 +3,18 @@
  * shadow=true: بعد از هر جمله می‌ایستد تا تکرار کنی (+ تمرین با میکروفون).
  */
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { RotateCcw, Mic, Eye, EyeOff, Timer, X, ChevronDown, Repeat1, Link2, Gauge } from 'lucide-react';
+import { RotateCcw, Mic, Timer, CirclePause, X, ChevronDown, Repeat1, Link2 } from 'lucide-react';
 import { PlayButton, SkipButton } from './Transport';
 import { showToast } from '../utils/feedback';
 import { ModalBackdrop } from './ModalBackdrop';
-import { card, inp, btnPrimary } from './ui';
+import { card, chip, inp, btnPrimary } from './ui';
+import { FitLine } from './FsSubtitle';
+import { get, put } from '../utils/podStudy';
 import { PeekWords } from './PeekWords';
 import { ZoomFrame, VideoShowBar } from './ShadowingCropper';
 import { noNativeFullscreen } from '../utils/noNativeFullscreen';
 import { useVideoFullscreen } from '../utils/useVideoFullscreen';
 import { lockScroll, unlockScroll } from './ModalBackdrop';
-import { useKnownWords } from '../utils/knownWords';
 import { normToken } from '../utils/shadowScore';
 import { loadYouGlish, youglishQuery, YG_CONSENT_KEY } from '../utils/youglish';
 import { recognizeOnce } from '../utils/pronunciationScore';
@@ -30,7 +31,9 @@ const ShadowingTrainer = lazy(() => import('./ShadowingTrainer'));
 const hasConsent = () => { try { return localStorage.getItem(YG_CONSENT_KEY) === '1'; } catch { return false; } };
 const link = 'underline text-primary';
 const STRICT_KEY = 'wb_shadow_strict_v1'; // مشترک با تب Shadowing
-const FA_KEY = 'wb_youglish_fa_v1';
+/** همان تنظیم تب ویدیو: زیرنویس DE/فا و اندازه، در هر دو جا یکی */
+const PREFS = 'wb_video_watch_v1';
+const GAPS = [0, 1, 2, 3, 5, 7, 10, 15];
 const lsGet = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const lsSet = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } };
 /** علامت‌های ٪ و کدگذاری داخل زیرنویس YouGlish را پاک می‌کند (۵۰٪ واقعی می‌ماند) */
@@ -72,8 +75,22 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; }> = ({
   const [num, setNum] = useState(0);
   const [videoId, setVideoId] = useState('');
   const [strict, setStrict] = useState(() => Number(lsGet(STRICT_KEY)) || 75);
-  const [showFa, setShowFa] = useState(() => lsGet(FA_KEY) !== '0');
+  const [prefs, setPrefs] = useState(() => ({ de: true, fa: true, size: 1, ...get<object>(PREFS, {}) }));
+  // فقط همین کلیدها نوشته می‌شوند تا بقیهٔ تنظیمات تب ویدیو دست نخورد
+  const set = (p: Partial<{ de: boolean; fa: boolean; size: number }>) => { put(PREFS, { ...get<object>(PREFS, {}), ...p }); setPrefs(o => ({ ...o, ...p })); };
+  const sizeBy = (d: number) => set({ size: Math.round(Math.min(1.8, Math.max(0.7, prefs.size + d)) * 10) / 10 });
   const [fa, setFa] = useState('');
+  const [faErr, setFaErr] = useState('');
+  const [faTry, setFaTry] = useState(0);
+  const [rateOpen, setRateOpen] = useState(false);
+  const [gap, setGap] = useState(0);
+  const [gapOpen, setGapOpen] = useState(false);
+  const [waiting, setWaiting] = useState(false);
+  const gapRef = useRef(0);
+  gapRef.current = gap;
+  const gapTimer = useRef(0);
+  const stopGap = () => { const was = !!gapTimer.current; clearTimeout(gapTimer.current); gapTimer.current = 0; setWaiting(false); return was; };
+  useEffect(() => () => clearTimeout(gapTimer.current), []);
   const [shadowLink, setShadowLink] = useState('');
   /** پنجرهٔ انتخاب بازه، پیش از ساخت تمرین */
   const [pick, setPick] = useState<{ url: string; copied: boolean } | null>(null);
@@ -99,8 +116,6 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; }> = ({
   const stopRef = useRef(autoStop);
   stopRef.current = autoStop;
   const q = youglishQuery(query);
-  const known = useKnownWords();
-  /** زیر واژه‌هایی که در لیست واژگان نیستند خط‌چین می‌کشد */
   const me = useRef(Symbol('yg'));
   /** معنیِ خودِ کاربر از پروفایل واژه؛ بر هر ترجمهٔ ماشینی مقدم است */
   const ownFa = (() => {
@@ -113,7 +128,7 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; }> = ({
   })();
   // وقتی پخش‌کنندهٔ لایهٔ بالاتر شروع می‌کند، لایهٔ زیرین متوقف می‌شود
   useEffect(() => {
-    const stop = (e: Event) => { if ((e as CustomEvent).detail !== me.current) widget.current?.pause(); };
+    const stop = (e: Event) => { if ((e as CustomEvent).detail !== me.current) { stopGap(); widget.current?.pause(); } };
     window.addEventListener('wb:yg-play', stop);
     return () => window.removeEventListener('wb:yg-play', stop);
   }, []);
@@ -145,7 +160,7 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; }> = ({
         keywordColor: '#000000', textColor: '#000000', linkColor: '#000000',
         events: {
           onFetchDone: (e: any) => { if (!dead) { setTotal(e.totalResult || 0); setStatus(e.totalResult === 0 ? 'empty' : 'ready'); } },
-          onVideoChange: (e: any) => { if (!dead) { video.current = String(e?.video || ''); setVideoId(video.current); lines.current = []; setNum(Number(e?.trackNumber) || 0); setMarked(''); setHeard(null); } },
+          onVideoChange: (e: any) => { if (!dead) { stopGap(); video.current = String(e?.video || ''); setVideoId(video.current); lines.current = []; setNum(Number(e?.trackNumber) || 0); setMarked(''); setHeard(null); } },
           onCaptionChange: (e: any) => {
             if (dead) return;
             const c = cleanCaption(String(e.caption || ''));
@@ -154,7 +169,20 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; }> = ({
             setMarked(c);
             setHeard(null);
           },
-          onCaptionConsumed: () => { if (dead) return; if (loopRef.current) widget.current?.replay(); else if (stopRef.current) widget.current?.pause(); },
+          onCaptionConsumed: () => {
+            if (dead) return;
+            const wait = gapRef.current;
+            if (wait && (loopRef.current || !stopRef.current)) {
+              stopGap();
+              widget.current?.pause();
+              setWaiting(true);
+              gapTimer.current = window.setTimeout(() => {
+                stopGap();
+                if (loopRef.current) widget.current?.replay(); else widget.current?.play();
+              }, wait * 1000);
+            } else if (loopRef.current) widget.current?.replay();
+            else if (stopRef.current) widget.current?.pause();
+          },
           onPlayerStateChange: (e: any) => { if (!dead) { setPlaying(e.state === 1); if (e.state === 1) window.dispatchEvent(new CustomEvent('wb:yg-play', { detail: me.current })); } },
           onSpeedChange: (e: any) => { if (!dead) setSpeed(Number(e.speed) || 1); },
           onError: () => { if (!dead) setStatus('error'); },
@@ -164,6 +192,7 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; }> = ({
     }).catch(() => { if (!dead) setStatus('error'); });
     return () => {
       dead = true;
+      stopGap();
       try { widget.current?.close(); } catch { /* ignore */ }
       widget.current = null;
       if (box.current) box.current.innerHTML = '';
@@ -179,28 +208,50 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; }> = ({
     return () => { dead = true; };
   }, [ok, q, ownFa]);
 
-  // ترجمهٔ فارسی زیرنویس فعلی (فقط وقتی چشم باز است؛ طبق موتور ترجمهٔ تنظیمات)
+  // ترجمهٔ فارسی زیرنویس فعلی (فقط وقتی «فا» روشن است؛ طبق موتور ترجمهٔ تنظیمات)
   useEffect(() => {
-    setFa('');
-    if (!showFa || !caption) return;
+    setFa(''); setFaErr('');
+    if (!prefs.fa || !caption) return;
     let dead = false;
     translateByEngine(caption)
       .then(v => { if (!dead) setFa(v); })
-      .catch((e: any) => { if (!dead) setFa(e?.message || 'ترجمه انجام نشد.'); });
+      .catch((e: any) => { if (!dead) setFaErr(e?.message || 'ترجمه انجام نشد.'); });
     return () => { dead = true; };
-  }, [caption, showFa]);
+  }, [caption, prefs.fa, faTry]);
 
   const playingRef = useRef(playing);
   playingRef.current = playing;
   const peekPlayer = {
-    pause: () => { const was = playingRef.current; if (was) { playingRef.current = false; widget.current?.pause(); } return was; },
+    pause: () => { const pending = stopGap(); const was = pending || playingRef.current; if (was) { playingRef.current = false; widget.current?.pause(); } return was; },
     resume: () => widget.current?.play(),
   };
   const hits = new Set(captionParts(marked, q).filter((_, i) => i % 2).flatMap(p => p.split(/\s+/)).map(normToken));
-  const next = () => { setHeard(null); setMicErr(''); widget.current?.next(); };
-  const again = () => { setHeard(null); setMicErr(''); widget.current?.replay(); };
+  const next = () => { stopGap(); setHeard(null); setMicErr(''); widget.current?.next(); };
+  const prev = () => { stopGap(); setHeard(null); setMicErr(''); widget.current?.previous(); };
+  const again = () => { stopGap(); setHeard(null); setMicErr(''); widget.current?.replay(); };
+  const togglePlay = () => {
+    const pending = stopGap();
+    if (playing) widget.current?.pause(); else if (!pending) widget.current?.play();
+  };
+  // صفحه‌کلید مثل تب ویدیو: فاصله = پخش/توقف، ← → = قبلی/بعدی، R = تکرار همین جمله
+  const keys = useRef<(e: KeyboardEvent) => void>(() => undefined);
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => keys.current(e);
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
+  }, []);
+  keys.current = e => {
+    const t = e.target as HTMLElement;
+    if (status !== 'ready' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || t.closest?.('input,textarea,select,button,a,video,[contenteditable],[role="button"]')) return;
+    // فقط بالاترین پنجره به کلیدها جواب می‌دهد
+    const top = Array.from(document.querySelectorAll('[role="dialog"]')).filter(d => !d.closest('.hidden')).pop();
+    if (!stage.current || stage.current.closest('.hidden') || (top && top !== stage.current && !top.contains(stage.current))) return;
+    const run = e.code === 'Space' ? togglePlay : e.code === 'ArrowLeft' ? prev : e.code === 'ArrowRight' ? next : e.code === 'KeyR' ? again : null;
+    if (run) { e.preventDefault(); run(); }
+  };
 
   const copyLink = async (url: string) => {
+    stopGap();
     widget.current?.pause();
     let copied = true;
     try { await navigator.clipboard.writeText(url); } catch { copied = false; }
@@ -217,6 +268,7 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; }> = ({
 
   const speakBack = async () => {
     if (listening || !caption) return;
+    stopGap();
     widget.current?.pause();
     setListening(true); setMicErr(''); setHeard(null);
     try {
@@ -248,8 +300,14 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; }> = ({
     );
   }
 
-  /** همان شکل دکمهٔ سرعت در پادکست: آیکون بالا، نوشته پایین، بدون کادر */
-  const ctl = 'w-11 h-11 max-[359px]:w-9 flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold disabled:opacity-40';
+  /** همان دکمه‌های گرد تب ویدیو */
+  const round = 'w-8 h-8 min-[430px]:w-10 min-[430px]:h-10 shrink-0 rounded-full border border-line bg-card flex items-center justify-center text-ink disabled:opacity-30';
+  const on = '!border-primary !text-primary bg-primary-soft';
+  const group = 'flex items-center gap-0.5 min-[430px]:gap-1';
+  const pop = `absolute ${fs ? 'bottom-full mb-2' : 'top-full mt-2'} z-30 rounded-2xl border border-line bg-card text-ink p-2 shadow-xl`;
+  const toggle = (active: boolean, label: string, click: () => void, body: React.ReactNode) => (
+    <button data-no-ico type="button" aria-pressed={active} aria-label={label} title={label} onClick={click} className={`${round} text-2xs font-bold ${active ? on : 'opacity-60'}`}>{body}</button>
+  );
   const ready = status === 'ready';
   const source = /^[\w-]{11}$/.test(videoId) ? { url: `https://youtu.be/${videoId}` } : undefined;
   const passed = !!heard && heard.score >= strict;
@@ -276,28 +334,48 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; }> = ({
       )}
       {!fs && ready && videoHidden && <VideoShowBar onShow={() => setVideoHidden(false)} onFs={enterFs} source={source} />}
       <div className={fs ? 'shrink-0 max-h-[45%] overflow-y-auto bg-card text-ink p-2 space-y-1.5' : 'space-y-2'}>
-      {/* کنترل‌ها درست زیر ویدیو؛ پخش همیشه وسط، قبلی و بعدی چسبیده به آن */}
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-x-1" dir="ltr">
-        <div className="flex items-center justify-self-end">
-          <label className={`relative ${ctl} ${speed !== 1 ? 'text-primary' : 'text-muted'} ${ready ? '' : 'opacity-40'}`}>
-            <Gauge size={20} />{speed}×
-            <select aria-label="سرعت پخش" title="سرعت پخش" disabled={!ready} value={speed} onChange={e => { const v = Number(e.target.value); setSpeed(v); widget.current?.setSpeed(v); }} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
-              {SPEEDS.map(r => <option key={r} value={r}>{r}×</option>)}
-            </select>
-          </label>
-          <button data-no-ico type="button" disabled={!ready} aria-pressed={loop} title="تکرار پیوستهٔ جمله" aria-label="تکرار پیوستهٔ جمله"
-            className={`${ctl} ${loop ? 'text-primary' : 'text-muted'}`} onClick={() => { setLoop(!loop); if (!loop) widget.current?.replay(); }}><Repeat1 size={20} />تکرار</button>
+      {/* کنترل‌ها درست زیر ویدیو، با همان چیدمان تب ویدیو */}
+      <div className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-x-1 gap-y-1 min-[430px]:gap-x-2" dir="ltr">
+        <div className={`${group} justify-self-end`}>
+          <button data-no-ico type="button" disabled={!ready} aria-label={`سرعت پخش ${speed}`} aria-expanded={rateOpen} onClick={() => setRateOpen(o => !o)} className={`${round} text-2xs font-bold ${rateOpen ? on : ''}`}>{speed}×</button>
+          {rateOpen && (
+            <>
+              <div aria-hidden className="fixed inset-0 z-20" onClick={() => setRateOpen(false)} />
+              <div role="group" aria-label="سرعت پخش" className={`${pop} left-0 w-56 grid grid-cols-4 gap-1`}>
+                {SPEEDS.map(r => <button data-no-ico key={r} type="button" aria-pressed={speed === r} onClick={() => { setSpeed(r); widget.current?.setSpeed(r); setRateOpen(false); }} className={`${chip(speed === r)} !px-0`}>{r}</button>)}
+              </div>
+            </>
+          )}
+          <button data-no-ico type="button" disabled={!ready} aria-pressed={loop} title="تکرار پشت‌سرهم جمله" aria-label="تکرار پشت‌سرهم جمله"
+            className={`${round} ${loop ? on : ''}`} onClick={() => { stopGap(); setLoop(!loop); if (!loop) widget.current?.replay(); }}><Repeat1 size={18} /></button>
         </div>
-        <div className="flex items-center gap-1">
-          <SkipButton dir="prev" aria-label="ویدیوی قبلی" disabled={!ready} onClick={() => widget.current?.previous()} />
-          <PlayButton size="lg" playing={playing} disabled={!ready} onClick={() => (playing ? widget.current?.pause() : widget.current?.play())} />
-          <SkipButton dir="next" aria-label="ویدیوی بعدی" disabled={!ready} onClick={() => widget.current?.next()} />
+        <div className={group}>
+          <SkipButton dir="prev" className={fs ? '!text-white' : ''} aria-label="ویدیوی قبلی" disabled={!ready} onClick={prev} />
+          <PlayButton playing={playing || waiting} disabled={!ready} onClick={togglePlay} />
+          <SkipButton dir="next" className={fs ? '!text-white' : ''} aria-label="ویدیوی بعدی" disabled={!ready} onClick={next} />
         </div>
-        <div className="flex items-center justify-self-start">
-          <button data-no-ico type="button" onClick={() => setAutoStop(v => !v)} aria-pressed={autoStop} title="توقف بعد از هر جمله" aria-label="توقف بعد از هر جمله"
-            className={`${ctl} ${autoStop ? 'text-primary' : 'text-muted'}`}><Timer size={20} />توقف</button>
+        <div className={`${group} justify-self-start`}>
+          {toggle(gap > 0, 'مکث بین جمله‌ها', () => setGapOpen(o => !o), gap > 0 ? `${gap}s` : <Timer size={17} />)}
+          {gapOpen && (
+            <>
+              <div aria-hidden className="fixed inset-0 z-20" onClick={() => setGapOpen(false)} />
+              <div role="group" aria-label="مکث بین جمله‌ها" dir="rtl" className={`${pop} right-0 w-60 space-y-1`}>
+                <p className="text-2xs font-bold text-center">مکث پیش از جملهٔ بعد (ثانیه)</p>
+                <div className="grid grid-cols-4 gap-1">
+                  {GAPS.map(g => <button data-no-ico key={g} type="button" aria-pressed={gap === g} onClick={() => { stopGap(); setGap(g); if (g) setAutoStop(false); setGapOpen(false); }} className={`${chip(gap === g)} !px-0`}>{g || 'بدون'}</button>)}
+                </div>
+              </div>
+            </>
+          )}
+          {toggle(autoStop, 'توقف بعد از هر جمله', () => { stopGap(); setAutoStop(v => !v); }, <CirclePause size={17} />)}
+        </div>
+        <div className={`${group} col-span-3 justify-self-center`}>
+          {toggle(prefs.de, 'زیرنویس آلمانی', () => set({ de: !prefs.de }), 'DE')}
+          {toggle(prefs.fa, 'زیرنویس فارسی', () => set({ fa: !prefs.fa }), 'فا')}
+          <button data-no-ico type="button" aria-label="کوچک‌کردن زیرنویس" onClick={() => sizeBy(-0.1)} disabled={prefs.size <= 0.7} className={`${round} text-2xs font-bold`}>A−</button>
+          <button data-no-ico type="button" aria-label="بزرگ‌کردن زیرنویس" onClick={() => sizeBy(0.1)} disabled={prefs.size >= 1.8} className={`${round} text-sm font-bold`}>A+</button>
           {fs && <button data-no-ico type="button" onClick={() => void speakBack()} disabled={!ready || !caption || listening} title="تکرار با میکروفون" aria-label="تکرار با میکروفون"
-            className={`${ctl} text-rose-600 ${listening ? 'animate-pulse' : ''}`}><Mic size={20} />ضبط</button>}
+            className={`${round} !text-rose-600 ${listening ? 'animate-pulse' : ''}`}><Mic size={17} /></button>}
         </div>
       </div>
       {!fs && (
@@ -317,19 +395,20 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; }> = ({
           <button type="button" onClick={() => setRetry(n => n + 1)} className={btnPrimary}>دوباره امتحان کن</button>
         </div>
       )}
-      <div className={!fs && ready ? 'space-y-2 rounded-2xl border border-line bg-card p-3' : 'contents'}>
-      {ready && caption && <p dir="ltr" lang="de" data-no-lookup className="text-center text-sm font-semibold leading-6 font-sans">
-        <PeekWords text={caption} float player={peekPlayer} wordClass={w => (hits.has(normToken(w))
-          ? 'bg-amber-200 text-slate-900 font-extrabold'
-          : known.has(normToken(w)) ? '' : 'underline decoration-dotted decoration-primary')} />
-      </p>}
-      {ready && (
-        <div className="flex items-center gap-2" dir="rtl">
-          <button type="button" onClick={() => { lsSet(FA_KEY, showFa ? '0' : '1'); setShowFa(!showFa); }}
-            aria-pressed={showFa} title={showFa ? 'مخفی‌کردن ترجمه' : 'نمایش ترجمه'} className="w-8 h-8 shrink-0 rounded-lg border border-line flex items-center justify-center text-primary">
-            {showFa ? <Eye size={15} /> : <EyeOff size={15} />}
-          </button>
-          <p className="flex-1 text-center text-sm leading-7">{showFa ? fa : <span className="text-2xs text-muted">ترجمه پنهان است</span>}</p>
+      <div className={!fs && ready ? 'rounded-xl border border-line bg-card' : 'contents'}>
+      {ready && (prefs.de || prefs.fa) && (
+        <div style={{ zoom: prefs.size }} className="p-3 min-h-[5rem] space-y-1">
+          {prefs.de && (
+            <FitLine dir="ltr" noLookup className={`text-center text-lg font-bold leading-8 ${prefs.size > 1 ? '!whitespace-normal' : ''}`}>
+              {caption ? <span lang="de"><PeekWords text={caption} float player={peekPlayer} resetKey={`${num}|${caption}`}
+                wordClass={w => (hits.has(normToken(w)) ? 'bg-amber-200 text-slate-900 font-extrabold' : '')} /></span> : '…'}
+            </FitLine>
+          )}
+          {prefs.fa && caption && (
+            <FitLine dir="rtl" noLookup className={`text-center text-sm text-muted leading-7 ${prefs.size > 1 ? '!whitespace-normal' : ''}`}>
+              {fa || (faErr ? <button data-no-ico type="button" onClick={() => setFaTry(n => n + 1)} className="text-danger font-bold">{faErr} دوباره امتحان کن</button> : '…')}
+            </FitLine>
+          )}
         </div>
       )}
       </div>

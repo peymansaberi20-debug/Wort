@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+import React, { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { YouGlishPlayer } from '../components/YouGlishPlayer';
+import { setKnownWords } from '../utils/knownWords';
+import { YG_CONSENT_KEY } from '../utils/youglish';
+
+test('YouGlish subtitle: same new-word line as videos, same controls, gap pause', async () => {
+  const dom = new JSDOM('<div id="r"></div>', { url: 'https://x.test/' });
+  Object.assign(globalThis, { window: dom.window, document: dom.window.document, localStorage: dom.window.localStorage, CustomEvent: dom.window.CustomEvent, MutationObserver: dom.window.MutationObserver, IS_REACT_ACT_ENVIRONMENT: true });
+  localStorage.setItem(YG_CONSENT_KEY, '1');
+  setKnownWords([{ de: 'Wohnung' } as any]);
+  let events: any; const calls: string[] = [];
+  (dom.window as any).YG = { Widget: class { constructor(_id: string, o: any) { events = o.events; } fetch() {} close() {} pause() { calls.push('pause'); } play() { calls.push('play'); } replay() {} } };
+  const el = document.getElementById('r')!;
+  const root = createRoot(el);
+  const btn = (label: string) => el.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`)!;
+  const click = (b: Element) => act(async () => { b.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })); });
+  await act(async () => root.render(<YouGlishPlayer query="teuer" />));
+  await act(async () => { events.onFetchDone({ totalResult: 3 }); events.onCaptionChange({ caption: 'Die Wohnung ist teuer.' }); });
+  assert.ok(el.querySelector('[data-new]')?.className.includes('decoration-amber-400'));
+  assert.ok(!el.innerHTML.includes('decoration-dotted'));
+  for (const l of ['زیرنویس آلمانی', 'زیرنویس فارسی', 'بزرگ‌کردن زیرنویس', 'مکث بین جمله‌ها', 'توقف بعد از هر جمله']) assert.ok(btn(l), l);
+  await click(btn('مکث بین جمله‌ها'));
+  await click([...el.querySelectorAll('[role="group"] button')].find(b => b.textContent === '1')!);
+  calls.length = 0;
+  await act(async () => { events.onCaptionConsumed(); });
+  assert.deepEqual(calls, ['pause']);
+  await act(async () => { await new Promise(r => setTimeout(r, 1100)); });
+  assert.deepEqual(calls, ['pause', 'play']);
+  await act(async () => root.unmount());
+});
