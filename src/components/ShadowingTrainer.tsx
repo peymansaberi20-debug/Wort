@@ -17,6 +17,7 @@ import { aiName, transcribe } from '../utils/whisper';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Pause, Play, Repeat, RotateCcw, SkipBack, SkipForward, Mic, Square, Trash2, Pencil, Plus, Eye, EyeOff, Merge, ChevronDown, FolderOpen, Sparkles, Link2, X, Search, Settings } from 'lucide-react';
+import { PlayButton, SkipButton } from './Transport';
 import type { Word } from '../types';
 import { ExerciseHeader } from './ExerciseHeader';
 import { IconBtn } from './IconBtn';
@@ -1296,13 +1297,11 @@ const PlayView: React.FC<{
       <div className="rounded-xl bg-sunken p-1.5 space-y-1" dir="ltr">
         <div className={fs ? '[@media(max-height:500px)]:hidden' : ''}><Wave peaks={peaks} segs={segs} cur={idx} t={t} duration={dur} onSeek={time => { const i = segIndexAt(segs, time); if (i >= 0) playSeg(i); }} /></div>
         <div className={`flex items-center justify-center text-ink ${fs ? 'gap-0.5 min-[400px]:gap-2.5 [&>button]:min-w-10 [&>button]:min-h-11 [&>button]:flex [&>button]:items-center [&>button]:justify-center' : 'gap-4'}`}>
-          <button type="button" aria-label="جملهٔ قبل" onClick={goPrev} disabled={idx === 0} className="p-1 disabled:opacity-30"><SkipBack size={17} /></button>
-          <button type="button" aria-label="پخش دوباره" onClick={() => { closeFsPanel(); playSeg(idx); }} disabled={!ready} className="p-1 disabled:opacity-30"><RotateCcw size={17} /></button>
-          <button type="button" aria-label={playing ? 'توقف' : 'پخش'} onClick={toggle} disabled={!ready} className="w-9 h-9 rounded-full bg-primary-solid text-white flex items-center justify-center disabled:opacity-40">
-            {playing ? <Pause size={17} /> : <Play size={17} />}
-          </button>
-          <button type="button" aria-label="تکرار خودکار" onClick={() => setLoop(l => !l)} className={`p-1 rounded-lg ${loop ? 'bg-primary-solid text-white' : ''}`}><Repeat size={17} /></button>
-          <button type="button" aria-label="جملهٔ بعد" onClick={() => goNext()} className="p-1"><SkipForward size={17} /></button>
+          <SkipButton dir="prev" aria-label="جملهٔ قبل" onClick={goPrev} disabled={idx === 0} />
+          <button data-no-ico type="button" aria-label="پخش دوباره" onClick={() => { closeFsPanel(); playSeg(idx); }} disabled={!ready} className="p-1 disabled:opacity-30"><RotateCcw size={17} /></button>
+          <PlayButton playing={playing} onClick={toggle} disabled={!ready} />
+          <button data-no-ico type="button" aria-label="تکرار خودکار" onClick={() => setLoop(l => !l)} className={`p-1 rounded-lg ${loop ? 'bg-primary-solid text-white' : ''}`}><Repeat size={17} /></button>
+          <SkipButton dir="next" aria-label="جملهٔ بعد" onClick={() => goNext()} />
           {fs && (
             <button type="button" aria-label={listening ? 'گوش می‌دهم' : rec === 'rec' ? 'توقف ضبط' : 'میکروفون'} onClick={mic} disabled={listening} className={`w-9 h-9 rounded-full border border-line flex items-center justify-center ${listening || rec === 'rec' ? 'animate-pulse bg-rose-600 text-white' : ''}`}>
               {rec === 'rec' ? <Square size={17} /> : <Mic size={17} />}
@@ -1551,7 +1550,7 @@ const PlayView: React.FC<{
         <button type="button" onClick={mic} disabled={listening} className={`${btnPrimary} !rounded-xl !py-2 flex items-center justify-center gap-1.5 ${rec === 'rec' ? 'animate-pulse !bg-rose-600' : ''}`}>
           {listening ? <><Mic size={18} /> گوش می‌دهم…</> : rec === 'rec' ? <><Square size={18} /> توقف</> : <><Mic size={18} /> میکروفون</>}
         </button>
-        <button type="button" onClick={() => goNext()} className="rounded-xl border border-line py-2 text-xs font-bold flex items-center justify-center gap-1.5"><SkipForward size={18} /> بعدی</button>
+        <button type="button" onClick={() => goNext()} className="rounded-xl border border-line py-2 text-xs font-bold flex items-center justify-center gap-1.5"><SkipForward size={18} fill="currentColor" /> بعدی</button>
       </div>
       </div>
     </div>

@@ -4,6 +4,7 @@
  */
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Pause, Play, RotateCcw, SkipBack, SkipForward, Mic, Eye, EyeOff, Timer, X, ChevronDown, Repeat1, Link2 } from 'lucide-react';
+import { PlayButton, SkipButton } from './Transport';
 import { askConfirm } from '../utils/feedback';
 import { ModalBackdrop } from './ModalBackdrop';
 import { card, inp, btnPrimary } from './ui';
@@ -279,13 +280,11 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; }> = ({
       )}
       </div>
       <div className="flex justify-center items-center gap-1.5 flex-wrap" dir="ltr">
-        <button type="button" disabled={!ready} className={ctl} title="ویدیوی قبلی" onClick={() => widget.current?.previous()}><SkipBack size={16} /></button>
+        <SkipButton dir="prev" aria-label="ویدیوی قبلی" disabled={!ready} onClick={() => widget.current?.previous()} />
         <button type="button" disabled={!ready} aria-pressed={loop} title="تکرار پیوستهٔ جمله" aria-label="تکرار پیوستهٔ جمله"
           className={`${ctl} ${loop ? '!bg-primary-soft !border-primary text-primary' : ''}`} onClick={() => { setLoop(!loop); if (!loop) widget.current?.replay(); }}><Repeat1 size={18} /></button>
-        <button type="button" disabled={!ready} className={`${ctl} !w-14 !h-14 !bg-primary-solid !border-transparent !text-white`} title={playing ? 'توقف' : 'پخش'} onClick={() => (playing ? widget.current?.pause() : widget.current?.play())}>
-          {playing ? <Pause size={16} /> : <Play size={16} />}
-        </button>
-        <button type="button" disabled={!ready} className={ctl} title="ویدیوی بعدی" onClick={() => widget.current?.next()}><SkipForward size={16} /></button>
+        <PlayButton size="lg" playing={playing} disabled={!ready} onClick={() => (playing ? widget.current?.pause() : widget.current?.play())} />
+        <SkipButton dir="next" aria-label="ویدیوی بعدی" disabled={!ready} onClick={() => widget.current?.next()} />
         <button type="button" disabled={!ready} className={ctl} dir="ltr" title="سرعت پخش" aria-label="سرعت پخش" onClick={() => widget.current?.setSpeed(speed === 1 ? 0.75 : speed === 0.75 ? 0.5 : speed === 0.5 ? 1.25 : 1)}>{speed}×</button>
         <button type="button" onClick={() => setAutoStop(v => !v)} aria-pressed={autoStop} title="توقف بعد از هر جمله" aria-label="توقف بعد از هر جمله"
           className={`${ctl} ${autoStop ? '!bg-amber-400 !border-amber-500 !text-amber-950' : ''}`}><Timer size={16} /></button>

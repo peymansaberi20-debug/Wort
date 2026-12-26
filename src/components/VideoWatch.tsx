@@ -2,6 +2,7 @@
 import { cueContext } from '../utils/separable';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Captions, ChevronDown, CirclePause, ChevronRight, ChevronUp, Mic, Pause, Play, Repeat1, SkipBack, SkipForward, Star, Timer, X } from 'lucide-react';
+import { PlayButton, SkipButton } from './Transport';
 import { ZoomFrame, VideoShowBar } from './ShadowingCropper';
 import { lockScroll, unlockScroll } from './ModalBackdrop';
 import { useVideoFullscreen } from '../utils/useVideoFullscreen';
@@ -398,10 +399,10 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
       </div>
       </div>
       <div className={`${group} col-start-2 row-start-1`}>
-      {lines.length > 0 && <button data-no-ico type="button" aria-label="جملهٔ قبل" disabled={idx <= 0} onClick={() => playLine(idx - 1)} className={round}><SkipBack size={18} /></button>}
-      <button data-no-ico type="button" aria-label={playing || waiting ? 'توقف' : 'پخش'} onClick={togglePlay} className={round}>{playing || waiting ? <Pause size={18} /> : <Play size={18} />}</button>
+      {lines.length > 0 && <SkipButton dir="prev" aria-label="جملهٔ قبل" disabled={idx <= 0} onClick={() => playLine(idx - 1)} />}
+      <PlayButton playing={!!(playing || waiting)} onClick={togglePlay} />
       {lines.length > 0 && (
-        <button data-no-ico type="button" aria-label="جملهٔ بعد" disabled={idx >= last} onClick={() => playLine(idx + 1)} className={round}><SkipForward size={18} /></button>
+        <SkipButton dir="next" aria-label="جملهٔ بعد" disabled={idx >= last} onClick={() => playLine(idx + 1)} />
       )}
       </div>
       <div className={`${group} col-span-3 row-start-2 justify-self-center ${wide.subs}`}>

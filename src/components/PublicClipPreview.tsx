@@ -1,4 +1,5 @@
 /** پیش‌نمایش کلیپ کتابخانهٔ عمومی (پخش + نوار پیمایش) پیش از «افزودن» */
+import { PlayButton } from './Transport';
 import React, { useEffect, useRef, useState } from 'react';
 import { ModalBackdrop } from './ModalBackdrop';
 import { btnPrimary, card } from './ui';
@@ -90,7 +91,7 @@ export const PublicClipPreview: React.FC<Props> = ({ item, added, onAdd, onCance
             ? <video ref={media as React.Ref<HTMLVideoElement>} playsInline {...events} className="w-full max-h-56 rounded-xl bg-black" />
             : <audio ref={media as React.Ref<HTMLAudioElement>} {...events} className="hidden" />}
         <div className="flex items-center gap-2" dir="ltr">
-          <button type="button" className={btnPrimary} disabled={!ready} onClick={toggle} aria-label={playing ? 'توقف' : 'پخش'}>{playing ? '⏸' : '▶'}</button>
+          <PlayButton playing={playing} disabled={!ready} onClick={toggle} />
           <input type="range" aria-label="نوار پیمایش" className="flex-1 min-w-0 accent-[var(--color-primary,#7c3aed)]" min={0} max={dur || 1} step={0.1} value={Math.min(t, dur || 1)} disabled={!ready || !dur} onChange={e => seek(Number(e.target.value))} />
           <span className="text-2xs text-muted tabular-nums">{fmt(t)} / {fmt(dur)}</span>
         </div>
