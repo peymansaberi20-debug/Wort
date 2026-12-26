@@ -1,7 +1,7 @@
 /** صفحهٔ تماشا: پخش ویدیو + زیرنویس آلمانی/فارسی، حرکت جمله‌به‌جمله و ساخت تمرین از یک بازه */
 import { cueContext } from '../utils/separable';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Captions, ChevronDown, CirclePause, ChevronRight, ChevronUp, Mic, Pause, Play, Repeat1, SkipBack, SkipForward, Star, Timer, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Captions, ChevronDown, CirclePause, ChevronRight, ChevronUp, Mic, Pause, Play, Repeat1, SkipBack, SkipForward, Star, Timer, X } from 'lucide-react';
 import { ZoomFrame, VideoShowBar } from './ShadowingCropper';
 import { lockScroll, unlockScroll } from './ModalBackdrop';
 import { useVideoFullscreen } from '../utils/useVideoFullscreen';
@@ -83,7 +83,7 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
   const lines = useMemo(() => toLines(raw), [raw]);
   /** جمله‌های کامل برای برآورد سختی و کوییز */
   const full = useMemo(() => toSentences(raw), [raw]);
-  const [prefs, setPrefs] = useState(() => ({ de: true, fa: true, auto: false, rate: 1, size: 1, gap: 0, ...get<object>(PREFS, {}) }));
+  const [prefs, setPrefs] = useState(() => ({ de: true, fa: true, auto: false, rate: 1, size: 1, gap: 0, fsPos: 0, ...get<object>(PREFS, {}) }));
   const set = (p: Partial<typeof prefs>) => setPrefs(o => { const n = { ...o, ...p }; put(PREFS, n); return n; });
 
   /** جملهٔ فعلی؛ بعد از توقف، همان جملهٔ تمام‌شده می‌ماند */
@@ -351,34 +351,42 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
   );
   const sizeBy = (d: number) => set({ size: Math.round(Math.min(1.8, Math.max(0.7, prefs.size + d)) * 10) / 10 });
   const sizeBtns = lines.length > 0 && (
-    <div className="flex items-center gap-1" dir="ltr">
+    <div className="contents">
       <button data-no-ico type="button" aria-label="کوچک‌کردن زیرنویس" onClick={() => sizeBy(-0.1)} disabled={prefs.size <= 0.7} className={`${round} text-2xs font-bold`}>A−</button>
       <button data-no-ico type="button" aria-label="بزرگ‌کردن زیرنویس" onClick={() => sizeBy(0.1)} disabled={prefs.size >= 1.8} className={`${round} text-sm font-bold`}>A+</button>
     </div>
   );
+  const moveSubs = (d: number) => set({ fsPos: Math.min(10, Math.max(-4, prefs.fsPos + d)) });
+  const group = 'flex items-center gap-0.5 min-[430px]:gap-1';
+  /** جای باریک: خط اول پخش (پخش در وسط) و خط دوم زیرنویس؛ جای پهن: همه در یک خط */
+  const wide = fs
+    ? { play: '@min-[43rem]:col-start-3 @min-[43rem]:row-start-1 @min-[43rem]:flex @min-[43rem]:justify-self-start @min-[43rem]:gap-1', subs: '@min-[43rem]:col-span-1 @min-[43rem]:col-start-1 @min-[43rem]:row-start-1 @min-[43rem]:justify-self-end' }
+    : { play: '@min-[32rem]:col-start-3 @min-[32rem]:row-start-1 @min-[32rem]:flex @min-[32rem]:justify-self-start @min-[32rem]:gap-1', subs: '@min-[32rem]:col-span-1 @min-[32rem]:col-start-1 @min-[32rem]:row-start-1 @min-[32rem]:justify-self-end' };
   const controls = (
-    <div className="relative flex items-center justify-center gap-0.5 min-[430px]:gap-2" dir="ltr">
+    <div className="@container w-full">
+    <div className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-x-1 gap-y-1 min-[430px]:gap-x-2" dir="ltr">
+      <div className={`contents ${wide.play}`}>
+      <div className={`${group} col-start-1 row-start-1 justify-self-end`}>
       <button data-no-ico type="button" aria-label={`سرعت پخش ${prefs.rate}`} aria-expanded={rateOpen} onClick={() => setRateOpen(o => !o)} className={`${round} text-2xs font-bold ${rateOpen ? '!border-primary !text-primary' : ''}`}>{prefs.rate}×</button>
       {rateOpen && (
         <>
           <div aria-hidden className="fixed inset-0 z-20" onClick={() => setRateOpen(false)} />
-          <div role="group" aria-label="سرعت پخش" className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-30 w-64 grid grid-cols-5 gap-1 rounded-2xl border border-line bg-card p-2 shadow-xl">
+          <div role="group" aria-label="سرعت پخش" className={`absolute ${fs ? 'bottom-full mb-2' : 'top-full mt-2'} left-1/2 -translate-x-1/2 z-30 w-64 grid grid-cols-5 gap-1 rounded-2xl border border-line bg-card text-ink p-2 shadow-xl`}>
             {SPEEDS.map(r => <button data-no-ico key={r} type="button" aria-pressed={prefs.rate === r} onClick={() => { set({ rate: r }); setRateOpen(false); }} className={`${chip(prefs.rate === r)} !px-0`}>{r}</button>)}
           </div>
         </>
       )}
-      {lines.length > 0 && <button data-no-ico type="button" aria-label="جملهٔ قبل" disabled={idx <= 0} onClick={() => playLine(idx - 1)} className={round}><SkipBack size={18} /></button>}
-      <button data-no-ico type="button" aria-label={playing || waiting ? 'توقف' : 'پخش'} onClick={togglePlay} className={round}>{playing || waiting ? <Pause size={18} /> : <Play size={18} />}</button>
-      {lines.length > 0 && <>
+      {lines.length > 0 && (
         <button data-no-ico type="button" aria-label="تکرار پشت‌سرهم جمله" title="تکرار پشت‌سرهم جمله" aria-pressed={loop} disabled={idx < 0 && !loop}
           onClick={() => { if (loop) { setLoop(false); stopQueue(); } else { setLoop(true); playLine(sentenceStart(idx)); } }} className={`${round} ${loop ? '!border-primary !text-primary bg-primary-soft' : ''}`}><Repeat1 size={18} /></button>
-        <button data-no-ico type="button" aria-label="جملهٔ بعد" disabled={idx >= last} onClick={() => playLine(idx + 1)} className={round}><SkipForward size={18} /></button>
-      </>}
+      )}
+      </div>
+      <div className={`${group} col-start-3 row-start-1 justify-self-start`}>
       {lines.length > 0 && toggleBtn(prefs.gap > 0, 'مکث بین جمله‌ها', () => setGapOpen(o => !o), prefs.gap > 0 ? `${prefs.gap}s` : <Timer size={17} />)}
       {gapOpen && (
         <>
           <div aria-hidden className="fixed inset-0 z-20" onClick={() => setGapOpen(false)} />
-          <div role="group" aria-label="مکث بین جمله‌ها" dir="rtl" className="absolute bottom-full right-0 mb-2 z-30 w-60 rounded-2xl border border-line bg-card p-2 shadow-xl space-y-1">
+          <div role="group" aria-label="مکث بین جمله‌ها" dir="rtl" className={`absolute ${fs ? 'bottom-full mb-2' : 'top-full mt-2'} right-0 z-30 w-60 rounded-2xl border border-line bg-card p-2 shadow-xl space-y-1`}>
             <p className="text-2xs font-bold text-ink text-center">مکث پیش از جملهٔ بعد (ثانیه)</p>
             <div className="grid grid-cols-4 gap-1">
               {[0, 1, 2, 3, 5, 7, 10, 15].map(g => <button data-no-ico key={g} type="button" aria-pressed={prefs.gap === g} onClick={() => { stopGap(); set(g ? { gap: g, auto: false } : { gap: 0 }); setGapOpen(false); }} className={`${chip(prefs.gap === g)} !px-0`}>{g || 'بدون'}</button>)}
@@ -387,8 +395,25 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
         </>
       )}
       {lines.length > 0 && toggleBtn(prefs.auto, 'توقف بعد از هر جمله', () => { stopGap(); set({ auto: !prefs.auto }); }, <CirclePause size={17} />)}
+      </div>
+      </div>
+      <div className={`${group} col-start-2 row-start-1`}>
+      {lines.length > 0 && <button data-no-ico type="button" aria-label="جملهٔ قبل" disabled={idx <= 0} onClick={() => playLine(idx - 1)} className={round}><SkipBack size={18} /></button>}
+      <button data-no-ico type="button" aria-label={playing || waiting ? 'توقف' : 'پخش'} onClick={togglePlay} className={round}>{playing || waiting ? <Pause size={18} /> : <Play size={18} />}</button>
+      {lines.length > 0 && (
+        <button data-no-ico type="button" aria-label="جملهٔ بعد" disabled={idx >= last} onClick={() => playLine(idx + 1)} className={round}><SkipForward size={18} /></button>
+      )}
+      </div>
+      <div className={`${group} col-span-3 row-start-2 justify-self-center ${wide.subs}`}>
       {toggleBtn(prefs.de, 'زیرنویس آلمانی', () => set({ de: !prefs.de }), 'DE')}
       {toggleBtn(prefs.fa, 'زیرنویس فارسی', () => { setFaErr(''); set({ fa: !prefs.fa }); }, 'فا')}
+        {sizeBtns}
+        {fs && lines.length > 0 && <>
+          <button data-no-ico type="button" aria-label="بردن زیرنویس به بالا" title="زیرنویس بالاتر" onClick={() => moveSubs(1)} disabled={prefs.fsPos >= 10 || !(prefs.de || prefs.fa)} className={round}><ArrowUp size={17} /></button>
+          <button data-no-ico type="button" aria-label="بردن زیرنویس به پایین" title="زیرنویس پایین‌تر" onClick={() => moveSubs(-1)} disabled={prefs.fsPos <= -4 || !(prefs.de || prefs.fa)} className={round}><ArrowDown size={17} /></button>
+        </>}
+      </div>
+    </div>
     </div>
   );
   const faText = fa || (faErr ? <button data-no-ico type="button" onClick={() => setFaErr('')} className="pointer-events-auto text-danger font-bold">{faErr} دوباره امتحان کن</button> : '…');
@@ -409,7 +434,7 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
       {/* جای پخش‌کننده در درخت ثابت است تا تمام‌صفحه/پنهان‌کردن پخش را از نو نسازد */}
       <div ref={stage} role={fs ? 'dialog' : undefined} aria-modal={fs || undefined} aria-label={fs ? 'پخش تمام‌صفحه' : undefined}
         style={fs ? { padding: 'env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px)' } : { top }}
-        className={fs ? 'fixed inset-0 z-[60] !m-0 flex flex-col bg-black' : 'sticky z-[15] bg-card py-1 space-y-1 [--vmax:45dvh] md:[--vmax:60dvh] [@media(max-height:500px)]:[--vmax:32dvh]!'}>
+        className={fs ? 'fixed inset-0 z-[60] !m-0 flex flex-col bg-black' : 'sticky z-[15] bg-card py-1 space-y-0.5 [--vmax:45dvh] md:[--vmax:60dvh] [@media(max-height:500px)]:[--vmax:32dvh]!'}>
         <div className={fs ? 'flex-1 min-h-0 flex items-center justify-center [container-type:size]' : hidden ? 'h-0 overflow-hidden invisible !m-0' : ''}>
           <div className="relative w-full" style={fs ? { width: 'min(100cqw, 100cqh * 16 / 9)', height: 'min(100cqh, 100cqw * 9 / 16)' } : undefined}>
             <ZoomFrame fill={fs} tools={tools} actions={{ onFs: goFs, onHide: () => setHidden(true), onTools: () => setTools(t => !t), source }} nativeControls={hit.src === 'mediathek'} maxHeight="var(--vmax)" initialHeight={null} autoClass="md:max-w-[calc(38dvh*16/9)] [@media(max-height:500px)]:max-w-[calc(32dvh*16/9)]">
@@ -423,13 +448,18 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
               )}
             </ZoomFrame>
             {fs && cur && (prefs.de || prefs.fa) && (
-              <FsSubtitle scale={prefs.size} text={cur.de} context={cueContext(lines.map(l => l.de), idx)} showDe={prefs.de} fa={prefs.fa ? fa || (faErr ? 'ترجمه در دسترس نیست' : '') : ''} player={player} seq={seq} onAdd={quickAdd} findWord={findWord} onProfile={openProfile} />
+              <FsSubtitle pos={prefs.fsPos} scale={prefs.size} text={cur.de} context={cueContext(lines.map(l => l.de), idx)} showDe={prefs.de} fa={prefs.fa ? fa || (faErr ? 'ترجمه در دسترس نیست' : '') : ''} player={player} seq={seq} onAdd={quickAdd} findWord={findWord} onProfile={openProfile} />
             )}
           </div>
         </div>
         {fs ? (
-          <div className="shrink-0 flex flex-wrap items-center justify-center gap-1.5 p-1.5">{controls}{sizeBtns}</div>
-        ) : hidden && <VideoShowBar onShow={() => setHidden(false)} onFs={goFs} source={source} />}
+          <div data-fs-bar className="shrink-0 p-1.5">{controls}</div>
+        ) : (
+          <>
+            {hidden && <VideoShowBar onShow={() => setHidden(false)} onFs={goFs} source={source} />}
+            {controls}
+          </>
+        )}
         {fs && (
           <button data-no-ico type="button" data-back aria-label="بستن تمام‌صفحه" onClick={exitFs} className="absolute right-2 z-20 w-11 h-11 rounded-full bg-black/60 text-white flex items-center justify-center" style={{ top: 'calc(0.5rem + env(safe-area-inset-top, 0px))' }}><X size={22} /></button>
         )}
@@ -462,10 +492,7 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
         </div>
       )}
 
-      <div className="rounded-xl bg-sunken p-2 space-y-2">
-        {controls}
-        {lines.length > 0 && <div className="flex items-center justify-center gap-2">{sizeBtns}<span className="text-2xs text-muted">{idx < 0 ? '—' : faNum(idx + 1)}/{faNum(lines.length)}</span></div>}
-      </div>
+      {lines.length > 0 && <p className="text-center text-2xs text-muted">{idx < 0 ? '—' : faNum(idx + 1)}/{faNum(lines.length)}</p>}
 
       {hit.src === 'youtube' && (
         <>
