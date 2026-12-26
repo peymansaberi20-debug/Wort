@@ -6,8 +6,13 @@ import { TV_ART_URL } from '../utils/tvArtUrl';
 import { thumbOf } from '../utils/videoLib';
 
 const DOMAINS: [RegExp, string, string][] = [
+  [/^ard-alpha/i, 'ard-alpha', 'ard-alpha.de'], [/^br$/i, 'br', 'br.de'], [/^wdr/i, 'wdr', 'wdr.de'], [/^swr/i, 'swr', 'swr.de'],
+  [/^ndr/i, 'ndr', 'ndr.de'], [/^mdr/i, 'mdr', 'mdr.de'], [/^hr$/i, 'hr', 'hr.de'], [/^rbb/i, 'rbb', 'rbb-online.de'],
+  [/^sr$/i, 'sr', 'sr.de'], [/^(radio bremen|rbtv)/i, 'radiobremen', 'butenunbinnen.de'], [/^phoenix/i, 'phoenix', 'phoenix.de'],
+  [/^tagesschau24/i, 'tagesschau24', 'tagesschau.de'], [/^funk/i, 'funk', 'funk.net'], [/^orf/i, 'orf', 'orf.at'], [/^srf/i, 'srf', 'srf.ch'],
   [/^zdf/i, 'zdf', 'zdf.de'], [/^ard$/i, 'ard', 'ardmediathek.de'], [/^dw/i, 'dw', 'dw.com'],
   [/^arte/i, 'arte', 'arte.tv'], [/^kika/i, 'kika', 'kika.de'], [/^3sat/i, '3sat', '3sat.de'],
+  [/^toggo/i, 'toggo', 'toggo.de'], [/^nick$/i, 'nick', 'nick.de'],
 ];
 
 /** اول فایل public/logos/<id>.svg (اگر گذاشته باشی)، بعد آیکون رسمی سایت شبکه، آخر نام آن */

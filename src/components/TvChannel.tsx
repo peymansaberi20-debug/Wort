@@ -19,6 +19,9 @@ const viewOf = (key: string): View => views.get(key) || { q: '', rails: 10 };
 /** باز کردن دوبارهٔ شبکه از صفحهٔ اصلی، از بالا شروع شود */
 export const resetChannelViews = () => views.clear();
 
+/** جستجوی سرور کلمه‌ای است («ARD» ممکن است ARD-alpha را هم بیاورد) */
+const sameChannel = (a = '', b = '') => a.toLowerCase().split('.')[0] === b.toLowerCase().split('.')[0];
+
 /** همهٔ قسمت‌ها، صفحه‌به‌صفحه */
 function usePages(channel: string, topic: string, q: string, term = '', yt = '') {
   const key = JSON.stringify([channel, topic, q, term, yt, ytKey()]);
@@ -38,7 +41,7 @@ function usePages(channel: string, topic: string, q: string, term = '', yt = '')
       if (!live()) return;
       set(o => {
         const seen = new Set(o.hits.map(h => h.id));
-        const add = r.hits.filter(h => (!topic || topicKey(h.topic) === topicKey(topic)) && !seen.has(h.id) && !!seen.add(h.id));
+        const add = r.hits.filter(h => (!channel || sameChannel(h.channel, channel)) && (!topic || topicKey(h.topic) === topicKey(topic)) && !seen.has(h.id) && !!seen.add(h.id));
         const next = { hits: dedupeHits([...o.hits, ...add]), offset: offset + size, more: r.more, busy: false, error: false };
         pageCache.set(key, { at: Date.now(), s: next });
         return next;
