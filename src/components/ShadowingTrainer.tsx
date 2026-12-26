@@ -304,7 +304,6 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [],
         onClose={view === 'library' ? onClose : undefined}
         onBack={view === 'library' ? onBack : back}
         onHelp={() => setHelpOpen(h => !h)}
-        tools={(view === 'play' || view === 'review') && <IconBtn title="تنظیمات" onClick={() => setGear(true)}><span aria-hidden>⚙️</span></IconBtn>}
         trailing={view === 'import' && <IconBtn title="اطلاعات منابع" onClick={() => setInfo(true)}><b className="text-primary">!</b></IconBtn>}
         className={view === 'play' || view === 'review' ? 'w-full !my-0 [&_h3]:truncate' : ''}
       />
@@ -1293,23 +1292,33 @@ const PlayView: React.FC<{
       </div>
   );
 
+  const sideBtn = 'w-8 h-10 min-[400px]:w-10 shrink-0 flex items-center justify-center disabled:opacity-30';
   const transport = (
       <div className="rounded-xl bg-sunken p-1.5 space-y-1" dir="ltr">
-        <div className={fs ? '[@media(max-height:500px)]:hidden' : ''}><Wave peaks={peaks} segs={segs} cur={idx} t={t} duration={dur} onSeek={time => { const i = segIndexAt(segs, time); if (i >= 0) playSeg(i); }} /></div>
-        <div className={`flex items-center justify-center text-ink ${fs ? 'gap-0.5 min-[400px]:gap-2.5 [&>button]:min-w-10 [&>button]:min-h-11 [&>button]:flex [&>button]:items-center [&>button]:justify-center' : 'gap-4'}`}>
-          <SkipButton dir="prev" aria-label="جملهٔ قبل" onClick={goPrev} disabled={idx === 0} />
-          <button data-no-ico type="button" aria-label="پخش دوباره" onClick={() => { closeFsPanel(); playSeg(idx); }} disabled={!ready} className="p-1 disabled:opacity-30"><RotateCcw size={17} /></button>
-          <PlayButton playing={playing} onClick={toggle} disabled={!ready} />
-          <button data-no-ico type="button" aria-label="تکرار خودکار" onClick={() => setLoop(l => !l)} className={`p-1 rounded-lg ${loop ? 'bg-primary-solid text-white' : ''}`}><Repeat size={17} /></button>
-          <SkipButton dir="next" aria-label="جملهٔ بعد" onClick={() => goNext()} />
-          {fs && (
-            <button type="button" aria-label={listening ? 'گوش می‌دهم' : rec === 'rec' ? 'توقف ضبط' : 'میکروفون'} onClick={mic} disabled={listening} className={`w-9 h-9 rounded-full border border-line flex items-center justify-center ${listening || rec === 'rec' ? 'animate-pulse bg-rose-600 text-white' : ''}`}>
-              {rec === 'rec' ? <Square size={17} /> : <Mic size={17} />}
-            </button>
-          )}
-          {/* در تمام‌صفحه سربرگ دیده نمی‌شود؛ پس تنظیمات کنار دکمه‌های پخش است */}
-          {fs && <button type="button" aria-label="تنظیمات ویدیو" title="تنظیمات ویدیو" onClick={onGearOpen}><Settings size={19} /></button>}
+        {/* تنظیمات سمت چپ، پخش در وسط (قبلی و بعدی چسبیده به آن)، خروج از تمام‌صفحه سمت راست */}
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center text-ink">
+          <div className="flex items-center justify-between">
+            <button data-no-ico type="button" aria-label="تنظیمات تمرین" title="تنظیمات تمرین" onClick={onGearOpen} className={sideBtn}><Settings size={20} /></button>
+            <button data-no-ico type="button" aria-label="پخش دوباره" title="پخش دوباره" onClick={() => { closeFsPanel(); playSeg(idx); }} disabled={!ready} className={sideBtn}><RotateCcw size={18} /></button>
+          </div>
+          <div className="flex items-center gap-1 min-[400px]:gap-3">
+            <SkipButton dir="prev" aria-label="جملهٔ قبل" onClick={goPrev} disabled={idx === 0} />
+            <PlayButton playing={playing} onClick={toggle} disabled={!ready} />
+            <SkipButton dir="next" aria-label="جملهٔ بعد" onClick={() => goNext()} />
+          </div>
+          <div className="flex items-center justify-end">
+            <button data-no-ico type="button" aria-label="تکرار خودکار" title="تکرار خودکار" aria-pressed={loop} onClick={() => setLoop(l => !l)} className={`${sideBtn} rounded-lg ${loop ? 'bg-primary-solid text-white' : ''}`}><Repeat size={18} /></button>
+            {fs && (
+              <>
+                <button data-no-ico type="button" aria-label={listening ? 'گوش می‌دهم' : rec === 'rec' ? 'توقف ضبط' : 'میکروفون'} onClick={mic} disabled={listening} className={`${sideBtn} rounded-full ${listening || rec === 'rec' ? 'animate-pulse bg-rose-600 text-white' : ''}`}>
+                  {rec === 'rec' ? <Square size={18} /> : <Mic size={18} />}
+                </button>
+                <button data-no-ico type="button" data-back aria-label="بستن تمام‌صفحه" title="بستن تمام‌صفحه" onClick={exitFs} className={sideBtn}><X size={22} /></button>
+              </>
+            )}
+          </div>
         </div>
+        <div className={fs ? '[@media(max-height:500px)]:hidden' : ''}><Wave peaks={peaks} segs={segs} cur={idx} t={t} duration={dur} onSeek={time => { const i = segIndexAt(segs, time); if (i >= 0) playSeg(i); }} /></div>
         {!ready && !stageErr && <div className="text-center text-2xs text-slate-400" dir="rtl">در حال آماده‌سازی پخش‌کننده…</div>}
       </div>
   );
@@ -1397,11 +1406,6 @@ const PlayView: React.FC<{
       />
       {fs && (
         <>
-          <button type="button" data-back aria-label="بستن تمام‌صفحه" title="بستن تمام‌صفحه" onClick={exitFs}
-            className="absolute right-2 z-20 w-11 h-11 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black/80"
-            style={{ top: 'calc(0.5rem + env(safe-area-inset-top, 0px))' }}>
-            <X size={22} />
-          </button>
           <div data-fs-overlay className="absolute inset-x-0 bottom-0 z-10 max-h-[65%] overflow-y-auto overscroll-contain px-2 pb-1">
             <div className="max-w-2xl mx-auto rounded-xl border-2 border-primary bg-card/90 backdrop-blur-sm text-ink p-1.5 space-y-1.5" aria-current="true">
               {stageErr && <div className="text-xs text-danger text-center leading-5">{stageErr}</div>}
@@ -1419,8 +1423,8 @@ const PlayView: React.FC<{
       )}
       <div className={fs ? 'shrink-0 bg-card text-ink border-t border-line px-2' : 'contents'} style={fs ? { paddingBottom: 'calc(0.25rem + env(safe-area-inset-bottom, 0px))' } : undefined}>
         <div className={fs ? 'max-w-2xl mx-auto [@media(max-height:500px)]:max-w-none [@media(max-height:500px)]:flex [@media(max-height:500px)]:items-center [@media(max-height:500px)]:justify-center [@media(max-height:500px)]:gap-3' : 'contents'}>
-          {modeBar}
           {transport}
+          {modeBar}
         </div>
       </div>
 

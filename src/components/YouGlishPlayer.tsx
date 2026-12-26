@@ -3,7 +3,7 @@
  * shadow=true: بعد از هر جمله می‌ایستد تا تکرار کنی (+ تمرین با میکروفون).
  */
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { Pause, Play, RotateCcw, SkipBack, SkipForward, Mic, Eye, EyeOff, Timer, X, ChevronDown, Repeat1, Link2 } from 'lucide-react';
+import { RotateCcw, Mic, Eye, EyeOff, Timer, X, ChevronDown, Repeat1, Link2, Gauge } from 'lucide-react';
 import { PlayButton, SkipButton } from './Transport';
 import { askConfirm } from '../utils/feedback';
 import { ModalBackdrop } from './ModalBackdrop';
@@ -49,6 +49,7 @@ const captionParts = (marked: string, q: string): string[] => {
   const esc = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return marked.split(new RegExp(`(?<![\\p{L}\\p{N}])(${esc})(?![\\p{L}\\p{N}])`, 'iu'));
 };
+const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 const faNum = (n: number) => n.toLocaleString('fa-IR');
 
 export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; }> = ({ query }) => {
@@ -219,7 +220,8 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; }> = ({
     );
   }
 
-  const ctl = 'w-11 h-11 rounded-full bg-card border border-line flex items-center justify-center gap-1 text-xs font-bold disabled:opacity-40';
+  /** همان شکل دکمهٔ سرعت در پادکست: آیکون بالا، نوشته پایین، بدون کادر */
+  const ctl = 'w-11 h-11 max-[359px]:w-9 flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold disabled:opacity-40';
   const ready = status === 'ready';
   const source = /^[\w-]{11}$/.test(videoId) ? { url: `https://youtu.be/${videoId}` } : undefined;
   const passed = !!heard && heard.score >= strict;
@@ -246,6 +248,30 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; }> = ({
       )}
       {!fs && ready && videoHidden && <VideoShowBar onShow={() => setVideoHidden(false)} onFs={enterFs} source={source} />}
       <div className={fs ? 'shrink-0 max-h-[45%] overflow-y-auto bg-card text-ink p-2 space-y-1.5' : 'space-y-2'}>
+      {/* کنترل‌ها درست زیر ویدیو؛ پخش همیشه وسط، قبلی و بعدی چسبیده به آن */}
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-x-1" dir="ltr">
+        <div className="flex items-center justify-self-end">
+          <label className={`relative ${ctl} ${speed !== 1 ? 'text-primary' : 'text-muted'} ${ready ? '' : 'opacity-40'}`}>
+            <Gauge size={20} />{speed}×
+            <select aria-label="سرعت پخش" title="سرعت پخش" disabled={!ready} value={speed} onChange={e => { const v = Number(e.target.value); setSpeed(v); widget.current?.setSpeed(v); }} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+              {SPEEDS.map(r => <option key={r} value={r}>{r}×</option>)}
+            </select>
+          </label>
+          <button data-no-ico type="button" disabled={!ready} aria-pressed={loop} title="تکرار پیوستهٔ جمله" aria-label="تکرار پیوستهٔ جمله"
+            className={`${ctl} ${loop ? 'text-primary' : 'text-muted'}`} onClick={() => { setLoop(!loop); if (!loop) widget.current?.replay(); }}><Repeat1 size={20} />تکرار</button>
+        </div>
+        <div className="flex items-center gap-1">
+          <SkipButton dir="prev" aria-label="ویدیوی قبلی" disabled={!ready} onClick={() => widget.current?.previous()} />
+          <PlayButton size="lg" playing={playing} disabled={!ready} onClick={() => (playing ? widget.current?.pause() : widget.current?.play())} />
+          <SkipButton dir="next" aria-label="ویدیوی بعدی" disabled={!ready} onClick={() => widget.current?.next()} />
+        </div>
+        <div className="flex items-center justify-self-start">
+          <button data-no-ico type="button" onClick={() => setAutoStop(v => !v)} aria-pressed={autoStop} title="توقف بعد از هر جمله" aria-label="توقف بعد از هر جمله"
+            className={`${ctl} ${autoStop ? 'text-primary' : 'text-muted'}`}><Timer size={20} />توقف</button>
+          {fs && <button data-no-ico type="button" onClick={() => void speakBack()} disabled={!ready || !caption || listening} title="تکرار با میکروفون" aria-label="تکرار با میکروفون"
+            className={`${ctl} text-rose-600 ${listening ? 'animate-pulse' : ''}`}><Mic size={20} />ضبط</button>}
+        </div>
+      </div>
       {!fs && (
         <div dir="ltr" className="flex items-baseline justify-between gap-3 px-1">
           <p className="min-w-0 text-left">
@@ -278,18 +304,6 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; }> = ({
           <p className="flex-1 text-center text-sm leading-7">{showFa ? fa : <span className="text-2xs text-muted">ترجمه پنهان است</span>}</p>
         </div>
       )}
-      </div>
-      <div className="flex justify-center items-center gap-1.5 flex-wrap" dir="ltr">
-        <SkipButton dir="prev" aria-label="ویدیوی قبلی" disabled={!ready} onClick={() => widget.current?.previous()} />
-        <button type="button" disabled={!ready} aria-pressed={loop} title="تکرار پیوستهٔ جمله" aria-label="تکرار پیوستهٔ جمله"
-          className={`${ctl} ${loop ? '!bg-primary-soft !border-primary text-primary' : ''}`} onClick={() => { setLoop(!loop); if (!loop) widget.current?.replay(); }}><Repeat1 size={18} /></button>
-        <PlayButton size="lg" playing={playing} disabled={!ready} onClick={() => (playing ? widget.current?.pause() : widget.current?.play())} />
-        <SkipButton dir="next" aria-label="ویدیوی بعدی" disabled={!ready} onClick={() => widget.current?.next()} />
-        <button type="button" disabled={!ready} className={ctl} dir="ltr" title="سرعت پخش" aria-label="سرعت پخش" onClick={() => widget.current?.setSpeed(speed === 1 ? 0.75 : speed === 0.75 ? 0.5 : speed === 0.5 ? 1.25 : 1)}>{speed}×</button>
-        <button type="button" onClick={() => setAutoStop(v => !v)} aria-pressed={autoStop} title="توقف بعد از هر جمله" aria-label="توقف بعد از هر جمله"
-          className={`${ctl} ${autoStop ? '!bg-amber-400 !border-amber-500 !text-amber-950' : ''}`}><Timer size={16} /></button>
-        {fs && <button type="button" onClick={() => void speakBack()} disabled={!ready || !caption || listening} title="تکرار با میکروفون" aria-label="تکرار با میکروفون"
-            className={`${ctl} !bg-rose-600 !border-rose-600 !text-white ${listening ? 'animate-pulse' : ''}`}><Mic size={17} /></button>}
       </div>
       {fs && heard && <p className="text-xs font-bold text-center">{passed ? '✓ عالی' : '✕ دوباره امتحان کن'} · {faNum(heard.score)}٪</p>}
       {fs && micErr && <p className="text-xs text-danger text-center">{micErr}</p>}

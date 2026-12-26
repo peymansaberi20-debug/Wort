@@ -72,6 +72,15 @@ export const ZoomFrame: React.FC<FrameProps> = ({ children, initialHeight, autoC
   /** آیکون‌های روی ویدیو فقط با بودن موس روی آن، فوکوس صفحه‌کلید یا لمس دیده می‌شوند */
   const [touched, setTouched] = useState(false);
   const touchTimer = useRef(0);
+  // ردیف «اندازهٔ پنجره» اگر چند ثانیه دست نخورد، خودش بسته می‌شود
+  const [toolUse, setToolUse] = useState(0);
+  const closeTools = useRef<(() => void) | undefined>(undefined);
+  closeTools.current = actions?.onTools;
+  useEffect(() => {
+    if (!tools || fill || !closeTools.current) return;
+    const t = window.setTimeout(() => closeTools.current?.(), 4000);
+    return () => clearTimeout(t);
+  }, [tools, fill, toolUse]);
   const reveal = () => {
     setTouched(true);
     clearTimeout(touchTimer.current);
@@ -177,7 +186,7 @@ export const ZoomFrame: React.FC<FrameProps> = ({ children, initialHeight, autoC
   return (
     <div ref={rootRef} className={fill ? 'w-full h-full' : 'w-full space-y-2'} dir="ltr">
       {/* انتخابگر نسبت ابعاد و اندازهٔ پنجره */}
-      <div className={fill || !tools ? 'hidden' : 'flex gap-1.5 flex-wrap items-center'}>
+      <div onClick={() => setToolUse(n => n + 1)} className={fill || !tools ? 'hidden' : 'flex gap-1.5 flex-wrap items-center'}>
         {ASPECT_PRESETS.map((p) => (
           <button
             key={p.label}
