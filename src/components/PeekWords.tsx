@@ -5,7 +5,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import { createPortal } from 'react-dom';
 import { BookOpen } from 'lucide-react';
 import { getFa, translateOne, useFa } from '../utils/podFa';
-import { cachedSeparable, mayBeSeparable, resolveSeparable } from '../utils/separable';
+import { cachedSeparable, mayBeSeparable, particlesIn, resolveSeparable, sentenceAt } from '../utils/separable';
 import { cleanToken } from './WordLookup';
 import { wordPool } from './QuickAddPopup';
 import { findVocabWord, matchVocab, type VocabMatch } from '../utils/vocabFind';
@@ -45,7 +45,10 @@ const Bubble: React.FC<{ word: string; context: string; match: VocabMatch; sense
     const mine = own.filter(w => w.art === x.art).map(asRow);
     return mine.length ? mine : [{ head: `${x.art} ${word}`, fa: x.fa, own: false }];
   });
-  const rows = bySense || (sep ? sepOwn : own).map(asRow);
+  // فعل جداشدنی: اول مصدرِ کامل، بعد فعل ساده (anrufen، rufen)
+  const rows = sep
+    ? [...(sepOwn.length ? sepOwn.map(asRow) : [{ head: sep.lemma, fa: sep.fa, own: false }]), ...own.filter(w => !sepOwn.includes(w)).map(asRow)]
+    : bySense || own.map(asRow);
   const needGoogle = !sep && !rows.length;
   const fa = sep ? sep.fa : needGoogle ? getFa(word) : '';
   useEffect(() => {
@@ -78,7 +81,6 @@ const Bubble: React.FC<{ word: string; context: string; match: VocabMatch; sense
     <span ref={ref} role="tooltip" dir="rtl" data-no-lookup
       className={`${anchor ? 'fixed left-0 top-0 z-[950] pointer-events-none' : 'absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-30'} w-max max-w-[min(16rem,80vw)] whitespace-normal rounded-xl bg-white text-slate-900 px-3 py-1.5 ${long ? 'text-xs leading-5' : 'text-sm leading-6'} font-bold shadow-lg`}
       style={{ textShadow: 'none' }}>
-      {sep && <bdi dir="ltr" className="block text-center">{sep.lemma}</bdi>}
       {rows.length ? rows.slice(0, MAX_ROWS).map((w, i) => (
         <span key={i} data-own={w.own || undefined} className={`block ${i ? 'mt-1 border-t border-slate-200 pt-1' : ''}`}>
           <span dir="ltr" className="flex items-center justify-center gap-1 text-2xs font-semibold leading-4 text-slate-500">
@@ -112,7 +114,8 @@ interface Props {
   wordClass?: (token: string, index: number, at: number) => string;
   /** سبک خط زیر واژهٔ تازه */
   newClass?: string;
-  onAdd?: (word: string, key: string, wasPlaying: boolean) => void;
+  /** art و meaning وقتی از متن معلوم است (das Steuer) */
+  onAdd?: (word: string, key: string, wasPlaying: boolean, art?: string, meaning?: string) => void;
   findWord?: (token: string) => Word | null;
   onProfile?: (word: Word, wasPlaying: boolean) => void;
   onPeek?: (open: boolean, touch: boolean) => void;
@@ -194,22 +197,34 @@ export const PeekWords: React.FC<Props> = ({ text, context, player, resetKey, fl
         const line = peek?.line ?? text;
         const whole = peek?.context ?? context ?? text;
         const before = whole.slice(0, Math.max(0, whole.indexOf(line)) + from).trimEnd();
-        const atStart = !before || /[.!?…:]["“”»«)]*$/.test(before) || /^[„“"«»–—-]/.test(tok);
+        const atStart = !/\p{Lu}/u.test(whole) || !before || /[.!?…:]["“”»«)]*$/.test(before) || /^[„“"«»–—-]/.test(tok);
         const parts = sentencesWords(word);
-        const matches = parts.map(w => matchVocab(w, wordPool.current, atStart));
+        // شکستِ خط زیرنویس پایان جمله نیست، وگرنه «ihr ein / Schälchen» پیشوند ein حساب می‌شود
+        const flat = whole.replace(/\n/g, ' ');
+        const particles = particlesIn(sentenceAt(flat, before.length + 1));
+        const matches = parts.map(w => matchVocab(w, wordPool.current, atStart, particles));
         const match = matches.find(m => m.sure.length) || matches.find(m => m.guess.length);
-        let entry = parts.map(find).find(Boolean);
-        // حدسی که اسم‌بودنش با متن نمی‌خواند (Stelle ≠ stellen) مدخلِ این واژه نیست
-        if (entry && !match && parts.some(w => findVocabWord(w, wordPool.current))) entry = undefined;
+        // کلیک همان مدخلی را باز می‌کند که حباب نشان می‌دهد
+        let entry: Word | null | undefined = match?.sure[0] ?? match?.guess[0];
+        if (!match) {
+          entry = parts.map(find).find(Boolean);
+          // تطبیقی که با متن نمی‌خواند (stelle ≠ die Stelle) مدخلِ این واژه نیست
+          if (entry && parts.some(w => findVocabWord(w, wordPool.current))) entry = undefined;
+        }
+        const senses = sensesAt(word, before);
+        const sense = senses?.length === 1 ? senses[0] : undefined;
+        // آرتیکلِ دیگر = واژهٔ دیگر: das Steuer پروفایلِ die Steuer را باز نمی‌کند
+        const otherArt = !!(sense && entry && entry.art !== sense.art);
+        if (otherArt) entry = match?.sure.find(w => w.art === sense!.art);
         const shown: VocabMatch = match || { sure: entry ? [entry] : [], guess: [] };
-        const fresh = entry ? undefined : sentencesWords(word).find(w => { const key = normToken(w); return isNew(key) && !added.has(key); });
+        const fresh = entry ? undefined : otherArt ? word : sentencesWords(word).find(w => { const key = normToken(w); return isNew(key) && !added.has(key); });
         const profile = () => {
           const was = handOff();
           if (onProfile) onProfile(entry!, was); else openWindow('wb-open-word-profile', entry, was, player);
         };
         const add = () => {
           const key = normToken(fresh!), was = handOff();
-          if (onAdd) onAdd(fresh!, key, was); else openWindow('wb-quick-add', { de: fresh, art: '', onSaved: () => markVideoAdded([key]) }, was, player);
+          if (onAdd) onAdd(fresh!, key, was, ...(sense ? [sense.art, sense.fa] as const : [])); else openWindow('wb-quick-add', { de: fresh, art: sense?.art || '', meaning: sense?.fa, onSaved: () => markVideoAdded([key]) }, was, player);
         };
         /** پروفایل یا افزودن برای مصدر فعل جداشدنی (بدون مصدر = همان واژه) */
         const go = (lemma?: string) => {
@@ -252,7 +267,7 @@ export const PeekWords: React.FC<Props> = ({ text, context, player, resetKey, fl
             onClick={e => { e.stopPropagation(); act(e.currentTarget, pointer.current !== 'mouse'); }}
             onKeyDown={e => { if (e.key === 'Enter') act(e.currentTarget, false); }}
             onBlur={() => { if (pointer.current === 'mouse') leave(); }}
-          >{pre}<span data-new={fresh ? '' : undefined} className={fresh ? newClass : undefined}>{core}</span>{post}{peek?.i === i && <Bubble key={word} word={word} context={peek.context} match={shown} senses={sensesAt(word, before)} touch={peek.touch} anchor={float ? peek.el : undefined} />}</span>
+          >{pre}<span data-new={fresh ? '' : undefined} className={fresh ? newClass : undefined}>{core}</span>{post}{peek?.i === i && <Bubble key={word} word={word} context={peek.context} match={shown} senses={senses} touch={peek.touch} anchor={float ? peek.el : undefined} />}</span>
         );
       })}
     </>

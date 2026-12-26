@@ -287,8 +287,8 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
       driver.current?.play()?.catch(() => undefined);
     }, 300);
   };
-  const quickAdd = (word: string, key: string, wasPlaying: boolean) =>
-    openThenResume('wb-quick-add', { de: word, art: '', onSaved: () => markVideoAdded([key]) }, wasPlaying);
+  const quickAdd = (word: string, key: string, wasPlaying: boolean, art = '', meaning?: string) =>
+    openThenResume('wb-quick-add', { de: word, art, meaning, onSaved: () => markVideoAdded([key]) }, wasPlaying);
   const openProfile = (word: Word, wasPlaying: boolean) => openThenResume('wb-open-word-profile', word, wasPlaying);
 
   useEffect(() => {

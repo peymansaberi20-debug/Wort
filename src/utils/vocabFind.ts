@@ -54,23 +54,42 @@ const indexOf = (words: Word[]) => {
 
 const isNoun = (w: Word) => !!w.art || /^\p{Lu}/u.test(stripHeadAnnotation(w.de || '').replace(/^sich\s+/i, '').trim());
 
+const SEPARABLE = 'ab an auf aus bei da dar durch ein empor entgegen fern fest fort frei gleich her heran herauf heraus herein herum herunter hervor hin hinauf hinaus hinein hinter hinunter hinzu hoch kennen los mit nach nieder statt teil um unter über voll voran vorbei vor weg weiter wider wieder zu zurecht zurück zusammen ran rauf raus rein rüber runter rum drauf dran'.split(' ');
+const PREFIXED = [...SEPARABLE, 'be', 'emp', 'ent', 'er', 'ge', 'miss', 'ver', 'zer'].map(normToken);
+
+/** پیشوندِ فعلی که در خودِ توکن نیست: «stelle» نه herstellen است نه bestellen.
+ *  شرطِ هم‌حرف‌بودنِ ریشه، فعل‌هایی مثل geben (gibt) را بیرون نمی‌اندازد. */
+function missingPrefixes(w: Word, key: string): string[] {
+  if (isNoun(w)) return [];
+  const lemma = core(stripHeadAnnotation(w.de || ''));
+  return PREFIXED.filter(p => lemma.startsWith(p) && lemma.length >= p.length + 3 && !key.startsWith(p) && key[0] === lemma[p.length]);
+}
+
 export interface VocabMatch { sure: Word[]; guess: Word[] }
 
-/** همهٔ مدخل‌های هم‌شکل برای نمایش معنی.
+/** همهٔ مدخل‌های هم‌شکل برای نمایش معنی و باز کردن پروفایل.
  *  sure = خود واژه یا صرفِ ثبت‌شده؛ guess = فقط ریشه یا فرمِ جداشده (فقط وقتی sure خالی است).
- *  atStart = اول جمله، که حرف بزرگ نشان‌دهندهٔ اسم‌بودن نیست. */
-export function matchVocab(token: string, words: Word[], atStart = false): VocabMatch {
+ *  atStart = اول جمله، که حرف بزرگ/کوچک چیزی دربارهٔ اسم‌بودن نمی‌گوید.
+ *  particles = پیشوندهای جداشده‌ای که در انتهای همین جمله آمده‌اند. */
+export function matchVocab(token: string, words: Word[], atStart = false, particles: string[] = []): VocabMatch {
   const key = normToken(token);
   if (key.length < 2) return { sure: [], guess: [] };
   const ix = indexOf(words);
   const noun = /^\p{Lu}/u.test(token);
   const fits = (w: Word) => isNoun(w) === noun;
-  let sure = [...new Set([...(ix.lemma.get(key) || []), ...(ix.form.get(key) || [])])];
-  if (!atStart && sure.some(fits)) sure = sure.filter(fits);
+  const possible = (w: Word) => !missingPrefixes(w, key).length;
+  // «stelle … her»: herstellen فقط وقتی «her» واقعاً در جمله باشد
+  const joined = particles.map(normToken).flatMap(p =>
+    [...(ix.split.get(key) || []), ...(ix.stems.get(stem(p + key)) || [])]
+      .filter(w => !isNoun(w) && core(stripHeadAnnotation(w.de || '')).startsWith(p)));
+  let sure = [...(ix.lemma.get(key) || []), ...(ix.form.get(key) || [])].filter(possible);
+  // حرف کوچک وسط جمله هرگز اسم نیست؛ حرف بزرگ ممکن است فعلِ اسم‌شده باشد
+  if (!atStart && (!noun || sure.some(fits))) sure = sure.filter(fits);
   sure.sort((a, b) => Number(fits(b)) - Number(fits(a)));
+  sure = [...new Set([...joined, ...sure])];
   if (sure.length) return { sure, guess: [] };
   const near = [...(ix.split.get(key) || []), ...(isBasic(key) ? [] : ix.stems.get(stem(key)) || [])];
-  return { sure, guess: [...new Set(near)].filter(w => atStart || fits(w)) };
+  return { sure, guess: [...new Set(near)].filter(w => possible(w) && (atStart || fits(w))) };
 }
 
 export function findVocabWord(token: string, words: Word[]): Word | null {

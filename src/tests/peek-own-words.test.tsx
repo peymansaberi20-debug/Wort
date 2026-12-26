@@ -19,7 +19,8 @@ test('all meanings; wrong stem guesses are dropped', () => {
   assert.deepEqual(names('essen'), [['خوردن'], []]);
   assert.deepEqual(names('Essen'), [['غذا'], []]);
   assert.equal(names('Essen', true)[0].length, 2);
-  assert.deepEqual(names('rief'), [[], ['anrufen']]);
+  assert.deepEqual(names('rief'), [[], []]);
+  assert.deepEqual(matchVocab('rief', lib, false, ['an']).sure.map(x => x.de), ['anrufen']);
 });
 
 test('hover: own words need no network; a new word waits before the request', async () => {
