@@ -243,13 +243,13 @@ const MediaStage: React.FC<StageProps> = ({ clip, src, onDriver, onEnded, onErro
 };
 
 /* ───────────────────────── صفحهٔ اصلی ───────────────────────── */
-interface Props { onClose?: () => void; onBack?: () => void; words?: Word[]; initialLink?: string; startImport?: boolean; /** تب «ویدیو»: فهرست بزرگ + پخش مستقیم تمام‌صفحه */ videoTab?: boolean; onShadowing?: () => void }
+interface Props { onClose?: () => void; onBack?: () => void; words?: Word[]; initialLink?: string; /** دقیقه‌ها؛ با دادن آن، ساخت تمرین خودکار شروع می‌شود */ initialRange?: Range; startImport?: boolean; /** تب «ویدیو»: فهرست بزرگ + پخش مستقیم تمام‌صفحه */ videoTab?: boolean; onShadowing?: () => void }
 
-export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [], initialLink = '', startImport, videoTab, onShadowing }) => {
+export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [], initialLink = '', initialRange, startImport, videoTab, onShadowing }) => {
   /** ویدیویی که قبلاً اضافه شده، دوباره ساخته نمی‌شود */
   const [existing] = useState(() => {
     const id = parseYouTubeId(initialLink);
-    return id ? loadClips().find(c => c.source?.type === 'youtube' && c.source.id === id)?.id || null : null;
+    return id ? loadClips().find(c => c.source?.type === 'youtube' && c.source.id === id && (initialRange && rangeLabel(initialRange) ? c.title.endsWith(rangeLabel(initialRange)) : !c.title.endsWith(' min)')))?.id || null : null;
   });
   const [view, setView] = useState<View>(existing ? 'play' : initialLink || startImport ? 'import' : 'library');
   const [clips, setClips] = useState<ShadowClip[]>(() => loadClips());
@@ -362,7 +362,7 @@ export const ShadowingTrainer: React.FC<Props> = ({ onClose, onBack, words = [],
         />
       )}
       {view === 'import' && (
-        <ImportView searchOnly={videoTab} watch={watch} onExit={() => { setWatch(null); setView('library'); }} initialLink={initialLink} onCreated={(clip, play) => { persist(clip); share(clip); setActiveId(clip.id); setView(play ? 'play' : 'edit'); }} />
+        <ImportView searchOnly={videoTab} watch={watch} onExit={() => { setWatch(null); setView('library'); }} initialLink={initialLink} initialRange={initialRange} onCreated={(clip, play) => { persist(clip); share(clip); setActiveId(clip.id); setView(play ? 'play' : 'edit'); }} />
       )}
       {view === 'edit' && active && (
         <EditView clip={active} onSave={c => { persist(c); share(c); showToast('ذخیره شد'); setView('play'); }} />
@@ -460,7 +460,7 @@ const NO_TEXT_WARN = 'چون متن وارد نکردی، موقع Shadowing ه�
 type SourceTab = 'file' | 'url' | 'youtube' | 'search' | 'podcast';
 const SOURCE_TABS: [SourceTab, string, string][] = [['file', '📁', 'فایل'], ['url', '🔗', 'لینک فایل'], ['youtube', '▶️', 'لینک یوتیوب'], ['search', '🔎', 'جستجو'], ['podcast', '🎙', 'پادکست']];
 
-const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void; initialLink?: string; searchOnly?: boolean; watch?: VideoHit | null; onExit?: () => void }> = ({ onCreated, initialLink = '', searchOnly, watch, onExit }) => {
+const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void; initialLink?: string; initialRange?: Range; searchOnly?: boolean; watch?: VideoHit | null; onExit?: () => void }> = ({ onCreated, initialLink = '', initialRange, searchOnly, watch, onExit }) => {
   const [file, setFile] = useState<File | null>(null);
   const [link, setLink] = useState(initialLink);
   const [title, setTitle] = useState('');
@@ -569,10 +569,13 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
     if (parsed.kind !== 'timed') return;
     setBusy('در حال آماده‌سازی…');
     const t = title.trim() || (await fetchYouTubeTitle(url)) || 'ویدیوی یوتیوب';
-    const segs = fixSegs(merge ? chunkSegs(parsed.segs) : parsed.segs, 0);
+    const part = initialRange && id === parseYouTubeId(initialLink) ? initialRange : null;
+    const lines = part ? inRange(parsed.segs, part) : parsed.segs;
+    if (!lines.length) { showToast('در این بازه جمله‌ای نیست؛ دقیقه‌ها را تغییر بده', true); return; }
+    const segs = fixSegs(merge ? chunkSegs(lines) : lines, 0);
     if (!segs.length) { showToast('جمله‌ای پیدا نشد؛ متن زمان‌دار را بررسی کن', true); return; }
     finish({
-      id: newClipId(), title: t, lvl, genre, kind: 'video', mime: '', size: 0, duration: 0, createdAt: Date.now(),
+      id: newClipId(), title: t + (part ? rangeLabel(part) : ''), lvl, genre, kind: 'video', mime: '', size: 0, duration: 0, createdAt: Date.now(),
       segs, prog: {}, source: { type: 'youtube', id, url },
     }, '');
   };
@@ -671,6 +674,13 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
       showToast(e?.message || 'گرفتن زیرنویس ناموفق بود؛ از مرحلهٔ ۲ استفاده کن', true);
     } finally { oneStep.current = false; setBusy(''); }
   };
+
+  const autoRan = useRef(false);
+  React.useEffect(() => {
+    if (!initialRange || !ytId || autoRan.current) return;
+    autoRan.current = true;
+    void quickStart();
+  }, []);
 
   const build = async () => {
     const url = link.trim();

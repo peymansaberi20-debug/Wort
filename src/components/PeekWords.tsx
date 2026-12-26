@@ -79,7 +79,7 @@ const Bubble: React.FC<{ word: string; context: string; match: VocabMatch; sense
   });
   const node = (
     <span ref={ref} role="tooltip" dir="rtl" data-no-lookup
-      className={`${anchor ? 'fixed left-0 top-0 z-[950] pointer-events-none' : 'absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-30'} w-max max-w-[min(16rem,80vw)] whitespace-normal rounded-xl bg-white text-slate-900 px-3 py-1.5 ${long ? 'text-xs leading-5' : 'text-sm leading-6'} font-bold shadow-lg`}
+      className={`${anchor ? 'fixed left-0 top-0 z-[10000] pointer-events-none' : 'absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-30'} w-max max-w-[min(16rem,80vw)] whitespace-normal rounded-xl bg-white text-slate-900 px-3 py-1.5 ${long ? 'text-xs leading-5' : 'text-sm leading-6'} font-bold shadow-lg`}
       style={{ textShadow: 'none' }}>
       {rows.length ? rows.slice(0, MAX_ROWS).map((w, i) => (
         <span key={i} data-own={w.own || undefined} className={`block ${i ? 'mt-1 border-t border-slate-200 pt-1' : ''}`}>

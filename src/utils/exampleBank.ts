@@ -210,6 +210,21 @@ export async function translateByEngine(de: string): Promise<string> {
   return out;
 }
 
+/** ترجمهٔ یک واژه/عبارت به‌صورت فرهنگ‌لغتی (مترجم جمله‌ای برای sofern اشتباه می‌دهد) */
+export async function translateTerm(de: string): Promise<string> {
+  const saved = await getExplain<string>('trterm', [de]);
+  if (typeof saved === 'string' && saved) return saved;
+  if (!hasApiKey() || de.split(/\s+/).length > 5) return translateByEngine(de);
+  const raw = await generateText(
+    `You are a German-Persian dictionary. Give the 1-3 most important Persian equivalents of the German word or expression "${de}" (function words such as conjunctions must keep their grammatical meaning), ordered by importance, separated by " / ". Return ONLY the Persian text.`,
+    { timeoutMs: 30000, retries: 1 }
+  );
+  const out = String(raw || '').trim().replace(/^["«“]+|["»”]+$/g, '');
+  if (!out) return translateByEngine(de);
+  saveExplain('trterm', [de], out);
+  return out;
+}
+
 /** جمله‌هایی که از قبل در خود واژه هست (برای تکراری‌نبودن) */
 export const existingKeys = (w: Word): Set<string> =>
   new Set([w.ex, w.ex2].filter(Boolean).map(s => key(String(s))));
