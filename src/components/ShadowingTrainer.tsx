@@ -753,7 +753,7 @@ const ImportView: React.FC<{ onCreated: (c: ShadowClip, play?: boolean) => void;
       </div>
       <div ref={textStep} className="space-y-1">
         <div className="text-xs font-bold">۲. زیرنویس یا متن (توصیه‌شده)</div>
-        {ytId && <SubtitleFetcher ytId={ytId} hasText={!!text.trim()} onText={setText} />}
+        {ytId && <SubtitleFetcher ytId={ytId} existing={text} hasText={!!text.trim()} onText={setText} />}
         <textarea
           dir="ltr" rows={6} className={`${inp} font-mono text-xs`} value={text} onChange={e => setText(e.target.value)}
           placeholder={'SRT / VTT یا متن کپی‌شده از Show transcript یوتیوب:\n0:04  Entschuldigung, mein Auto steht drin.\n0:07  Könnten Sie mir helfen?\n\nیا فقط جمله‌ها، هر خط یکی (برای فایل/لینک دانلودشده).'}

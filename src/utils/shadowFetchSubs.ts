@@ -52,25 +52,39 @@ export const keepSubs = (id: string, segs: { start: number; end: number; de: str
   try { localStorage.setItem(CACHE + id, raw); } catch { /* حافظه پر */ }
   markSubs(id, raw);
 };
-export const dropSubs = (id: string) => { try { localStorage.removeItem(CACHE + id); } catch { /* ignore */ } markSubs(id, null); };
+export const dropSubs = (id: string) => { try { localStorage.removeItem(CACHE + id); localStorage.removeItem('shadow_ai_parts_' + id); } catch { /* ignore */ } markSubs(id, null); };
 
 export async function fetchSubs(id: string, want = 'de', force = false): Promise<Subs> {
   // هر ویدیو فقط یک بار از سهمیه کم می‌کند
   try { const c = !force && localStorage.getItem(CACHE + id + (want === 'de' ? '' : `_${want}`)); if (c) return JSON.parse(c); } catch { /* ignore */ }
   const key = getSubKey();
-  const q = new URLSearchParams({ url: `https://www.youtube.com/watch?v=${id}`, lang: want, mode: 'native' });
-  let { status, data } = await call(`${API}?${q}`, key);
-  if (status === 202) {
-    const job = data.jobId;
-    for (let i = 0; i < 40; i++) {
-      await wait(2000);
-      ({ data } = await call(`${API}/${job}`, key));
-      if (data.status === 'completed' || data.status === 'failed') break;
+  const request = async (lang: string) => {
+    const q = new URLSearchParams({ url: `https://www.youtube.com/watch?v=${id}`, lang, mode: 'native' });
+    let { status, data } = await call(`${API}?${q}`, key);
+    if (status === 202) {
+      const job = data.jobId;
+      for (let i = 0; i < 40; i++) {
+        await wait(2000);
+        ({ data } = await call(`${API}/${job}`, key));
+        if (data.status === 'completed' || data.status === 'failed') break;
+      }
     }
+    return data;
+  };
+  let data = await request(want);
+  const langs: string[] = Array.isArray(data?.availableLangs) ? data.availableLangs : [];
+  // Supadata به‌جای زبانِ نبوده، اولین زبان موجود را می‌دهد؛ شاید با کد دیگری هست (de-DE, de-AT)
+  if (!String(data?.lang || '').startsWith(want)) {
+    const other = langs.find(l => l.startsWith(want) && l !== want);
+    if (other) data = await request(other);
   }
   if (!Array.isArray(data?.content)) throw new Error('زیرنویسی دریافت نشد.');
   const out: Subs = { srt: toSrt(data.content), lang: data.lang || '' };
   if (!out.srt) throw new Error('زیرنویس خالی بود.');
+  // زیرنویس زبان دیگر هرگز به‌جای آلمانی وارد نشود
+  if (want === 'de' && out.lang && !out.lang.startsWith('de')) {
+    throw new Error(`این ویدیو زیرنویس آلمانی آماده ندارد (موجود: ${langs.join('، ') || out.lang}).`);
+  }
   if (out.lang.startsWith(want)) { try { localStorage.setItem(CACHE + id + (want === 'de' ? '' : `_${want}`), JSON.stringify(out)); } catch { /* ignore */ } }
   return out;
 }

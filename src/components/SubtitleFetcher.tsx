@@ -4,11 +4,13 @@ import { btnPrimary, inp } from './ui';
 import { downsubUrl, fetchSubs, getSubKey, setSubKey } from '../utils/shadowFetchSubs';
 
 import { parseTranscript } from '../utils/shadowSubtitles';
+import { AiSubsPanel } from './AiSubsPanel';
 
 /** timedOnly (صفحهٔ تماشا): فقط متن زمان‌دار پذیرفته می‌شود و زیرنویس غیرآلمانی رد می‌شود */
-type Props = { ytId: string; hasText: boolean; onText: (t: string) => void; timedOnly?: boolean; force?: boolean };
+/** existing = زیرنویس زمان‌دار فعلی، تا بخش‌های آماده دوباره ساخته نشوند */
+type Props = { ytId: string; existing?: string; hasText: boolean; onText: (t: string) => void; timedOnly?: boolean; force?: boolean };
 
-export const SubtitleFetcher: React.FC<Props> = ({ ytId, hasText, onText, timedOnly, force }) => {
+export const SubtitleFetcher: React.FC<Props> = ({ ytId, existing = '', hasText, onText, timedOnly, force }) => {
   const [key, setKey] = useState(getSubKey);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
@@ -33,7 +35,7 @@ export const SubtitleFetcher: React.FC<Props> = ({ ytId, hasText, onText, timedO
       filled.current = r.srt;
       give(r.srt, r.lang.startsWith('de') ? `زیرنویس آلمانی وارد شد.${timedOnly ? '' : ' «ساخت جمله‌ها» را بزن.'}` : wrong);
     } catch (e: any) {
-      if (current.current === id) setMsg(e?.message || 'دریافت ناموفق بود.');
+      if (current.current === id) { setMsg(e?.message || 'دریافت ناموفق بود.'); }
     } finally { setBusy(false); }
   };
 
@@ -88,6 +90,7 @@ export const SubtitleFetcher: React.FC<Props> = ({ ytId, hasText, onText, timedO
             </div>
           </div>
         )}
+      <AiSubsPanel ytId={ytId} existing={existing} onText={t => { filled.current = t; give(t, ''); }} />
       <div className="flex flex-wrap gap-3 text-2xs font-bold text-primary">
         <a className="underline" href={`https://www.youtube.com/watch?v=${ytId}`} target="_blank" rel="noreferrer" onClick={leave}>کپی از یوتیوب</a>
         <a className="underline" onClick={leave} href={downsubUrl(ytId)} target="_blank" rel="noreferrer">دانلود از DownSub</a>

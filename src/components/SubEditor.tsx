@@ -6,6 +6,7 @@ import { SubtitleFetcher } from './SubtitleFetcher';
 import { btnPrimary, chip, inp } from './ui';
 import { getFa, setFaMany } from '../utils/podFa';
 import { parseTranscript } from '../utils/shadowSubtitles';
+import { toSrt } from '../utils/shadowFetchSubs';
 import type { Line } from '../utils/videoSubs';
 
 type Row = { start: number; end: number; de: string; fa: string };
@@ -22,6 +23,8 @@ export const SubEditor: React.FC<Props> = ({ ytId, lines, onText, onSave, onClos
   const [ask, setAsk] = useState<'' | 'wipe' | 'close'>('');
   const [msg, setMsg] = useState('');
   useEffect(() => { lockScroll(); return unlockScroll; }, []);
+  // با رسیدن اولین تکهٔ هوش مصنوعی، این بخش نباید خودش بسته شود
+  const [openLoad] = useState(!lines.length);
   // زیرنویس تازه (دانلود یا فایل) جای فهرست را می‌گیرد
   useEffect(() => { setRows(toRows(lines)); setDirty(false); }, [lines]);
 
@@ -59,10 +62,10 @@ export const SubEditor: React.FC<Props> = ({ ytId, lines, onText, onSave, onClos
         <input type="search" className={inp} value={q} onChange={e => { setQ(e.target.value); setLimit(40); }} placeholder="جستجوی جمله (آلمانی یا فارسی)" />
         {msg && <p role="status" className="text-2xs text-muted">{msg}</p>}
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-2">
-          <details open={!lines.length} className="rounded-xl border border-line p-2">
+          <details open={openLoad} className="rounded-xl border border-line p-2">
             <summary className="text-xs font-bold text-primary cursor-pointer">دانلود و بارگذاری</summary>
             <div className="pt-2 space-y-2">
-              {ytId ? <SubtitleFetcher ytId={ytId} hasText={lines.length > 0} force={lines.length > 0} onText={t => { if (t) onText(t); }} timedOnly />
+              {ytId ? <SubtitleFetcher ytId={ytId} existing={toSrt(rows.map(r => ({ text: r.de, offset: r.start * 1000, duration: (r.end - r.start) * 1000 })))} hasText={lines.length > 0} force={lines.length > 0} onText={t => { if (t) onText(t); }} timedOnly />
                 : <label className={`${chip(false)} inline-block cursor-pointer`}>بارگذاری از فایل<input type="file" accept=".srt,.vtt,.txt" className="hidden" onChange={e => { void file(e.target.files?.[0]); e.target.value = ''; }} /></label>}
             </div>
           </details>

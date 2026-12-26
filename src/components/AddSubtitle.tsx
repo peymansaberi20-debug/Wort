@@ -54,7 +54,7 @@ export const AddSubtitle: React.FC<Props> = ({ ytId, duration, segs, onApply }) 
       <button type="button" className="text-sm font-bold" aria-expanded={open} onClick={() => setOpen(o => !o)}>افزودن / جایگزینی زیرنویس</button>
       {open && <>
         {ytId
-          ? <SubtitleFetcher ytId={ytId} hasText={!!text.trim()} onText={setText} />
+          ? <SubtitleFetcher ytId={ytId} existing={text} hasText={!!text.trim()} onText={setText} />
           : <input type="file" accept=".srt,.vtt,.txt" className="text-2xs" onChange={e => load(e.target.files?.[0])} />}
         <textarea dir="ltr" rows={5} className={inp} value={text} onChange={e => setText(e.target.value)} placeholder="زیرنویس آلمانی" />
         <button type="button" className={delBtn} disabled={!deBase && !text} onClick={() => void clear('de')}>🗑 حذف کل زیرنویس آلمانی</button>

@@ -56,16 +56,21 @@ const toBase64 = (blob: Blob): Promise<string> =>
     fr.readAsDataURL(blob);
   });
 
-export async function transcribeWithGemini(src: { youtubeUrl: string } | { blob: Blob }): Promise<string> {
+export async function transcribeWithGemini(src: { youtubeUrl: string; from?: number; to?: number } | { blob: Blob }): Promise<string> {
   const key = getApiKey('gemini');
   if (!key) throw new ShadowAiError('کلید Gemini در تنظیمات ← «اتصال به هوش مصنوعی» وارد نشده است (کلید رایگان: aistudio.google.com/apikey).');
   let mediaPart: Record<string, unknown>;
   if ('youtubeUrl' in src) {
     mediaPart = { fileData: { fileUri: src.youtubeUrl, mimeType: 'video/*' } };
+    if (src.to != null) mediaPart.videoMetadata = { startOffset: `${Math.floor(src.from || 0)}s`, endOffset: `${Math.ceil(src.to)}s` };
   } else {
     if (src.blob.size > MAX_INLINE_BYTES) throw new ShadowAiError('فایل برای ارسال به هوش مصنوعی بزرگ است (حداکثر حدود ۱۵ مگابایت). متن را از زیرنویس بچسبان.');
     mediaPart = { inlineData: { mimeType: src.blob.type || 'audio/mpeg', data: await toBase64(src.blob) } };
   }
+  const stampOf = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  const prompt = 'youtubeUrl' in src && src.to != null
+    ? `${PROMPT} Transcribe ONLY the part from ${stampOf(src.from || 0)} to ${stampOf(src.to)} of the full video, and give "t" as the time in the full video.`
+    : PROMPT;
   const model = getModel('gemini') || 'gemini-2.5-flash';
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 240000);
@@ -76,7 +81,7 @@ export async function transcribeWithGemini(src: { youtubeUrl: string } | { blob:
       signal: ctl.signal,
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify({
-        contents: [{ role: 'user', parts: [mediaPart, { text: PROMPT }] }],
+        contents: [{ role: 'user', parts: [mediaPart, { text: prompt }] }],
         generationConfig: {
           temperature: 0.1, maxOutputTokens: 32768, responseMimeType: 'application/json',
           ...(/^gemini-2\.5-flash/.test(model) ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
