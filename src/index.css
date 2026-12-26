@@ -313,3 +313,6 @@ summary.justify-between > :first-child { margin-inline-end: auto; }
 
 /* تمام‌صفحهٔ خودِ ویدیو خاموش است؛ برنامه آیکون خودش را دارد */
 video::-webkit-media-controls-fullscreen-button { display: none !important; }
+
+/* «block» در خروجی Tailwind بعد از line-clamp می‌آید و محدودیت خط را خنثی می‌کرد */
+.block.line-clamp-1, .block.line-clamp-2, .block.line-clamp-3 { display: -webkit-box; }

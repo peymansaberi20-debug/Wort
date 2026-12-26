@@ -20,7 +20,7 @@ const COURSES: Item[] = [
 ];
 const NICOS = [['A1', '4-eDoThe6qo'], ['A2', 'Lg5P2w_Ro1c'], ['B1', 'LkufozluseI']];
 /** ترتیب = اولویت: ۸ تای اول در صفحهٔ اصلی. [شناسه، رنگ، سطح تقریبی، نام شبکه در Mediathek] */
-const SENDER: (Item & { level: string })[] = ([
+export const SENDER: (Item & { level: string })[] = ([
   ['ARD-alpha', '#14506b', 'B1–C1'], ['DW', '#05506b', 'A1–C1'], ['ZDF', '#b85a10', 'B1–C1'], ['ARD', '#163a70', 'B1–C1'],
   ['KiKA', '#2f6b35', 'A2–B1'], ['WDR', '#00497a', 'B1–C1'], ['BR', '#1b5e8c', 'B1–C1'], ['3sat', '#8e1f2b', 'B2–C1'],
   ['ARTE', '#a4421f', 'B2–C1', 'ARTE.DE'], ['SWR', '#8a2432', 'B1–C1'], ['NDR', '#123a63', 'B1–C1'], ['PHOENIX', '#6b4a12', 'C1'],
@@ -101,7 +101,7 @@ export const DiscoverHome: React.FC<{ part: 'all' | 'learn' | 'channels'; onOpen
 
 export const DiscoverPage: React.FC<{ tab: string; row: (h: VideoHit) => React.ReactNode; onWatch: (h: VideoHit) => void; topic: string; onTopic: (t: string) => void }> = ({ tab, row, onWatch, topic, onTopic }) => {
   const it = ALL.find(x => `d:${x.id}` === tab);
-  if (it === FILMS) return <FilmsPage color={it.color} onWatch={onWatch} />;
+  if (it === FILMS) return <FilmsPage color={it.color} onWatch={onWatch} nets={SENDER} topic={topic} onTopic={onTopic} />;
   if (it && WEB_SITES[it.id]) return <WebChannel name={it.name} color={it.color} site={WEB_SITES[it.id]} />;
   return it ? <TvChannel name={it.name} channel={it.channel} term={it.q} yt={it.yt} color={it.color} row={row} onWatch={onWatch} topic={topic} onTopic={onTopic} /> : null;
 };

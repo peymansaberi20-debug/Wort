@@ -2,6 +2,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { SubsOnly, useSubsOnly } from './SubsOnly';
 import { Search } from 'lucide-react';
+import { NetworkShelves, type Net } from './NetworkShelves';
 import { Tile } from './TvChannel';
 import { dedupeHits } from '../utils/tvDedupe';
 import { GENRES, emptyRow, loadRow, merge, readRow, rowKey, youTube, type Genre, type Row } from '../utils/films';
@@ -68,7 +69,7 @@ const GenreRow: React.FC<{ g: Genre; big: boolean; all: number; cc: boolean; onW
   );
 };
 
-export const FilmsPage: React.FC<{ color: string; onWatch: (h: VideoHit) => void }> = ({ color, onWatch }) => {
+export const FilmsPage: React.FC<{ color: string; onWatch: (h: VideoHit) => void; nets: Net[]; topic: string; onTopic: (t: string) => void }> = ({ color, onWatch, nets, topic, onTopic }) => {
   const [all, setAll] = useState(0);
   const [cc, setCc] = useSubsOnly();
   const [draft, setDraft] = useState('');
@@ -79,6 +80,7 @@ export const FilmsPage: React.FC<{ color: string; onWatch: (h: VideoHit) => void
         <h1 className="text-xl font-extrabold">Films und Animationen</h1>
         <p dir="rtl" className="text-2xs text-white/80 text-right">فیلم و انیمیشن</p>
       </header>
+      {topic ? <><SubsOnly on={cc} onChange={setCc} /><NetworkShelves nets={nets} topic={topic} cc={cc} onWatch={onWatch} onTopic={onTopic} /></> : <>
       <form className="flex items-center gap-2 bg-card border border-line rounded-2xl px-3" onSubmit={e => { e.preventDefault(); setQ(draft.trim()); }}>
         <button data-no-ico type="submit" aria-label="جستجو" className="text-muted"><Search size={16} /></button>
         <input dir="auto" value={draft} enterKeyHint="search" aria-label="جستجوی فیلم و انیمیشن" placeholder="جستجو در فیلم و انیمیشن…" onChange={e => { setDraft(e.target.value); if (!e.target.value) setQ(''); }} className="flex-1 min-w-0 bg-transparent py-2.5 text-sm outline-none" />
@@ -88,6 +90,9 @@ export const FilmsPage: React.FC<{ color: string; onWatch: (h: VideoHit) => void
       {q ? <Results key={`${q}|${cc}`} q={q} cc={cc} onWatch={onWatch} /> : <>
       {GENRES.map((g, i) => <GenreRow key={rowKey(g, cc)} cc={cc} g={g} big={i % 3 === 0} all={all} onWatch={onWatch} />)}
       <button data-no-ico type="button" onClick={() => setAll(n => n + 1)} className={`w-full min-h-11 ${more}`}>مشاهده بیشتر</button>
+      <h2 lang="de" className="text-lg font-extrabold pt-2">Sender</h2>
+      <NetworkShelves nets={nets} topic="" cc={cc} onWatch={onWatch} onTopic={onTopic} />
+      </>}
       </>}
     </div>
   );

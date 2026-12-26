@@ -8,7 +8,7 @@ import { PageTabs } from './PageTabs';
 import React, { useState } from 'react';
 import { ChevronRight, Folder, Play, Search, Settings, Star, Trash2, X } from 'lucide-react';
 import { CompactGrid, Heading, type Card } from './pod/PodHome';
-import { DiscoverHome, DiscoverPage } from './VideoDiscover';
+import { DiscoverHome, DiscoverPage, SENDER } from './VideoDiscover';
 import { resetChannelViews } from './TvChannel';
 import { Art } from './pod/Art';
 import { askConfirm } from '../utils/feedback';
@@ -201,7 +201,7 @@ export const VideoLibrary: React.FC<{
     const topic = rest.join('|');
     return (
       <div className="space-y-2 pb-16">
-        {topic ? <button data-no-ico data-back type="button" onClick={() => setTab(base)} className="flex items-center gap-1 text-sm font-bold text-primary"><ChevronRight size={18} />بازگشت</button> : back}
+        {topic ? <button data-no-ico data-back type="button" onClick={() => setTab(topic.includes('~') ? `${base}|${topic.split('~')[0]}` : base === 'd:films' && part === 'films' ? '' : base)} className="flex items-center gap-1 text-sm font-bold text-primary"><ChevronRight size={18} />بازگشت</button> : back}
         <DiscoverPage key={base} tab={base} row={h => row(h)} onWatch={onWatch} topic={topic} onTopic={t => setTab(`${base}|${t}`)} />
       </div>
     );
@@ -366,7 +366,7 @@ export const VideoLibrary: React.FC<{
         )}
       </section>}
       {(part === 'all' || part === 'learn' || part === 'channels') && <DiscoverHome part={part} onOpen={t => { resetChannelViews(); setTab(t); }} onWatch={onWatch} />}
-      {part === 'films' && <FilmsPage color="#4a2766" onWatch={onWatch} />}
+      {part === 'films' && <FilmsPage color="#4a2766" onWatch={onWatch} nets={SENDER} topic="" onTopic={t => setTab(`d:films|${t}`)} />}
       {(part === 'all' || part === 'channels') && <YouTubeChannels onOpen={setTab} onWatch={onWatch} />}
       {mineOn && <>
       <section className="space-y-1.5">
