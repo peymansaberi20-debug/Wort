@@ -16,7 +16,7 @@ import { HANDOFF_EVENT, peekHandoff, takeHandoff, findTranscript, inRange, markD
 import { aiName, transcribe } from '../utils/whisper';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Pause, Play, Repeat, RotateCcw, SkipBack, SkipForward, Mic, Square, Trash2, Pencil, Plus, Eye, EyeOff, Merge, ChevronDown, FolderOpen, Sparkles, Link2, X, Search, Settings } from 'lucide-react';
+import { Pause, Play, Repeat, Repeat1, RotateCcw, SkipBack, SkipForward, Mic, Square, Trash2, Pencil, Plus, Eye, EyeOff, Merge, ChevronDown, FolderOpen, Sparkles, Link2, X, Search, Settings } from 'lucide-react';
 import { PlayButton, SkipButton } from './Transport';
 import type { Word } from '../types';
 import { ExerciseHeader } from './ExerciseHeader';
@@ -970,6 +970,12 @@ const PlayView: React.FC<{
   const [err, setErr] = useState('');
   const [peek, setPeek] = useState(false);
   const [showFa, setShowFa] = useState(false);
+  const [subSize, setSubSize] = useState(() => { try { return Number(localStorage.getItem('wb_shadow_subsize')) || 1; } catch { return 1; } });
+  const sizeBy = (d: number) => setSubSize(v => {
+    const n = Math.round(Math.min(1.8, Math.max(0.7, v + d)) * 10) / 10;
+    try { localStorage.setItem('wb_shadow_subsize', String(n)); } catch { /* ignore */ }
+    return n;
+  });
   const [faFail, setFaFail] = useState('');
   const onePending = useRef(new Map<string, Promise<void>>());
   const usedEye = useRef(false);
@@ -1279,9 +1285,8 @@ const PlayView: React.FC<{
     }
     const cls = tokens.map((raw, i) => {
       const n = normToken(raw);
-      const isNew = n.length >= 2 && !known.has(n);
       const isHard = hard.has(n);
-      return `${i === now ? 'bg-primary-solid text-white' : isHard ? 'text-accent' : ''} ${isNew ? 'underline decoration-dotted decoration-primary underline-offset-8' : ''}`;
+      return `${i === now ? 'bg-primary-solid text-white' : isHard ? 'text-accent' : ''}`;
     });
     const own = cls.filter((_, i) => cleanToken(tokens[i]).length >= 2 && /\p{L}/u.test(tokens[i]));
     return <PeekWords text={seg.de} context={cueContext(segs.map(s => s.de), idx)} float player={peekPlayer} resetKey={idx} wordClass={(_, i) => own[i] || ''} />;
@@ -1315,9 +1320,9 @@ const PlayView: React.FC<{
             <SkipButton dir="prev" aria-label="جملهٔ قبل" onClick={goPrev} disabled={idx === 0} />
             <PlayButton playing={playing} onClick={toggle} disabled={!ready} />
             <SkipButton dir="next" aria-label="جملهٔ بعد" onClick={() => goNext()} />
+            <button data-no-ico type="button" aria-label="تکرار خودکار" title="تکرار خودکار" aria-pressed={loop} onClick={() => setLoop(l => !l)} className={`${sideBtn} rounded-full ${loop ? 'bg-primary-soft text-primary' : ''}`}><Repeat1 size={20} /></button>
           </div>
           <div className="flex items-center justify-end">
-            <button data-no-ico type="button" aria-label="تکرار خودکار" title="تکرار خودکار" aria-pressed={loop} onClick={() => setLoop(l => !l)} className={`${sideBtn} rounded-lg ${loop ? 'bg-primary-solid text-white' : ''}`}><Repeat size={18} /></button>
             {fs && (
               <>
                 <button data-no-ico type="button" aria-label={listening ? 'گوش می‌دهم' : rec === 'rec' ? 'توقف ضبط' : 'میکروفون'} onClick={mic} disabled={listening} className={`${sideBtn} rounded-full ${listening || rec === 'rec' ? 'animate-pulse bg-rose-600 text-white' : ''}`}>
@@ -1351,23 +1356,26 @@ const PlayView: React.FC<{
       <div className={`${card} !p-2 text-center`}>
         {hasText ? (
           showText
-            ? <div dir="ltr" data-no-lookup className="text-base sm:text-lg font-bold leading-7">{renderDe()}</div>
+            ? <div dir="ltr" data-no-lookup className="text-lg font-bold leading-8" style={{ zoom: subSize }}>{renderDe()}</div>
             : <div className="text-xs text-muted py-1">متن پنهان است؛ گوش بده و تکرار کن.</div>
         ) : (
           <div className="text-xs text-muted py-1">برای این جمله متنی ثبت نشده؛ بشنو، تکرار کن و صدای خودت را با گوینده مقایسه کن.</div>
         )}
         {hasText && (
           <>
-            {(() => {
-              const eye = (
-                <button type="button" aria-label="ترجمهٔ فارسی" aria-expanded={showFa} onClick={() => { setShowFa(v => !v); if (!seg.fa) void oneFa(seg.de); }} className={`p-1 text-primary ${showFa ? 'inline-flex align-middle ms-1' : 'mt-1'}`}>
-                  {showFa ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              );
-              return showFa
-                ? <div dir="rtl" className="text-sm leading-7">{seg.fa || (faFail === seg.de ? 'ترجمه دریافت نشد؛ دوباره روی چشم بزن.' : '…')}{eye}</div>
-                : eye;
-            })()}
+            {/* چشم همیشه سمت چپ؛ ترجمه وسط‌چین زیر جملهٔ آلمانی */}
+            <div dir="ltr" className="grid grid-cols-[4rem_1fr_4rem] items-start gap-1 mt-1">
+              <button data-no-ico type="button" aria-label="ترجمهٔ فارسی" aria-expanded={showFa} onClick={() => { setShowFa(v => !v); if (!seg.fa) void oneFa(seg.de); }} className="justify-self-start p-1 text-primary">
+                {showFa ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+              <div dir="rtl" className="min-w-0 text-center text-sm text-muted leading-7" style={{ zoom: subSize }}>
+                {showFa ? seg.fa || (faFail === seg.de ? 'ترجمه دریافت نشد؛ دوباره روی چشم بزن.' : '…') : ''}
+              </div>
+              <div className="flex justify-end text-muted font-bold">
+                <button data-no-ico type="button" aria-label="کوچک‌کردن زیرنویس" onClick={() => sizeBy(-0.1)} disabled={subSize <= 0.7} className="w-8 h-8 text-2xs disabled:opacity-30">A−</button>
+                <button data-no-ico type="button" aria-label="بزرگ‌کردن زیرنویس" onClick={() => sizeBy(0.1)} disabled={subSize >= 1.8} className="w-8 h-8 text-sm disabled:opacity-30">A+</button>
+              </div>
+            </div>
           </>
         )}
       </div>
