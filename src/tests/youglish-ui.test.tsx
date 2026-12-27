@@ -32,3 +32,22 @@ test('YouGlish subtitle: same new-word line as videos, same controls, gap pause'
   assert.deepEqual(calls, ['pause', 'play']);
   await act(async () => root.unmount());
 });
+
+test('YouGlish fullscreen matches videos: glass subtitle on the video, control bar, move arrows', async () => {
+  const dom = new JSDOM('<div id="r"></div>', { url: 'https://x.test/' });
+  Object.assign(globalThis, { window: dom.window, document: dom.window.document, localStorage: dom.window.localStorage, CustomEvent: dom.window.CustomEvent, MutationObserver: dom.window.MutationObserver, IS_REACT_ACT_ENVIRONMENT: true });
+  localStorage.setItem(YG_CONSENT_KEY, '1');
+  setKnownWords([{ de: 'Wohnung' } as any]);
+  let events: any;
+  (dom.window as any).YG = { Widget: class { constructor(_id: string, o: any) { events = o.events; } fetch() {} close() {} pause() {} play() {} } };
+  const el = document.getElementById('r')!;
+  const root = createRoot(el);
+  await act(async () => root.render(<YouGlishPlayer query="teuer" />));
+  await act(async () => { events.onFetchDone({ totalResult: 3 }); events.onCaptionChange({ caption: 'Die Wohnung ist teuer.' }); });
+  await act(async () => { el.querySelector('[aria-label="تمام‌صفحه"]')!.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })); });
+  const stage = el.querySelector('[role="dialog"]')!;
+  assert.ok(stage.innerHTML.includes('110, 110, 110'));
+  assert.ok(stage.querySelector('[data-fs-bar] [aria-label="بردن زیرنویس به بالا"]'));
+  assert.ok(!stage.querySelector('.bg-card.text-ink.p-2'));
+  await act(async () => root.unmount());
+});

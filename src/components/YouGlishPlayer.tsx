@@ -3,12 +3,12 @@
  * shadow=true: بعد از هر جمله می‌ایستد تا تکرار کنی (+ تمرین با میکروفون).
  */
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { RotateCcw, Mic, Timer, CirclePause, X, ChevronDown, Repeat1, Link2 } from 'lucide-react';
+import { RotateCcw, Mic, Timer, CirclePause, X, ChevronDown, Repeat1, Link2, ArrowUp, ArrowDown } from 'lucide-react';
 import { PlayButton, SkipButton } from './Transport';
 import { showToast } from '../utils/feedback';
 import { ModalBackdrop } from './ModalBackdrop';
 import { card, chip, inp, btnPrimary } from './ui';
-import { FitLine } from './FsSubtitle';
+import { FitLine, FsSubtitle } from './FsSubtitle';
 import { get, put } from '../utils/podStudy';
 import { PeekWords } from './PeekWords';
 import { ZoomFrame, VideoShowBar } from './ShadowingCropper';
@@ -75,9 +75,9 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; }> = ({
   const [num, setNum] = useState(0);
   const [videoId, setVideoId] = useState('');
   const [strict, setStrict] = useState(() => Number(lsGet(STRICT_KEY)) || 75);
-  const [prefs, setPrefs] = useState(() => ({ de: true, fa: true, size: 1, ...get<object>(PREFS, {}) }));
+  const [prefs, setPrefs] = useState(() => ({ de: true, fa: true, size: 1, fsPos: 0, ...get<object>(PREFS, {}) }));
   // فقط همین کلیدها نوشته می‌شوند تا بقیهٔ تنظیمات تب ویدیو دست نخورد
-  const set = (p: Partial<{ de: boolean; fa: boolean; size: number }>) => { put(PREFS, { ...get<object>(PREFS, {}), ...p }); setPrefs(o => ({ ...o, ...p })); };
+  const set = (p: Partial<{ de: boolean; fa: boolean; size: number; fsPos: number }>) => { put(PREFS, { ...get<object>(PREFS, {}), ...p }); setPrefs(o => ({ ...o, ...p })); };
   const sizeBy = (d: number) => set({ size: Math.round(Math.min(1.8, Math.max(0.7, prefs.size + d)) * 10) / 10 });
   const [fa, setFa] = useState('');
   const [faErr, setFaErr] = useState('');
@@ -310,33 +310,19 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; }> = ({
   );
   const ready = status === 'ready';
   const source = /^[\w-]{11}$/.test(videoId) ? { url: `https://youtu.be/${videoId}` } : undefined;
+  const moveSubs = (d: number) => set({ fsPos: Math.min(10, Math.max(-4, prefs.fsPos + d)) });
+  const hitClass = (w: string) => (hits.has(normToken(w)) ? 'bg-amber-200 text-slate-900 font-extrabold [text-shadow:none]' : '');
+  // همان چیدمان تب ویدیو: جای پهن، همه در یک خط
+  const wide = fs
+    ? { play: '@min-[43rem]:col-start-3 @min-[43rem]:row-start-1 @min-[43rem]:flex @min-[43rem]:justify-self-start @min-[43rem]:gap-1', subs: '@min-[43rem]:col-span-1 @min-[43rem]:col-start-1 @min-[43rem]:row-start-1 @min-[43rem]:justify-self-end' }
+    : { play: '@min-[32rem]:col-start-3 @min-[32rem]:row-start-1 @min-[32rem]:flex @min-[32rem]:justify-self-start @min-[32rem]:gap-1', subs: '@min-[32rem]:col-span-1 @min-[32rem]:col-start-1 @min-[32rem]:row-start-1 @min-[32rem]:justify-self-end' };
   const passed = !!heard && heard.score >= strict;
   const act = 'rounded-xl py-3 px-1 text-2xs font-bold border flex items-center justify-center gap-1 disabled:opacity-40';
-  return (
-    <div className="space-y-2 text-right" dir="rtl">
-      {/* جای ویجت در درخت ثابت است تا تمام‌صفحه/پنهان‌کردن پخش را از نو نسازد */}
-      <div ref={stage} role={fs ? 'dialog' : undefined} aria-modal={fs || undefined} aria-label={fs ? 'پخش تمام‌صفحه' : undefined}
-        style={fs ? { padding: 'env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px)' } : undefined}
-        className={fs ? 'fixed inset-0 z-[60] !m-0 flex flex-col bg-black' : 'space-y-2'}>
-      <div className={fs ? 'flex-1 min-h-0' : videoHidden ? 'h-0 overflow-hidden invisible !m-0' : ''}>
-        <div className={fs ? 'h-full' : 'relative mx-auto rounded-2xl overflow-hidden shadow-sm bg-black'} style={fs ? undefined : { maxWidth: natural.width }}>
-          {!fs && ready && source && (
-            <button data-no-ico type="button" aria-label="کپی لینک ویدیو" title="کپی لینک ویدیو" onClick={() => void copyLink(source.url)}
-              className="absolute top-1.5 left-1.5 z-20 w-9 h-9 rounded-full bg-black/55 text-white flex items-center justify-center"><Link2 size={16} /></button>
-          )}
-          <ZoomFrame natural={natural} fill={fs} tools={sizeTools} actions={ready ? { onFs: enterFs, onHide: () => setVideoHidden(true), onTools: () => setSizeTools(v => !v), source } : undefined} initialHeight={null} nativeControls>
-            <div ref={box} dir="ltr" className="min-h-[180px]" />
-          </ZoomFrame>
-        </div>
-      </div>
-      {fs && (
-        <button data-no-ico type="button" data-back aria-label="بستن تمام‌صفحه" onClick={exitFs} className="absolute right-2 z-20 w-11 h-11 rounded-full bg-black/60 text-white flex items-center justify-center" style={{ top: 'calc(0.5rem + env(safe-area-inset-top, 0px))' }}><X size={22} /></button>
-      )}
-      {!fs && ready && videoHidden && <VideoShowBar onShow={() => setVideoHidden(false)} onFs={enterFs} source={source} />}
-      <div className={fs ? 'shrink-0 max-h-[45%] overflow-y-auto bg-card text-ink p-2 space-y-1.5' : 'space-y-2'}>
-      {/* کنترل‌ها درست زیر ویدیو، با همان چیدمان تب ویدیو */}
+  const controls = (
+    <div className="@container w-full">
       <div className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-x-1 gap-y-1 min-[430px]:gap-x-2" dir="ltr">
-        <div className={`${group} justify-self-end`}>
+        <div className={`contents ${wide.play}`}>
+        <div className={`${group} col-start-1 row-start-1 justify-self-end`}>
           <button data-no-ico type="button" disabled={!ready} aria-label={`سرعت پخش ${speed}`} aria-expanded={rateOpen} onClick={() => setRateOpen(o => !o)} className={`${round} text-2xs font-bold ${rateOpen ? on : ''}`}>{speed}×</button>
           {rateOpen && (
             <>
@@ -349,12 +335,7 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; }> = ({
           <button data-no-ico type="button" disabled={!ready} aria-pressed={loop} title="تکرار پشت‌سرهم جمله" aria-label="تکرار پشت‌سرهم جمله"
             className={`${round} ${loop ? on : ''}`} onClick={() => { stopGap(); setLoop(!loop); if (!loop) widget.current?.replay(); }}><Repeat1 size={18} /></button>
         </div>
-        <div className={group}>
-          <SkipButton dir="prev" className={fs ? '!text-white' : ''} aria-label="ویدیوی قبلی" disabled={!ready} onClick={prev} />
-          <PlayButton playing={playing || waiting} disabled={!ready} onClick={togglePlay} />
-          <SkipButton dir="next" className={fs ? '!text-white' : ''} aria-label="ویدیوی بعدی" disabled={!ready} onClick={next} />
-        </div>
-        <div className={`${group} justify-self-start`}>
+        <div className={`${group} col-start-3 row-start-1 justify-self-start`}>
           {toggle(gap > 0, 'مکث بین جمله‌ها', () => setGapOpen(o => !o), gap > 0 ? `${gap}s` : <Timer size={17} />)}
           {gapOpen && (
             <>
@@ -369,14 +350,63 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; }> = ({
           )}
           {toggle(autoStop, 'توقف بعد از هر جمله', () => { stopGap(); setAutoStop(v => !v); }, <CirclePause size={17} />)}
         </div>
-        <div className={`${group} col-span-3 justify-self-center`}>
+      </div>
+        <div className={`${group} col-start-2 row-start-1`}>
+          <SkipButton dir="prev" className={fs ? '!text-white' : ''} aria-label="ویدیوی قبلی" disabled={!ready} onClick={prev} />
+          <PlayButton playing={playing || waiting} disabled={!ready} onClick={togglePlay} />
+          <SkipButton dir="next" className={fs ? '!text-white' : ''} aria-label="ویدیوی بعدی" disabled={!ready} onClick={next} />
+        </div>
+        <div className={`${group} col-span-3 row-start-2 justify-self-center ${wide.subs}`}>
           {toggle(prefs.de, 'زیرنویس آلمانی', () => set({ de: !prefs.de }), 'DE')}
           {toggle(prefs.fa, 'زیرنویس فارسی', () => set({ fa: !prefs.fa }), 'فا')}
           <button data-no-ico type="button" aria-label="کوچک‌کردن زیرنویس" onClick={() => sizeBy(-0.1)} disabled={prefs.size <= 0.7} className={`${round} text-2xs font-bold`}>A−</button>
           <button data-no-ico type="button" aria-label="بزرگ‌کردن زیرنویس" onClick={() => sizeBy(0.1)} disabled={prefs.size >= 1.8} className={`${round} text-sm font-bold`}>A+</button>
+          {fs && <>
+            <button data-no-ico type="button" aria-label="بردن زیرنویس به بالا" title="زیرنویس بالاتر" onClick={() => moveSubs(1)} disabled={prefs.fsPos >= 10 || !(prefs.de || prefs.fa)} className={round}><ArrowUp size={17} /></button>
+            <button data-no-ico type="button" aria-label="بردن زیرنویس به پایین" title="زیرنویس پایین‌تر" onClick={() => moveSubs(-1)} disabled={prefs.fsPos <= -4 || !(prefs.de || prefs.fa)} className={round}><ArrowDown size={17} /></button>
+          </>}
           {fs && <button data-no-ico type="button" onClick={() => void speakBack()} disabled={!ready || !caption || listening} title="تکرار با میکروفون" aria-label="تکرار با میکروفون"
             className={`${round} !text-rose-600 ${listening ? 'animate-pulse' : ''}`}><Mic size={17} /></button>}
         </div>
+      </div>
+    </div>
+  );
+  return (
+    <div className="space-y-2 text-right" dir="rtl">
+      {/* جای ویجت در درخت ثابت است تا تمام‌صفحه/پنهان‌کردن پخش را از نو نسازد */}
+      <div ref={stage} role={fs ? 'dialog' : undefined} aria-modal={fs || undefined} aria-label={fs ? 'پخش تمام‌صفحه' : undefined}
+        style={fs ? { padding: 'env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px)' } : undefined}
+        className={fs ? 'fixed inset-0 z-[60] !m-0 flex flex-col bg-black' : 'space-y-2'}>
+      <div className={fs ? 'flex-1 min-h-0 flex items-center justify-center [container-type:size]' : videoHidden ? 'h-0 overflow-hidden invisible !m-0' : ''}>
+        <div className={fs ? 'relative w-full' : 'relative mx-auto rounded-2xl overflow-hidden shadow-sm bg-black'} style={fs ? { width: 'min(100cqw, 100cqh * 16 / 9)', height: 'min(100cqh, 100cqw * 9 / 16)' } : { maxWidth: natural.width }}>
+          {!fs && ready && source && (
+            <button data-no-ico type="button" aria-label="کپی لینک ویدیو" title="کپی لینک ویدیو" onClick={() => void copyLink(source.url)}
+              className="absolute top-1.5 left-1.5 z-20 w-9 h-9 rounded-full bg-black/55 text-white flex items-center justify-center"><Link2 size={16} /></button>
+          )}
+          <ZoomFrame natural={natural} fill={fs} tools={sizeTools} actions={ready ? { onFs: enterFs, onHide: () => setVideoHidden(true), onTools: () => setSizeTools(v => !v), source } : undefined} initialHeight={null} nativeControls>
+            <div ref={box} dir="ltr" className="min-h-[180px]" />
+          </ZoomFrame>
+          {fs && caption && (prefs.de || prefs.fa) && (
+            <FsSubtitle pos={prefs.fsPos} scale={prefs.size} text={caption} showDe={prefs.de} fa={prefs.fa ? fa || (faErr ? 'ترجمه در دسترس نیست' : '') : ''} player={peekPlayer} seq={`${num}|${caption}`} wordClass={hitClass} />
+          )}
+        </div>
+      </div>
+      {fs ? (
+        <div data-fs-bar className="shrink-0 p-1.5">
+          {controls}
+          {heard && <p className="text-xs font-bold text-center text-white">{passed ? '✓ عالی' : '✕ دوباره امتحان کن'} · {faNum(heard.score)}٪</p>}
+          {micErr && <p className="text-xs text-danger text-center">{micErr}</p>}
+          {legal}
+        </div>
+      ) : (
+        <>
+          {ready && videoHidden && <VideoShowBar onShow={() => setVideoHidden(false)} onFs={enterFs} source={source} />}
+          {controls}
+        </>
+      )}
+      {fs && (
+        <button data-no-ico type="button" data-back aria-label="بستن تمام‌صفحه" onClick={exitFs} className="absolute right-2 z-20 w-11 h-11 rounded-full bg-black/60 text-white flex items-center justify-center" style={{ top: 'calc(0.5rem + env(safe-area-inset-top, 0px))' }}><X size={22} /></button>
+      )}
       </div>
       {!fs && (
         <div dir="ltr" className="flex items-baseline justify-between gap-3 px-1">
@@ -401,7 +431,7 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; }> = ({
           {prefs.de && (
             <FitLine dir="ltr" noLookup className={`text-center text-lg font-bold leading-8 ${prefs.size > 1 ? '!whitespace-normal' : ''}`}>
               {caption ? <span lang="de"><PeekWords text={caption} float player={peekPlayer} resetKey={`${num}|${caption}`}
-                wordClass={w => (hits.has(normToken(w)) ? 'bg-amber-200 text-slate-900 font-extrabold' : '')} /></span> : '…'}
+                wordClass={hitClass} /></span> : '…'}
             </FitLine>
           )}
           {prefs.fa && caption && (
@@ -411,11 +441,6 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; }> = ({
           )}
         </div>
       )}
-      </div>
-      {fs && heard && <p className="text-xs font-bold text-center">{passed ? '✓ عالی' : '✕ دوباره امتحان کن'} · {faNum(heard.score)}٪</p>}
-      {fs && micErr && <p className="text-xs text-danger text-center">{micErr}</p>}
-      {fs && legal}
-      </div>
       </div>
       <div className="grid grid-cols-2 gap-2" dir="rtl">
         <button data-no-ico type="button" aria-expanded={practice} onClick={() => setPractice(v => !v)} className="w-full flex items-center gap-2 p-2 rounded-2xl border border-line bg-card text-right disabled:opacity-40">
