@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Sparkles } from 'lucide-react';
+import { Sparkles, Menu } from 'lucide-react';
 import { LOGO_192 } from '../brand';
 
 interface HeaderProps {
@@ -205,7 +205,7 @@ export const Header: React.FC<HeaderProps> = ({
             )}
           </button>
           {onMenu && (
-            <button type="button" data-no-ico onClick={onMenu} aria-label="تنظیمات" className="w-11 h-11 rounded-2xl bg-white/10 border border-white/20 text-2xl leading-none">☰</button>
+            <button type="button" data-no-ico onClick={onMenu} aria-label="تنظیمات" className="w-11 h-11 rounded-2xl bg-white/10 border border-white/20 text-2xl leading-none"><Menu size={22} strokeWidth={1.75} className="mx-auto" aria-hidden="true" /></button>
           )}
         </div>
       </header>

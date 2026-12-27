@@ -1,3 +1,4 @@
+import { Ico } from './AppIcon';
 import React, { useContext, useLayoutEffect, useRef } from 'react';
 
 /** عنوان صفحه — هم‌شکل تب‌های «ویدیو» و «پادکست» */
@@ -10,7 +11,7 @@ export const PageTitle: React.FC<{ children: React.ReactNode; action?: React.Rea
     <div className="flex items-center gap-2">
       <h1 className="text-2xl font-extrabold text-ink me-auto">{children}</h1>
       {action}
-      {back && <button type="button" data-no-ico data-back onClick={back} aria-label="بازگشت" className="w-10 h-10 flex-none rounded-xl border border-line bg-card text-2xl leading-none">←</button>}
+      {back && <button type="button" data-no-ico data-back onClick={back} aria-label="بازگشت" className="w-10 h-10 flex-none rounded-xl border border-line bg-card flex items-center justify-center text-muted"><Ico name="back" className="w-5 h-5" /></button>}
     </div>
   );
 };
