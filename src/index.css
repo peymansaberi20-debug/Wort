@@ -319,3 +319,10 @@ video::-webkit-media-controls-fullscreen-button { display: none !important; }
 
 /* متن چندخطی با «|» */
 .fc-face.fc-pipes { overflow-x: hidden; overflow-y: auto; justify-content: safe center; padding-bottom: 2.75rem; }
+
+/* صفحهٔ اول کاشی: بدون اسکرول */
+html.wb-lock, html.wb-lock body { overflow: hidden !important; height: 100%; overscroll-behavior: none; }
+
+/* نمای کاشی: ذره‌بین پایین‌تر و کم‌رنگ؛ با لمس، موس یا باز بودن پررنگ */
+html.wb-home-layout [data-pod-fab] { bottom: calc(.75rem + env(safe-area-inset-bottom)) !important; right: .75rem !important; opacity: .4; transition: opacity .2s; }
+html.wb-home-layout [data-pod-fab]:is(:hover, :active, :focus, [aria-expanded="true"]) { opacity: 1; }

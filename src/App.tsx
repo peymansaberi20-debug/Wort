@@ -131,6 +131,7 @@ import { ImportExportView } from './views/ImportExportView';
 import { SettingsView } from './views/SettingsView';
 import { SearchView, mainTabForMode } from './views/SearchView';
 import { BookOpen, Clapperboard, Dumbbell, Home, Podcast } from 'lucide-react';
+import { HomeLock } from './components/HomeLock';
 import { HomeBackContext } from './components/PageTabs';
 import { SearchFab } from './components/TabExtras';
 import { findLeafByMode } from './data/grammarCategories';
@@ -1346,11 +1347,14 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
                 />
   );
 
+  document.documentElement.classList.toggle('wb-home-layout', tiles);
+
   // صفحهٔ اول کاشی: بدون اسکرول، همه‌چیز در یک قاب
   const isHome = tiles && currentTab === 'home' && !menuOpen && (!activeExercise || exerciseHidden || exerciseSuspended);
 
   return (
-    <div className={`${isHome ? 'h-dvh overflow-hidden overscroll-none' : 'min-h-screen'} bg-page text-ink flex flex-col font-sans transition-colors duration-200`}>
+    <div className={`${isHome ? 'fixed inset-0 overflow-hidden' : 'min-h-screen'} bg-page text-ink flex flex-col font-sans transition-colors duration-200`}>
+      {isHome && <HomeLock />}
       {/* Top Application Header */}
       <Header
         onBack={handleBack}
@@ -1467,6 +1471,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
               {currentTab === 'home' && (
                 <div className="max-w-3xl w-full mx-auto flex-1 min-h-0 flex flex-col gap-3">
                   <button type="button" data-no-ico onClick={() => navigateToTab('dash')} className="rounded-2xl border border-line bg-card p-4 font-extrabold shadow-sm flex items-center justify-center gap-2 active:scale-[.98]"><Home size={20} strokeWidth={1.75} className="text-primary" aria-hidden="true" />داشبورد</button>
+                  <p className="flex-none text-center text-sm font-bold leading-7 text-muted px-2">سوپراپلیکیشن جامع یادگیری آلمانی<br /><span className="text-xs font-medium">واژگان، گرامر، تمرین، پادکست و ویدیو، همه در یک‌جا</span></p>
                   {/* کاشی‌ها همیشه مربع: ضلع شبکه = کوچک‌ترینِ عرض و ارتفاع آزاد */}
                   <div className="flex-1 min-h-0 flex items-center justify-center [container-type:size]">
                   <div className="w-[min(100cqw,100cqh)] aspect-square grid grid-cols-2 grid-rows-2 gap-3">
