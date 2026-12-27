@@ -274,6 +274,11 @@ const isSelfContainedMode = (m: ExerciseMode | null): boolean =>
 const GRAM_SELF_MODES: ExerciseMode[] = ['vprep', 'prepcase', 'wsh', 'konnektoren', 'kpro', 'tstory', 'prepcloze', 'puzzle', 'irrverb', 'idioms', 'idioms_p', 'konjunktiv', 'passiv', 'trennbar', 'dialog', 'fullexam', 'synant', 'nvv', ...ADJ_MODES, ...PRAEP_MODES, ...KONN_MODES, ...SATZ_MODES, ...KASUS_MODES];
 const isGramSelfMode = (m: ExerciseMode | null): boolean => !!m && GRAM_SELF_MODES.includes(m);
 
+/** علامت «|» در متن فلش‌کارت = رفتن به خط بعد */
+const pipeLines = (text?: string) => (text || '').split('|').map(t => t.trim()).filter(Boolean);
+const withBreaks = (text: string | undefined, render: (line: string) => React.ReactNode = l => l) =>
+  pipeLines(text).map((l, i) => <React.Fragment key={i}>{i > 0 && <br />}{render(l)}</React.Fragment>);
+
 /**
  * FlashWordText — متن واژهٔ فلش‌کارت؛ اندازهٔ عادی ثابت است و فقط اگر جا نشود FitWord کوچکش می‌کند.
  * همهٔ کلمات (اسم، فعل و ...) اندازه یکسانی بزرگ و درشت دارند.
@@ -283,10 +288,10 @@ const isGramSelfMode = (m: ExerciseMode | null): boolean => !!m && GRAM_SELF_MOD
 const FlashWordText: React.FC<{ text: string; className?: string; onWord?: (w: string) => void }> = ({ text, className, onWord }) => {
   return (
     <span className={`${className} text-center`} dir="ltr">
-      {onWord ? <ClickableWords text={text} onWord={onWord} /> : text.trim().split(/\s+/).map((t, i) => (
-        // هر کلمه یک تکهٔ نشکستنی است؛ خط فقط بین کلمه‌ها عوض می‌شود
+      {withBreaks(text, line => onWord ? <ClickableWords text={line} onWord={onWord} /> : line.split(/\s+/).map((t, i) => (
+        // هر کلمه یک تکهٔ نشکستنی است؛ خط فقط بین کلمه‌ها یا با «|» عوض می‌شود
         <React.Fragment key={i}>{i > 0 && ' '}<span className="inline-block whitespace-nowrap">{t}</span></React.Fragment>
-      ))}
+      )))}
     </span>
   );
 };
@@ -2844,6 +2849,8 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
           // ترجمهٔ فارسی: تا ۳۰ نویسه اندازهٔ عادی؛ بلندتر کمی کوچک‌تر (روی هر دو طرف کارت یکسان)
           const faLen = (w.fa || '').trim().length;
           const faSize = faLen > 60 ? 'text-xl md:text-2xl' : faLen > 30 ? 'text-2xl md:text-3xl' : 'text-3xl md:text-4xl';
+          // با چند خط، کارت اسکرول می‌خورد تا چیزی بریده نشود
+          const pipeCls = [w.de, w.fa, w.ex2, w.ex2Fa, trickOf(w)].some(t => t?.includes('|')) ? 'fc-pipes' : '';
           const speakWord = (e: React.MouseEvent) => { e.stopPropagation(); speak(fullWord(w), { rate: settings?.rate, vreg: settings?.vreg, voiceName: settings?.voice }); };
           
           const gradeBtn = (g: 0 | 1 | 2 | 3, label: string, cls: string) => (
@@ -2872,7 +2879,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
               </div>
               <div key={currentKey} className="fc-scene transition-all duration-300" style={{ height: 'min(42dvh, 380px)', minHeight: 260 }}>
                 <div className={'fc-card h-full transition-transform duration-500 ' + (isCardRevealed ? 'flipped' : '')}>
-                  <div data-no-lookup className="fc-face fc-skin rounded-2xl flex flex-col items-center justify-center gap-3 p-6 text-center cursor-pointer select-none" onClick={() => { if (!isCardRevealed) handleRevealCard(); }}>
+                  <div data-no-lookup className={`${pipeCls} fc-face fc-skin rounded-2xl flex flex-col items-center justify-center gap-3 p-6 text-center cursor-pointer select-none`} onClick={() => { if (!isCardRevealed) handleRevealCard(); }}>
                     {!isFaDir ? (
                       <>
                         {/* درخواست کاربر: واژهٔ آلمانی با autoshrink در یک خط جا می‌شود؛ بلندگو و میکروفون زیر واژه */}
@@ -2881,7 +2888,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                             {w.art && <span className={`px-3 py-1 rounded-xl font-bold text-xl ${artCls}`}>{w.art}</span>}
                             {(() => {
                               // درخواست کاربر: فعل با حرف اضافه/حالت دستوری (+A/+D رنگی) روی فلش‌کارت هم دیده شود
-                              const vp = headVPFor(w);
+                              const vp = w.de.includes('|') ? null : headVPFor(w);
                               return vp ? (
                                 // درخواست کاربر: اندازهٔ واژهٔ آلمانی با/بدون حرف اضافه یکسان — همین اندازه روی پشت کارت هم هست
                                 <FitWord><VerbPhrase vp={vp} className="text-4xl md:text-5xl text-slate-900 dark:text-slate-100 flex-wrap justify-center" /></FitWord>
@@ -2902,21 +2909,21 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                     ) : (
                       <>
                         {/* فونت نمایشی فارسی (B Titr/Lalezar) — اندازهٔ ترجمه با اندازهٔ پشت کارت یکسان */}
-                        <div className={`font-fa-display ${faSize} text-slate-900 dark:text-slate-100`} dir="rtl">{w.fa}</div>
+                        <div className={`font-fa-display ${faSize} text-slate-900 dark:text-slate-100`} dir="rtl">{withBreaks(w.fa)}</div>
                         {w.pos && <span className="text-sm text-muted bg-slate-100 dark:bg-slate-800 px-3 py-1 rounded-full">{w.pos}</span>}
                       </>
                     )}
                     <span className="absolute bottom-4 text-xs sm:text-sm font-semibold text-primary">برای دیدن پشت کارت بزن ↻</span>
                   </div>
 
-                  <div className="fc-face fc-back fc-skin rounded-2xl p-5 flex flex-col justify-center items-center text-center select-none" onClick={() => { if (isCardRevealed) setRevealedCardId(null); }}>
+                  <div className={`${pipeCls} fc-face fc-back fc-skin rounded-2xl p-5 flex flex-col justify-center items-center text-center select-none`} onClick={() => { if (isCardRevealed) setRevealedCardId(null); }}>
                     {!isFaDir ? (
-                      <div className={`font-fa-display ${faSize} text-slate-900 dark:text-slate-100 mb-3`} dir="rtl">{w.fa}</div>
+                      <div className={`font-fa-display ${faSize} text-slate-900 dark:text-slate-100 mb-3`} dir="rtl">{withBreaks(w.fa)}</div>
                     ) : (
                       <div className="flex items-center justify-center gap-2 flex-wrap mb-3" dir="ltr">
                         {w.art && <span className={`font-bold text-xl ${artCls}`}>{w.art}</span>}
                         {(() => {
-                          const vp = headVPFor(w);
+                          const vp = w.de.includes('|') ? null : headVPFor(w);
                           return vp ? (
                             // اندازهٔ واژه روی پشت کارت = اندازهٔ روی کارت
                             <FitWord><VerbPhrase vp={vp} className="text-4xl md:text-5xl text-slate-900 dark:text-slate-100 flex-wrap justify-center" /></FitWord>
@@ -2944,14 +2951,14 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                     {/* روی پشت کارت فقط مثال دوم با ترجمه می‌آید؛ تعریف و مثال اول در «توضیحات بیشتر» هستند (درخواست #۳) */}
                     {w.ex2 && (
                       <div className="w-full max-w-md bg-card p-3 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1">
-                        <p className="text-sm font-semibold text-slate-800 dark:text-slate-200 text-left" dir="ltr"><ClickableWords text={w.ex2} onWord={t => openWordLookup(t, w.lvl, w.cat)} /></p>
-                        {w.ex2Fa && <p className="text-sm text-slate-600 dark:text-slate-300 text-right font-medium">{w.ex2Fa}</p>}
+                        <p className="text-sm font-semibold text-slate-800 dark:text-slate-200 text-left" dir="ltr">{withBreaks(w.ex2, line => <ClickableWords text={line} onWord={t => openWordLookup(t, w.lvl, w.cat)} />)}</p>
+                        {w.ex2Fa && <p className="text-sm text-slate-600 dark:text-slate-300 text-right font-medium">{withBreaks(w.ex2Fa)}</p>}
                       </div>
                     )}
                     {/* فاز ۴ #۷: خط تریک حفظ‌سازی زیر ترجمه و مثال دوم */}
                     {trickOf(w) && (
                       <div className="w-full max-w-md bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 p-2.5 rounded-2xl text-sm font-bold text-amber-800 dark:text-amber-300 leading-6" dir="rtl">
-                        🎯 {trickOf(w)}
+                        🎯 {withBreaks(trickOf(w))}
                       </div>
                     )}
                     <span className="absolute bottom-3 text-xs font-semibold text-slate-400">برای بازگشت به روی کارت کلیک کنید</span>

@@ -220,7 +220,7 @@ export async function speak(
   options?: SpeakOptions | ((msg: string) => void)
 ): Promise<void> {
   // پسوند «حرف اضافه + حالت» سرِ واژه (warten auf +A) تلفظ نمی‌شود — فقط واژهٔ خودش خوانده می‌شود
-  const text = stripHeadAnnotation(String(rawText || ''));
+  const text = stripHeadAnnotation(String(rawText || '').replace(/\s*\|\s*/g, ', '));
   const synth = getSpeechSynthesis();
   const forceBrowser =
     typeof options === 'object' && options !== null && options.forceBrowser === true;
