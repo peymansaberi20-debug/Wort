@@ -1345,8 +1345,11 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
                 />
   );
 
+  // صفحهٔ اول کاشی: بدون اسکرول، همه‌چیز در یک قاب
+  const isHome = tiles && currentTab === 'home' && !menuOpen && (!activeExercise || exerciseHidden || exerciseSuspended);
+
   return (
-    <div className="min-h-screen bg-page text-ink flex flex-col font-sans transition-colors duration-200">
+    <div className={`${isHome ? 'h-dvh overflow-hidden overscroll-none' : 'min-h-screen'} bg-page text-ink flex flex-col font-sans transition-colors duration-200`}>
       {/* Top Application Header */}
       <Header
         onBack={handleBack}
@@ -1406,7 +1409,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
       />
 
       {/* Main Container */}
-      <div className={`flex-1 max-w-none w-full mx-auto p-3.5 md:p-6 grid grid-cols-1 ${tiles ? '' : 'md:grid-cols-[var(--wb-nav-w,270px)_minmax(0,1fr)]'} gap-5 ${tiles ? 'pb-8' : 'pb-24'} md:pb-12`}>
+      <div className={`flex-1 max-w-none w-full mx-auto p-3.5 md:p-6 ${isHome ? 'min-h-0 flex flex-col !py-3' : 'grid grid-cols-1'} ${tiles ? '' : 'md:grid-cols-[var(--wb-nav-w,270px)_minmax(0,1fr)]'} gap-5 ${isHome ? '' : tiles ? 'pb-8 md:pb-12' : 'pb-24 md:pb-12'}`}>
         {/* Desktop Sidebar / Mobile Nav */}
         {!tiles && <Navigation
           currentTab={currentTab}
@@ -1425,7 +1428,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
         />}
 
         {/* Dynamic Tab View */}
-        <main className="min-w-0">
+        <main className={isHome ? 'flex-1 min-h-0 flex flex-col' : 'min-w-0'}>
           <HomeBackContext.Provider value={tiles ? () => navigateToTab('home') : null}>
           <div className={menuOpen ? 'hidden' : 'contents'}>
           {activeExercise && (
@@ -1461,15 +1464,18 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
           {(!activeExercise || exerciseSuspended || exerciseHidden) && (
             <>
               {currentTab === 'home' && (
-                <div className="max-w-3xl w-full mx-auto flex flex-col gap-3 min-h-[calc(100dvh-10rem)]">
+                <div className="max-w-3xl w-full mx-auto flex-1 min-h-0 flex flex-col gap-3">
                   <button type="button" data-no-ico onClick={() => navigateToTab('dash')} className="rounded-2xl border border-line bg-card p-4 font-extrabold shadow-sm active:scale-[.98]">🏠 داشبورد</button>
-                  <div className="flex-1 grid grid-cols-2 grid-rows-2 gap-3">
+                  {/* کاشی‌ها همیشه مربع: ضلع شبکه = کوچک‌ترینِ عرض و ارتفاع آزاد */}
+                  <div className="flex-1 min-h-0 flex items-center justify-center [container-type:size]">
+                  <div className="w-[min(100cqw,100cqh)] aspect-square grid grid-cols-2 grid-rows-2 gap-3">
                     {([['lib', '📖', 'واژگان'], ['prac', '🏋️', 'تمرین‌ها'], ['pod', '🎙️', 'پادکست'], ['video', '🎬', 'ویدیو']] as const).map(([id, icon, label]) => (
-                      <button key={id} type="button" data-no-ico onClick={() => navigateToTab(id)} className="rounded-3xl border border-line bg-card shadow-sm flex flex-col items-center justify-center gap-3 active:scale-[.98]">
+                      <button key={id} type="button" data-no-ico onClick={() => navigateToTab(id)} className="min-h-0 min-w-0 rounded-3xl border border-line bg-card shadow-sm flex flex-col items-center justify-center gap-3 active:scale-[.98]">
                         <span className="text-5xl">{icon}</span>
                         <b className="text-lg">{label}</b>
                       </button>
                     ))}
+                  </div>
                   </div>
                 </div>
               )}
@@ -1840,7 +1846,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
       })()}
 
       {/* Footer */}
-      <footer className="border-t border-line pt-5 pb-[calc(6.25rem+env(safe-area-inset-bottom))] md:pb-6 px-4 text-center text-xs text-muted space-y-1.5 mt-auto">
+      <footer className={`border-t border-line px-4 text-center text-xs text-muted mt-auto ${isHome ? 'flex-none pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] space-y-0.5' : `pt-5 ${tiles ? 'pb-6' : 'pb-[calc(6.25rem+env(safe-area-inset-bottom))] md:pb-6'} space-y-1.5`}`}>
         <p dir="ltr" className="font-sans font-extrabold text-sm text-primary tracking-wide">WörterBuch</p>
         <p>پلتفرم هوشمند یادگیری، تثبیت و مرور واژگان زبان آلمانی</p>
         <p className="flex items-center justify-center gap-3 flex-wrap">
@@ -1848,7 +1854,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
           <span aria-hidden="true">•</span>
           <a href="mailto:peymansaberi20@gmail.com" dir="ltr" className="text-primary font-sans hover:underline">peymansaberi20@gmail.com</a>
         </p>
-        <p className="text-2xs opacity-80">© 2025 Peyman Saberi — تمام حقوق این برنامه محفوظ است. استفادهٔ تجاری بدون اجازهٔ کتبی مجاز نیست.</p>
+        <p className="text-2xs opacity-80">© 2025 Peyman Saberi — تمام حقوق این برنامه محفوظ است.<br />استفادهٔ تجاری بدون اجازهٔ کتبی مجاز نیست.</p>
       </footer>
 
       {/* Modals */}
