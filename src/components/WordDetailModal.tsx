@@ -17,7 +17,7 @@ import { VerbPhrase, headVPFor } from './VerbPhrase';
 import { WiktRektionCheck } from './WiktRektionCheck';
 import { hasHeadAnnotation, stripHeadAnnotation } from '../data/verbPrep';
 import { splitList } from '../utils/synAnt';
-import { X, Pencil, Trash2, Mic, CirclePlay, MessageCircle, Sparkles, Volume2, Eye, EyeOff, Camera, Network, ExternalLink } from 'lucide-react';
+import { ArrowRight, X, Pencil, Trash2, Mic, CirclePlay, MessageCircle, Sparkles, Volume2, Eye, EyeOff, Camera, Network, ExternalLink } from 'lucide-react';
 import { VerbTable } from './VerbTable';
 import { EyeOn } from './EyeGlyph';
 import { MoreExamplesBtn } from './MoreExamples';
@@ -569,7 +569,7 @@ const seg = pluralSegments2();
         <div className="sticky top-0 z-20">
           <div dir="ltr" className="profile-toolbar bg-card/95 backdrop-blur-md px-1.5 sm:px-2 py-2 border-b border-line flex items-center justify-between gap-0.5 sm:gap-1 max-sm:[&_button]:w-8 max-sm:[&_button]:h-8">
             {/* نوار آیکن‌ها — ترتیب را لایهٔ سراسری ایکون‌ها (icon-config.json) تعیین می‌کند: از راست تلفظ ← چت با معلم ← ویرایش ← تصویر ← تکمیل AI ← تنظیمات ← خانواده ← حذف ← ✕ منتهی‌الیه چپ */}
-            <IconBtn onClick={handleClose} title={trail.length > 0 ? 'بازگشت به پروفایل قبلی' : 'بستن'}><X size={18} className="text-red-500" /></IconBtn>
+            <IconBtn onClick={handleClose} exit={trail.length > 0} title={trail.length > 0 ? 'بازگشت به پروفایل قبلی' : 'بستن'}>{trail.length > 0 ? <ArrowRight size={18} /> : <X size={18} className="text-red-500" />}</IconBtn>
             <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
               <IconBtn onClick={() => onEdit(word)} title="ویرایش واژه"><Pencil size={18} className="text-primary" /></IconBtn>
               <IconBtn onClick={handlePickImage} active={!!word.img} title={word.img ? 'تغییر تصویر' : 'افزودن تصویر'}>

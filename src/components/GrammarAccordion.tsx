@@ -5,8 +5,8 @@
  *   صفحهٔ ۱: کاشی دسته‌ها  ←  صفحهٔ ۲: دکمه‌های انتخاب گروه + کاشی مبحث‌ها
  * هر کاشی مبحث دکمهٔ 🎮 دارد. دسته‌بندی از src/data/grammarCategories.ts می‌آید.
  */
+import { BackButton } from './BackIcon';
 import React, { useEffect, useRef, useState } from 'react';
-import { Ico } from './AppIcon';
 import { GRAM_CATEGORIES, catWwTopics, isEmptyLeaf, type GramCategory, type GramLeaf } from '../data/grammarCategories';
 import { navReport, useNavTarget } from '../utils/navBus';
 import { leafGameCount, useWwTopicCounts } from './GrammarCategoryPage';
@@ -106,10 +106,7 @@ export default function GrammarAccordion({ activeLeafId, onOpenLeaf, onOpenGames
           <b className="block text-sm font-extrabold">{cat.icon} {cat.fa}</b>
           <span className="block text-2xs text-white/85" dir="ltr">Grammatik › {cat.de}</span>
         </div>
-        <button type="button" data-no-ico data-back onClick={back} aria-label="بازگشت" title="بازگشت"
-          className="w-9 h-9 flex-shrink-0 rounded-xl bg-card border-2 border-red-600 text-red-600 flex items-center justify-center">
-          <Ico name="back" className="w-5 h-5" />
-        </button>
+        <BackButton onClick={back} />
       </div>
 
       {cat.groups.length > 1 && (

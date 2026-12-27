@@ -1,7 +1,8 @@
 /** صفحهٔ تماشا: پخش ویدیو + زیرنویس آلمانی/فارسی، حرکت جمله‌به‌جمله و ساخت تمرین از یک بازه */
+import { BackButton } from './BackIcon';
 import { cueContext } from '../utils/separable';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, Captions, ChevronDown, CirclePause, ChevronRight, ChevronUp, Mic, Pause, Play, Repeat1, SkipBack, SkipForward, Star, Timer, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Captions, ChevronDown, CirclePause, ChevronUp, Mic, Pause, Play, Repeat1, SkipBack, SkipForward, Star, Timer, X } from 'lucide-react';
 import { PlayButton, SkipButton } from './Transport';
 import { ZoomFrame, VideoShowBar } from './ShadowingCropper';
 import { lockScroll, unlockScroll } from './ModalBackdrop';
@@ -429,7 +430,7 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
   return (
     <div ref={root} className="space-y-3 text-right min-w-0" dir="rtl">
       <div className="flex items-center gap-2 min-w-0">
-        <button data-no-ico type="button" data-back onClick={onBack} className="shrink-0 flex items-center gap-1 text-sm font-bold text-primary"><ChevronRight size={18} />بازگشت</button>
+        <BackButton onClick={onBack} />
         <p dir="ltr" title={hit.title} className="flex-1 min-w-0 truncate text-left text-sm font-bold">{hit.title}</p>
         {saved && <FolderSelect id={vid(hit)} className="shrink-0 w-20 min-[430px]:w-28" />}
         <FollowButton hit={hit} compact />

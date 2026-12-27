@@ -6,6 +6,7 @@
  *   • تب خالی      → با کلیک فهرست بازی‌های ذخیره‌شدهٔ «بازی و گرامر» همان موضوع باز می‌شود.
  * دسته‌بندی از src/data/grammarCategories.ts می‌آید؛ این فایل فقط نمایش است.
  */
+import { BackButton } from './BackIcon';
 import React, { useEffect, useMemo, useState } from 'react';
 import { wwLoad, wwSubscribe, type WwData } from '../utils/wordwallStore';
 import { catLeaves, catWwTopics, isEmptyLeaf, isMappedWwTopic, leafTopic, type GramCategory, type GramLeaf } from '../data/grammarCategories';
@@ -62,7 +63,7 @@ export default function GrammarCategoryPage({ cat, activeLeafId, onBack, onOpenL
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <button data-back onClick={onBack} className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">→ همهٔ دسته‌ها</button>
+        <BackButton onClick={onBack} label="همهٔ دسته‌ها" />
         <b className="text-sm text-muted text-left">
           {cat.icon} {cat.fa} <span dir="ltr" className="font-sans text-2xs font-semibold">· {cat.de}</span>
         </b>

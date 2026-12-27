@@ -1,3 +1,4 @@
+import { BackButton } from '../components/BackIcon';
 import { LevelChips } from '../components/LevelChips';
 import { PageTabs, PageTitle } from '../components/PageTabs';
 import { useNavReport, useNavTarget } from '../utils/navBus';
@@ -1494,13 +1495,7 @@ FILE SIZE
             <div className="w-8 h-8 rounded-xl bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 flex items-center justify-center text-base shadow-inner flex-shrink-0" aria-hidden="true">{icon}</div>
             <h3 className="font-extrabold text-sm md:text-base text-slate-900 dark:text-slate-100 truncate">{title}</h3>
             {familyOpen && (
-              <button data-back
-                type="button"
-                onClick={() => { listReturnRef.current = null; familyEditReturnRef.current = null; setOpenFamilyId(null); }}
-                className="text-xs font-bold text-primary px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-sunken flex-shrink-0"
-              >
-                ‹ بازگشت
-              </button>
+              <BackButton onClick={() => { listReturnRef.current = null; familyEditReturnRef.current = null; setOpenFamilyId(null); }} />
             )}
           </div>
           <div className="flex items-center gap-1 flex-shrink-0" dir="ltr">

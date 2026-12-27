@@ -71,7 +71,7 @@ export const ExerciseHeader: React.FC<{
     <h3 className="font-extrabold text-base min-w-0">{title}</h3>
     <div className="flex items-center gap-2 max-[430px]:gap-1 flex-shrink-0" dir="ltr">
       {onBack
-        ? <IconBtn onClick={onBack} title="بازگشت" exit><ArrowRight size={18} className="text-red-500" /></IconBtn>
+        ? <IconBtn onClick={onBack} title="بازگشت" exit><ArrowRight size={18} /></IconBtn>
         : onClose && <IconBtn onClick={onClose} title="خروج از تمرین"><X size={18} className="text-red-500" /></IconBtn>}
       {tools}
       {extra}

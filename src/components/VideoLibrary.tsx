@@ -1,3 +1,4 @@
+import { BackButton } from './BackIcon';
 import { VideoWords } from './VideoWords';
 import { FilmsPage } from './FilmsPage';
 import { ShadowLink } from './TabExtras';
@@ -6,7 +7,7 @@ import { MoreList } from './MoreList';
 import { PageTabs, PageTitle } from './PageTabs';
 /** صفحهٔ اصلی تب ویدیو، هم‌شکل تب پادکست: Weiter، Abos، Neu، Gespeichert، Ordner، Übungen */
 import React, { useState } from 'react';
-import { ChevronRight, Folder, Play, Search, Settings, Star, Trash2, X } from 'lucide-react';
+import { Folder, Play, Search, Settings, Star, Trash2, X } from 'lucide-react';
 import { CompactGrid, Heading, type Card } from './pod/PodHome';
 import { DiscoverHome, DiscoverPage, SENDER } from './VideoDiscover';
 import { resetChannelViews } from './TvChannel';
@@ -178,7 +179,7 @@ export const VideoLibrary: React.FC<{
     return { key: showId(s), tv: true, logo: s.channel, show: s.topic, title: e?.title || 'Neueste Folge', mins: e?.mins, onTitle: openPage, onPlay: e ? () => onWatch(e) : openPage };
   };
   const epCard = (h: VideoHit): Card => ({ key: vid(h), hit: h, art: thumbOf(h), wide: h.src === 'youtube', tv: h.src === 'mediathek', logo: h.src === 'mediathek' ? h.channel : undefined, show: h.src === 'mediathek' ? h.topic || h.by : h.by, title: h.title, mins: h.mins, onPlay: () => onWatch(h) });
-  const back = <button data-no-ico data-back type="button" onClick={() => setTab(page ? 'abos' : folder ? 'ordner' : '')} className="flex items-center gap-1 text-sm font-bold text-primary"><ChevronRight size={18} />بازگشت</button>;
+  const back = <BackButton onClick={() => setTab(page ? 'abos' : folder ? 'ordner' : '')} />;
   const channelCard = (c: (typeof channels)[number]): Card => {
     const e = yt.feeds[c.id]?.hits[0];
     const openPage = () => setTab(`yt:${c.id}`);
@@ -201,7 +202,7 @@ export const VideoLibrary: React.FC<{
     const topic = rest.join('|');
     return (
       <div className="space-y-2 pb-16">
-        {topic ? <button data-no-ico data-back type="button" onClick={() => setTab(topic.includes('~') ? `${base}|${topic.split('~')[0]}` : base === 'd:films' && part === 'films' ? '' : base)} className="flex items-center gap-1 text-sm font-bold text-primary"><ChevronRight size={18} />بازگشت</button> : back}
+        {topic ? <BackButton onClick={() => setTab(topic.includes('~') ? `${base}|${topic.split('~')[0]}` : base === 'd:films' && part === 'films' ? '' : base)} /> : back}
         <DiscoverPage key={base} tab={base} row={h => row(h)} onWatch={onWatch} topic={topic} onTopic={t => setTab(`${base}|${t}`)} />
       </div>
     );

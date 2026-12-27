@@ -1,3 +1,4 @@
+import { BackButton } from '../components/BackIcon';
 import React, { useState, useEffect, useContext, useLayoutEffect, useMemo, useRef } from 'react';
 import { AppSettings, Word } from '../types';
 import { getCategories, fullWord } from '../utils/storage';
@@ -283,10 +284,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <h2 className="text-sm font-extrabold">{current.icon} {current.label}</h2>
               <p className="text-2xs text-white/85">{current.desc}</p>
             </div>
-            <button type="button" data-no-ico data-back onClick={toTiles} aria-label="بازگشت" title="بازگشت"
-              className="w-9 h-9 flex-shrink-0 rounded-xl bg-card border-2 border-red-600 text-red-600 flex items-center justify-center">
-              <Ico name="back" className="w-5 h-5" />
-            </button>
+            <BackButton onClick={toTiles} />
           </div>
         </>
       )}

@@ -1,7 +1,8 @@
+import { BackButton } from '../components/BackIcon';
 import { ShadowLink } from '../components/TabExtras';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
-import { Search, Play, Pause, Star, ListPlus, ListCheck, ChevronRight, FileText, X, Heart } from 'lucide-react';
+import { Search, Play, Pause, Star, ListPlus, ListCheck, FileText, X, Heart } from 'lucide-react';
 import { Art } from '../components/pod/Art';
 import { IDEAS } from '../components/PodcastPicker';
 import { Episode, Show, TextKind, allEpisodes, favShows, findShow, freshEpisodes, searchShows, showHasText, textKinds, toggleFav } from '../utils/podcasts';
@@ -327,7 +328,7 @@ export const PodcastView: React.FC<{ onShadowing?: () => void }> = ({ onShadowin
 
   if (show) return (
     <div className="space-y-4 max-w-none mx-auto" dir="rtl">
-      <button data-no-ico type="button" onClick={() => { if (window.history.state?.wbPodLvl) window.history.back(); else { setShow(null); setMsg(''); } }} className="flex items-center gap-1 text-sm font-bold text-primary"><ChevronRight size={18} />بازگشت</button>
+      <BackButton onClick={() => { if (window.history.state?.wbPodLvl) window.history.back(); else { setShow(null); setMsg(''); } }} />
       <div ref={headMark} aria-hidden />
       {/* از تعداد قسمت‌ها به بالا هنگام اسکرول ثابت می‌ماند (در صفحهٔ خیلی کوتاه، مثل گوشی افقی، نه) */}
       <div className="[@media(min-height:560px)]:sticky top-16 md:top-[4.5rem] z-10 bg-page -mx-1 px-1 py-2 space-y-2">
@@ -387,7 +388,7 @@ export const PodcastView: React.FC<{ onShadowing?: () => void }> = ({ onShadowin
         <>
           {tab ? (
             <section className="space-y-2">
-              <button data-no-ico type="button" onClick={closeList} className="flex items-center gap-1 text-sm font-bold text-primary"><ChevronRight size={18} />بازگشت</button>
+              <BackButton onClick={closeList} />
               <Heading title={TABS.find(x => x[0] === tab)![1]} count={cards[tab].length} />
               {tab === 'mark' ? <MarkList keep={t.ep} />
                 : !cards[tab].length ? <Empty>{emptyText[tab]}</Empty>
