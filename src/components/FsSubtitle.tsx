@@ -2,6 +2,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { PeekWords, type Player } from './PeekWords';
 import type { Word } from '../types';
+import { FaRead, readClass } from '../utils/readWord';
 
 /** متن را در یک خط نگه می‌دارد؛ اگر جا نشود فقط قلم کوچک می‌شود */
 export const FitLine: React.FC<{ children: React.ReactNode; className?: string; dir?: 'ltr' | 'rtl'; noLookup?: boolean }> = ({ children, className = '', dir, noLookup }) => {
@@ -47,14 +48,16 @@ interface FsProps {
   text: string; context?: string; showDe: boolean; fa: string; player: Player; seq: number | string;
   /** لمس/کلیک روی واژه‌ای که در واژگان نیست؛ wasPlaying = پیش از آن در حال پخش بود */
   onAdd?: (word: string, key: string, wasPlaying: boolean) => void;
-  wordClass?: (token: string) => string;
+  wordClass?: (token: string, index: number, at: number) => string;
+  /** شمارهٔ واژهٔ در حال خواندن */
+  now?: number;
   /** مدخلِ کتابخانهٔ این واژه (اگر هست) */
   findWord?: (token: string) => Word | null;
   /** لمس/کلیک روی واژهٔ موجود در واژگان: پروفایل باز می‌شود */
   onProfile?: (word: Word, wasPlaying: boolean) => void;
 }
 
-export const FsSubtitle: React.FC<FsProps> = ({ text, context, showDe, fa, player, seq, onAdd, findWord, onProfile, wordClass, scale = 1, pos = 0 }) => {
+export const FsSubtitle: React.FC<FsProps> = ({ text, context, showDe, fa, player, seq, onAdd, findWord, onProfile, wordClass, scale = 1, pos = 0, now = -1 }) => {
   const wrap = useRef<HTMLDivElement>(null);
   // سهمی از فضای خالیِ بالا/پایین، تا زیرنویس در هیچ اندازهٔ صفحه‌ای بیرون نرود
   const place = () => {
@@ -80,14 +83,14 @@ export const FsSubtitle: React.FC<FsProps> = ({ text, context, showDe, fa, playe
         {showDe && (
           <FitLine dir="ltr" noLookup className={`w-full text-center portrait:whitespace-normal ${scale > 1 ? '!whitespace-normal' : ''}`}>
             <span className="pointer-events-auto inline-block rounded-lg px-[0.6em] py-0.5 leading-relaxed" style={GLASS}>
-              <PeekWords text={text} context={context} player={player} resetKey={seq} onAdd={onAdd} findWord={findWord} onProfile={onProfile} wordClass={wordClass}
+              <PeekWords text={text} context={context} player={player} resetKey={seq} onAdd={onAdd} findWord={findWord} onProfile={onProfile} wordClass={wordClass || readClass(now)}
                 onPeek={(open, touch) => setHeld(h => (open ? { fa: h?.fa ?? fa, touch } : null))} />
             </span>
           </FitLine>
         )}
         {line && (
           <FitLine dir="rtl" noLookup className={`w-full text-center portrait:whitespace-normal ${scale > 1 ? '!whitespace-normal' : ''}`}>
-            <span className="inline-block rounded-lg px-[0.6em] py-0.5 leading-relaxed" style={GLASS}>{line}</span>
+            <span className="inline-block rounded-lg px-[0.6em] py-0.5 leading-relaxed" style={GLASS}><FaRead de={text} fa={line} index={held ? -1 : now} /></span>
           </FitLine>
         )}
       </div>

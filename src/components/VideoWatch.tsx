@@ -18,6 +18,7 @@ import { wordPool } from './QuickAddPopup';
 import type { Word } from '../types';
 import { FitLine, FsSubtitle } from './FsSubtitle';
 import { PeekWords } from './PeekWords';
+import { FaRead, readClass, readIndex } from '../utils/readWord';
 import { SubtitleFetcher } from './SubtitleFetcher';
 import { card, chip, btnPrimary } from './ui';
 import { SubEditor } from './SubEditor';
@@ -93,6 +94,7 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
   const [loop, setLoop] = useState(false);
   const [gapOpen, setGapOpen] = useState(false);
   const [waiting, setWaiting] = useState(false);
+  const [now_, setNow] = useState(-1);
   const gapTimer = useRef(0);
   const stopGap = () => { const was = !!gapTimer.current; clearTimeout(gapTimer.current); gapTimer.current = 0; setWaiting(false); return was; };
   const sentenceStart = (i: number) => { while (i > 0 && !lines[i - 1].eos) i--; return i; };
@@ -167,7 +169,10 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
           }, Math.max(0.3, o.gap) * 1000);
         }
       } else if (n.held >= 0 && (now - n.heldAt > 0.35 || n.heldAt - now > 0.5)) n.held = -1;
-      setIdx(n.held >= 0 ? n.held : segIndexAt(st.current.lines, now + 0.1));
+      const at = n.held >= 0 ? n.held : segIndexAt(st.current.lines, now + 0.1);
+      const line = st.current.lines[at];
+      setIdx(at);
+      setNow(line && n.held < 0 ? readIndex(line.de, now, line.start, line.end) : -1);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
@@ -449,7 +454,7 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
               )}
             </ZoomFrame>
             {fs && cur && (prefs.de || prefs.fa) && (
-              <FsSubtitle pos={prefs.fsPos} scale={prefs.size} text={cur.de} context={cueContext(lines.map(l => l.de), idx)} showDe={prefs.de} fa={prefs.fa ? fa || (faErr ? 'ترجمه در دسترس نیست' : '') : ''} player={player} seq={seq} onAdd={quickAdd} findWord={findWord} onProfile={openProfile} />
+              <FsSubtitle pos={prefs.fsPos} scale={prefs.size} text={cur.de} context={cueContext(lines.map(l => l.de), idx)} showDe={prefs.de} fa={prefs.fa ? fa || (faErr ? 'ترجمه در دسترس نیست' : '') : ''} player={player} seq={seq} onAdd={quickAdd} findWord={findWord} onProfile={openProfile} now={now_} />
             )}
           </div>
         </div>
@@ -474,10 +479,10 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
             <div style={{ zoom: prefs.size }} className="p-3 min-h-[5rem] space-y-1 border-b border-line">
               {prefs.de && (
                 <FitLine dir="ltr" noLookup className={`text-center text-lg font-bold leading-8 ${prefs.size > 1 ? '!whitespace-normal' : ''}`}>
-                  {cur ? <PeekWords text={cur.de} context={cueContext(lines.map(l => l.de), idx)} float player={player} resetKey={seq} findWord={findWord} onAdd={quickAdd} onProfile={openProfile} /> : '…'}
+                  {cur ? <PeekWords wordClass={readClass(now_)} text={cur.de} context={cueContext(lines.map(l => l.de), idx)} float player={player} resetKey={seq} findWord={findWord} onAdd={quickAdd} onProfile={openProfile} /> : '…'}
                 </FitLine>
               )}
-              {prefs.fa && cur && <FitLine dir="rtl" noLookup className={`text-center text-sm text-muted leading-7 ${prefs.size > 1 ? '!whitespace-normal' : ''}`}>{faText}</FitLine>}
+              {prefs.fa && cur && <FitLine dir="rtl" noLookup className={`text-center text-sm text-muted leading-7 ${prefs.size > 1 ? '!whitespace-normal' : ''}`}>{fa ? <FaRead de={cur.de} fa={fa} index={now_} /> : faText}</FitLine>}
             </div>
           )}
           <div ref={list} className="relative max-h-[min(9rem,20dvh)] overflow-y-auto overscroll-contain space-y-1 p-1.5">

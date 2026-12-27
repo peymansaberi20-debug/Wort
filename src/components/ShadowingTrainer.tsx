@@ -16,7 +16,7 @@ import { HANDOFF_EVENT, peekHandoff, takeHandoff, findTranscript, inRange, markD
 import { aiName, transcribe } from '../utils/whisper';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Pause, Play, Repeat, Repeat1, RotateCcw, SkipBack, SkipForward, Mic, Square, Trash2, Pencil, Plus, Eye, EyeOff, Merge, ChevronDown, FolderOpen, Sparkles, Link2, X, Search, Settings, ArrowDown, ArrowUp } from 'lucide-react';
+import { Pause, Play, Repeat, Repeat1, RotateCcw, SkipBack, SkipForward, Mic, Square, Trash2, Pencil, Plus, Eye, EyeOff, Merge, ChevronDown, FolderOpen, Sparkles, Link2, X, Search, Settings, ArrowDown, ArrowUp, Timer, MonitorPlay } from 'lucide-react';
 import { PlayButton, SkipButton } from './Transport';
 import type { Word } from '../types';
 import { ExerciseHeader } from './ExerciseHeader';
@@ -55,6 +55,7 @@ import { VideoSmart } from './VideoSmart';
 import { wordHits, type WordPlay } from '../utils/wordHits';
 import { cueContext } from '../utils/separable';
 import { cleanToken } from './WordLookup';
+import { FaRead, READ_HL, readIndex } from '../utils/readWord';
 import { AddSubtitle } from './AddSubtitle';
 import { SubtitleFetcher } from './SubtitleFetcher';
 import { googleStream } from '../utils/faTranslate';
@@ -965,6 +966,7 @@ const PlayView: React.FC<{
   const [playing, setPlaying] = useState(false);
   const [stopped, setStopped] = useState(false);
   const [rate, setRate] = useState<number>(1);
+  const [menu, setMenu] = useState<'rate' | 'reps' | 'gap' | null>(null);
   const [watchOnly, setWatchOnly] = useState(false);
   const [loop, setLoop] = useState(false);
   const [show, setShow] = useState<ShowMode>(() => (lsGet(SHOW_KEY, 'always') as ShowMode));
@@ -1313,26 +1315,15 @@ const PlayView: React.FC<{
       else void Promise.resolve(d.play()).then(() => setPlaying(true)).catch(() => undefined);
     },
   };
+  const now = playing && seg ? readIndex(seg.de, t, seg.start, seg.end) : -1;
   const renderDe = () => {
     if (res) {
       return res.tokens.map((tk, i) => (
         <span key={i} className={tk.mark === 'ok' ? 'text-emerald-600' : tk.mark === 'near' ? 'text-amber-600' : 'text-rose-600'}><PeekWords text={tk.raw} context={seg.de} float player={peekPlayer} />{' '}</span>
       ));
     }
-    // کارائوکه: زمان هر واژه از روی طول آن در بازهٔ جمله تخمین زده می‌شود
-    let now = -1;
-    if (playing && t >= seg.start && t <= seg.end) {
-      const total = tokens.reduce((a, w) => a + w.length + 1, 0);
-      const pos = ((t - seg.start) / Math.max(0.2, seg.end - seg.start)) * total;
-      for (let i = 0, sum = 0; i < tokens.length; i++) { sum += tokens[i].length + 1; if (pos <= sum) { now = i; break; } }
-    }
-    const cls = tokens.map((raw, i) => {
-      const n = normToken(raw);
-      const isHard = hard.has(n);
-      return `${i === now ? 'bg-primary-solid text-white' : isHard ? 'text-accent' : ''}`;
-    });
-    const own = cls.filter((_, i) => cleanToken(tokens[i]).length >= 2 && /\p{L}/u.test(tokens[i]));
-    return <PeekWords text={seg.de} context={cueContext(segs.map(s => s.de), idx)} float player={peekPlayer} resetKey={idx} wordClass={(_, i) => own[i] || ''} />;
+    return <PeekWords text={seg.de} context={cueContext(segs.map(s => s.de), idx)} float player={peekPlayer} resetKey={idx}
+      wordClass={(raw, _i, k) => (k === now * 2 ? READ_HL : hard.has(normToken(raw)) ? 'text-accent' : '')} />;
   };
 
   /** key = کلید واژه؛ دوباره زدن = توقف */
@@ -1390,6 +1381,35 @@ const PlayView: React.FC<{
       </div>
   );
 
+  /** سرعت، تکرار، مکث و «فقط تماشا» کنار آیکون‌ها، مثل تب ویدیو */
+  const optBtn = (on: boolean) => `w-9 h-9 shrink-0 rounded-full border flex items-center justify-center text-2xs font-bold disabled:opacity-30 ${on ? 'border-primary text-primary bg-primary-soft' : 'border-line bg-card text-ink'}`;
+  const menuUp = fs || (hasVideo && !videoHidden);
+  const pick = (run: () => void) => { run(); setMenu(null); };
+  const menus = {
+    rate: { title: 'سرعت پخش', items: RATES.map(r => ({ label: `${r}×`, on: rate === r, run: () => setRate(r) })) },
+    reps: { title: 'هر جمله چند بار پخش شود؟', items: [1, 3, 5].map(n => ({ label: `${faNum(n)} بار`, on: reps === n, run: () => { clearAuto(); setReps(n); lsSet('wb_shadow_reps_v1', String(n)); } })) },
+    gap: { title: 'رفتن خودکار به جملهٔ بعد (مکث نسبت به طول جمله)', items: [0, 1, 1.3, 1.5].map(g => ({ label: g ? `${faNum(g)}×` : 'خاموش', on: gap === g, run: () => { clearAuto(); setGap(g); lsSet('wb_shadow_gap_v1', String(g)); } })) },
+  };
+  const playOpts = (
+    <div className="relative flex items-center justify-center gap-2" dir="ltr">
+      <button data-no-ico type="button" aria-label={`سرعت پخش ${rate}`} title="سرعت پخش" aria-expanded={menu === 'rate'} onClick={() => setMenu(m => (m === 'rate' ? null : 'rate'))} className={optBtn(rate !== 1)}>{rate}×</button>
+      <button data-no-ico type="button" aria-label="تعداد تکرار هر جمله" title="تعداد تکرار هر جمله" aria-expanded={menu === 'reps'} disabled={watchOnly} onClick={() => setMenu(m => (m === 'reps' ? null : 'reps'))} className={optBtn(reps > 1)}>{reps > 1 ? `${faNum(reps)}بار` : <Repeat size={17} />}</button>
+      <button data-no-ico type="button" aria-label="رفتن خودکار به جملهٔ بعد" title="رفتن خودکار به جملهٔ بعد" aria-expanded={menu === 'gap'} disabled={watchOnly} onClick={() => setMenu(m => (m === 'gap' ? null : 'gap'))} className={optBtn(gap > 0)}>{gap ? `${faNum(gap)}×` : <Timer size={17} />}</button>
+      <button data-no-ico type="button" aria-label="فقط تماشا (بدون توقف)" title="فقط تماشا (بدون توقف)" aria-pressed={watchOnly} onClick={() => { setMenu(null); setWatchOnly(w => !w); }} className={optBtn(watchOnly)}><MonitorPlay size={17} /></button>
+      {menu && (
+        <>
+          <div aria-hidden className="fixed inset-0 z-40" onClick={() => setMenu(null)} />
+          <div role="group" aria-label={menus[menu].title} dir="rtl" className={`absolute ${menuUp ? 'bottom-full mb-2' : 'top-full mt-2'} left-1/2 -translate-x-1/2 z-50 w-64 rounded-2xl border border-line bg-card text-ink p-2 shadow-xl space-y-1`}>
+            <p className="text-2xs font-bold text-center">{menus[menu].title}</p>
+            <div className="grid grid-cols-4 gap-1" dir="ltr">
+              {menus[menu].items.map(o => <button data-no-ico key={o.label} type="button" aria-pressed={o.on} onClick={() => pick(o.run)} className={`${chip(o.on)} !px-0`}>{o.label}</button>)}
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+
   const sideBtn = 'w-8 h-10 min-[400px]:w-10 shrink-0 flex items-center justify-center disabled:opacity-30';
   const transport = (
       <div className="rounded-xl bg-sunken p-1.5 space-y-1" dir="ltr">
@@ -1416,6 +1436,7 @@ const PlayView: React.FC<{
             )}
           </div>
         </div>
+        {playOpts}
         <div className={fs ? '[@media(max-height:500px)]:hidden' : ''}><Wave peaks={peaks} segs={segs} cur={idx} t={t} duration={dur} onSeek={time => { const i = segIndexAt(segs, time); if (i >= 0) playSeg(i); }} /></div>
         {!ready && !stageErr && <div className="text-center text-2xs text-slate-400" dir="rtl">در حال آماده‌سازی پخش‌کننده…</div>}
       </div>
@@ -1452,7 +1473,7 @@ const PlayView: React.FC<{
                 {showFa ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
               <div dir="rtl" className="min-w-0 text-center text-sm text-muted leading-7" style={{ zoom: subSize }}>
-                {showFa ? seg.fa || (faFail === seg.de ? 'ترجمه دریافت نشد؛ دوباره روی چشم بزن.' : '…') : ''}
+                {showFa ? (seg.fa ? <FaRead de={seg.de} fa={seg.fa} index={now} /> : null) || (faFail === seg.de ? 'ترجمه دریافت نشد؛ دوباره روی چشم بزن.' : '…') : ''}
               </div>
               <div className="flex justify-end text-muted font-bold">
                 <button data-no-ico type="button" aria-label="کوچک‌کردن زیرنویس" onClick={() => sizeBy(-0.1)} disabled={subSize <= 0.7} className="w-8 h-8 text-2xs disabled:opacity-30">A−</button>
@@ -1505,7 +1526,7 @@ const PlayView: React.FC<{
         onError={m => { setStageErr(m); setPlaying(false); }}
       />
       {fs && !fsPanel && (fsDe || fsFa) && (
-        <FsSubtitle pos={fsPos} scale={subSize} text={seg.de} context={cueContext(segs.map(x => x.de), idx)} showDe={fsDe} fa={fsFa} player={peekPlayer} seq={`${idx}:${round}`} />
+        <FsSubtitle pos={fsPos} scale={subSize} text={seg.de} context={cueContext(segs.map(x => x.de), idx)} showDe={fsDe} fa={fsFa} now={now} player={peekPlayer} seq={`${idx}:${round}`} />
       )}
       </div>
       {fs && (resumeButton || (stopped && !res && !watchOnly && !fsPanel)) && (
@@ -1577,41 +1598,6 @@ const PlayView: React.FC<{
             </div>
 
             <div className="overflow-y-auto overscroll-contain p-3 space-y-3">
-              <section className={box}>
-                <h4 className={head}>🔊 پخش صدا</h4>
-                <div className="space-y-1.5">
-                  <div className={label}>سرعت</div>
-                  <div className="grid grid-cols-4 gap-1.5" dir="ltr">
-                    {RATES.map(r => <button key={r} type="button" aria-pressed={rate === r} onClick={() => setRate(r)} className={opt(rate === r)}>{r}×</button>)}
-                  </div>
-                </div>
-                <label className="flex items-center justify-between gap-3 cursor-pointer">
-                  <span>
-                    <span className={`${label} block`}>فقط تماشا</span>
-                    <span className={hint}>ویدیو پشت سر هم پخش می‌شود و بعد از جمله‌ها نمی‌ایستد.</span>
-                  </span>
-                  <input type="checkbox" checked={watchOnly} onChange={() => setWatchOnly(w => !w)} className="w-5 h-5 shrink-0 accent-[var(--color-primary,#7c3aed)]" />
-                </label>
-              </section>
-
-              <section className={`${box} ${watchOnly ? 'opacity-50' : ''}`}>
-                <h4 className={head}>🔁 تکرار و جملهٔ بعد</h4>
-                {watchOnly && <p className={hint}>در حالت «فقط تماشا» این بخش غیرفعال است.</p>}
-                <div className="space-y-1.5">
-                  <div className={label}>هر جمله چند بار پخش شود؟</div>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {[1, 3, 5].map(n => <button key={n} type="button" disabled={watchOnly} aria-pressed={reps === n} onClick={() => { clearAuto(); setReps(n); lsSet('wb_shadow_reps_v1', String(n)); }} className={opt(reps === n)}>{faNum(n)} بار</button>)}
-                  </div>
-                </div>
-                <div className="space-y-1.5">
-                  <div className={label}>رفتن خودکار به جملهٔ بعد</div>
-                  <div className="grid grid-cols-4 gap-1.5">
-                    {[0, 1, 1.3, 1.5].map(g => <button key={g} type="button" disabled={watchOnly} aria-pressed={gap === g} onClick={() => { clearAuto(); setGap(g); lsSet('wb_shadow_gap_v1', String(g)); }} className={opt(gap === g)}>{g ? `${faNum(g)}×` : 'خاموش'}</button>)}
-                  </div>
-                  <p className={hint}>عدد یعنی مدت مکث برای تکرار تو، نسبت به طول جمله.</p>
-                </div>
-              </section>
-
               <section className={box}>
                 <h4 className={head}>📝 متن و زیرنویس</h4>
                 <div className="space-y-1.5">

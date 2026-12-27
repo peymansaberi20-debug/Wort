@@ -11,6 +11,8 @@ import { card, chip, inp, btnPrimary } from './ui';
 import { FitLine, FsSubtitle } from './FsSubtitle';
 import { get, put } from '../utils/podStudy';
 import { PeekWords } from './PeekWords';
+import { FaRead, READ_HL, readOn } from '../utils/readWord';
+import { wordAt } from '../utils/podWords';
 import { ZoomFrame, VideoShowBar } from './ShadowingCropper';
 import { noNativeFullscreen } from '../utils/noNativeFullscreen';
 import { useVideoFullscreen } from '../utils/useVideoFullscreen';
@@ -68,6 +70,14 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; }> = ({
   const [autoStop, setAutoStop] = useState(true);
   const [marked, setMarked] = useState('');
   const caption = plainCaption(marked);
+  /* YouGlish زمان واژه‌ها را نمی‌دهد: از زمان سپری‌شدهٔ همین زیرنویس تخمین زده می‌شود */
+  const [now, setNow] = useState(-1);
+  const elapsed = useRef(0);
+  /** نویسه در ثانیه؛ از جمله‌های کامل‌شده تنظیم می‌شود */
+  const cps = useRef(14);
+  const captionRef = useRef('');
+  captionRef.current = caption;
+  const restart = () => { elapsed.current = 0; setNow(-1); };
   const [heard, setHeard] = useState<(MarkResult & { heard: string }) | null>(null);
   const [listening, setListening] = useState(false);
   const [micErr, setMicErr] = useState('');
@@ -166,11 +176,15 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; }> = ({
             const c = cleanCaption(String(e.caption || ''));
             const plain = plainCaption(c);
             if (plain && !lines.current.includes(plain)) lines.current.push(plain);
+            restart();
             setMarked(c);
             setHeard(null);
           },
           onCaptionConsumed: () => {
             if (dead) return;
+            const took = elapsed.current / 1000;
+            const rate = took > 1 ? captionRef.current.length / took : 0;
+            if (rate > 8 && rate < 22) cps.current = cps.current * 0.7 + rate * 0.3;
             const wait = gapRef.current;
             if (wait && (loopRef.current || !stopRef.current)) {
               stopGap();
@@ -178,9 +192,9 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; }> = ({
               setWaiting(true);
               gapTimer.current = window.setTimeout(() => {
                 stopGap();
-                if (loopRef.current) widget.current?.replay(); else widget.current?.play();
+                if (loopRef.current) { restart(); widget.current?.replay(); } else widget.current?.play();
               }, wait * 1000);
-            } else if (loopRef.current) widget.current?.replay();
+            } else if (loopRef.current) { restart(); widget.current?.replay(); }
             else if (stopRef.current) widget.current?.pause();
           },
           onPlayerStateChange: (e: any) => { if (!dead) { setPlaying(e.state === 1); if (e.state === 1) window.dispatchEvent(new CustomEvent('wb:yg-play', { detail: me.current })); } },
@@ -219,6 +233,18 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; }> = ({
     return () => { dead = true; };
   }, [caption, prefs.fa, faTry]);
 
+  useEffect(() => {
+    if (!playing || !caption || !readOn()) return;
+    let last = performance.now();
+    const timer = window.setInterval(() => {
+      const t = performance.now();
+      elapsed.current += (t - last) * speed;
+      last = t;
+      setNow(wordAt(caption, (elapsed.current / 1000) * cps.current / caption.length));
+    }, 100);
+    return () => clearInterval(timer);
+  }, [playing, caption, speed]);
+
   const playingRef = useRef(playing);
   playingRef.current = playing;
   const peekPlayer = {
@@ -228,7 +254,7 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; }> = ({
   const hits = new Set(captionParts(marked, q).filter((_, i) => i % 2).flatMap(p => p.split(/\s+/)).map(normToken));
   const next = () => { stopGap(); setHeard(null); setMicErr(''); widget.current?.next(); };
   const prev = () => { stopGap(); setHeard(null); setMicErr(''); widget.current?.previous(); };
-  const again = () => { stopGap(); setHeard(null); setMicErr(''); widget.current?.replay(); };
+  const again = () => { stopGap(); setHeard(null); setMicErr(''); restart(); widget.current?.replay(); };
   const togglePlay = () => {
     const pending = stopGap();
     if (playing) widget.current?.pause(); else if (!pending) widget.current?.play();
@@ -311,7 +337,12 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; }> = ({
   const ready = status === 'ready';
   const source = /^[\w-]{11}$/.test(videoId) ? { url: `https://youtu.be/${videoId}` } : undefined;
   const moveSubs = (d: number) => set({ fsPos: Math.min(10, Math.max(-4, prefs.fsPos + d)) });
-  const hitClass = (w: string) => (hits.has(normToken(w)) ? 'bg-amber-200 text-slate-900 font-extrabold [text-shadow:none]' : '');
+  // واژهٔ جستجوشده آبی می‌ماند تا با خردلیِ دنبال‌کردن قاطی نشود (وقتی خوانده می‌شود، دورش خردلی)
+  const hitClass = (w: string, _i: number, k: number) => {
+    const reading = k === now * 2;
+    if (!hits.has(normToken(w))) return reading ? READ_HL : '';
+    return `bg-sky-600 !text-white font-extrabold [text-shadow:none] ${reading ? 'ring-[3px] ring-amber-300' : ''}`;
+  };
   // همان چیدمان تب ویدیو: جای پهن، همه در یک خط
   const wide = fs
     ? { play: '@min-[43rem]:col-start-3 @min-[43rem]:row-start-1 @min-[43rem]:flex @min-[43rem]:justify-self-start @min-[43rem]:gap-1', subs: '@min-[43rem]:col-span-1 @min-[43rem]:col-start-1 @min-[43rem]:row-start-1 @min-[43rem]:justify-self-end' }
@@ -333,7 +364,7 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; }> = ({
             </>
           )}
           <button data-no-ico type="button" disabled={!ready} aria-pressed={loop} title="تکرار پشت‌سرهم جمله" aria-label="تکرار پشت‌سرهم جمله"
-            className={`${round} ${loop ? on : ''}`} onClick={() => { stopGap(); setLoop(!loop); if (!loop) widget.current?.replay(); }}><Repeat1 size={18} /></button>
+            className={`${round} ${loop ? on : ''}`} onClick={() => { stopGap(); setLoop(!loop); if (!loop) { restart(); widget.current?.replay(); } }}><Repeat1 size={18} /></button>
         </div>
         <div className={`${group} col-start-3 row-start-1 justify-self-start`}>
           {toggle(gap > 0, 'مکث بین جمله‌ها', () => setGapOpen(o => !o), gap > 0 ? `${gap}s` : <Timer size={17} />)}
@@ -387,7 +418,7 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; }> = ({
             <div ref={box} dir="ltr" className="min-h-[180px]" />
           </ZoomFrame>
           {fs && caption && (prefs.de || prefs.fa) && (
-            <FsSubtitle pos={prefs.fsPos} scale={prefs.size} text={caption} showDe={prefs.de} fa={prefs.fa ? fa || (faErr ? 'ترجمه در دسترس نیست' : '') : ''} player={peekPlayer} seq={`${num}|${caption}`} wordClass={hitClass} />
+            <FsSubtitle pos={prefs.fsPos} scale={prefs.size} text={caption} showDe={prefs.de} fa={prefs.fa ? fa || (faErr ? 'ترجمه در دسترس نیست' : '') : ''} player={peekPlayer} seq={`${num}|${caption}`} wordClass={hitClass} now={now} />
           )}
         </div>
       </div>
@@ -436,7 +467,7 @@ export const YouGlishPlayer: React.FC<{ query: string; shadow?: boolean; }> = ({
           )}
           {prefs.fa && caption && (
             <FitLine dir="rtl" noLookup className={`text-center text-sm text-muted leading-7 ${prefs.size > 1 ? '!whitespace-normal' : ''}`}>
-              {fa || (faErr ? <button data-no-ico type="button" onClick={() => setFaTry(n => n + 1)} className="text-danger font-bold">{faErr} دوباره امتحان کن</button> : '…')}
+              {fa ? <FaRead de={caption} fa={fa} index={now} /> : (faErr ? <button data-no-ico type="button" onClick={() => setFaTry(n => n + 1)} className="text-danger font-bold">{faErr} دوباره امتحان کن</button> : '…')}
             </FitLine>
           )}
         </div>

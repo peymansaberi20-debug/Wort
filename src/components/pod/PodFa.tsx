@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { getFa, stopAll, translateAll, translateOne, type FaJob } from '../../utils/podFa';
 import { alignFa, splitByParts } from '../../utils/podAlign';
+import { READ_HL } from '../../utils/readWord';
 import { getTrEngine } from '../../utils/faTranslate';
 
 /** خط ترجمه زیر هر جمله: مخفی = یک خط مات؛ لمس = ترجمه (اگر نبود همان لحظه ساخته می‌شود) */
@@ -25,7 +26,7 @@ export const FaLine: React.FC<{ de: string; showAll: boolean; word?: string; liv
   }, [word, shown, fa]);
   const hits = match?.word === word && match?.parts.length ? match.parts : live ? [live] : [];
   const marked = () => (hits.length
-    ? splitByParts(fa, hits).map((p, i) => (p.hit ? <mark key={i} className="rounded bg-amber-300 text-slate-900">{p.text}</mark> : p.text))
+    ? splitByParts(fa, hits).map((p, i) => (p.hit ? <mark key={i} className={`rounded ${READ_HL}`}>{p.text}</mark> : p.text))
     : fa);
 
   const click = async () => {

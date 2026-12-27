@@ -5,6 +5,7 @@ import { findTranscript } from '../../utils/podcasts';
 import { mergeCues, parseTranscript } from '../../utils/shadowSubtitles';
 import { AHEAD, getFa, translateAhead, useFa } from '../../utils/podFa';
 import { FaBar, FaLine } from './PodFa';
+import { READ_HL } from '../../utils/readWord';
 import { wordAt, useWordMap } from '../../utils/podWords';
 import { cachedTx, isSynced, restoreOwnText, saveTx, wasSynced, type Tx } from '../../utils/podTx';
 import { transcribeSpan } from '../../utils/whisper';
@@ -34,7 +35,7 @@ const NEW = 'underline decoration-dotted decoration-primary underline-offset-8';
 const DeLine = React.memo(({ de, context, live, hits }: { de: string; context: string; live: number; hits: string }) => {
   const set = new Set(hits ? hits.split(',').map(Number) : []);
   return <PeekWords text={de} context={context} float player={player} newClass={NEW}
-    wordClass={(_t, _i, k) => `${HOVER} ${k === live * 2 ? '!bg-amber-300 !text-slate-900' : set.has(k) ? 'bg-primary-soft !text-primary font-bold' : ''}`} />;
+    wordClass={(_t, _i, k) => `${HOVER} ${k === live * 2 ? READ_HL : set.has(k) ? 'bg-primary-soft !text-primary font-bold' : ''}`} />;
 });
 const Smart = React.memo(VideoSmart);
 const spanOf = (lines: Line[], [a, b]: [number, number]) => {
