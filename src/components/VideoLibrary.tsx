@@ -3,7 +3,7 @@ import { FilmsPage } from './FilmsPage';
 import { ShadowLink } from './TabExtras';
 import { ChannelLogo } from './TvArt';
 import { MoreList } from './MoreList';
-import { PageTabs } from './PageTabs';
+import { PageTabs, PageTitle } from './PageTabs';
 /** صفحهٔ اصلی تب ویدیو، هم‌شکل تب پادکست: Weiter، Abos، Neu، Gespeichert، Ordner، Übungen */
 import React, { useState } from 'react';
 import { ChevronRight, Folder, Play, Search, Settings, Star, Trash2, X } from 'lucide-react';
@@ -331,7 +331,7 @@ export const VideoLibrary: React.FC<{
 
   return (
     <div className="space-y-5 pb-16">
-      <div className="flex items-center justify-between gap-2"><h1 className="text-2xl font-extrabold">ویدیوها</h1><ShadowLink onClick={onShadowing} /></div>
+      <PageTitle action={<ShadowLink onClick={onShadowing} />}>ویدیوها</PageTitle>
       <div data-no-swipe className="sticky top-16 md:top-[4.5rem] z-20 bg-page -mx-2 px-2 pb-2">
         <PageTabs tabs={PARTS.map(([id, label]) => ({ id, label }))} active={part} onSelect={setPart} />
       </div>

@@ -3,6 +3,7 @@ import { Sparkles } from 'lucide-react';
 import { LOGO_192 } from '../brand';
 
 interface HeaderProps {
+  onMenu?: () => void;
   onBack: () => void;
   canGoBack: boolean;
   onNavigate?: (target: string) => void;
@@ -22,6 +23,7 @@ interface HeaderProps {
 const CLOUD_PATH = 'M5.6 19.5C3.1 19.5 1.2 17.7 1.2 15.3C1.2 13.200 2.700 11.500 4.700 11.200C4.600 8.700 6.500 6.900 8.800 7.100C9.800 5.100 11.700 3.900 13.900 4.100C16.800 4.300 18.900 6.600 19 9.500C21.300 9.900 22.8 12 22.8 14.5C22.8 17.300 20.700 19.500 18 19.500Z';
 
 export const Header: React.FC<HeaderProps> = ({
+  onMenu,
   onBack,
   canGoBack,
   backupDue,
@@ -202,6 +204,9 @@ export const Header: React.FC<HeaderProps> = ({
               <span className="wb-cloud-check absolute -bottom-1 -right-1 bg-red-500 text-white rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-black shadow-sm ring-2 ring-white/30">!</span>
             )}
           </button>
+          {onMenu && (
+            <button type="button" data-no-ico onClick={onMenu} aria-label="تنظیمات" className="w-11 h-11 rounded-2xl bg-white/10 border border-white/20 text-2xl leading-none">☰</button>
+          )}
         </div>
       </header>
   );

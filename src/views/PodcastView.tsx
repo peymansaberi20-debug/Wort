@@ -15,7 +15,7 @@ import { POD_SYNCED_EVENT } from '../utils/podSync';
 import { fuzzySearch, score, seenShows } from '../utils/podFuzzy';
 import { useTextOnly } from '../utils/podTextOnly';
 import { setPodSearchTab } from '../utils/podDockLayout';
-import { PageTabs } from '../components/PageTabs';
+import { PageTabs, PageTitle } from '../components/PageTabs';
 import { Card, CompactGrid, ContinueTiles, Heading } from '../components/pod/PodHome';
 
 const ART_KEY = 'wb_pod_ideas_v1';
@@ -357,7 +357,7 @@ export const PodcastView: React.FC<{ onShadowing?: () => void }> = ({ onShadowin
   return (
     <div className="space-y-5 max-w-none mx-auto" dir="rtl">
       <header className={searching ? 'sticky top-16 md:top-[4.5rem] z-10 bg-page -mx-1 px-1 py-2' : ''}>
-        {!searching && <div className="flex items-center justify-between gap-2"><h1 className="text-2xl font-extrabold">پادکست‌ها</h1><ShadowLink onClick={onShadowing} /></div>}
+        {!searching && <PageTitle action={<ShadowLink onClick={onShadowing} />}>پادکست‌ها</PageTitle>}
         {searching && (
           <div className="flex items-center gap-2 bg-card border border-line rounded-xl px-3">
             <button data-no-ico type="button" aria-label="جستجو کن" onClick={() => search()} className="shrink-0 p-2 -mr-2 text-primary active:scale-90"><Search size={20} /></button>

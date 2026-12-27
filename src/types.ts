@@ -135,6 +135,8 @@ export interface AppSettings {
   /** نحوهٔ نمایش داشبورد: 'tabs' = هر بخش یک تب بالا (پیش‌فرض، مثل تمرین‌ها و واژگان) — 'classic' = بخش‌های زیر هم با اکاردئون */
   dashLayout?: 'tabs' | 'classic';
   /** منوی گوشی: 'tree' = با پنل درختی (پیش‌فرض) — 'simple' = فقط تب‌های پایین */
+  /** چیدمان کلی: کاشی (پیش‌فرض) یا همان نمای قبلی */
+  homeLayout?: 'tiles' | 'classic';
   mobileMenu?: 'simple' | 'tree';
   /** موتور ترجمهٔ متن‌ها (پیش‌فرض auto) */
   trEngine?: 'auto' | 'google' | 'ai';

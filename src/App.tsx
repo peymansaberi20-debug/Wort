@@ -130,6 +130,7 @@ import { MoreExamplesHost } from './components/MoreExamples';
 import { ImportExportView } from './views/ImportExportView';
 import { SettingsView } from './views/SettingsView';
 import { SearchView, mainTabForMode } from './views/SearchView';
+import { HomeBackContext } from './components/PageTabs';
 import { SearchFab } from './components/TabExtras';
 import { findLeafByMode } from './data/grammarCategories';
 import { today } from './utils/dates';
@@ -160,7 +161,25 @@ export default function App() {
   useEffect(() => { setUserName(state.set.userName); }, [state.set.userName]);
   setTrEngine(state.set.trEngine); // پیش از رندر فرزندها تا انتخاب فوراً اعمال شود
   const [extData, setExtData] = useState(() => getExtData());
-  const [currentTab, setCurrentTab] = useState<NavTab>('dash');
+  const [currentTab, setCurrentTab] = useState<NavTab>(() => state.set.homeLayout === 'classic' ? 'dash' : 'home');
+  const tiles = state.set.homeLayout !== 'classic';
+  const rootTab: NavTab = tiles ? 'home' : 'dash';
+  useEffect(() => { if (!tiles && currentTab === 'home') setCurrentTab('dash'); }, [tiles, currentTab]);
+  // تنظیمات از منوی ☰ روی همان صفحه باز می‌شود؛ صفحهٔ قبلی زنده می‌ماند تا برگشت دقیقاً همان‌جا باشد
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuScroll = useRef(0);
+  const openMenu = (section = 'home') => {
+    setSettingsSection(section);
+    if (currentTab === 'set' && !activeExercise) return;
+    if (!menuOpen) menuScroll.current = window.scrollY;
+    setSearchOpen(false);
+    setMenuOpen(true);
+    window.scrollTo({ top: 0 });
+  };
+  const closeMenu = () => {
+    setMenuOpen(false);
+    requestAnimationFrame(() => window.scrollTo({ top: menuScroll.current }));
+  };
   // تنظیمات دیگر پوشش تمام‌صفحه نیست — یک تب واقعی است تا منوی تب‌های پایین موقع تنظیمات هم دیده شود
   const [settingsSection, setSettingsSection] = useState<string>('home');
   const [overlay, setOverlay] = useState<null | { kind: 'backup' | 'restore' | 'io' }>(null);
@@ -509,6 +528,7 @@ const [toastIsError, setToastIsError] = useState(false);
   // Handle Tab Navigation with bugfix for Request #5
   const navigateToTab = (tab: NavTab) => {
     if (tab === 'io') { setOverlay({ kind: 'io' }); return; }
+    setMenuOpen(false);
     setSearchOpen(false);
     setFamilyFromExercise(false);
     forwardRef.current = [];
@@ -541,6 +561,7 @@ const [toastIsError, setToastIsError] = useState(false);
 
   const handleBack = () => {
     if (overlay) { setOverlay(null); return; }
+    if (menuOpen) { closeMenu(); return; }
     // Word edit form opened from the quality control list: close it and show the list again
     if (editingWordId && (isQualityModalOpen || isDuplicateModalOpen)) {
       setEditingWordId(null);
@@ -618,12 +639,13 @@ const handleSwipe = (dir: SwipeDir) => {
     return;
   }
   if (pendingDeletion) { setPendingDeletion(null); return; }
+  if (menuOpen && !overlay) { closeMenu(); return; }
   if (pressBack()) return;
   if (overlay || exerciseSuspended) { handleBack(); return; }
   if (editingWordId) { setEditingWordId(null); return; }
   if (activeExercise && !exerciseHidden && !exMenuMode) { handleSelectExercise(null); return; }
 
-  const prev = historyStack[historyStack.length - 1] ?? (currentTab !== 'dash' ? 'dash' : undefined);
+  const prev = historyStack[historyStack.length - 1] ?? (currentTab !== rootTab ? rootTab : undefined);
   if (!prev) return;
   setHistoryStack(historyStack.slice(0, -1));
   if (prev !== currentTab) forwardRef.current.push({ from: prev, to: currentTab });
@@ -1265,6 +1287,64 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
     } catch { return false; }
   })();
 
+  const settingsView = (onClose?: () => void) => (
+    <SettingsView
+                  topTabs={tiles}
+                  onClose={onClose}
+                  section={settingsSection}
+                  onNavigateSection={setSettingsSection}
+                  settings={state.set}
+                  words={state.words}
+                  onUpdateSettings={newSet => {
+                    setState(prev => ({
+                      ...prev,
+                      set: { ...prev.set, ...newSet }
+                    }));
+                    showToast('تنظیمات ذخیره شد.');
+                  }}
+                  onClearHistory={() => {
+                    setState(prev => clearReviewHistory(prev));
+                    showToast('سابقه مرور با موفقیت پاک شد.');
+                  }}
+                  onClearAllWords={() => {
+                    setState(prev => clearAllVocabulary(prev));
+                    showToast('کلیهٔ واژگان پاک شدند.', true);
+                  }}
+                  onShowToast={showToast}
+                  onOpenOverlay={kind => setOverlay({ kind })}
+                  onOpenCloud={() => setCloudOpen(true)}
+                  onAbout={() => setIsAboutModalOpen(true)}
+                  onSaveAndExit={handleSaveAndExit}
+                  cloudEmail={cloudUser?.email || null}
+                  backupDue={backupDue}
+                  renderCloud={() => (
+                    <CloudAccountModal
+                      embedded
+                      open
+                      onClose={() => {}}
+                      user={cloudUser}
+                      state={state}
+                      onApplyState={s => setStateRaw(s)}
+                      onShowToast={showToast}
+                      userName={state.set.userName}
+                      onSaveName={name => setState(prev => ({ ...prev, set: { ...prev.set, userName: name.trim().slice(0, 30) } }))}
+                    />
+                  )}
+                  renderBackup={() => <BackupPanel state={state} words={state.words} />}
+                  renderRestore={() => <RestorePanel state={state} onRestore={s => handleRestoreBackup(s)} />}
+                  renderImport={() => (
+                    <ImportExportView
+                      state={state}
+                      words={state.words}
+                      onImportWords={handleImportWords}
+                      onRestoreBackup={handleRestoreBackup}
+                      onOpenImageExtract={() => setIsImageExtractOpen(true)}
+                      onOpenHelp={setActiveHelpTopic}
+                    />
+                  )}
+                />
+  );
+
   return (
     <div className="min-h-screen bg-page text-ink flex flex-col font-sans transition-colors duration-200">
       {/* Top Application Header */}
@@ -1273,11 +1353,13 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
         onNavigate={(t: string) => {
           if (t === 'backup' || t === 'restore' || t === 'io') setOverlay({ kind: t });
           else if (t.startsWith('set')) {
+            if (tiles) { openMenu(t.split(':')[1] || 'cloud'); return; }
             setSettingsSection(t.split(':')[1] || 'cloud');
             navigateToTab('set');
           }
         }}
         backupDue={backupDue}
+        onMenu={tiles ? () => openMenu() : undefined}
         wordCount={state.words.length}
         canGoBack={
           !!overlay ||
@@ -1324,9 +1406,9 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
       />
 
       {/* Main Container */}
-      <div className="flex-1 max-w-none w-full mx-auto p-3.5 md:p-6 grid grid-cols-1 md:grid-cols-[var(--wb-nav-w,270px)_minmax(0,1fr)] gap-5 pb-24 md:pb-12">
+      <div className={`flex-1 max-w-none w-full mx-auto p-3.5 md:p-6 grid grid-cols-1 ${tiles ? '' : 'md:grid-cols-[var(--wb-nav-w,270px)_minmax(0,1fr)]'} gap-5 ${tiles ? 'pb-8' : 'pb-24'} md:pb-12`}>
         {/* Desktop Sidebar / Mobile Nav */}
-        <Navigation
+        {!tiles && <Navigation
           currentTab={currentTab}
           tree={{
             settingsSection,
@@ -1340,10 +1422,12 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
             if (tab === 'set') setSettingsSection('home');
             navigateToTab(tab);
           }}
-        />
+        />}
 
         {/* Dynamic Tab View */}
         <main className="min-w-0">
+          <HomeBackContext.Provider value={tiles ? () => navigateToTab('home') : null}>
+          <div className={menuOpen ? 'hidden' : 'contents'}>
           {activeExercise && (
             <div className={(exerciseSuspended || exerciseHidden) ? 'hidden' : ''}>
             <ExercisesView
@@ -1351,7 +1435,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
               onCompleteWord={handleCompleteWord}
               onAddWords={handleAddWords}
               onSaveWord={handleSaveWord}
-              paused={exerciseSuspended || exerciseHidden || !!activeHelpTopic || addWordOpen || lookupOpen}
+              paused={menuOpen || exerciseSuspended || exerciseHidden || !!activeHelpTopic || addWordOpen || lookupOpen}
               words={state.words}
               settings={state.set}
               activeMode={activeExercise}
@@ -1376,6 +1460,20 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
           )}
           {(!activeExercise || exerciseSuspended || exerciseHidden) && (
             <>
+              {currentTab === 'home' && (
+                <div className="max-w-3xl w-full mx-auto flex flex-col gap-3 min-h-[calc(100dvh-10rem)]">
+                  <button type="button" data-no-ico onClick={() => navigateToTab('dash')} className="rounded-2xl border border-line bg-card p-4 font-extrabold shadow-sm active:scale-[.98]">🏠 داشبورد</button>
+                  <div className="flex-1 grid grid-cols-2 grid-rows-2 gap-3">
+                    {([['lib', '📖', 'واژگان'], ['prac', '🏋️', 'تمرین‌ها'], ['pod', '🎙️', 'پادکست'], ['video', '🎬', 'ویدیو']] as const).map(([id, icon, label]) => (
+                      <button key={id} type="button" data-no-ico onClick={() => navigateToTab(id)} className="rounded-3xl border border-line bg-card shadow-sm flex flex-col items-center justify-center gap-3 active:scale-[.98]">
+                        <span className="text-5xl">{icon}</span>
+                        <b className="text-lg">{label}</b>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {currentTab === 'dash' && (
                 <DashboardView
                   state={state}
@@ -1592,61 +1690,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
 
               {/* تنظیمات به‌جای پوشش تمام‌صفحه، یک تب واقعی است —
                   تا منوی تب‌های اصلی پایین صفحه در تنظیمات هم دیده بماند */}
-                     {currentTab === 'set' && (
-                <SettingsView
-                  section={settingsSection}
-                  onNavigateSection={setSettingsSection}
-                  settings={state.set}
-                  words={state.words}
-                  onUpdateSettings={newSet => {
-                    setState(prev => ({
-                      ...prev,
-                      set: { ...prev.set, ...newSet }
-                    }));
-                    showToast('تنظیمات ذخیره شد.');
-                  }}
-                  onClearHistory={() => {
-                    setState(prev => clearReviewHistory(prev));
-                    showToast('سابقه مرور با موفقیت پاک شد.');
-                  }}
-                  onClearAllWords={() => {
-                    setState(prev => clearAllVocabulary(prev));
-                    showToast('کلیهٔ واژگان پاک شدند.', true);
-                  }}
-                  onShowToast={showToast}
-                  onOpenOverlay={kind => setOverlay({ kind })}
-                  onOpenCloud={() => setCloudOpen(true)}
-                  onAbout={() => setIsAboutModalOpen(true)}
-                  onSaveAndExit={handleSaveAndExit}
-                  cloudEmail={cloudUser?.email || null}
-                  backupDue={backupDue}
-                  renderCloud={() => (
-                    <CloudAccountModal
-                      embedded
-                      open
-                      onClose={() => {}}
-                      user={cloudUser}
-                      state={state}
-                      onApplyState={s => setStateRaw(s)}
-                      onShowToast={showToast}
-                      userName={state.set.userName}
-                      onSaveName={name => setState(prev => ({ ...prev, set: { ...prev.set, userName: name.trim().slice(0, 30) } }))}
-                    />
-                  )}
-                  renderBackup={() => <BackupPanel state={state} words={state.words} />}
-                  renderRestore={() => <RestorePanel state={state} onRestore={s => handleRestoreBackup(s)} />}
-                  renderImport={() => (
-                    <ImportExportView
-                      state={state}
-                      words={state.words}
-                      onImportWords={handleImportWords}
-                      onRestoreBackup={handleRestoreBackup}
-                      onOpenImageExtract={() => setIsImageExtractOpen(true)}
-                      onOpenHelp={setActiveHelpTopic}
-                    />
-                  )}
-                />
-              )}
+                     {currentTab === 'set' && !menuOpen && settingsView()}
             </>
           )}
           {/* ── لایهٔ keep-alive تمرین‌های گرامر ──
@@ -1765,6 +1809,9 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
               )}
             </div>
           </div>
+          </div>
+          {menuOpen && settingsView(closeMenu)}
+          </HomeBackContext.Provider>
         </main>
       </div>
 

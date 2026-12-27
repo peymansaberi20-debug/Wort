@@ -4,7 +4,7 @@ import { NavTree, type NavTreeProps } from './NavTree';
 import { NavSheet } from './NavSheet';
 import type { NavAction } from '../data/navTree';
 
-export type NavTab = 'dash' | 'prac' | 'lib' | 'video' | 'pod' | 'io' | 'set';
+export type NavTab = 'home' | 'dash' | 'prac' | 'lib' | 'video' | 'pod' | 'io' | 'set';
 
 interface NavigationProps {
   tree: Omit<NavTreeProps, 'currentTab'>;

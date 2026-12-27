@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useContext, useLayoutEffect, useMemo, useRef } from 'react';
 import { AppSettings, Word } from '../types';
 import { getCategories, fullWord } from '../utils/storage';
 import { getGermanVoices, speak, stopSpeaking, getTtsWorkerBase, setTtsWorkerBase, prewarmTts } from '../utils/audio';
@@ -9,7 +9,7 @@ import { loadNotificationSettings, enableNotifications, disableNotifications, up
 import { ThemeSettingsSection } from '../components/ThemeSettingsSection';
 import { MobileMenuCard } from '../components/MobileMenuCard';
 import { SettingsSectionCard } from '../components/SettingsSectionCard';
-import { PageTabs, PageTitle } from '../components/PageTabs';
+import { PageTabs, PageTitle, HomeBackContext } from '../components/PageTabs';
 import { NavCrumbs } from '../components/NavCrumbs';
 import { Ico } from '../components/AppIcon';
 import { StorageHealthCard } from '../components/StorageHealthCard';
@@ -84,6 +84,8 @@ const DashLayoutCard: React.FC<{ value: 'tabs' | 'classic'; onChange: (v: 'tabs'
 interface SettingsViewProps {
   section?: string;
   onNavigateSection: (section: string) => void;
+  topTabs?: boolean;
+  onClose?: () => void;
   settings: AppSettings;
   words: Word[];
   onUpdateSettings: (newSettings: Partial<AppSettings>) => void;
@@ -107,6 +109,8 @@ interface SettingsViewProps {
 export const SettingsView: React.FC<SettingsViewProps> = ({
   section,
   onNavigateSection,
+  topTabs,
+  onClose,
   settings,
   words,
   onUpdateSettings,
@@ -235,16 +239,24 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const currentColor = TILE_COLORS[tabs.findIndex(t => t.id === active) % TILE_COLORS.length];
 
   // هر بخش از بالا باز می‌شود؛ برگشت به کاشی‌ها همان جای قبلی فهرست است
+  useLayoutEffect(() => { if (topTabs && !tabs.some(t => t.id === active)) onNavigateSection(tabs[0].id); });
   const listScroll = useRef(0);
   useLayoutEffect(() => {
     window.scrollTo({ top: active ? 0 : listScroll.current, behavior: 'instant' });
   }, [active]);
+  const homeBack = useContext(HomeBackContext);
   const toTiles = () => onNavigateSection('home');
 
   return (
     <div className="wb-flat space-y-4 text-right" dir="rtl">
-      {(!current || SHOW_OLD_SETTINGS_TABS) && <PageTitle>تنظیمات</PageTitle>}
-      {!current ? (
+      {(topTabs || !current || SHOW_OLD_SETTINGS_TABS) && (
+        <HomeBackContext.Provider value={onClose ?? homeBack}><PageTitle>تنظیمات</PageTitle></HomeBackContext.Provider>
+      )}
+      {topTabs ? (
+        <div className="sticky top-16 md:top-[4.5rem] z-20 -mx-2 px-2 pb-2 bg-page">
+          <PageTabs tabs={tabs} active={active} onSelect={id => onNavigateSection(id)} />
+        </div>
+      ) : !current ? (
         <div className="wb-tiles">
           {tabs.map((t, i) => (
             <button key={t.id} data-no-ico type="button" onClick={() => { listScroll.current = window.scrollY; onNavigateSection(t.id); }} style={{ '--span': i === 0 ? 6 : i < 5 ? 3 : 2 } as React.CSSProperties}
@@ -282,6 +294,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {show('cloud') && (renderCloud ? renderCloud() : null)}
       {show('appearance') && (
         <>
+          <div className="rounded-2xl border border-line bg-card p-3 space-y-2">
+            <b className="text-sm">نحوهٔ نمایش برنامه</b>
+            <div className="grid grid-cols-2 gap-2">
+              {([['tiles', 'کاشی (طرح جدید)'], ['classic', 'تب‌ها و منوی پایین (قبلی)']] as const).map(([id, label]) => (
+                <button key={id} type="button" data-no-ico aria-pressed={(settings.homeLayout || 'tiles') === id} onClick={() => onUpdateSettings({ homeLayout: id })}
+                  className={`rounded-xl border-2 p-2 text-xs font-bold ${(settings.homeLayout || 'tiles') === id ? 'border-primary bg-primary-soft' : 'border-line'}`}>{label}</button>
+              ))}
+            </div>
+          </div>
           <ThemeSettingsSection settings={settings} onUpdateSettings={onUpdateSettings} />
           <MobileMenuCard
             value={settings.mobileMenu ?? 'tree'}

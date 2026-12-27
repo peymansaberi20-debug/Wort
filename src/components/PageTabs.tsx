@@ -1,9 +1,19 @@
-import React, { useLayoutEffect, useRef } from 'react';
+import React, { useContext, useLayoutEffect, useRef } from 'react';
 
 /** عنوان صفحه — هم‌شکل تب‌های «ویدیو» و «پادکست» */
-export const PageTitle: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <h1 className="text-2xl font-extrabold text-ink">{children}</h1>
-);
+/** در نمای کاشی: تابع برگشت به صفحهٔ اول (در نمای کلاسیک null) */
+export const HomeBackContext = React.createContext<null | (() => void)>(null);
+
+export const PageTitle: React.FC<{ children: React.ReactNode; action?: React.ReactNode }> = ({ children, action }) => {
+  const back = useContext(HomeBackContext);
+  return (
+    <div className="flex items-center gap-2">
+      <h1 className="text-2xl font-extrabold text-ink me-auto">{children}</h1>
+      {action}
+      {back && <button type="button" data-no-ico data-back onClick={back} aria-label="بازگشت" className="w-10 h-10 flex-none rounded-xl border border-line bg-card text-2xl leading-none">←</button>}
+    </div>
+  );
+};
 
 /** تب‌های متنی با خط زیرین (بدون قاب، سایه و آیکون) */
 export function PageTabs<T extends string>({ tabs, active, onSelect, action }: {
