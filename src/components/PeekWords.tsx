@@ -25,6 +25,9 @@ let active: { owner: symbol; hide: () => void; resume?: () => void } | null = nu
 const NET_DELAY = 200;
 /** بیشترین تعداد مدخل در یک حباب */
 const MAX_ROWS = 3;
+/** ضمیر و آرتیکل: معنی‌شان معلوم است؛ نه حباب دارند، نه پنجرهٔ ترجمه */
+const OBVIOUS = new Set('ich du er sie es wir ihr mich dich sich uns euch mir dir ihm ihn ihnen der die das den dem des ein eine einen einem einer eines'.split(' '));
+
 const headword = (w: Word) => [w.art, w.de].filter(Boolean).join(' ');
 
 const Bubble: React.FC<{ word: string; context: string; match: VocabMatch; senses: Sense[] | null; touch: boolean; anchor?: HTMLElement }> = ({ word, context, match, senses, touch, anchor }) => {
@@ -194,6 +197,9 @@ export const PeekWords: React.FC<Props> = ({ text, context, player, resetKey, fl
         at += tok.length;
         if (word.length < 2 || !/\p{L}/u.test(word)) return <span key={k}>{tok}</span>;
         const i = n++;
+        if (OBVIOUS.has(word.toLowerCase())) {
+          return <span key={k} data-peek data-no-lookup className={`relative inline-block rounded px-[0.1em] ${wordClass?.(tok, i, k) || ''}`}>{tok}</span>;
+        }
         const line = peek?.line ?? text;
         const whole = peek?.context ?? context ?? text;
         const before = whole.slice(0, Math.max(0, whole.indexOf(line)) + from).trimEnd();

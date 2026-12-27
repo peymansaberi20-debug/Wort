@@ -66,3 +66,17 @@ test('das Steuer is not shown as «مالیات»', async () => {
   assert.doesNotMatch(tip, /مالیات/);
   await act(async () => root.unmount());
 });
+
+test('pronouns and articles get no bubble', async () => {
+  const dom = new JSDOM('<div id="r"></div>');
+  Object.assign(globalThis, { window: dom.window, document: dom.window.document, IS_REACT_ACT_ENVIRONMENT: true });
+  wordPool.current = [];
+  const el = document.getElementById('r')!;
+  const root = createRoot(el);
+  await act(async () => root.render(<PeekWords text="Sie sieht die Bank" />));
+  assert.equal(el.querySelector('[aria-label="Sie"]'), null);
+  assert.equal(el.querySelector('[aria-label="die"]'), null);
+  assert.ok(el.querySelector('[aria-label="sieht"]'));
+  assert.equal(el.textContent, 'Sie sieht die Bank');
+  await act(async () => root.unmount());
+});
