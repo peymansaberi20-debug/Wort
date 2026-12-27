@@ -16,7 +16,7 @@ import { HANDOFF_EVENT, peekHandoff, takeHandoff, findTranscript, inRange, markD
 import { aiName, transcribe } from '../utils/whisper';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Pause, Play, Repeat, Repeat1, RotateCcw, SkipBack, SkipForward, Mic, Square, Trash2, Pencil, Plus, Eye, EyeOff, Merge, ChevronDown, FolderOpen, Sparkles, Link2, X, Search, Settings } from 'lucide-react';
+import { Pause, Play, Repeat, Repeat1, RotateCcw, SkipBack, SkipForward, Mic, Square, Trash2, Pencil, Plus, Eye, EyeOff, Merge, ChevronDown, FolderOpen, Sparkles, Link2, X, Search, Settings, ArrowDown, ArrowUp } from 'lucide-react';
 import { PlayButton, SkipButton } from './Transport';
 import type { Word } from '../types';
 import { ExerciseHeader } from './ExerciseHeader';
@@ -50,6 +50,9 @@ import { FullScreen } from './FullScreen';
 import { ModalBackdrop } from './ModalBackdrop';
 import { subsFa, autoFa } from '../utils/shadowFa';
 import { PeekWords } from './PeekWords';
+import { FsSubtitle } from './FsSubtitle';
+import { VideoSmart } from './VideoSmart';
+import { wordHits, type WordPlay } from '../utils/wordHits';
 import { cueContext } from '../utils/separable';
 import { cleanToken } from './WordLookup';
 import { AddSubtitle } from './AddSubtitle';
@@ -870,6 +873,7 @@ const EditView: React.FC<{ clip: ShadowClip; onSave: (c: ShadowClip) => void }> 
     onSave({ ...clip, title: title.trim() || clip.title, lvl, genre, segs: clean, prog: same ? clip.prog : {}, updatedAt: Date.now() });
   };
 
+
   if (state === 'missing') return <MissingMedia clip={clip} onAttached={reload} />;
 
   return (
@@ -1025,7 +1029,13 @@ const PlayView: React.FC<{
     audioRef.current.play().catch(() => undefined);
   };
 
-  const playSeg = useCallback(async (i: number, n = 0, sound = false) => {
+  /** «Neue Wörter»: پخش پشت‌سرهم جمله‌های دارای یک واژه */
+  const wordQueue = useRef({ list: [] as number[], at: 0 });
+  const [playingWord, setPlayingWord] = useState<WordPlay | null>(null);
+  const stopWord = () => { wordQueue.current = { list: [], at: 0 }; setPlayingWord(null); };
+
+  const playSeg = useCallback(async (i: number, n = 0, sound = false, queued = false) => {
+    if (!queued) stopWord();
     clearAuto(); stopRec(); roundRef.current = n; setRound(n);
     const d = dRef.current;
     const s = segsRef.current[i];
@@ -1047,6 +1057,12 @@ const PlayView: React.FC<{
     if (abRef.current) { abRef.current = false; playMine(); return; }
     const { idx: i, reps: n, gap: g, rate: rt, watchOnly: wo } = st.current;
     const s = segsRef.current[i];
+    const q = wordQueue.current;
+    if (q.list.length) {
+      clearTimeout(autoRef.current);
+      autoRef.current = window.setTimeout(() => { autoRef.current = 0; nextWordRef.current(); }, 700);
+      return;
+    }
     if (autoRef.current || wo || !s) return;
     const again = roundRef.current + 1 < n;
     const role = st.current.mode === 'role' && only === undefined;
@@ -1059,6 +1075,14 @@ const PlayView: React.FC<{
     }, role && !g ? 400 : ((s.end - s.start) / rt) * (g || 1) * 1000);
   };
   const segEndRef = useRef(segEnd); segEndRef.current = segEnd;
+  const nextWord = () => {
+    const q = wordQueue.current, i = q.list[q.at];
+    if (i === undefined) { stopWord(); return; }
+    q.at++;
+    setPlayingWord(p => p && { ...p, at: q.at });
+    void playSeg(i, 0, true, true);
+  };
+  const nextWordRef = useRef(nextWord); nextWordRef.current = nextWord;
 
   /** ترجمهٔ خودکار: اول زیرنویس فارسی خود ویدیو، بعد گوگل (تکه‌تکه). هوش مصنوعی به‌صورت خودکار اجرا نمی‌شود */
   const loadFa = async (alive: () => boolean) => {
@@ -1124,7 +1148,8 @@ const PlayView: React.FC<{
         const cur = d.time();
         if (Math.abs(cur - last) > 0.04) { last = cur; setT(cur); }
         if (!clipRef.current.duration) { const du = d.duration(); if (du > 0) onChange({ ...clipRef.current, duration: du }); }
-        const { idx: i, watchOnly: wo, loop: lp } = st.current;
+        const queued = wordQueue.current.list.length > 0;
+        const i = st.current.idx, wo = !queued && st.current.watchOnly, lp = !queued && st.current.loop;
         const s = segsRef.current[i];
         if (s && cur >= s.end + TAIL) {
           if (wo) {
@@ -1150,9 +1175,12 @@ const PlayView: React.FC<{
     mine.current.forEach(u => URL.revokeObjectURL(u));
   }, [clearAuto]);
 
-  const pause = () => { clearAuto(); dRef.current?.pause(); setPlaying(false); };
+  const pause = () => { stopWord(); clearAuto(); dRef.current?.pause(); setPlaying(false); };
   /** تمام‌صفحه: دکمه‌های ضبط/مقایسه/بعدی پیش‌فرض مخفی‌اند */
   const [fsMore, setFsMore] = useState(false);
+  /** زیرنویس تمام‌صفحه: انتخاب DE / فا با عوض‌شدن جمله هم می‌ماند */
+  const [fsSubs, setFsSubs] = useState(() => ({ de: lsGet('wb_shadow_fsde', '1') === '1', fa: lsGet('wb_shadow_fsfa', '1') === '1' }));
+  const [fsPos, setFsPos] = useState(() => Number(lsGet('wb_shadow_fspos', '0')) || 0);
   /** با زدن پخش، دکمه‌ها و نتیجهٔ میکروفون از روی ویدیو برداشته می‌شوند */
   const closeFsPanel = () => { if (fs) { setFsMore(false); setRes(null); setErr(''); } };
   const toggle = () => {
@@ -1179,6 +1207,16 @@ const PlayView: React.FC<{
   const hasVideo = clip.source?.type === 'youtube' || clip.kind === 'video';
   const fsRootRef = useRef<HTMLDivElement>(null);
   const { fs, enterFs, exitFs } = useVideoFullscreen(fsRootRef);
+  /** نسبت تصویر برای کادر زیرنویس؛ ویدیوی عمودی در کادر مربع جا می‌گیرد */
+  const [aspect, setAspect] = useState(16 / 9);
+  useEffect(() => {
+    const v = fs ? fsRootRef.current?.querySelector('video') : null;
+    if (!v) { setAspect(16 / 9); return; }
+    const read = () => { if (v.videoWidth && v.videoHeight) setAspect(Math.max(1, v.videoWidth / v.videoHeight)); };
+    read();
+    v.addEventListener('loadedmetadata', read);
+    return () => v.removeEventListener('loadedmetadata', read);
+  }, [fs, clip.id, src]);
   /** تب «ویدیو»: مستقیم تمام‌صفحه؛ بستن آن به فهرست برمی‌گردد */
   const wasFs = useRef(false);
   useEffect(() => { if (autoFs) enterFs(); }, [autoFs, enterFs]);
@@ -1195,7 +1233,7 @@ const PlayView: React.FC<{
   useEffect(() => { const el = curRef.current; if (idx > 0 && el) { el.style.scrollMarginTop = window.matchMedia?.('(min-width: 1024px)').matches ? '0px' : `${(topRef.current?.offsetHeight || 0) + 64}px`; el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }, [idx, fs]);
 
   const speak = async () => {
-    clearAuto(); dRef.current?.pause(); setPlaying(false);
+    pause();
     setListening(true); setErr(''); setRes(null);
     try {
       const heard = await recognizeOnce({ lang: 'de-DE', maxSec: Math.min(14, Math.round(seg.end - seg.start) + 6) });
@@ -1241,6 +1279,11 @@ const PlayView: React.FC<{
   };
   const compare = () => { playSeg(idx, 0, true); abRef.current = true; };
   const shift = (d: number) => { pause(); onChange({ ...clip, offset: r2(off + d) }); };
+
+  // کلید متنی: با رسیدن ترجمه‌ها فهرست واژه‌ها از نو ساخته نمی‌شود
+  const allText = segs.map(x => x.de.trim()).filter(Boolean).join('\n');
+  const sentences = useMemo(() => (allText ? allText.split('\n') : []), [allText]);
+  const lines = useMemo(() => segs.map(x => ({ ...x, eos: true })), [allText, off]);
 
   if (state === 'missing') return <MissingMedia clip={clip} onAttached={reload} />;
   if (!seg) return <div className={`${card} text-sm`}>این کلیپ جمله‌ای ندارد. <button className="text-primary font-bold underline" onClick={onEdit}>ویرایش</button></div>;
@@ -1291,6 +1334,46 @@ const PlayView: React.FC<{
     const own = cls.filter((_, i) => cleanToken(tokens[i]).length >= 2 && /\p{L}/u.test(tokens[i]));
     return <PeekWords text={seg.de} context={cueContext(segs.map(s => s.de), idx)} float player={peekPlayer} resetKey={idx} wordClass={(_, i) => own[i] || ''} />;
   };
+
+  /** key = کلید واژه؛ دوباره زدن = توقف */
+  const playWord = (key: string, hits: [number, number][]) => {
+    const same = playingWord?.key === key;
+    pause();
+    if (same || !ready || !hits.length) return;
+    setVideoHidden(false);
+    wordQueue.current = { list: hits.map(h => h[0]), at: 0 };
+    setPlayingWord({ key, at: 0, total: hits.length });
+    nextWord();
+  };
+
+  /** تمام‌صفحه: کارت تمرین فقط وقتی لازم است روی تصویر می‌آید؛ وگرنه زیرنویس شیشه‌ای */
+  const fsPanel = fsMore || !!res || !!err || !!stageErr || mode === 'dict';
+  const fsDe = fsSubs.de && hasText && showText;
+  const fsFa = fsSubs.fa && hasText ? seg.fa || (faFail === seg.de ? 'ترجمه در دسترس نیست' : '') : '';
+  const toggleSub = (k: 'de' | 'fa') => {
+    const on = !fsSubs[k];
+    lsSet(`wb_shadow_fs${k}`, on ? '1' : '0');
+    setFsSubs(v => ({ ...v, [k]: on }));
+    if (k === 'fa' && on && !seg.fa) void oneFa(seg.de);
+  };
+  const moveSubs = (d: number) => setFsPos(v => {
+    const n = Math.min(10, Math.max(-4, v + d));
+    lsSet('wb_shadow_fspos', String(n));
+    return n;
+  });
+  const fsBtn = 'w-8 h-8 shrink-0 rounded-full border border-line bg-card flex items-center justify-center text-2xs font-bold disabled:opacity-30';
+  const fsTools = (
+    <div className="flex items-center justify-center gap-1 flex-wrap py-0.5" dir="ltr">
+      {([['de', 'DE', 'زیرنویس آلمانی'], ['fa', 'فا', 'زیرنویس فارسی']] as const).map(([k, text, label]) => (
+        <button key={k} data-no-ico type="button" aria-label={label} aria-pressed={fsSubs[k]} onClick={() => toggleSub(k)} disabled={!hasText} className={`${fsBtn} ${fsSubs[k] ? '!border-primary !text-primary bg-primary-soft' : 'opacity-60'}`}>{text}</button>
+      ))}
+      <button data-no-ico type="button" aria-label="کوچک‌کردن زیرنویس" onClick={() => sizeBy(-0.1)} disabled={subSize <= 0.7} className={fsBtn}>A−</button>
+      <button data-no-ico type="button" aria-label="بزرگ‌کردن زیرنویس" onClick={() => sizeBy(0.1)} disabled={subSize >= 1.8} className={fsBtn}>A+</button>
+      <button data-no-ico type="button" aria-label="بردن زیرنویس به بالا" title="زیرنویس بالاتر" onClick={() => moveSubs(1)} disabled={fsPos >= 10 || fsPanel} className={fsBtn}><ArrowUp size={17} /></button>
+      <button data-no-ico type="button" aria-label="بردن زیرنویس به پایین" title="زیرنویس پایین‌تر" onClick={() => moveSubs(-1)} disabled={fsPos <= -4 || fsPanel} className={fsBtn}><ArrowDown size={17} /></button>
+      <button type="button" dir="rtl" aria-expanded={fsPanel} onClick={() => { if (fsPanel) { setFsMore(false); setRes(null); setErr(''); if (mode === 'dict') setMode('shadow'); } else setFsMore(true); }} className={chip(fsPanel)}>{fsPanel ? 'مخفی کردن گزینه‌ها' : 'گزینه‌ها'}</button>
+    </div>
+  );
 
   const resumeButton = only === undefined && resume > 0 && resume < segs.length && (
     <button type="button" onClick={() => playSeg(resume)} disabled={!ready} className={`${btnPrimary} w-full !py-1.5`}>ادامه از جملهٔ {faNum(resume + 1)}</button>
@@ -1392,9 +1475,6 @@ const PlayView: React.FC<{
           </div>
         )}
         {err && <div className="text-xs text-danger text-center leading-5">{err}</div>}
-        {fs && (
-          <button type="button" aria-expanded={fsMore} onClick={() => setFsMore(v => !v)} className={chip(fsMore)}>{fsMore ? 'مخفی کردن گزینه‌ها ▾' : 'گزینه‌ها ▴'}</button>
-        )}
         <div className={fs && !fsMore ? 'hidden' : 'grid grid-cols-4 gap-1.5 w-full'}>
           <button type="button" onClick={rec === 'rec' ? stopRec : startRec} disabled={listening} className={`${chip(rec === 'rec')} disabled:opacity-40`}>{rec === 'rec' ? 'توقف ضبط' : '⏺ ضبط'}</button>
           <button type="button" onClick={compare} disabled={!ready || !mine.current.has(idx)} className={`${chip(false)} disabled:opacity-40`}>پشت سر هم</button>
@@ -1415,23 +1495,31 @@ const PlayView: React.FC<{
       className={fs ? 'fixed inset-0 z-40 !m-0 flex flex-col bg-black' : 'space-y-1.5 lg:space-y-0 lg:relative lg:grid lg:grid-cols-2 lg:gap-4 lg:h-[calc(100dvh-5.5rem-env(safe-area-inset-top,0px))]'}>
       <div ref={topRef} dir="rtl" className={fs ? 'flex-1 min-h-0 min-w-0 flex flex-col' : 'sticky top-14 z-20 bg-page pb-1 lg:static lg:min-h-0 lg:mb-16 lg:overflow-y-auto lg:flex lg:flex-col lg:[justify-content:safe_center]'}>
       {/* جای MediaStage در درخت ثابت است تا با ورود/خروج تمام‌صفحه، پخش قطع نشود */}
-      <div className={fs ? 'relative flex-1 min-h-0' : hasVideo && videoHidden ? 'h-0 overflow-hidden invisible !m-0' : ''}>
+      <div className={fs ? 'relative flex-1 min-h-0 flex items-center justify-center [container-type:size]' : hasVideo && videoHidden ? 'h-0 overflow-hidden invisible !m-0' : ''}>
+      {/* کادرِ هم‌اندازهٔ تصویر، تا زیرنویس روی خود ویدیو بنشیند */}
+      <div className="relative w-full" style={fs ? { width: `min(100cqw, 100cqh * ${aspect})`, height: `min(100cqh, 100cqw / ${aspect})` } : undefined}>
       <MediaStage
         clip={clip} src={src} onDriver={handleDriver} fill={fs} tools={sizeTools}
         actions={{ onFs: enterFs, onHide: () => setVideoHidden(true), onTools: () => setSizeTools(v => !v), source }}
         onEnded={() => { setPlaying(false); segEndRef.current(); }}
         onError={m => { setStageErr(m); setPlaying(false); }}
       />
-      {fs && (
-        <>
-          <div data-fs-overlay className="absolute inset-x-0 bottom-0 z-10 max-h-[65%] overflow-y-auto overscroll-contain px-2 pb-1">
-            <div className="max-w-2xl mx-auto rounded-xl border-2 border-primary bg-card/90 backdrop-blur-sm text-ink p-1.5 space-y-1.5" aria-current="true">
-              {stageErr && <div className="text-xs text-danger text-center leading-5">{stageErr}</div>}
-              {resumeButton}
-              {activeBody}
-            </div>
+      {fs && !fsPanel && (fsDe || fsFa) && (
+        <FsSubtitle pos={fsPos} scale={subSize} text={seg.de} context={cueContext(segs.map(x => x.de), idx)} showDe={fsDe} fa={fsFa} player={peekPlayer} seq={`${idx}:${round}`} />
+      )}
+      </div>
+      {fs && (resumeButton || (stopped && !res && !watchOnly && !fsPanel)) && (
+        <div dir="rtl" className="absolute inset-x-2 top-2 z-10 mx-auto max-w-sm text-center">
+          {resumeButton || <p className="inline-block rounded-lg bg-black/55 px-3 py-1 text-xs font-bold text-amber-300">جمله تمام شد: با صدای بلند تکرار کن</p>}
+        </div>
+      )}
+      {fs && fsPanel && (
+        <div data-fs-overlay className="absolute inset-x-0 bottom-0 z-30 max-h-[65%] overflow-y-auto overscroll-contain px-2 pb-1">
+          <div className="max-w-2xl mx-auto rounded-xl border-2 border-primary bg-card/90 backdrop-blur-sm text-ink p-1.5 space-y-1.5" aria-current="true">
+            {stageErr && <div className="text-xs text-danger text-center leading-5">{stageErr}</div>}
+            {activeBody}
           </div>
-        </>
+        </div>
       )}
       </div>
       {hasVideo && !fs && videoHidden && (
@@ -1439,9 +1527,10 @@ const PlayView: React.FC<{
           <VideoShowBar onShow={() => setVideoHidden(false)} onFs={enterFs} source={source} />
         </div>
       )}
-      <div className={fs ? 'shrink-0 bg-card text-ink border-t border-line px-2' : 'contents'} style={fs ? { paddingBottom: 'calc(0.25rem + env(safe-area-inset-bottom, 0px))' } : undefined}>
+      <div data-fs-bar={fs || undefined} className={fs ? 'shrink-0 bg-card text-ink border-t border-line px-2' : 'contents'} style={fs ? { paddingBottom: 'calc(0.25rem + env(safe-area-inset-bottom, 0px))' } : undefined}>
         <div className={fs ? 'max-w-2xl mx-auto [@media(max-height:500px)]:max-w-none [@media(max-height:500px)]:flex [@media(max-height:500px)]:items-center [@media(max-height:500px)]:justify-center [@media(max-height:500px)]:gap-3' : 'contents'}>
           {transport}
+          {fs && fsTools}
           {modeBar}
         </div>
       </div>
@@ -1453,6 +1542,9 @@ const PlayView: React.FC<{
 
       {resumeButton}
 
+      {only === undefined && !fs && sentences.length > 0 && (
+        <VideoSmart key={clip.id} wordsOnly title="Neue Wörter" noun={hasVideo ? 'ویدیو' : 'کلیپ'} sentences={sentences} lines={lines} playing={playingWord} onPlay={playWord} />
+      )}
 
       <div className="space-y-1.5">
         {segs.map((x, i) => only !== undefined && i !== only ? null : i === idx ? (fs ? null : (

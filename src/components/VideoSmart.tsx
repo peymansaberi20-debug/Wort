@@ -20,7 +20,7 @@ const box = 'rounded-2xl border border-line bg-card p-3 space-y-2 min-w-0';
 
 export const VideoSmart: React.FC<{ sentences: string[]; lines: Line[]; playing: WordPlay | null; onPlay: (key: string, hits: [number, number][]) => void;
   /** نام منبع در متن‌ها؛ پادکست = «قسمت» */
-  noun?: string; defaultOpen?: boolean }> = ({ sentences, lines, playing, onPlay, noun = 'ویدیو', defaultOpen = false }) => {
+  noun?: string; defaultOpen?: boolean; /** فقط فهرست واژه‌ها، بدون برآورد و آزمون */ wordsOnly?: boolean; title?: string }> = ({ sentences, lines, playing, onPlay, noun = 'ویدیو', defaultOpen = false, wordsOnly = false, title = 'واژه‌های تازه' }) => {
   const known = useKnownWords();
   const base = useMemo(() => analyzeSubs(sentences, known), [sentences, known]);
   const added = useVideoAdded();
@@ -86,18 +86,18 @@ export const VideoSmart: React.FC<{ sentences: string[]; lines: Line[]; playing:
 
   return (
     <div className="space-y-3 text-right min-w-0" dir="rtl">
-      <section className={box}>
+      {!wordsOnly && <section className={box}>
         <div className="flex items-center justify-between gap-2">
           <p className="text-sm font-bold leading-7">حدود <bdi dir="ltr">{a.pct}%</bdi> واژه‌ها در واژگان برنامه موجود است (تعداد کل واژه‌های این {noun} <bdi dir="ltr">{a.unique}</bdi>، تعداد جدید <bdi dir="ltr">{a.fresh.length}</bdi>)</p>
           <span className="text-2xs text-muted shrink-0">برآورد</span>
         </div>
         <div className="h-2 rounded-full bg-sunken overflow-hidden"><div className="h-full bg-primary-solid" style={{ width: `${a.pct}%` }} /></div>
         <p className="text-2xs text-muted leading-5">بر اساس مقایسهٔ {noun === 'ویدیو' ? 'زیرنویس' : 'متن'} با کتابخانهٔ تو؛ واژه‌های دستوری پایه موجود حساب شده‌اند. صرف‌ها و اسم‌های خاص ممکن است خطا بدهند.</p>
-      </section>
+      </section>}
 
       <section className={box}>
         <button data-no-ico type="button" aria-expanded={open} onClick={() => setOpen(o => !o)} className="w-full flex items-center justify-between gap-2 min-h-[36px] text-right">
-          <span className="text-xl font-extrabold">واژه‌های تازه <span className="text-sm text-muted font-bold">{a.fresh.length}</span></span>
+          <span className="text-xl font-extrabold">{title} <span className="text-sm text-muted font-bold">{a.fresh.length}</span></span>
           <ChevronDown size={20} className={`text-muted transition-transform ${open ? 'rotate-180' : ''}`} />
         </button>
         {open && <>
@@ -127,7 +127,7 @@ export const VideoSmart: React.FC<{ sentences: string[]; lines: Line[]; playing:
         </>}
       </section>
 
-      <section className={box}>
+      {!wordsOnly && <section className={box}>
         <Heading title="آزمون" count={quiz.length} />
         <p className="text-2xs text-muted">{noun === 'ویدیو' ? 'بعد از تماشا' : 'بعد از شنیدن'} خودت را بسنج.</p>
         <div className="flex flex-wrap gap-2">
@@ -147,7 +147,7 @@ export const VideoSmart: React.FC<{ sentences: string[]; lines: Line[]; playing:
           </div>
         ))}
         {!!quiz.length && Object.keys(picked).length === quiz.length && <p className="text-sm font-bold">نتیجه: <bdi dir="ltr">{right}/{quiz.length}</bdi></p>}
-      </section>
+      </section>}
     </div>
   );
 };
