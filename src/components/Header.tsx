@@ -205,7 +205,7 @@ export const Header: React.FC<HeaderProps> = ({
             )}
           </button>
           {onMenu && (
-            <button type="button" data-no-ico onClick={onMenu} aria-label="تنظیمات" className="w-11 h-11 rounded-2xl bg-white/10 border border-white/20 text-2xl leading-none"><Menu size={22} strokeWidth={1.75} className="mx-auto" aria-hidden="true" /></button>
+            <button type="button" data-no-ico onClick={onMenu} aria-label="تنظیمات" aria-haspopup="dialog" className="relative w-11 h-11 rounded-2xl bg-white/10 border border-white/20 text-2xl leading-none"><Menu size={22} strokeWidth={1.75} className="mx-auto" aria-hidden="true" />{backupDue && <span className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-amber-400" />}</button>
           )}
         </div>
       </header>
