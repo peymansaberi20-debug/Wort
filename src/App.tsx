@@ -681,6 +681,14 @@ useSwipeNav(handleSwipe, !isDeletionInProgress);
     if (mode === null) setPracticeWordIds(null);
   };
   
+  /** باز کردن «تمرین‌ها»؛ در نمای کاشی، صفحهٔ فلش‌کارت فقط از جعبهٔ لایتنر باز می‌شود */
+  const openPractice = () => {
+    let last: string | null = 'flash';
+    try { last = sessionStorage.getItem('wb_main_tab') || 'flash'; } catch { /* ignore */ }
+    if (tiles && last === 'flash') handleTreeGo({ tab: 'prac', main: 'wortschatz' });
+    else navigateToTab('prac');
+  };
+
   /** کلیک در منوی درختی دسکتاپ — از همان مسیرهای ناوبری خود برنامه استفاده می‌کند */
   const handleTreeGo = (a: NavAction) => {
     if (a.tab === 'pod' || a.tab === 'video') { navigateToTab(a.tab); return; }
@@ -1475,15 +1483,15 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
                   <p className="flex-none text-center text-base font-extrabold leading-7 text-muted px-2">سوپراپلیکیشن جامع یادگیری آلمانی<br /><span className="text-sm font-medium">واژگان، گرامر، تمرین، پادکست و ویدیو، همه در یک‌جا</span></p>
                   {/* کاشی‌ها همیشه مربع: ضلع شبکه = کوچک‌ترینِ عرض و ارتفاع آزاد */}
                   <div className="flex-1 min-h-0 flex flex-col items-center justify-start gap-2 [container-type:size]">
-                  <div className="flex-none w-[min(100cqw,calc(100cqh-8rem))] aspect-square grid grid-cols-2 grid-rows-2 gap-3">
+                  <div className="flex-none w-[min(100cqw,calc(100cqh-6rem))] aspect-square grid grid-cols-2 grid-rows-2 gap-3">
                     {([['lib', BookOpen, 'واژگان'], ['prac', Dumbbell, 'تمرین‌ها'], ['pod', Podcast, 'پادکست'], ['video', Clapperboard, 'ویدیو']] as const).map(([id, Icon, label]) => (
-                      <button key={id} type="button" data-no-ico onClick={() => navigateToTab(id)} className="min-h-0 min-w-0 rounded-3xl border border-line bg-card shadow-sm flex flex-col items-center justify-center gap-2 active:scale-[.98]">
+                      <button key={id} type="button" data-no-ico onClick={() => (id === 'prac' ? openPractice() : navigateToTab(id))} className="min-h-0 min-w-0 rounded-3xl border border-line bg-card shadow-sm flex flex-col items-center justify-center gap-2 active:scale-[.98]">
                         <span className="flex h-16 w-16 items-center justify-center rounded-2xl border border-current text-primary"><Icon size={34} strokeWidth={1.75} aria-hidden="true" /></span>
                         <b className="text-lg">{label}</b>
                       </button>
                     ))}
                   </div>
-                  <LeitnerBox onOpen={() => handleSelectExercise('flash')} />
+                  <LeitnerBox onOpen={() => handleTreeGo({ tab: 'prac', main: 'flash' })} />
                   </div>
                 </div>
               )}
@@ -1500,7 +1508,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
                       setExMenuMode(false);
                       setActiveExercise('daily');
                     } else if (tab === 'prac') {
-                      navigateToTab('prac');
+                      openPractice();
                     } else if (tab === 'lib') {
                       navigateToTab('lib');
                     }

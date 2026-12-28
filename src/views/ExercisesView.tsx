@@ -1,3 +1,4 @@
+import { Ico } from '../components/AppIcon';
 import { isPluralWord } from '../utils/pluralWord';
 import { useNavReport, useNavTarget } from '../utils/navBus';
 import { MoreExamplesBtn, VideoBtn } from '../components/MoreExamples';
@@ -13,7 +14,7 @@ import { isMidFilled } from '../utils/completion';
 import { GramStart, OLD_GRAM, gramHas } from '../components/GramStart';
 import { PraepHub } from '../components/PraepHub';
 import { PrepCaseTable } from '../components/PrepCaseTable';
-import { PageTabs, PageTitle } from '../components/PageTabs';
+import { PageTabs, PageTitle, HomeBackContext } from '../components/PageTabs';
 import { ExCard, ExGrid, ExSection, ExHero, ScrollRow, faNum, getRecent, pushRecent, markReturn, consumeReturn, type ExTone } from '../components/ExUI';
 import React, { useState, useMemo, useEffect, useLayoutEffect, useRef, lazy, Suspense } from 'react';
 import WordwallCategoryTab from '../components/WordwallCategoryTab';
@@ -2040,7 +2041,10 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
     const t = window.setTimeout(preloadTabChunks, 300);
     return () => window.clearTimeout(t);
   }, []);
-  const [mainTab, setMainTab] = useState<MainTab>(() => (sessionStorage.getItem('wb_main_tab') as MainTab) || 'flash');
+  /** در نمای کاشی، فلش‌کارت صفحهٔ جداست (از جعبهٔ لایتنر صفحهٔ اول) و جزو تب‌های تمرین‌ها نیست */
+  const homeBack = React.useContext(HomeBackContext);
+  const defaultTab: MainTab = homeBack ? 'wortschatz' : 'flash';
+  const [mainTab, setMainTab] = useState<MainTab>(() => (sessionStorage.getItem('wb_main_tab') as MainTab) || defaultTab);
   useEffect(() => { try { sessionStorage.setItem('wb_main_tab', mainTab); } catch { /* ignore */ } }, [mainTab]);
   /** آخرین تمرین‌های بازشده (هر بار که منو دوباره نمایش داده می‌شود تازه می‌شود) */
   const recent = useMemo(() => getRecent(), [showMenu, mainTab]);
@@ -2092,15 +2096,23 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
 
   // ⚠️ همهٔ hookها باید بالاتر از این خط باشند؛ از اینجا به بعد return زودهنگام داریم.
   /** نوار چسبان: تب‌های اصلی + (اختیاری) نوار زیرتب‌های گرامر — همیشه هنگام اسکرول ثابت می‌ماند */
-  const renderTabHeader = (extras?: React.ReactNode) => (
-    <>
-      <PageTitle>تمرین‌ها</PageTitle>
-      <div className="sticky top-16 md:top-[4.5rem] z-20 bg-page -mx-2 px-2 pb-2 space-y-1.5">
-        <PageTabs tabs={MAIN_TABS} active={mainTab} onSelect={handleMainTab} />
-        {extras}
-      </div>
-    </>
-  );
+  const renderTabHeader = (extras?: React.ReactNode) => {
+    const flashPage = !!homeBack && mainTab === 'flash';
+    const tabs = !homeBack ? MAIN_TABS : MAIN_TABS.filter(t => (t.id === 'flash') === flashPage);
+    return (
+      <>
+        {!flashPage && <PageTitle>تمرین‌ها</PageTitle>}
+        <div className="sticky top-16 md:top-[4.5rem] z-20 bg-page -mx-2 px-2 pb-2 space-y-1.5">
+          <PageTabs tabs={tabs} active={mainTab} onSelect={handleMainTab} action={flashPage ? (
+            <button type="button" data-no-ico data-back onClick={homeBack!} aria-label="بازگشت" className="w-10 h-10 mb-1 flex-none rounded-xl border border-line bg-card flex items-center justify-center text-muted">
+              <Ico name="back" className="w-5 h-5" />
+            </button>
+          ) : undefined} />
+          {extras}
+        </div>
+      </>
+    );
+  };
 
   /** زیرتب‌های گرامر برای نوار چسبان: ردیف دسته‌ها + ردیف تب‌های دارای تمرین در دستهٔ نمایش‌داده‌شده (تب‌های خالی فقط در فهرست دسته‌اند) */
   /** مسیر باریک بالای تمرین گرامر: هر بخش کلیک‌پذیر است */
@@ -2219,7 +2231,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
       <div ref={topRef} className="wb-flat relative z-0 space-y-4 text-right max-w-none mx-auto pb-10">
         {renderTabHeader()}
         <Suspense fallback={<LazyFallback label="در حال بارگذاری Sprechen…" />}>
-          <SprechenTrainer onClose={() => setMainTab('flash')} onQuickAddWord={onQuickAddWord} words={allWords} onViewWord={onViewWord} />
+          <SprechenTrainer onClose={() => setMainTab(defaultTab)} onQuickAddWord={onQuickAddWord} words={allWords} onViewWord={onViewWord} />
         </Suspense>
       </div>
     );
@@ -2230,7 +2242,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
       <div ref={topRef} className="wb-flat relative z-0 space-y-4 text-right max-w-none mx-auto pb-10">
         {renderTabHeader()}
         <Suspense fallback={<LazyFallback label="در حال بارگذاری Shadowing…" />}>
-          <ShadowingHub onClose={() => setMainTab('flash')} words={allWords} />
+          <ShadowingHub onClose={() => setMainTab(defaultTab)} words={allWords} />
         </Suspense>
       </div>
     );
@@ -2241,7 +2253,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
       <div ref={topRef} className="wb-flat relative z-0 space-y-4 text-right max-w-none mx-auto pb-10">
         {renderTabHeader()}
         <Suspense fallback={<LazyFallback label="در حال بارگذاری Lesen…" />}>
-          <LesenTrainer onClose={() => setMainTab('flash')} onQuickAddWord={onQuickAddWord} words={allWords} onViewWord={onViewWord} />
+          <LesenTrainer onClose={() => setMainTab(defaultTab)} onQuickAddWord={onQuickAddWord} words={allWords} onViewWord={onViewWord} />
         </Suspense>
       </div>
     );
@@ -2260,13 +2272,13 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
             onStartFull={() => onSelectMode('fullexam')}
             renderComp={() => (
               <Suspense fallback={<LazyFallback label="در حال بارگذاری آزمون واژگان و گرامر…" />}>
-                <ComprehensiveExam embedded words={allWords} onExit={() => setMainTab('flash')} />
+                <ComprehensiveExam embedded words={allWords} onExit={() => setMainTab(defaultTab)} />
               </Suspense>
             )}
           />
         ) : (
           <Suspense fallback={<LazyFallback label="در حال بارگذاری آزمون واژگان و گرامر…" />}>
-            <ComprehensiveExam words={allWords} onExit={() => setMainTab('flash')} />
+            <ComprehensiveExam words={allWords} onExit={() => setMainTab(defaultTab)} />
           </Suspense>
         )}
       </div>
