@@ -87,6 +87,8 @@ interface SettingsViewProps {
   onNavigateSection: (section: string) => void;
   topTabs?: boolean;
   onClose?: () => void;
+  /** فقط همان یک بخش، بدون تب‌ها (باز شده از کشوی ☰) */
+  single?: boolean;
   settings: AppSettings;
   words: Word[];
   onUpdateSettings: (newSettings: Partial<AppSettings>) => void;
@@ -112,6 +114,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onNavigateSection,
   topTabs,
   onClose,
+  single = false,
   settings,
   words,
   onUpdateSettings,
@@ -246,11 +249,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     window.scrollTo({ top: active ? 0 : listScroll.current, behavior: 'instant' });
   }, [active]);
   const homeBack = useContext(HomeBackContext);
-  const toTiles = () => onNavigateSection('home');
+  const toTiles = () => (single && onClose ? onClose() : onNavigateSection('home'));
 
   return (
     <div className="wb-flat space-y-4 text-right" dir="rtl">
-      {(topTabs || !current || SHOW_OLD_SETTINGS_TABS) && (
+      {!single && (topTabs || !current || SHOW_OLD_SETTINGS_TABS) && (
         <HomeBackContext.Provider value={onClose ?? homeBack}><PageTitle>تنظیمات</PageTitle></HomeBackContext.Provider>
       )}
       {topTabs ? (
@@ -273,7 +276,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div className="sticky top-16 md:top-[4.5rem] z-20 -mx-2 px-2 pb-2 bg-page">
               <PageTabs tabs={[{ id: 'home', label: '› همه' }, ...tabs]} active={active} onSelect={id => onNavigateSection(id)} />
             </div>
-          ) : (
+          ) : single ? null : (
             <NavCrumbs ariaLabel="مسیر تنظیمات" items={[
               { label: 'تنظیمات', onClick: toTiles },
               { label: current.de, onClick: () => window.scrollTo({ top: 0, behavior: 'smooth' }) },
