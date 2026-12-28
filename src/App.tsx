@@ -23,6 +23,7 @@ import { GroupImportView } from './views/GroupImportView';
 import { processBatchWordsWithGemini } from './utils/ai';
 import { useSwipeNav, SwipeDir } from './utils/useSwipeNav';
 import { pressBack } from './utils/swipeBack';
+import { usePageTransition } from './utils/usePageTransition';
 import { AppState, Word, CaseQuestion } from './types';
 import {
   loadState,
@@ -167,6 +168,7 @@ export default function App() {
   const [currentTab, setCurrentTab] = useState<NavTab>(() => state.set.homeLayout === 'classic' ? 'dash' : 'home');
   const tiles = state.set.homeLayout !== 'classic';
   const rootTab: NavTab = tiles ? 'home' : 'dash';
+  const mainRef = usePageTransition(currentTab === rootTab);
   useEffect(() => { if (!tiles && currentTab === 'home') setCurrentTab('dash'); }, [tiles, currentTab]);
   // تنظیمات از منوی ☰ روی همان صفحه باز می‌شود؛ صفحهٔ قبلی زنده می‌ماند تا برگشت دقیقاً همان‌جا باشد
   const [menuOpen, setMenuOpen] = useState(false);
@@ -1423,7 +1425,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
       />
 
       {/* Main Container */}
-      <div className={`flex-1 max-w-none w-full mx-auto p-3.5 md:p-6 ${isHome ? 'min-h-0 flex flex-col !py-3' : 'grid grid-cols-1'} ${tiles ? '' : 'md:grid-cols-[var(--wb-nav-w,270px)_minmax(0,1fr)]'} gap-5 ${isHome ? '' : tiles ? 'pb-8 md:pb-12' : 'pb-24 md:pb-12'}`}>
+      <div className={`flex-1 max-w-none w-full mx-auto overflow-x-clip p-3.5 md:p-6 ${isHome ? 'min-h-0 flex flex-col !py-3' : 'grid grid-cols-1'} ${tiles ? '' : 'md:grid-cols-[var(--wb-nav-w,270px)_minmax(0,1fr)]'} gap-5 ${isHome ? '' : tiles ? 'pb-8 md:pb-12' : 'pb-24 md:pb-12'}`}>
         {/* Desktop Sidebar / Mobile Nav */}
         {!tiles && <Navigation
           currentTab={currentTab}
@@ -1442,7 +1444,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
         />}
 
         {/* Dynamic Tab View */}
-        <main className={isHome ? 'flex-1 min-h-0 flex flex-col' : 'min-w-0'}>
+        <main ref={mainRef} className={isHome ? 'flex-1 min-h-0 flex flex-col' : 'min-w-0'}>
           <HomeBackContext.Provider value={tiles ? () => navigateToTab('home') : null}>
           <div className={menuOpen ? 'hidden' : 'contents'}>
           {activeExercise && (
