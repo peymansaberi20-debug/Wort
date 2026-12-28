@@ -130,6 +130,7 @@ import { GlobalWordLookup } from './components/GlobalWordLookup';
 import { MoreExamplesHost } from './components/MoreExamples';
 import { ImportExportView } from './views/ImportExportView';
 import { SettingsView } from './views/SettingsView';
+import { SettingsDrawer } from './components/SettingsDrawer';
 import { SearchView, mainTabForMode } from './views/SearchView';
 import { BookOpen, Clapperboard, Dumbbell, Home, Podcast } from 'lucide-react';
 import { LeitnerBox } from './components/LeitnerBox';
@@ -172,6 +173,7 @@ export default function App() {
   useEffect(() => { if (!tiles && currentTab === 'home') setCurrentTab('dash'); }, [tiles, currentTab]);
   // تنظیمات از منوی ☰ روی همان صفحه باز می‌شود؛ صفحهٔ قبلی زنده می‌ماند تا برگشت دقیقاً همان‌جا باشد
   const [menuOpen, setMenuOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const menuScroll = useRef(0);
   const openMenu = (section = 'home') => {
     setSettingsSection(section);
@@ -1300,9 +1302,10 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
     } catch { return false; }
   })();
 
-  const settingsView = (onClose?: () => void) => (
+  const settingsView = (onClose?: () => void, single = false) => (
     <SettingsView
-                  topTabs={tiles}
+                  topTabs={tiles && !single}
+                  single={single}
                   onClose={onClose}
                   section={settingsSection}
                   onNavigateSection={setSettingsSection}
@@ -1378,7 +1381,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
           }
         }}
         backupDue={backupDue}
-        onMenu={tiles ? () => openMenu() : undefined}
+        onMenu={tiles ? () => { setSearchOpen(false); setDrawerOpen(true); } : undefined}
         wordCount={state.words.length}
         canGoBack={
           !!overlay ||
@@ -1454,7 +1457,7 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
               onCompleteWord={handleCompleteWord}
               onAddWords={handleAddWords}
               onSaveWord={handleSaveWord}
-              paused={menuOpen || exerciseSuspended || exerciseHidden || !!activeHelpTopic || addWordOpen || lookupOpen}
+              paused={drawerOpen || menuOpen || exerciseSuspended || exerciseHidden || !!activeHelpTopic || addWordOpen || lookupOpen}
               words={state.words}
               settings={state.set}
               activeMode={activeExercise}
@@ -1834,10 +1837,24 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
             </div>
           </div>
           </div>
-          {menuOpen && settingsView(closeMenu)}
+          {menuOpen && settingsView(closeMenu, true)}
           </HomeBackContext.Provider>
         </main>
       </div>
+
+      {drawerOpen && (
+        <SettingsDrawer
+          userName={state.set.userName}
+          cloudEmail={cloudUser?.email || null}
+          backupDue={backupDue}
+          onClose={() => setDrawerOpen(false)}
+          onPick={section => {
+            setDrawerOpen(false);
+            // اگر همین حالا در تب تنظیمات هستیم openMenu فقط بخش را عوض می‌کند
+            openMenu(section);
+          }}
+        />
+      )}
 
       {overlay && (() => {
         // تنظیمات دیگر از این مسیر باز نمی‌شود (تب واقعی است) — overlay فقط برای پشتیبان/بازیابی/ورود واژگان
