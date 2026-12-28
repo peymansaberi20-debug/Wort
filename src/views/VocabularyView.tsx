@@ -1492,11 +1492,11 @@ FILE SIZE
         {/* هدر یکدست مثل تنظیمات: آیکن در قاب رنگی + عنوان — هم‌ارتفاع ردیف قبلی (۲rem) تا صفحه پایین نرود */}
         <div className="flex items-center justify-between gap-2 min-h-[2rem]">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
-            <div className="w-8 h-8 rounded-xl bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 flex items-center justify-center text-base shadow-inner flex-shrink-0" aria-hidden="true">{icon}</div>
-            <h3 className="font-extrabold text-sm md:text-base text-slate-900 dark:text-slate-100 truncate">{title}</h3>
-            {familyOpen && (
+{familyOpen && (
               <BackButton onClick={() => { listReturnRef.current = null; familyEditReturnRef.current = null; setOpenFamilyId(null); }} />
             )}
+            <div className="w-8 h-8 rounded-xl bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 flex items-center justify-center text-base shadow-inner flex-shrink-0" aria-hidden="true">{icon}</div>
+            <h3 className="font-extrabold text-sm md:text-base text-slate-900 dark:text-slate-100 truncate">{title}</h3>
           </div>
           <div className="flex items-center gap-1 flex-shrink-0" dir="ltr">
             <IconBtn onClick={() => onOpenHelp(helpTopic)} title={`راهنمای ${title}`}><HelpCircle size={18} className="text-primary" /></IconBtn>

@@ -60,7 +60,7 @@ export const IrrLearnGuide: React.FC<{ onBack?: () => void }> = ({ onBack }) => 
   <div className="space-y-3" dir="rtl" data-lessons="">
     <LessonPrint title="Unregelmäßige Verben — فعل‌های بی‌قاعده" />
     {onBack && (
-      <div className="flex items-center justify-end gap-2">
+      <div className="flex items-center justify-start gap-2">
         <BackButton onClick={onBack} />
       </div>
     )}

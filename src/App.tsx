@@ -132,7 +132,7 @@ import { ImportExportView } from './views/ImportExportView';
 import { SettingsView } from './views/SettingsView';
 import { SettingsDrawer } from './components/SettingsDrawer';
 import { SearchView, mainTabForMode } from './views/SearchView';
-import { BookOpen, Clapperboard, Dumbbell, Home, Podcast } from 'lucide-react';
+import { BookOpen, Clapperboard, Dumbbell, Home, Layers, Podcast } from 'lucide-react';
 import { LeitnerBox } from './components/LeitnerBox';
 import { HomeLock } from './components/HomeLock';
 import { HomeBackContext } from './components/PageTabs';
@@ -173,6 +173,7 @@ export default function App() {
   useEffect(() => { if (!tiles && currentTab === 'home') setCurrentTab('dash'); }, [tiles, currentTab]);
   // تنظیمات از منوی ☰ روی همان صفحه باز می‌شود؛ صفحهٔ قبلی زنده می‌ماند تا برگشت دقیقاً همان‌جا باشد
   const [menuOpen, setMenuOpen] = useState(false);
+  const [, setDockTick] = useState(0); // رندر دوباره تا آیکن فعالِ نوار پایین درست بماند
   const [drawerOpen, setDrawerOpen] = useState(false);
   const menuScroll = useRef(0);
   const openMenu = (section = 'home') => {
@@ -1366,6 +1367,18 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
   // صفحهٔ اول کاشی: بدون اسکرول، همه‌چیز در یک قاب
   const isHome = tiles && currentTab === 'home' && !menuOpen && (!activeExercise || exerciseHidden || exerciseSuspended);
 
+  // نوار پایین ۵ آیکنی (نمای کاشی): در چهار تب اصلی و صفحهٔ فلش‌کارت
+  const showDock = tiles && !menuOpen && (['lib', 'prac', 'pod', 'video'] as NavTab[]).includes(currentTab);
+  let savedMain = '';
+  try { savedMain = sessionStorage.getItem('wb_main_tab') || 'flash'; } catch { /* ignore */ }
+  const dockActive = currentTab !== 'prac' ? currentTab : savedMain === 'flash' ? 'flash' : 'prac';
+  const goDock = (id: 'flash' | 'lib' | 'prac' | 'pod' | 'video') => {
+    setDockTick(n => n + 1);
+    if (id === 'flash') handleTreeGo({ tab: 'prac', main: 'flash' });
+    else if (id === 'prac') handleTreeGo({ tab: 'prac', main: savedMain === 'flash' ? 'wortschatz' : savedMain as NavAction['main'] });
+    else navigateToTab(id);
+  };
+
   return (
     <div className={`${isHome ? 'fixed inset-0 overflow-hidden' : 'min-h-screen'} bg-page text-ink flex flex-col font-sans transition-colors duration-200`}>
       {isHome && <HomeLock />}
@@ -1880,8 +1893,18 @@ showToast(isEdit ? 'تغییرات واژه ذخیره شد.' : 'واژه با �
         );
       })()}
 
+      {showDock && (
+        <nav aria-label="بخش‌های اصلی" data-no-swipe className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-card pb-[env(safe-area-inset-bottom)]">
+          {([['flash', Layers, 'فلش‌کارت'], ['lib', BookOpen, 'واژگان'], ['prac', Dumbbell, 'تمرین‌ها'], ['pod', Podcast, 'پادکست'], ['video', Clapperboard, 'ویدیو']] as const).map(([id, Icon, label]) => (
+            <button key={id} type="button" data-no-ico aria-current={dockActive === id ? 'page' : undefined} onClick={() => goDock(id)} className={`h-16 min-w-0 flex flex-col items-center justify-center gap-1 text-2xs font-bold ${dockActive === id ? 'text-primary' : 'text-muted'}`}>
+              <Icon size={22} strokeWidth={1.75} aria-hidden="true" />{label}
+            </button>
+          ))}
+        </nav>
+      )}
+
       {/* Footer */}
-      <footer className={`border-t border-line px-4 text-center text-xs text-muted mt-auto ${isHome ? 'flex-none pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] space-y-0.5' : `pt-5 ${tiles ? 'pb-6' : 'pb-[calc(6.25rem+env(safe-area-inset-bottom))] md:pb-6'} space-y-1.5`}`}>
+      <footer className={`border-t border-line px-4 text-center text-xs text-muted mt-auto ${isHome ? 'flex-none pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] space-y-0.5' : `pt-5 ${showDock ? 'pb-[calc(6.25rem+env(safe-area-inset-bottom))]' : tiles ? 'pb-6' : 'pb-[calc(6.25rem+env(safe-area-inset-bottom))] md:pb-6'} space-y-1.5`}`}>
         <p dir="ltr" className="font-sans font-extrabold text-sm text-primary tracking-wide">WörterBuch</p>
         <p>پلتفرم هوشمند یادگیری، تثبیت و مرور واژگان زبان آلمانی</p>
         <p className="flex items-center justify-center gap-3 flex-wrap">

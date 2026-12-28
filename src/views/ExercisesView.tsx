@@ -2103,7 +2103,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
       <>
         {!flashPage && <PageTitle>تمرین‌ها</PageTitle>}
         <div className="sticky top-16 md:top-[4.5rem] z-20 bg-page -mx-2 px-2 pb-2 space-y-1.5">
-          <PageTabs tabs={tabs} active={mainTab} onSelect={handleMainTab} action={flashPage ? (
+          <PageTabs tabs={tabs} active={mainTab} onSelect={handleMainTab} lead={flashPage ? (
             <button type="button" data-no-ico data-back onClick={homeBack!} aria-label="بازگشت" className="w-10 h-10 mb-1 flex-none rounded-xl border border-line bg-card flex items-center justify-center text-muted">
               <Ico name="back" className="w-5 h-5" />
             </button>

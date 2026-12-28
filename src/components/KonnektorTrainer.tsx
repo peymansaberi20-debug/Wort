@@ -658,13 +658,13 @@ export const KonnektorTrainer: React.FC<KonnektorTrainerProps> = ({ words, onQui
       {exOpen && (
         <ModalBackdrop portal={false} modal={false} className="overflow-y-auto bg-page text-ink font-sans">
           <div className="sticky top-0 z-10 bg-primary-solid text-white shadow-lg flex items-center gap-3 px-3 h-14">
+            <button type="button" data-back-exit onClick={() => setExOpen(false)} aria-label="بازگشت" title="بازگشت به تنظیمات تمرین" className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center flex-shrink-0"><ArrowRight size={18} /></button>
             <span className="text-2xl">📝</span>
             <div className="flex-1 min-w-0">
               <h1 className="font-extrabold text-base truncate"><ClickableWords text={currentEx.title} onWord={setLookup} /></h1>
               <p className="text-2xs text-white/75 truncate">سطح {currentEx.level || 'B1'} · {toFa(currentEx.blanks.length)} جای خالی{currentEx.topic ? ` · ${currentEx.topic}` : ''}</p>
             </div>
             <button type="button" onClick={() => { setPrintEx(null); setPrintOpen(true); }} aria-label="چاپ" title="برگهٔ A4 — سؤال‌ها + پاسخنامه" className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center flex-shrink-0"><Printer size={18} /></button>
-            <button type="button" data-back-exit onClick={() => setExOpen(false)} aria-label="بازگشت" title="بازگشت به تنظیمات تمرین" className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center flex-shrink-0"><ArrowRight size={18} /></button>
           </div>
 
           <div className="max-w-none mx-auto p-3 md:p-5 pb-24 space-y-3">

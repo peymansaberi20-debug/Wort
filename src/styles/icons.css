@@ -42,14 +42,14 @@ button[data-ico][data-ico-label] { font-size: 0 !important; gap: 0 !important; }
 button[data-ico][data-ico-label] > :not(svg) { display: none !important; }
 
 /* ضربدر: همیشه منتهی‌الیه چپ پنجره (استاندارد UI راست‌به‌چپ: دکمهٔ پایان/بستن در انتهای خط = چپ؛ مثل ویندوز/اندروید با زبان فارسی و عربی) */
-button[data-ico="close"], button[data-ico="back"][data-ico-exit] { margin-right: auto; }
-button[data-ico="close"].absolute, button[data-ico="close"].fixed, button[data-ico="back"][data-ico-exit].absolute, button[data-ico="back"][data-ico-exit].fixed { right: auto !important; left: .75rem; margin-right: 0; }
+button[data-ico="close"] { margin-right: auto; }
+button[data-ico="close"].absolute, button[data-ico="close"].fixed { right: auto !important; left: .75rem; margin-right: 0; }
 
 /* ترتیب ثابت ایکون‌ها در هر ردیف: --o کوچک‌تر = نزدیک‌تر به راست.
    در ردیف‌های dir=ltr (که لایهٔ ایکون با data-ico-dir="ltr" علامت می‌زند) علامت --o برعکس می‌شود تا ظاهر همه‌جا یکی بماند. */
 [data-ico] { order: var(--o, 0); }
 [data-ico][data-ico-dir="ltr"] { order: calc(var(--o, 0) * -1); }
-[data-ico="back"] { --o: 0; }
+[data-ico="back"] { --o: -1000; } /* فلش برگشت همیشه منتهی‌الیه راست */
 [data-ico="eye"] { --o: 10; }
 [data-ico="eyeOff"] { --o: 10; }
 [data-ico="speak"] { --o: 20; }
@@ -68,7 +68,7 @@ button[data-ico="close"].absolute, button[data-ico="close"].fixed, button[data-i
 [data-ico="help"] { --o: 180; }
 [data-ico="more"] { --o: 190; }
 [data-ico="check"] { --o: 200; }
-[data-ico="close"], [data-ico="back"][data-ico-exit] { --o: 990; }
+[data-ico="close"] { --o: 990; }
 [data-ico="image"] { --o: 60; }
 [data-ico="aiFull"] { --o: 100; }
 [data-ico="aiQuick"] { --o: 110; }

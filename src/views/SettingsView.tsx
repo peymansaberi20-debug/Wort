@@ -283,11 +283,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             ]} />
           )}
           <div className="flex items-center gap-2 rounded-2xl p-2.5 text-white" style={{ background: currentColor }}>
+            <BackButton onClick={toTiles} />
             <div className="min-w-0 flex-1 text-right">
               <h2 className="text-sm font-extrabold">{current.icon} {current.label}</h2>
               <p className="text-2xs text-white/85">{current.desc}</p>
             </div>
-            <BackButton onClick={toTiles} />
           </div>
         </>
       )}

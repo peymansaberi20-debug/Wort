@@ -102,11 +102,11 @@ export default function GrammarAccordion({ activeLeafId, onOpenLeaf, onOpenGames
   return (
     <div ref={top} className="ex-drop space-y-3 scroll-mt-40">
       <div className="flex items-center gap-2 rounded-2xl p-2.5 text-white" style={{ background: color }}>
+        <BackButton onClick={back} />
         <div className="min-w-0 flex-1 text-right">
           <b className="block text-sm font-extrabold">{cat.icon} {cat.fa}</b>
           <span className="block text-2xs text-white/85" dir="ltr">Grammatik › {cat.de}</span>
         </div>
-        <BackButton onClick={back} />
       </div>
 
       {cat.groups.length > 1 && (

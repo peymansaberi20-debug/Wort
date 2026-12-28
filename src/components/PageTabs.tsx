@@ -9,19 +9,20 @@ export const PageTitle: React.FC<{ children: React.ReactNode; action?: React.Rea
   const back = useContext(HomeBackContext);
   return (
     <div className="flex items-center gap-2">
+      {back && <BackButton onClick={back} className="wb-back-lg" />}
       <h1 className="text-2xl font-extrabold text-ink me-auto">{children}</h1>
       {action}
-      {back && <BackButton onClick={back} className="wb-back-lg" />}
     </div>
   );
 };
 
 /** تب‌های متنی با خط زیرین (بدون قاب، سایه و آیکون) */
-export function PageTabs<T extends string>({ tabs, active, onSelect, action }: {
+export function PageTabs<T extends string>({ tabs, active, onSelect, action, lead }: {
   tabs: readonly { id: T; label: string; icon?: string }[];
   active: T | null;
   onSelect: (id: T) => void;
   action?: React.ReactNode;
+  lead?: React.ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   // تب فعال همیشه وسط ردیف می‌ماند
@@ -34,6 +35,7 @@ export function PageTabs<T extends string>({ tabs, active, onSelect, action }: {
   }, [active]);
   return (
     <div className="flex items-center gap-3 border-b border-line">
+      {lead}
       <div ref={ref} className="flex-1 min-w-0 flex gap-5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {tabs.map(t => {
           const on = active === t.id;
