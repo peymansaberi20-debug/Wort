@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { EXTRAS_EVENT, EXTRAS_MERGED_EVENT, VIDEO_LIB, loadList, saveList } from './extrasStore';
 import type { VideoHit } from './videoSearch';
 
-export interface VRec { id: string; updatedAt: number; name?: string; hit?: VideoHit; saved?: boolean; folder?: string; pos?: number; dur?: number; seen?: number; del?: boolean; savedAt?: number; follow?: TvShow; yt?: YtChannel }
+export interface VRec { id: string; updatedAt: number; name?: string; hit?: VideoHit; saved?: boolean; folder?: string; pos?: number; dur?: number; seen?: number; del?: boolean; savedAt?: number; follow?: TvShow; gram?: string; yt?: YtChannel }
 export interface YtChannel { id: string; title: string; art: string }
 export interface TvShow { channel: string; topic: string }
 

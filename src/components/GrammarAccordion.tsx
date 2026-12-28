@@ -30,13 +30,14 @@ interface Props {
   activeLeafId?: string;
   onOpenLeaf: (leaf: GramLeaf) => void;
   onOpenGames: (leaf: GramLeaf) => void;
+  onOpenVideos: (leaf: GramLeaf) => void;
   onOpenCatGames: (cat: GramCategory) => void;
   lastLeafId?: string;
   /** صفحهٔ دوم (داخل دسته) باز است؟ */
   onPage?: (inCategory: boolean) => void;
 }
 
-export default function GrammarAccordion({ activeLeafId, onOpenLeaf, onOpenGames, onOpenCatGames, lastLeafId, onPage }: Props) {
+export default function GrammarAccordion({ activeLeafId, onOpenLeaf, onOpenGames, onOpenVideos, onOpenCatGames, lastLeafId, onPage }: Props) {
   const counts = useWwTopicCounts();
   const [view, setView] = useState<Saved>(load);
   const top = useRef<HTMLDivElement>(null);
@@ -139,6 +140,8 @@ export default function GrammarAccordion({ activeLeafId, onOpenLeaf, onOpenGames
               </button>
               <button type="button" data-no-ico onClick={() => onOpenGames(t)} aria-label={`بازی و گرامر — ${t.fa}`}
                 className="self-center min-w-[2.75rem] min-h-[2.5rem] rounded-lg text-2xs font-bold text-muted bg-card border border-line">🎮{n > 0 ? ` ${faNum(n)}` : ''}</button>
+              <button type="button" data-no-ico onClick={() => onOpenVideos(t)} aria-label={`ویدیوی آموزشی — ${t.fa}`}
+                className="self-center min-w-[2.75rem] min-h-[2.5rem] rounded-lg text-2xs font-bold text-muted bg-card border border-line">🎬</button>
             </div>
           );
         })}

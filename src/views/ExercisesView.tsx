@@ -23,6 +23,7 @@ import GrammarSearchBox from '../components/GrammarSearchBox';
 import GrammarAccordion from '../components/GrammarAccordion';
 import type { VPrepTab } from '../components/VerbPrepHub';
 import GrammarGamesModal from '../components/GrammarGamesModal';
+import GrammarVideos from '../components/GrammarVideos';
 import GrammarComingSoon from '../components/GrammarComingSoon';
 import { GRAM_CATEGORIES, ALL_LEAVES, catLeaves, catWwTopics, findLeafByMode, isEmptyLeaf, leafTitle, type GramCategory, type GramHit, type GramLeaf } from '../data/grammarCategories';
 import { AppSettings, CaseQuestion, ExerciseTimerCfg, Word } from '../types';
@@ -981,12 +982,14 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
   ) : null;
   /** پنجرهٔ 🎮 بازی‌های یک زیرتب گرامر (جستجو + ذخیره + حذف همان‌جا) */
   const [gamesLeaf, setGamesLeaf] = useState<GramLeaf | null>(null);
+  const [videoLeaf, setVideoLeaf] = useState<GramLeaf | null>(null);
   /** تب بدون تمرین ← صفحهٔ «به‌زودی»؛ پنجرهٔ بازی‌ها (z بالاتر) می‌تواند روی آن باز شود */
   const [soonLeaf, setSoonLeaf] = useState<GramLeaf | null>(null);
   const gamesOverlay = (
     <>
       {soonLeaf && <GrammarComingSoon leaf={soonLeaf} onClose={() => setSoonLeaf(null)} onOpenGames={() => setGamesLeaf(soonLeaf)} />}
       {gamesLeaf && <GrammarGamesModal key={gamesLeaf.id} leaf={gamesLeaf} onClose={() => setGamesLeaf(null)} />}
+      {videoLeaf && <GrammarVideos key={videoLeaf.id} leaf={videoLeaf} onClose={() => setVideoLeaf(null)} />}
     </>
   );
   /** دستهٔ گرامر انتخاب‌شده در نوار چسبان تمرین (null = دنبال کردن تمرین فعال) */
@@ -2417,6 +2420,7 @@ export const ExercisesView: React.FC<ExercisesViewProps> = ({
                 lastLeafId={lastLeafId}
                 onOpenLeaf={openGramTab}
                 onOpenGames={setGamesLeaf}
+                onOpenVideos={setVideoLeaf}
                 onOpenCatGames={cat => setWwView({ cat, leaf: null })}
               />
             </div>

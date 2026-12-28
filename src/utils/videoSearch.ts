@@ -30,8 +30,8 @@ export async function queryMediathekPage(queries: { fields: string[]; query: str
 export const searchMediathek = (q: string, channel?: string) =>
   queryMediathek([{ fields: ['title', 'topic'], query: q }, ...(channel ? [{ fields: ['channel'], query: channel }] : [])]);
 
-export async function searchYouTube(q: string): Promise<VideoHit[]> {
-  const p = new URLSearchParams({ part: 'snippet', type: 'video', maxResults: '25', q, relevanceLanguage: 'de', videoEmbeddable: 'true', videoCaption: 'closedCaption', key: ytKey() });
+export async function searchYouTube(q: string, anyCaption = false): Promise<VideoHit[]> {
+  const p = new URLSearchParams({ part: 'snippet', type: 'video', maxResults: anyCaption ? '50' : '25', q, relevanceLanguage: 'de', videoEmbeddable: 'true', videoCaption: anyCaption ? 'any' : 'closedCaption', key: ytKey() });
   const r = await fetch(`https://www.googleapis.com/youtube/v3/search?${p}`);
   if (!r.ok) throw new Error('youtube');
   const plain = (s: string) => new DOMParser().parseFromString(s, 'text/html').body.textContent || s;

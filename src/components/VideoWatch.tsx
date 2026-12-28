@@ -27,9 +27,10 @@ import { WordSearch } from './WordSearch';
 import { digitsEn, type WordPlay } from '../utils/wordHits';
 import { parseSubs, type Cue, type VideoHit } from '../utils/videoSearch';
 import { parseTranscript, type Seg } from '../utils/shadowSubtitles';
-import { cachedSubs, dropSubs, keepSubs } from '../utils/shadowFetchSubs';
+import { googleStream, GOOGLE_FAIL } from '../utils/faTranslate';
+import { cachedSubs, dropSubs, fetchSubs, keepSubs } from '../utils/shadowFetchSubs';
 import { segIndexAt } from '../utils/shadowSegmenter';
-import { getFa, translateAhead, AHEAD, useFa } from '../utils/podFa';
+import { getFa, translateAhead, AHEAD, useFa, setFaMany } from '../utils/podFa';
 import { get, put } from '../utils/podStudy';
 import { cleanCues, crossedEnd, cuesInRange, toLines, toSentences } from '../utils/videoSubs';
 
@@ -47,7 +48,7 @@ const savedSubs = (hit: VideoHit): Cue[] => {
   return p?.kind === 'timed' ? p.segs.map(s => ({ start: s.start, end: s.end, text: s.de })) : [];
 };
 
-export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractice: Practice }> = ({ hit, onBack, onPractice }) => {
+export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractice?: Practice; autoSubs?: boolean; topLeft?: React.ReactNode }> = ({ hit, onBack, onPractice, autoSubs, topLeft }) => {
   const root = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const { fs, enterFs, exitFs } = useVideoFullscreen(stage);
@@ -88,6 +89,31 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
   const full = useMemo(() => toSentences(raw), [raw]);
   const [prefs, setPrefs] = useState(() => ({ de: true, fa: true, auto: false, rate: 1, size: 1, gap: 0, fsPos: 0, ...get<object>(PREFS, {}) }));
   const set = (p: Partial<typeof prefs>) => setPrefs(o => { const n = { ...o, ...p }; put(PREFS, n); return n; });
+
+  // زیرنویس خودکار در پس‌زمینه (بدون پرسش)
+  useEffect(() => {
+    if (!autoSubs || hit.src !== 'youtube' || cues.length) return;
+    let live = true;
+    setNote('در حال گرفتن زیرنویس…');
+    fetchSubs(hit.id, 'de').then(r => {
+      const p = parseTranscript(r.srt);
+      if (!live) return;
+      if (!r.lang.startsWith('de') || p.kind !== 'timed') { setNote('زیرنویس آلمانی پیدا نشد.'); return; }
+      keepSubs(hit.id, p.segs);
+      setCues(p.segs.map(s => ({ start: s.start, end: s.end, text: s.de })));
+      setNote('');
+    }).catch((e: any) => live && setNote(e?.message || 'دریافت زیرنویس ناموفق بود.'));
+    return () => { live = false; };
+  }, [hit, autoSubs]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ترجمهٔ همهٔ جمله‌ها با موتور گوگل
+  useEffect(() => {
+    if (!autoSubs || !lines.length) return;
+    let live = true;
+    googleStream(lines.map(l => l.de).filter(d => !getFa(d)), m => { if (live) setFaMany([...m]); return live; })
+      .then(left => { if (live && left) setNote(GOOGLE_FAIL); });
+    return () => { live = false; };
+  }, [lines, autoSubs]);
 
   /** جملهٔ فعلی؛ بعد از توقف، همان جملهٔ تمام‌شده می‌ماند */
   const [idx, setIdx] = useState(-1);
@@ -228,7 +254,7 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
   const [faErr, setFaErr] = useState('');
   // جملهٔ فعلی و چند جملهٔ بعد از پیش ترجمه می‌شوند (پیش از شروع: از اول متن)
   useEffect(() => {
-    if (!prefs.fa || !lines.length || faErr) return;
+    if (autoSubs || !prefs.fa || !lines.length || faErr) return;
     const at = Math.max(0, idx);
     const t = window.setTimeout(() => {
       translateAhead(lines.slice(at, at + AHEAD + 1).map(l => l.de))
@@ -435,6 +461,7 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
         {saved && <FolderSelect id={vid(hit)} className="shrink-0 w-20 min-[430px]:w-28" />}
         <FollowButton hit={hit} compact />
         <button data-no-ico type="button" aria-label={saved ? 'ذخیره شد' : 'ذخیره'} aria-pressed={!!saved} onClick={() => toggleSave(hit)} className="h-9 min-w-9 px-2 min-[430px]:px-3 shrink-0 flex items-center justify-center gap-1.5 rounded-full bg-primary-soft text-primary text-xs font-bold"><Star size={16} fill={saved ? 'currentColor' : 'none'} /><span className="hidden min-[430px]:inline">{saved ? 'ذخیره شد' : 'ذخیره'}</span></button>
+        {topLeft}
       </div>
 
       {fs && <div aria-hidden style={{ height: spacer }} />}
@@ -516,8 +543,8 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
               <Captions size={16} className="shrink-0" />{lines.length ? 'تعویض / ویرایش زیرنویس' : 'افزودن زیرنویس آلمانی'}
             </button>
           )}
-          {(lines.length > 0 || hit.src === 'youtube') && (
-            <button data-no-ico type="button" aria-expanded={lines.length ? practice : undefined} onClick={() => (lines.length ? setPractice(p => !p) : onPractice(hit))} className={`${action} ${lines.length ? 'bg-primary-solid text-white' : 'bg-primary-soft text-primary'}`}>
+          {onPractice && (lines.length > 0 || hit.src === 'youtube') && (
+            <button data-no-ico type="button" aria-expanded={lines.length ? practice : undefined} onClick={() => (lines.length ? setPractice(p => !p) : onPractice?.(hit))} className={`${action} ${lines.length ? 'bg-primary-solid text-white' : 'bg-primary-soft text-primary'}`}>
               <Mic size={16} className="shrink-0" />تمرین شدوئینگ{lines.length > 0 && (practice ? <ChevronUp size={14} /> : <ChevronDown size={14} />)}
             </button>
           )}
@@ -528,7 +555,7 @@ export const VideoWatch: React.FC<{ hit: VideoHit; onBack: () => void; onPractic
           <div className={`${card} !p-3 space-y-2`}>
             {rangeRow('از', from, pickFrom)}
             {rangeRow('تا', to, pickTo)}
-            <button data-no-ico type="button" className={`${btnPrimary} w-full`} onClick={() => onPractice(hit, cuesInRange(raw, lines, from, to), whole ? '' : `${from + 1}–${to + 1}`)}>
+            <button data-no-ico type="button" className={`${btnPrimary} w-full`} onClick={() => onPractice?.(hit, cuesInRange(raw, lines, from, to), whole ? '' : `${from + 1}–${to + 1}`)}>
               ساختن ({whole ? 'همهٔ جمله‌ها' : `جملهٔ ${faNum(from + 1)} تا ${faNum(to + 1)}`})
             </button>
           </div>
